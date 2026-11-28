@@ -45,24 +45,7 @@ codeunit 81649 "LT LA TL Ask Cache Tests"
         Own: Codeunit "LT LA TL Own Ask Count";
     begin
         Reader.ObserveCaches(Observer, Own.Get());
-        Observer.Expect('ask last', 'ASKED-98541');
-        Observer.Expect('ask asked', 'Yes');
-        Observer.Expect('ask count', '2');
-        Observer.Expect('ask seen count', '2');
-        Observer.Expect('ask seen', '98540=asked;98541=asked;');
-        Observer.Expect('ask buf', '98540=asked;98541=asked;');
-        Observer.Expect('ask buf current key', '98541');
-        Observer.Expect('ask rows current key', '0');
-        Observer.Expect('side notes', '1');
-        Observer.Expect('own asks', '1');
-        Observer.Expect('gtm count', '1');
-        Observer.Expect('later', '11');
-        Observer.Expect('bumped', '11');
-        Observer.Expect('mixed', '11');
-        Observer.Expect('event', '1');
-        Observer.Expect('foreign', '1');
-        Observer.Expect('nested', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]

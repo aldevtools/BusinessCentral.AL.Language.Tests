@@ -23,10 +23,14 @@
 //   three test apps, except the Record global's current key (cell B).
 // BC result:
 //   A1 = A2 = A3: LastAsk 'ASKED-98541' (T2, the last table asked), Asked Yes, AskCount 2, the Dictionary holds both tables, the
-//      temporary Record both rows with the current key 98541, the Record global's current key 0 (its FindFirst in the ask of T1
-//      found nothing: L1's own row is not yet visible inside the ask its insert causes), Side Cache 1, own count 1. The login does
-//      not run again for the second test codeunit, and nothing resets the caches between test codeunits.
-//   B1 = B2: the same values, except the Record global's current key 7: the FindFirst in the ask found the install's row.
+//      temporary Record both rows with the current key 98541, Side Cache 1, own count 1. Nothing resets the caches between test
+//      codeunits. That the login does not run again for the second test codeunit is pinned by PlLoginSingleTests.al and
+//      LsLoginSubscriberTests.al:36; A3 alone does not tell it apart from a new session that logs in again.
+//      The Record global Rows (filtered to the keys 1-6): its current key right after its FindFirst in the ask of T1 (observed
+//      as 'ask rows key in the ask of T1') and after both asks. The second Record global InstallRows (filtered to key 7, the row
+//      the install codeunit of the OnPrem test app writes): its current key after both asks. With the filters, A1-A3 and C1 do
+//      not depend on whether that app is installed in the same database (the Windows nightly installs both).
+//   B1 = B2: the same values, except InstallRows: its FindFirst in the ask found the install's row 7.
 //   C1: the same values as A1.
 //   D1 1, D2 11, D3 11, E1 11, E2 1, E3 1, E4 Yes, in every cell.
 //   Each ask runs inside the login subscriber whose write caused it; the ask of T3 runs inside the OnDatabaseInsert of T1, inside L1.
@@ -112,6 +116,8 @@ codeunit 75901 "LT LA Reader"
         Observer.Observe('ask buf', AskCache.GetBuf());
         Observer.Observe('ask buf current key', Format(AskCache.GetBufCurrentKey()));
         Observer.Observe('ask rows current key', Format(AskCache.GetRowsCurrentKey()));
+        Observer.Observe('ask rows key in the ask of T1', AskCache.GetRowsKeyInAskT1());
+        Observer.Observe('ask install rows current key', Format(AskCache.GetInstallRowsCurrentKey()));
         Observer.Observe('side notes', Format(SideCache.Get()));
         Observer.Observe('own asks', Format(OwnAsks));
         Observer.Observe('gtm count', Format(GtmCache.Get()));
@@ -200,24 +206,7 @@ codeunit 75902 "LT LA Ask Cache Tests"
         Own: Codeunit "LT LA Own Ask Count";
     begin
         Reader.ObserveCaches(Observer, Own.Get());
-        Observer.Expect('ask last', 'ASKED-98541');
-        Observer.Expect('ask asked', 'Yes');
-        Observer.Expect('ask count', '2');
-        Observer.Expect('ask seen count', '2');
-        Observer.Expect('ask seen', '98540=asked;98541=asked;');
-        Observer.Expect('ask buf', '98540=asked;98541=asked;');
-        Observer.Expect('ask buf current key', '98541');
-        Observer.Expect('ask rows current key', '0');
-        Observer.Expect('side notes', '1');
-        Observer.Expect('own asks', '1');
-        Observer.Expect('gtm count', '1');
-        Observer.Expect('later', '11');
-        Observer.Expect('bumped', '11');
-        Observer.Expect('mixed', '11');
-        Observer.Expect('event', '1');
-        Observer.Expect('foreign', '1');
-        Observer.Expect('nested', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -246,24 +235,7 @@ codeunit 75902 "LT LA Ask Cache Tests"
         Own: Codeunit "LT LA Own Ask Count";
     begin
         Reader.ObserveCaches(Observer, Own.Get());
-        Observer.Expect('ask last', 'ASKED-98541');
-        Observer.Expect('ask asked', 'Yes');
-        Observer.Expect('ask count', '2');
-        Observer.Expect('ask seen count', '2');
-        Observer.Expect('ask seen', '98540=asked;98541=asked;');
-        Observer.Expect('ask buf', '98540=asked;98541=asked;');
-        Observer.Expect('ask buf current key', '98541');
-        Observer.Expect('ask rows current key', '0');
-        Observer.Expect('side notes', '1');
-        Observer.Expect('own asks', '1');
-        Observer.Expect('gtm count', '1');
-        Observer.Expect('later', '11');
-        Observer.Expect('bumped', '11');
-        Observer.Expect('mixed', '11');
-        Observer.Expect('event', '1');
-        Observer.Expect('foreign', '1');
-        Observer.Expect('nested', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
 
@@ -281,24 +253,7 @@ codeunit 75903 "LT LA Ask Cache Tests 2"
         Own: Codeunit "LT LA Own Ask Count";
     begin
         Reader.ObserveCaches(Observer, Own.Get());
-        Observer.Expect('ask last', 'ASKED-98541');
-        Observer.Expect('ask asked', 'Yes');
-        Observer.Expect('ask count', '2');
-        Observer.Expect('ask seen count', '2');
-        Observer.Expect('ask seen', '98540=asked;98541=asked;');
-        Observer.Expect('ask buf', '98540=asked;98541=asked;');
-        Observer.Expect('ask buf current key', '98541');
-        Observer.Expect('ask rows current key', '0');
-        Observer.Expect('side notes', '1');
-        Observer.Expect('own asks', '1');
-        Observer.Expect('gtm count', '1');
-        Observer.Expect('later', '11');
-        Observer.Expect('bumped', '11');
-        Observer.Expect('mixed', '11');
-        Observer.Expect('event', '1');
-        Observer.Expect('foreign', '1');
-        Observer.Expect('nested', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]

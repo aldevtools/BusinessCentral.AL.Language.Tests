@@ -73,11 +73,13 @@ codeunit 98543 "LT LA XA Ask Cache"
 
     var
         Rows: Record "LT LA XA T1";
+        InstallRows: Record "LT LA XA T1";
         Buf: Record "LT LA XA T2" temporary;
         Seen: Dictionary of [Integer, Text];
         LastAsk: Code[20];
         Asked: Boolean;
         AskCount: Integer;
+        RowsInAskT1: Text;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure OnSetup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
@@ -98,7 +100,14 @@ codeunit 98543 "LT LA XA Ask Cache"
         Buf."No." := TableId;
         Buf.Tag := 'asked';
         if Buf.Insert() then;
+        // Rows sees only the keys 1 to 6 (L1 and L2 write row 1); InstallRows only key 7, the row the install codeunit of the
+        // OnPrem test app writes. So the readings of Rows do not depend on whether that app is installed in the same database.
+        Rows.SetRange("No.", 1, 6);
         if Rows.FindFirst() then;
+        if TableId = Database::"LT LA XA T1" then
+            RowsInAskT1 := Format(Rows."No.");
+        InstallRows.SetRange("No.", 7);
+        if InstallRows.FindFirst() then;
     end;
 
     procedure GetLastAsk(): Code[20]
@@ -154,6 +163,17 @@ codeunit 98543 "LT LA XA Ask Cache"
     procedure GetRowsCurrentKey(): Integer
     begin
         exit(Rows."No.");
+    end;
+
+    // The current key of Rows right after its FindFirst in the ask of T1 ('' when T1 was not asked).
+    procedure GetRowsKeyInAskT1(): Text
+    begin
+        exit(RowsInAskT1);
+    end;
+
+    procedure GetInstallRowsCurrentKey(): Integer
+    begin
+        exit(InstallRows."No.");
     end;
 }
 
