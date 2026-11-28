@@ -154,20 +154,10 @@ codeunit 62361 "RPT Order Rule Tests"
         RP.OK().Invoke();
     end;
 
-    [Test]
-    [HandlerFunctions('PreviewRunHandler')]
-    procedure OrderRule_RunModal_RequestPagePreview()
-    var
-        Observer: Codeunit "Probe Observer";
-        Log: Codeunit "RPT XA Indep Log";
-    begin
-        Log.Take();
-        Report.RunModal(Report::"RPT XA Order Rule", true);
-        Observer.Observe('until handler', HandlerLog);
-        Observer.Observe('after handler', Log.Take());
-        Observer.Finish();
-    end;
-
+    // Report.RunModal with the request page: only the Cancel path. Report 97996 has a dataset and is not ProcessingOnly, so its
+    // request page has no OK action ("The built-in action = OK is not found on the page"), and Preview fails because
+    // the report has no layout ("Report 97996 does not have a valid layout"). The OK order of the request page triggers is pinned
+    // through Report.RunRequestPage above.
     [Test]
     [HandlerFunctions('CancelRunHandler')]
     procedure OrderRule_RunModal_RequestPageCancel()
@@ -183,17 +173,6 @@ codeunit 62361 "RPT Order Rule Tests"
         Observer.Expect('until handler', 'A:rp open;E:rp open;B:rp open;D:rp open;F:rp open;');
         Observer.Expect('after handler', 'A:rp close;E:rp close;B:rp close;D:rp close;F:rp close;');
         Observer.Verify();
-    end;
-
-    // Report 97996 has a dataset and is not ProcessingOnly, so its request page has no OK action (only Print, Preview and
-    // Send to). The run continues through Preview.
-    [RequestPageHandler]
-    procedure PreviewRunHandler(var RP: TestRequestPage "RPT XA Order Rule")
-    var
-        Log: Codeunit "RPT XA Indep Log";
-    begin
-        HandlerLog := Log.Take();
-        RP.Preview().Invoke();
     end;
 
     [RequestPageHandler]
