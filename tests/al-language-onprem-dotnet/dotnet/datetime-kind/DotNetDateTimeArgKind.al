@@ -27,8 +27,9 @@
 //   - 0DT is different from every other AL value: it reaches .NET as 0001-01-01T00:00:00 (DateTime.MinValue) of kind Unspecified (no
 //     suffix, ArrayList holds kind Unspecified, ConvertTimeToUtc with TimeZoneInfo.Utc succeeds). Assigned to a DotNet DateTime (local
 //     or literal) it has Ticks 0, kind Unspecified, 'o' 0001-01-01T00:00:00.0000000, and assigned back to AL it is 0DT again.
-//   - A member that returns a new DateTime keeps the kind of its input: AddHours, AddDays, Add(TimeSpan), Subtract(TimeSpan) and Date of
-//     a Local value stay Local, of an Unspecified value stay Unspecified, of a Utc value stay Utc; ToUniversalTime().AddHours is Utc.
+//   - A member that returns a new DateTime kept the kind of its input in every measured case: Local through AddHours (of Now),
+//     Add(TimeSpan), Subtract(TimeSpan) (of Parse with Z) and Date; Unspecified through AddDays then Date; Utc through AddHours.
+//     ToUniversalTime().AddHours is Utc.
 //   - XmlConvert Local mode and DateTimeOffset always write +00:00 (host zone UTC).
 // BC versions: 27, 28, 29
 

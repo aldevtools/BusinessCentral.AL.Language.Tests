@@ -16,13 +16,14 @@
 //   ToString('T' / 'g', GetCultureInfo('en-US')) and ToString('t', CultureInfo('en-US', false)).
 // Measured locally on BC on Linux 27.5, 28.5 and 29.0 (the CI leg setup); all three gave the same values.
 //   - The session's .NET CurrentCulture is en-US with LongTimePattern "h:mm:ss tt" and ShortTimePattern "h:mm tt" with a PLAIN space
-//     (U+0020). Every form that uses the current culture writes U+0020 before AM/PM: all ToString formats, ToLongTimeString,
+//     (U+0020). Every form that uses the current culture writes U+0020 before AM/PM: every ToString format listed above, ToLongTimeString,
 //     ToShortTimeString, String.Format, Convert.ToString, StringBuilder.Append, DateTimeOffset.ToString(), a DotNet Object, Now.
 //   - A culture object made in code writes U+202F (narrow no-break space): CultureInfo('en-US'), CultureInfo('en-US', false) and
 //     GetCultureInfo('en-US'); their patterns are "h:mm:ss<U+202F>tt". InvariantCulture writes 24-hour time without AM/PM.
-//     Every standard specifier and every other member with such a culture object writes U+202F too (g, T, t, F, f, String.Format,
-//     Convert.ToString, StringBuilder.AppendFormat, DateTimeOffset.ToString). A custom format 'h:mm tt' writes the space of the
-//     format string (U+0020) with any culture.
+//     The measured forms with such a culture object write U+202F too: CultureInfo('en-US') with no specifier, 'G', 'g', 'T', 't', 'F',
+//     'f', String.Format ('{0}' and '{0:t}'), Convert.ToString, StringBuilder.AppendFormat and DateTimeOffset.ToString;
+//     GetCultureInfo('en-US') with no specifier, 'T' and 'g'; CultureInfo('en-US', false) with no specifier and 't'. The custom format
+//     'h:mm tt' writes the space of the format string (U+0020) with the current culture and with CultureInfo('en-US').
 //   - GlobalLanguage does not change the .NET culture (still en-US for 1031, 2057, 1036).
 //   - In a report with FormatRegion = 'de-DE' the .NET culture is de-DE (24-hour, no AM/PM) in OnPreReport and OnAfterGetRecord;
 //     CurrReport.FormatRegion := 'en-GB' switches it to en-GB in that trigger only (OnAfterGetRecord is back to de-DE, while AL Format
