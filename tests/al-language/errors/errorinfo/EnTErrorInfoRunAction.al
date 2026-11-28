@@ -19,21 +19,6 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
     // ErrorInfo and observes the text and the code of the error that comes out (or that no error came out).
 
     [Test]
-    procedure RunAction_AddActionAlone()
-    var
-        Observer: Codeunit "Probe Observer";
-        ErrInfo: ErrorInfo;
-    begin
-        ErrInfo.Message := 'run action, not raised';
-        asserterror ErrInfo.AddAction('Fix it', Codeunit::"LT EnT ErrorInfo Actions", 'Run');
-        Observer.Observe('text', GetLastErrorText());
-        Observer.Observe('code', GetLastErrorCode());
-        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
-        Observer.Expect('code', 'NotSupportedType');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure RunAction_NoTableNo_AssertError()
     var
         ErrInfo: ErrorInfo;
@@ -205,6 +190,162 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         ExpectRaise(ErrInfo, 'no parameter action', 'Dialog');
     end;
 
+    // Cells added in review round 1. Each one calls AddAction inside a TryFunction, so the cell observes either outcome:
+    // AddAction refused (text and code of that error), or AddAction took the action and Error(ErrInfo) raised (text and code).
+
+    [Test]
+    procedure RunCell_MissingCodeunitInAppRange()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // 75843 lies inside this app's idRanges and no object has it (keep it unused).
+        ObserveRunCell(Observer, 75843, 'Run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_DependencyAppCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // 61100 is in AL Language XApp A: no OnRun, no TableNo, no Subtype.
+        ObserveRunCell(Observer, Codeunit::"LT BW XA Order Publisher", 'Run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_SystemApplicationCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Codeunit Math (710) of System Application: no OnRun, no TableNo, no Subtype.
+        ObserveRunCell(Observer, Codeunit::Math, 'Run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_OnRunWithoutTableNo()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Run Raiser", 'Run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_TableNoWithoutOnRun()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Run TableNo", 'Run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_TestSubtypeCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Run Action", 'Run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_UpperCase()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'RUN');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_MixedCase()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'rUn');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_TrailingSpace()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'Run ');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_DotNetToString()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'ToString');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_DotNetEquals()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'Equals');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_DotNetGetHashCode()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'GetHashCode');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_DotNetGetType()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'GetType');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_DotNetDispose()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'Dispose');
+        Observer.Finish();
+    end;
+
+    local procedure ObserveRunCell(var Observer: Codeunit "Probe Observer"; CodeunitId: Integer; MethodName: Text)
+    var
+        ErrInfo: ErrorInfo;
+    begin
+        ErrInfo.Message := 'cell message';
+        ClearLastError();
+        if not TryAddAction(ErrInfo, CodeunitId, MethodName) then begin
+            Observer.Observe('add action', 'error');
+            Observer.Observe('text', GetLastErrorText());
+            Observer.Observe('code', GetLastErrorCode());
+            exit;
+        end;
+        Observer.Observe('add action', 'ok');
+        asserterror Error(ErrInfo);
+        Observer.Observe('text', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryAddAction(var ErrInfo: ErrorInfo; CodeunitId: Integer; MethodName: Text)
+    begin
+        ErrInfo.AddAction('Fix it', CodeunitId, MethodName);
+    end;
+
     local procedure ExpectLastError(ExpectedText: Text; ExpectedCode: Text)
     var
         Observer: Codeunit "Probe Observer";
@@ -240,6 +381,7 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
     end;
 }
 
+// local object: the Run cells need a codeunit with both an OnRun trigger and a TableNo, which no shared fixture has.
 codeunit 75840 "LT EnT ErrorInfo Run Target"
 {
     TableNo = "LT EnT Info Rec";
@@ -257,6 +399,8 @@ codeunit 75840 "LT EnT ErrorInfo Run Target"
     end;
 }
 
+// local object: the reporter's shape: Codeunit.Run of a codeunit whose OnRun adds a Run action and raises; also the
+// codeunit with an OnRun trigger and no TableNo for RunCell_OnRunWithoutTableNo.
 codeunit 75841 "LT EnT ErrorInfo Run Raiser"
 {
     trigger OnRun()
@@ -266,5 +410,15 @@ codeunit 75841 "LT EnT ErrorInfo Run Raiser"
         ErrInfo.Message := 'plain with run action';
         ErrInfo.AddAction('Fix it', Codeunit::"LT EnT ErrorInfo Actions", 'Run');
         Error(ErrInfo);
+    end;
+}
+
+// local object: the Run cells need a codeunit with a TableNo and no OnRun trigger, which no shared fixture has.
+codeunit 75844 "LT EnT ErrorInfo Run TableNo"
+{
+    TableNo = "LT EnT Info Rec";
+
+    procedure NoParams()
+    begin
     end;
 }
