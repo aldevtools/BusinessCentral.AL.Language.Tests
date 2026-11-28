@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), W3 Dataset (67703); cross-app fixtures tests/al-language-xapp-a/R7358XaOrderRule.al
-//   (report 97996, log 97993) and the extensions R7358X<b,d,e,f>OrderRule.al in apps B, D, E and F.
+//   (report 97996, log 97993) and the extensions R7358X<b,d,e,f>OrderRule.al in apps B, D, E and F
+//   (app E is the folder tests/al-language-xapp-m, app name AL Language XApp M; its labels keep the letter E).
 // Area: the rule that orders the report extensions of apps with no dependency path between them (al-runner issue 7358). Four
 //   apps extend one report; each candidate rule (app id as text, as Guid bytes, as a SQL Server uniqueidentifier, app name,
 //   publisher, publish order, extension object id, extension name) predicts another order of the four (see the fixture file
@@ -178,7 +179,10 @@ codeunit 62361 "RPT Order Rule Tests"
         Report.RunModal(Report::"RPT XA Order Rule", true);
         Observer.Observe('until handler', HandlerLog);
         Observer.Observe('after handler', Log.Take());
-        Observer.Finish();
+        // Observed on the corpus CI legs 27.5, 28.5 and 29.0 (run 43617767705), the same on each.
+        Observer.Expect('until handler', 'A:rp open;E:rp open;B:rp open;D:rp open;F:rp open;');
+        Observer.Expect('after handler', 'A:rp close;E:rp close;B:rp close;D:rp close;F:rp close;');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
