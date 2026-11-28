@@ -32,7 +32,7 @@
 //     Session row with the hub id. The own id has one Active Session row (also with this server instance) and one Session row.
 // Not asserted: the position of each 130450 codeunit (the memo held 1, 2, 3 runner codeunits in id order on both local legs)
 //   and the unfiltered row counts of Active Session and Session (tier dependent).
-// Object ids 87431-87439.
+// Object ids 87431-87439; the cell of rows a runner codeunit wrote, at the end of the file: 87451-87458.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: one row per login of a test session; the rows must outlive the test codeunit that wrote them
@@ -554,6 +554,328 @@ codeunit 87439 "LGN RS Runner Handler"
 
     [MessageHandler]
     procedure RsMessageHandler(Msg: Text[1024])
+    begin
+    end;
+}
+#endif
+
+// Cell 2 (AL Runner PR 9426 review): a runner codeunit whose OnRun inserts a row into a table the session's login writes,
+//   read by a later runner codeunit of the same session, and a login that leaves a SecretText in a SingleInstance codeunit.
+// Fixture: this cell's login subscriber (87452) writes one LOGIN row per login of a Web client session into table 87451, and
+//   notes in its SingleInstance memo (87453) the login calls and the rows of 87451 at the first login. In the session of the
+//   130450 codeunits (the hub's mark 'HUB S' exists and is another session) it also puts a SecretText into the memo.
+//   87455 inserts an INSERT row into 87451 in its OnRun; 87456 inserts a COMMIT row and calls Commit() in its OnRun. 87457
+//   (NonRestrictive) and 87458 (MessageHandler, TestPermissions = Disabled) only read. Each runner codeunit adds its kind to
+//   the memo in its OnRun.
+
+// local object: the rows the login of a test session writes and the rows the writer codeunits of this cell insert
+table 87451 "LGN RS Write Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Session Id"; Integer) { }
+        field(3; Kind; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// local object: the subscriber exists to be run by the login of a test session; what it leaves is the subject. It writes only
+// in Web client sessions and never fails.
+codeunit 87452 "LGN RS Write Subs"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterLogin', '', false, false)]
+    local procedure AfterLogin()
+    var
+        Row: Record "LGN RS Write Row";
+        Mark: Record "LGN RS Mark";
+        Memo: Codeunit "LGN RS Write Memo";
+    begin
+        if CurrentClientType() <> ClientType::Web then
+            exit;
+        Memo.NoteLogin(Row.Count());
+        if Mark.Get('HUB S') then
+            if Mark.Value <> SessionId() then
+                Memo.SetSecret('LGN RS secret');
+        Row.Init();
+        Row."Session Id" := SessionId();
+        Row.Kind := 'LOGIN';
+        Row.Insert();
+    end;
+}
+
+// singleinstance-shared-on-purpose: the subject is the session state that the login leaves and every runner codeunit of this
+// cell shares; filled by the login subscriber and by the runner codeunits of this cell, never reset.
+codeunit 87453 "LGN RS Write Memo"
+{
+    SingleInstance = true;
+
+    var
+        LoginCalls: Integer;
+        RowsAtLogin: Integer;
+        Secret: SecretText;
+        Kinds: List of [Text];
+        KindSessions: List of [Integer];
+
+    procedure NoteLogin(RowsNow: Integer)
+    begin
+        LoginCalls += 1;
+        if LoginCalls = 1 then
+            RowsAtLogin := RowsNow;
+    end;
+
+    procedure SetSecret(Value: Text)
+    begin
+        Secret := Value;
+    end;
+
+    procedure SecretIsEmpty(): Boolean
+    begin
+        exit(Secret.IsEmpty());
+    end;
+
+    procedure LoginCount(): Integer
+    begin
+        exit(LoginCalls);
+    end;
+
+    procedure RowsAtFirstLogin(): Integer
+    begin
+        exit(RowsAtLogin);
+    end;
+
+    // Called by each runner codeunit of this cell in its OnRun.
+    procedure AddKind(Kind: Text; SessionNo: Integer)
+    begin
+        Kinds.Add(Kind);
+        KindSessions.Add(SessionNo);
+    end;
+
+    procedure HasKind(Kind: Text): Boolean
+    begin
+        exit(Kinds.Contains(Kind));
+    end;
+
+    procedure KindCount(): Integer
+    begin
+        exit(Kinds.Count());
+    end;
+
+    procedure OtherSessions(SessionNo: Integer): Integer
+    var
+        S: Integer;
+        N: Integer;
+    begin
+        foreach S in KindSessions do
+            if S <> SessionNo then
+                N += 1;
+        exit(N);
+    end;
+}
+
+// The reads every runner codeunit of this cell shares.
+codeunit 87454 "LGN RS Write Probe"
+{
+    procedure KindRows(Kind: Code[10]): Integer
+    var
+        Row: Record "LGN RS Write Row";
+    begin
+        Row.SetRange(Kind, Kind);
+        exit(Row.Count());
+    end;
+
+    procedure SessionLoginRows(SessionNo: Integer): Integer
+    var
+        Row: Record "LGN RS Write Row";
+    begin
+        Row.SetRange(Kind, 'LOGIN');
+        Row.SetRange("Session Id", SessionNo);
+        exit(Row.Count());
+    end;
+
+    procedure AllRows(): Integer
+    var
+        Row: Record "LGN RS Write Row";
+    begin
+        exit(Row.Count());
+    end;
+
+    procedure HubSession(): Integer
+    var
+        Mark: Record "LGN RS Mark";
+    begin
+        if Mark.Get('HUB S') then
+            exit(Mark.Value);
+        exit(-1);
+    end;
+
+    // What a runner codeunit of this cell sees of the rows and of the memo. Own: the kind this codeunit inserted in OnRun ('' none).
+    procedure ObserveCell(var Observer: Codeunit "Probe Observer"; Own: Code[10])
+    var
+        Memo: Codeunit "LGN RS Write Memo";
+        InsertRows: Integer;
+        CommitRows: Integer;
+    begin
+        InsertRows := KindRows('INSERT');
+        CommitRows := KindRows('COMMIT');
+        Observer.Observe('this codeunit in the memo', Format(Memo.HasKind(Own)));
+        Observer.Observe('memo kinds with another SessionId()', Format(Memo.OtherSessions(SessionId())));
+        Observer.Observe('memo kinds (position)', Format(Memo.KindCount()));
+        Observer.Observe('OnAfterLogin calls in this session', Format(Memo.LoginCount()));
+        Observer.Observe('rows of the write table at the first login of this session', Format(Memo.RowsAtFirstLogin()));
+        Observer.Observe('SecretText the login set is empty', Format(Memo.SecretIsEmpty()));
+        Observer.Observe('LOGIN rows', Format(KindRows('LOGIN')));
+        Observer.Observe('LOGIN rows of this session', Format(SessionLoginRows(SessionId())));
+        Observer.Observe('LOGIN rows of the hub session', Format(SessionLoginRows(HubSession())));
+        Observer.Observe('INSERT writer ran before or is this codeunit (memo)', Format(Memo.HasKind('INSERT')));
+        Observer.Observe('INSERT rows', Format(InsertRows));
+        Observer.Observe('INSERT rows = 1 when the INSERT writer ran, else 0', Format(InsertRows = Bool2Int(Memo.HasKind('INSERT'))));
+        Observer.Observe('INSERT rows = 0', Format(InsertRows = 0));
+        Observer.Observe('COMMIT writer ran before or is this codeunit (memo)', Format(Memo.HasKind('COMMIT')));
+        Observer.Observe('COMMIT rows', Format(CommitRows));
+        Observer.Observe('COMMIT rows = 1 when the COMMIT writer ran, else 0', Format(CommitRows = Bool2Int(Memo.HasKind('COMMIT'))));
+        Observer.Observe('COMMIT rows = 0', Format(CommitRows = 0));
+        Observer.Observe('rows of the write table', Format(AllRows()));
+        Observer.Observe('rows of the write table = 2 + INSERT rows + COMMIT rows', Format(AllRows() = 2 + InsertRows + CommitRows));
+    end;
+
+    local procedure Bool2Int(B: Boolean): Integer
+    begin
+        if B then
+            exit(1);
+        exit(0);
+    end;
+}
+
+// A 130450 codeunit whose OnRun inserts a row into the table the session's login writes, without Commit().
+#if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
+codeunit 87455 "LGN RS Writer Insert"
+{
+    Subtype = Test;
+    TestPermissions = NonRestrictive;
+
+    var
+        Probe: Codeunit "LGN RS Write Probe";
+
+    trigger OnRun()
+    var
+        Row: Record "LGN RS Write Row";
+        Memo: Codeunit "LGN RS Write Memo";
+    begin
+        Memo.AddKind('INSERT', SessionId());
+        Row.Init();
+        Row.Kind := 'INSERT';
+        Row.Insert();
+    end;
+
+    [Test]
+    procedure RS_WriteIns_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Probe.ObserveCell(Observer, 'INSERT');
+        Observer.Finish();
+    end;
+}
+#endif
+
+// A 130450 codeunit whose OnRun inserts a row into the table the session's login writes and calls Commit().
+#if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
+codeunit 87456 "LGN RS Writer Commit"
+{
+    Subtype = Test;
+    TestPermissions = NonRestrictive;
+
+    var
+        Probe: Codeunit "LGN RS Write Probe";
+
+    trigger OnRun()
+    var
+        Row: Record "LGN RS Write Row";
+        Memo: Codeunit "LGN RS Write Memo";
+    begin
+        Memo.AddKind('COMMIT', SessionId());
+        Row.Init();
+        Row.Kind := 'COMMIT';
+        Row.Insert();
+        Commit();
+    end;
+
+    [Test]
+    procedure RS_WriteCom_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Probe.ObserveCell(Observer, 'COMMIT');
+        Observer.Finish();
+    end;
+}
+#endif
+
+// A 130450 codeunit that only reads: no handler functions, TestPermissions = NonRestrictive.
+#if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
+codeunit 87457 "LGN RS After Writers"
+{
+    Subtype = Test;
+    TestPermissions = NonRestrictive;
+
+    var
+        Probe: Codeunit "LGN RS Write Probe";
+
+    trigger OnRun()
+    var
+        Memo: Codeunit "LGN RS Write Memo";
+    begin
+        Memo.AddKind('READN', SessionId());
+    end;
+
+    [Test]
+    procedure RS_ReadN_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Probe.ObserveCell(Observer, 'READN');
+        Observer.Finish();
+    end;
+}
+#endif
+
+// A 130450 codeunit that only reads: a MessageHandler, TestPermissions = Disabled.
+#if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
+codeunit 87458 "LGN RS After Writers Handler"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Probe: Codeunit "LGN RS Write Probe";
+
+    trigger OnRun()
+    var
+        Memo: Codeunit "LGN RS Write Memo";
+    begin
+        Memo.AddKind('READH', SessionId());
+    end;
+
+    [Test]
+    [HandlerFunctions('RsWriteMessageHandler')]
+    procedure RS_ReadH_Rows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Message('RS write probe');
+        Probe.ObserveCell(Observer, 'READH');
+        Observer.Finish();
+    end;
+
+    [MessageHandler]
+    procedure RsWriteMessageHandler(Msg: Text[1024])
     begin
     end;
 }
