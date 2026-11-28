@@ -11,13 +11,13 @@
 //   codeunits through the TestRunnerHub with their RequiredTestIsolation, in ascending id order. BC 27 legs run every codeunit
 //   under "Test Runner - Isol. Codeunit" (130450); the observing tests and codeunits exist only on BC 28+ (#if BC28PLUS).
 // Fixture: this file's login subscriber writes one row per OnAfterLogin and per OnRegisterAssistedSetup in a Web session (table
-//   87400) and counts the calls in a SingleInstance codeunit (87412). A Disabled codeunit's first test (never fails) writes a
-//   snapshot (table 87401: session id, the two counters, the rows, the newest entry); later codeunits compare with it. A Disabled
+//   87530) and counts the calls in a SingleInstance codeunit (87542). A Disabled codeunit's first test (never fails) writes a
+//   snapshot (table 87531: session id, the two counters, the rows, the newest entry); later codeunits compare with it. A Disabled
 //   A codeunit's last test writes its end time and waits 61 seconds, so a later login is outside the one minute in which
 //   "User Login Time Tracker".CreateOrUpdateLoginInfo skips the update of User Login.
-// Cells: 87404 anchor (Disabled); 87405, 87406 control (Codeunit, Codeunit; cell 6); 87407 -> 87408 Disabled -> Disabled (cells 1,
-//   4, 5); 87409 -> 87410 Disabled -> Codeunit (cell 2, cell 5); 87411 deletes the login's rows -> 87413 Disabled, 87428 Codeunit,
-//   87429 Function (cell 3).
+// Cells: 87534 anchor (Disabled); 87535, 87536 control (Codeunit, Codeunit; cell 6); 87537 -> 87538 Disabled -> Disabled (cells 1,
+//   4, 5); 87539 -> 87540 Disabled -> Codeunit (cell 2, cell 5); 87541 deletes the login's rows -> 87543 Disabled, 87544 Codeunit,
+//   87545 Function (cell 3).
 // Measured on BC 28.5 (28.5.54976.59048) and 29.0 (29.0.54011.59052), local BC on Linux legs that mirror the CI legs (2026-11-28):
 //   - The hub runs every test codeunit in ONE session (same session as the snapshot: Yes in every codeunit).
 //   - OnAfterLogin was raised once in that session, already when the anchor's first test ran, and never again: 0 calls since every
@@ -36,11 +36,11 @@
 //     state right after the login.
 // BC 27.5: not measured. The observing tests and codeunits exist only on BC 28+ (#if BC28PLUS). A local BC 27.5 leg ran these
 //   codeunits through the hub (same values as 28 and 29); the CI 27 legs run them under 130450, which needs a CI observation.
-// Object ids 87400-87413, 87428-87430.
+// Object ids 87530-87543, 87544-87430.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the rows are written by this file's login subscriber and must outlive the test codeunit that wrote them
-table 87400 "LGN DLW Login Row"
+table 87530 "LGN DLW Login Row"
 {
     DataClassification = SystemMetadata;
 
@@ -60,7 +60,7 @@ table 87400 "LGN DLW Login Row"
 }
 
 // local object: what one test codeunit leaves for the next one; it must be committed and read by a later codeunit
-table 87401 "LGN DLW Mark"
+table 87531 "LGN DLW Mark"
 {
     DataClassification = SystemMetadata;
 
@@ -79,7 +79,7 @@ table 87401 "LGN DLW Mark"
 
 // local object: the subscribers exist to be run by the login of each test codeunit's session; when they run is the subject.
 // They write only in a Web session (the test session; not in background sessions) and never fail.
-codeunit 87402 "LGN DLW Login Subs"
+codeunit 87532 "LGN DLW Login Subs"
 {
     local procedure Note(EventKind: Code[10])
     var
@@ -112,7 +112,7 @@ codeunit 87402 "LGN DLW Login Subs"
 
 // singleinstance-shared-on-purpose: the subject is how often the login runs in the one session the test runner uses for several
 // test codeunits; the counter is the session's memory of it and is never reset, and every test reads it relative to a mark.
-codeunit 87412 "LGN DLW Login Count"
+codeunit 87542 "LGN DLW Login Count"
 {
     SingleInstance = true;
 
@@ -139,7 +139,7 @@ codeunit 87412 "LGN DLW Login Count"
 }
 
 // The reads and writes every test codeunit of this file shares.
-codeunit 87403 "LGN DLW Probe"
+codeunit 87533 "LGN DLW Probe"
 {
     procedure LiveCalls(EventKind: Code[10]): Integer
     var
@@ -328,7 +328,7 @@ codeunit 87403 "LGN DLW Probe"
 
 
 // The anchor: a Disabled codeunit whose snapshot the two control codeunits compare with.
-codeunit 87404 "LGN DLW Anchor"
+codeunit 87534 "LGN DLW Anchor"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -364,7 +364,7 @@ codeunit 87404 "LGN DLW Anchor"
 
 // Cell 6, control: two codeunits under Codeunit isolation after the anchor.
 #if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
-codeunit 87405 "LGN DLW Ctl A"
+codeunit 87535 "LGN DLW Ctl A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -391,7 +391,7 @@ codeunit 87405 "LGN DLW Ctl A"
 #endif
 
 #if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
-codeunit 87406 "LGN DLW Ctl B"
+codeunit 87536 "LGN DLW Ctl B"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -418,7 +418,7 @@ codeunit 87406 "LGN DLW Ctl B"
 #endif
 
 // Cells 1, 4 and 5: Disabled A, then Disabled B.
-codeunit 87407 "LGN DLW G1 A"
+codeunit 87537 "LGN DLW G1 A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -458,7 +458,7 @@ codeunit 87407 "LGN DLW G1 A"
 }
 
 #if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
-codeunit 87408 "LGN DLW G1 B"
+codeunit 87538 "LGN DLW G1 B"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -493,7 +493,7 @@ codeunit 87408 "LGN DLW G1 B"
 #endif
 
 // Cell 2: Disabled A, then B under Codeunit isolation.
-codeunit 87409 "LGN DLW G2 A"
+codeunit 87539 "LGN DLW G2 A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -533,7 +533,7 @@ codeunit 87409 "LGN DLW G2 A"
 }
 
 #if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
-codeunit 87410 "LGN DLW G2 B"
+codeunit 87540 "LGN DLW G2 B"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -568,7 +568,7 @@ codeunit 87410 "LGN DLW G2 B"
 #endif
 
 // Cell 3: a Disabled codeunit deletes the login's rows, then the next codeunit reads them.
-codeunit 87411 "LGN DLW G3 A"
+codeunit 87541 "LGN DLW G3 A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -623,7 +623,7 @@ codeunit 87411 "LGN DLW G3 A"
 }
 
 #if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
-codeunit 87413 "LGN DLW G3 B"
+codeunit 87543 "LGN DLW G3 B"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -650,7 +650,7 @@ codeunit 87413 "LGN DLW G3 B"
 
 #if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450): not measured
 // Cell 3, Codeunit isolation: after G3A deleted the login's rows (and G3B read them), a Codeunit isolation codeunit reads them.
-codeunit 87428 "LGN DLW G3 C"
+codeunit 87544 "LGN DLW G3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -680,7 +680,7 @@ codeunit 87428 "LGN DLW G3 C"
 
 // Cell 3, Function isolation: after G3A's delete, the first test reads the rows and inserts one of its own; the second test reads
 // them again. Rolled back to what G3A left (0 rows) or to the state right after the login (1 login row, 1 registration row)?
-codeunit 87429 "LGN DLW G3 D"
+codeunit 87545 "LGN DLW G3 D"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -741,7 +741,7 @@ codeunit 87429 "LGN DLW G3 D"
 }
 
 // What the Function isolation codeunit's first test saw; read by its second test (survives the rollback of the test).
-codeunit 87430 "LGN DLW Fn Log"
+codeunit 87546 "LGN DLW Fn Log"
 {
     SingleInstance = true;
 
