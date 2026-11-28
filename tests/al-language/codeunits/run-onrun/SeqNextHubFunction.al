@@ -37,7 +37,7 @@
 //   - 28.5 and 29.0, the hub's Function isolation: OnRun finds every E sequence ('found'; the install code made it) and
 //     creates every O sequence ('created'). Test a's Next stays taken in the next test: E2 (CompanyWide = true) and E3 (Next,
 //     then Commit) read cur=S+1 and Next gives S+2. O1 and O2 (created in OnRun) usually give S+1 in test b, after test a
-//     took S; sometimes test b reads 'missing' (issue 1614), so on 28 and later their b readings are not asserted. Test a's
+//     took S; sometimes test b reads 'missing' on 28.5 (issue 1614), so on 28.5 their b readings are not asserted. Test a's
 //     Restart (E4) and Delete (E5) are undone: test b reads cur=S and Next gives S+1.
 //     History, before the install code: OnRun created every sequence ('created'), and E1 (CompanyWide = false, Next) read
 //     'missing' in test b when it was the first codeunit the hub ran; E1C below measured that position.
@@ -72,8 +72,9 @@
 //     Measured on a local BC 27.5 before this commit: every E cell read 'found' (that host's harness is not
 //     the Linux legs', so its b readings are not used).
 //     The onrun Expect is now 'found' without a version guard, and the CI legs check it.
-//   - O cells: their shape is a sequence created in OnRun, so install code cannot help. On 28 and later, b_start, b_taken
-//     and b_after are observed and not asserted (Observer.Ignore): the hub does not give one reading for them.
+//   - O cells: their shape is a sequence created in OnRun, so install code cannot help. On 28.5, b_start, b_taken
+//     and b_after are observed and not asserted (Observer.Ignore): the hub does not give one reading for them. The flake
+//     was seen on 28.5 only; 29.0 never failed, so 29.0 keeps the measured readings (cur=S, S+1, cur=S+1).
 // Object ids 73330-73339.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -651,8 +652,8 @@ codeunit 73336 "LT SQH O1 OnRun Next"
         Observer.Expect('a_start', 'cur=S');
         Observer.Expect('a_changed', 'cur=S');
         Observer.Expect('a_taken', 'S');
-#if BC28PLUS
-        // Not asserted on 28+: the hub's Function isolation sometimes also rolls back the sequence OnRun created (see the header).
+#if BC28PLUS and not BC29PLUS
+        // Not asserted on 28.5: the hub's Function isolation sometimes also rolls back the sequence OnRun created (see the header).
         Observer.Ignore('b_start');
         Observer.Ignore('b_taken');
         Observer.Ignore('b_after');
@@ -744,8 +745,8 @@ codeunit 73337 "LT SQH O2 OnRun CompanyWide"
         Observer.Expect('a_start', 'cur=S');
         Observer.Expect('a_changed', 'cur=S');
         Observer.Expect('a_taken', 'S');
-#if BC28PLUS
-        // Not asserted on 28+: the hub's Function isolation sometimes also rolls back the sequence OnRun created (see the header).
+#if BC28PLUS and not BC29PLUS
+        // Not asserted on 28.5: the hub's Function isolation sometimes also rolls back the sequence OnRun created (see the header).
         Observer.Ignore('b_start');
         Observer.Ignore('b_taken');
         Observer.Ignore('b_after');
