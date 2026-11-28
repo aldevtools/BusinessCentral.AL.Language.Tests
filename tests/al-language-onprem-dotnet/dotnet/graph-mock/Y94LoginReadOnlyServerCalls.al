@@ -44,8 +44,9 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
 
     local procedure Outcome(Ok: Boolean; Value: Boolean): Text
     begin
+        // On success, also the last error the call left behind (each call follows ClearLastError()).
         if Ok then
-            exit('ok:' + Format(Value));
+            exit('ok:' + Format(Value) + ';last=[' + GetLastErrorText() + ']');
         exit('error:' + GetLastErrorText() + '|' + GetLastErrorCode());
     end;
 
@@ -151,15 +152,7 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         Observer.Observe('facade_again', Outcome(TryFacadeM365(B), B));
         Observer.Observe('last_error_after_facade', '[' + GetLastErrorText() + ']');
         Observer.Observe('state_after_facade_unchanged', Format(Snapshot() = Before));
-        Observer.Expect('state_before', 'lang=1033;workdate=<workdate>;pers=BUSINESS MANAGER/1033/Tenant;userprops=3');
-        Observer.Expect('direct', 'ok:No');
-        Observer.Expect('direct_again', 'ok:No');
-        Observer.Expect('state_after_direct_unchanged', 'Yes');
-        Observer.Expect('facade', 'ok:No');
-        Observer.Expect('facade_again', 'ok:No');
-        Observer.Expect('last_error_after_facade', '[]');
-        Observer.Expect('state_after_facade_unchanged', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -180,13 +173,7 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         ClearLastError();
         Observer.Observe('facade_again', Outcome(TryFacadeEntraGroups(B), B));
         Observer.Observe('state_after_facade_unchanged', Format(Snapshot() = Before));
-        Observer.Expect('direct', 'ok:No');
-        Observer.Expect('direct_again', 'ok:No');
-        Observer.Expect('state_after_direct_unchanged', 'Yes');
-        Observer.Expect('facade', 'ok:No');
-        Observer.Expect('facade_again', 'ok:No');
-        Observer.Expect('state_after_facade_unchanged', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -207,13 +194,7 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         ClearLastError();
         Observer.Observe('facade_again', Outcome(TryFacadeApiServices(B), B));
         Observer.Observe('state_after_facade_unchanged', Format(Snapshot() = Before));
-        Observer.Expect('direct', 'ok:Yes');
-        Observer.Expect('direct_again', 'ok:Yes');
-        Observer.Expect('state_after_direct_unchanged', 'Yes');
-        Observer.Expect('facade', 'ok:Yes');
-        Observer.Expect('facade_again', 'ok:Yes');
-        Observer.Expect('state_after_facade_unchanged', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -236,14 +217,7 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         ClearLastError();
         Observer.Observe('facade_again', Outcome(TryFacadeSaaSInfrastructure(B), B));
         Observer.Observe('state_after_facade_unchanged', Format(Snapshot() = Before));
-        Observer.Expect('is_saas', 'Yes');
-        Observer.Expect('direct', 'ok:No');
-        Observer.Expect('direct_again', 'ok:No');
-        Observer.Expect('state_after_direct_unchanged', 'Yes');
-        Observer.Expect('facade', 'ok:No');
-        Observer.Expect('facade_again', 'ok:No');
-        Observer.Expect('state_after_facade_unchanged', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -253,12 +227,13 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         Before: Text;
     begin
         Before := Snapshot();
+        ClearLastError();
         Observer.Observe('value', Format(TaskScheduler.CanCreateTask()));
+        Observer.Observe('last_error_after_value', '[' + GetLastErrorText() + ']');
+        ClearLastError();
         Observer.Observe('again', Format(TaskScheduler.CanCreateTask()));
+        Observer.Observe('last_error_after_again', '[' + GetLastErrorText() + ']');
         Observer.Observe('state_after_unchanged', Format(Snapshot() = Before));
-        Observer.Expect('value', 'No');
-        Observer.Expect('again', 'No');
-        Observer.Expect('state_after_unchanged', 'Yes');
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
