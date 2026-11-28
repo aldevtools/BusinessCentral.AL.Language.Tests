@@ -1,13 +1,26 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/errorinfo/errorinfo-addaction-method
 // Scope: in-scope
-// Probe: al-runner issue 8401. The reporter measured on BC 28.4 W1 that Error(ErrorInfo) whose action names the method Run
-// fails with the text and code asserted below; the other cells are what the corpus CI matrix measures.
+// Probe: al-runner issue 8401. The reporter measured on BC 28.4 W1 that an ErrorInfo action that names the method Run fails
+// with the text and code asserted below. Every cell is measured on BC 27.5, 28.5 and 29.0 (corpus CI matrix).
 //
-// Error(ErrorInfo) with AddAction: the method name Run (any case, with a description, after another action, on codeunit 0
-// or a missing codeunit, collectible in and out of a collecting scope, Internal), the names OnRun and NoSuchMethod, methods
-// of other signatures. BC refuses the AddAction call itself for a Run method, so no Error, TestField or FieldError call with such an ErrorInfo is reachable.
-// Fixtures used: Probe Observer (69160); table 73026 and codeunit 73027 (EnTErrorInfoProps.al, EnTErrorInfoRaise.al);
-// self-contained codeunits 75840, 75841, 75842
+// ErrorInfo.AddAction(Caption, CodeunitId, MethodName). BC refuses the AddAction call itself (not the later Error call) with
+// 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.' / NotSupportedType when MethodName is Run in any case (Run, run,
+// RUN, rUn), on every existing codeunit measured: no OnRun and no TableNo (73027), OnRun and TableNo (75840), OnRun only (75841),
+// TableNo only (75844), Subtype = Test (75842), a codeunit of the dependency app AL Language XApp A (61100), and the System
+// Application codeunit Math (710). The refusal is the same with a description, after a proper action, with an empty message,
+// for ErrorType::Internal, for a collectible ErrorInfo in and out of a collecting scope, and inside Codeunit.Run (Run returns false).
+// AddAction takes the action, and Error(ErrInfo) raises the plain message with code Dialog, for: Run on codeunit 0, on an id no
+// object has (99999999 outside every app range, 75843 inside this app's range), 'Run ' with a trailing space, the names OnRun
+// and NoSuchMethod, and AL methods with a Record parameter or none.
+// Names of public members of the .NET classes BC generates for a codeunit behave the same way. Refused with 'The type <T> is
+// unknown.' / NotSupportedType: RunAsync (T = Microsoft.Dynamics.Nav.Types.DataError), ToString
+// (Microsoft.Dynamics.Nav.Runtime.NavSession), CreateHandle (Microsoft.Dynamics.Nav.Runtime.ITreeObject), CompareTo
+// (Microsoft.Dynamics.Nav.Runtime.NavValue), StoreToBytes (System.IO.BinaryWriter). Taken: Equals, GetHashCode, GetType, Dispose,
+// RunCodeunit, Invoke, InvokeRun, Clear, BindSubscription, TryInvoke, HasPublicMethod, SetGlobalVariable, ToText, GetBytes,
+// GetSqlWritableValue, ToInt32. Only the names listed here are measured.
+// Fixtures used: Probe Observer (69160); table 73026 and codeunit 73027 (EnTErrorInfoProps.al, EnTErrorInfoRaise.al); codeunit
+// 61100 (AL Language XApp A); System Application codeunit Math (710); self-contained codeunits 75840, 75841, 75842, 75844.
+// Id 75843 must stay unused: RunCell_MissingCodeunitInAppRange needs an id inside the app range that no object has.
 // BC versions: 27.5+
 
 codeunit 75842 "LT EnT ErrorInfo Run Action"
@@ -200,7 +213,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
     begin
         // 75843 lies inside this app's idRanges and no object has it (keep it unused).
         ObserveRunCell(Observer, 75843, 'Run');
-        Observer.Finish();
+        Observer.Expect('add action', 'ok');
+        Observer.Expect('text', 'cell message');
+        Observer.Expect('code', 'Dialog');
+        Observer.Verify();
     end;
 
     [Test]
@@ -210,7 +226,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
     begin
         // 61100 is in AL Language XApp A: no OnRun, no TableNo, no Subtype.
         ObserveRunCell(Observer, Codeunit::"LT BW XA Order Publisher", 'Run');
-        Observer.Finish();
+        Observer.Expect('add action', 'error');
+        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
+        Observer.Expect('code', 'NotSupportedType');
+        Observer.Verify();
     end;
 
     [Test]
@@ -220,7 +239,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
     begin
         // Codeunit Math (710) of System Application: no OnRun, no TableNo, no Subtype.
         ObserveRunCell(Observer, Codeunit::Math, 'Run');
-        Observer.Finish();
+        Observer.Expect('add action', 'error');
+        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
+        Observer.Expect('code', 'NotSupportedType');
+        Observer.Verify();
     end;
 
     [Test]
@@ -229,7 +251,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Run Raiser", 'Run');
-        Observer.Finish();
+        Observer.Expect('add action', 'error');
+        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
+        Observer.Expect('code', 'NotSupportedType');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,7 +263,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Run TableNo", 'Run');
-        Observer.Finish();
+        Observer.Expect('add action', 'error');
+        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
+        Observer.Expect('code', 'NotSupportedType');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +275,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Run Action", 'Run');
-        Observer.Finish();
+        Observer.Expect('add action', 'error');
+        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
+        Observer.Expect('code', 'NotSupportedType');
+        Observer.Verify();
     end;
 
     [Test]
@@ -256,7 +287,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'RUN');
-        Observer.Finish();
+        Observer.Expect('add action', 'error');
+        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
+        Observer.Expect('code', 'NotSupportedType');
+        Observer.Verify();
     end;
 
     [Test]
@@ -265,7 +299,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'rUn');
-        Observer.Finish();
+        Observer.Expect('add action', 'error');
+        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
+        Observer.Expect('code', 'NotSupportedType');
+        Observer.Verify();
     end;
 
     [Test]
@@ -274,7 +311,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'Run ');
-        Observer.Finish();
+        Observer.Expect('add action', 'ok');
+        Observer.Expect('text', 'cell message');
+        Observer.Expect('code', 'Dialog');
+        Observer.Verify();
     end;
 
     [Test]
@@ -283,7 +323,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'ToString');
-        Observer.Finish();
+        Observer.Expect('add action', 'error');
+        Observer.Expect('text', 'The type Microsoft.Dynamics.Nav.Runtime.NavSession is unknown.');
+        Observer.Expect('code', 'NotSupportedType');
+        Observer.Verify();
     end;
 
     [Test]
@@ -292,7 +335,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'Equals');
-        Observer.Finish();
+        Observer.Expect('add action', 'ok');
+        Observer.Expect('text', 'cell message');
+        Observer.Expect('code', 'Dialog');
+        Observer.Verify();
     end;
 
     [Test]
@@ -301,7 +347,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'GetHashCode');
-        Observer.Finish();
+        Observer.Expect('add action', 'ok');
+        Observer.Expect('text', 'cell message');
+        Observer.Expect('code', 'Dialog');
+        Observer.Verify();
     end;
 
     [Test]
@@ -310,7 +359,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'GetType');
-        Observer.Finish();
+        Observer.Expect('add action', 'ok');
+        Observer.Expect('text', 'cell message');
+        Observer.Expect('code', 'Dialog');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +371,10 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveRunCell(Observer, Codeunit::"LT EnT ErrorInfo Actions", 'Dispose');
-        Observer.Finish();
+        Observer.Expect('add action', 'ok');
+        Observer.Expect('text', 'cell message');
+        Observer.Expect('code', 'Dialog');
+        Observer.Verify();
     end;
 
     // Public members of the classes BC generates for a codeunit (NavCodeunit, NavComplexValue, NavValue), used as the method name.
@@ -336,7 +391,31 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         ObserveNamedCell(Observer, 'clear', Codeunit::"LT EnT ErrorInfo Actions", 'Clear');
         ObserveNamedCell(Observer, 'bindsubscription', Codeunit::"LT EnT ErrorInfo Actions", 'BindSubscription');
         ObserveNamedCell(Observer, 'tryinvoke', Codeunit::"LT EnT ErrorInfo Actions", 'TryInvoke');
-        Observer.Finish();
+        Observer.Expect('runasync add action', 'error');
+        Observer.Expect('runasync text', 'The type Microsoft.Dynamics.Nav.Types.DataError is unknown.');
+        Observer.Expect('runasync code', 'NotSupportedType');
+        Observer.Expect('runcodeunit add action', 'ok');
+        Observer.Expect('runcodeunit text', 'cell message');
+        Observer.Expect('runcodeunit code', 'Dialog');
+        Observer.Expect('invoke add action', 'ok');
+        Observer.Expect('invoke text', 'cell message');
+        Observer.Expect('invoke code', 'Dialog');
+        Observer.Expect('invokerun add action', 'ok');
+        Observer.Expect('invokerun text', 'cell message');
+        Observer.Expect('invokerun code', 'Dialog');
+        Observer.Expect('createhandle add action', 'error');
+        Observer.Expect('createhandle text', 'The type Microsoft.Dynamics.Nav.Runtime.ITreeObject is unknown.');
+        Observer.Expect('createhandle code', 'NotSupportedType');
+        Observer.Expect('clear add action', 'ok');
+        Observer.Expect('clear text', 'cell message');
+        Observer.Expect('clear code', 'Dialog');
+        Observer.Expect('bindsubscription add action', 'ok');
+        Observer.Expect('bindsubscription text', 'cell message');
+        Observer.Expect('bindsubscription code', 'Dialog');
+        Observer.Expect('tryinvoke add action', 'ok');
+        Observer.Expect('tryinvoke text', 'cell message');
+        Observer.Expect('tryinvoke code', 'Dialog');
+        Observer.Verify();
     end;
 
     [Test]
@@ -352,7 +431,31 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         ObserveNamedCell(Observer, 'storetobytes', Codeunit::"LT EnT ErrorInfo Actions", 'StoreToBytes');
         ObserveNamedCell(Observer, 'getsqlwritablevalue', Codeunit::"LT EnT ErrorInfo Actions", 'GetSqlWritableValue');
         ObserveNamedCell(Observer, 'toint32', Codeunit::"LT EnT ErrorInfo Actions", 'ToInt32');
-        Observer.Finish();
+        Observer.Expect('haspublicmethod add action', 'ok');
+        Observer.Expect('haspublicmethod text', 'cell message');
+        Observer.Expect('haspublicmethod code', 'Dialog');
+        Observer.Expect('setglobalvariable add action', 'ok');
+        Observer.Expect('setglobalvariable text', 'cell message');
+        Observer.Expect('setglobalvariable code', 'Dialog');
+        Observer.Expect('compareto add action', 'error');
+        Observer.Expect('compareto text', 'The type Microsoft.Dynamics.Nav.Runtime.NavValue is unknown.');
+        Observer.Expect('compareto code', 'NotSupportedType');
+        Observer.Expect('totext add action', 'ok');
+        Observer.Expect('totext text', 'cell message');
+        Observer.Expect('totext code', 'Dialog');
+        Observer.Expect('getbytes add action', 'ok');
+        Observer.Expect('getbytes text', 'cell message');
+        Observer.Expect('getbytes code', 'Dialog');
+        Observer.Expect('storetobytes add action', 'error');
+        Observer.Expect('storetobytes text', 'The type System.IO.BinaryWriter is unknown.');
+        Observer.Expect('storetobytes code', 'NotSupportedType');
+        Observer.Expect('getsqlwritablevalue add action', 'ok');
+        Observer.Expect('getsqlwritablevalue text', 'cell message');
+        Observer.Expect('getsqlwritablevalue code', 'Dialog');
+        Observer.Expect('toint32 add action', 'ok');
+        Observer.Expect('toint32 text', 'cell message');
+        Observer.Expect('toint32 code', 'Dialog');
+        Observer.Verify();
     end;
 
     local procedure ObserveNamedCell(var Observer: Codeunit "Probe Observer"; Prefix: Text; CodeunitId: Integer; MethodName: Text)
