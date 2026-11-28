@@ -1,11 +1,20 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/text/text-data-type
 // Scope: in-scope
 // Fixtures used: codeunit 69160 "Probe Observer"
-// Facts: Text and Code hold one half of a UTF-16 surrogate pair (CopyStr of a pair, or a Char assigned 55357 / 56832). Values are shown as
-// lists of UTF-16 codes. In memory the lone half stays as it is through text functions, TextBuilder (except Insert at 0 of a low half, which
-// raises), comparisons (ordinal, no pairing), Error and Message text, and Text variables. A write to a stream with an encoding, a Base64
-// round trip, and a read back from a table field turn the lone half into 65533. Stream writes without an encoding turn it into 63.
-// The three BC versions agree on every observed value.
+// Facts: Text and Code hold one half of a UTF-16 surrogate pair (CopyStr of a pair, or a Char assigned 55357 / 56832; a second
+// pair of halves, 55296 and 57343, for TextBuilder ops 1-19 again, cells d800_dfff_*). Values are shown as lists of UTF-16 codes.
+// - In memory the lone half stays as it is through text functions (Trim, Replace, CopyStr, PadStr ...), TextBuilder, Error and
+//   Message text, Text variables, Evaluate into Text, Code and Char (Evaluate into Integer and Boolean fails), and JSON values
+//   and keys (the raw half is kept; an escaped "\uD83D" read from JSON text gives 65533). IncStr of a text with a half gives ''.
+// - TextBuilder.Insert at position 0 always raises (positions start at 1; the same for plain text, TestProbeTextDateFormatContracts.al:255).
+//   Insert at 1, in the middle and at the end keeps the half; Append(Hi) then Insert(2, Lo) builds a whole pair (Ops 9-11, 230, 255-260).
+// - Comparisons: = and <> compare unit by unit. < and > follow neither UTF-16 unit order nor code point order (Ops 20-99,
+//   231-254): a lone half sorts after ASCII text (high half: '', 'a', 'abc', 'z'; low half: 'a', 'abc', '~')
+//   and before U+FFFD; the low half sorts
+//   after the high half; a lone high half sorts after the whole pair it starts, and the whole pair sorts before 'a' and before U+FFFD.
+// - Stream writes: UTF-8 and UTF-16 write the half as U+FFFD (read back 65533). No encoding and the Windows encoding write 63 ('?').
+//   A Base64 round trip and a read back from a table field give 65533.
+// Measured on BC 27, 28 and 29 (CI). Ops 230-260, the d800_dfff_* cells and the renamed cells: local Linux leg 29.0.54011.59052; the PR CI run checks 27 and 28.
 // BC versions: 27, 28, 29
 
 table 75790 "LT SH Rec"
@@ -901,7 +910,15 @@ codeunit 75791 "LT SH Ops"
         Run(Observer, 'trimend_ahi_hi', 169);
         Run(Observer, 'trimstart_hia_hi', 170);
         Run(Observer, 'trim_lo', 171);
-        Observer.Finish();
+        Observer.Expect('replace_pair_lo_x', '2:55357,120');
+        Observer.Expect('replace_hi_hi_lo', '1:56832');
+        Observer.Expect('replace_hi_a_b', '1:55357');
+        Observer.Expect('trim_hi', '1:55357');
+        Observer.Expect('trim_sp_hi_sp', '1:55357');
+        Observer.Expect('trimend_ahi_hi', '1:97');
+        Observer.Expect('trimstart_hia_hi', '1:97');
+        Observer.Expect('trim_lo', '1:56832');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1098,7 +1115,14 @@ codeunit 75791 "LT SH Ops"
         Run(Observer, 'tb_insert_lo_at2_in_ab', 258);
         Run(Observer, 'tb_insert_x_at2_in_pair', 259);
         Run(Observer, 'tb_insert_lo_at2_before_hi', 260);
-        Observer.Finish();
+        Observer.Expect('tb_insert_lo_at1_in_ab', '3:56832,97,98|3');
+        Observer.Expect('tb_insert_lo_at2_after_hi', '2:55357,56832|2');
+        Observer.Expect('tb_insert_hi_at3_end_of_ab', '3:97,98,55357|3');
+        Observer.Expect('tb_insert_x_at3_after_hi', '4:97,55357,120,98|4');
+        Observer.Expect('tb_insert_lo_at2_in_ab', '3:97,56832,98|3');
+        Observer.Expect('tb_insert_x_at2_in_pair', '3:55357,120,56832|3');
+        Observer.Expect('tb_insert_lo_at2_before_hi', '4:97,56832,55357,98|4');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1114,7 +1138,15 @@ codeunit 75791 "LT SH Ops"
         Run(Observer, 'cmp_Pair_gt_Rep', 236);
         Run(Observer, 'cmp_Rep_lt_Pair', 237);
         Run(Observer, 'cmp_Rep_gt_Pair', 238);
-        Observer.Finish();
+        Observer.Expect('cmp_Pair_lt_a', 'Yes');
+        Observer.Expect('cmp_Pair_gt_a', 'No');
+        Observer.Expect('cmp_a_lt_Pair', 'No');
+        Observer.Expect('cmp_a_gt_Pair', 'Yes');
+        Observer.Expect('cmp_Pair_lt_Rep', 'Yes');
+        Observer.Expect('cmp_Pair_gt_Rep', 'No');
+        Observer.Expect('cmp_Rep_lt_Pair', 'No');
+        Observer.Expect('cmp_Rep_gt_Pair', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1130,7 +1162,15 @@ codeunit 75791 "LT SH Ops"
         Run(Observer, 'cmp_abc_gt_Hi', 244);
         Run(Observer, 'cmp_aHi_lt_Hi', 245);
         Run(Observer, 'cmp_aHi_gt_Hi', 246);
-        Observer.Finish();
+        Observer.Expect('cmp_z_lt_Hi', 'Yes');
+        Observer.Expect('cmp_z_gt_Hi', 'No');
+        Observer.Expect('cmp_empty_lt_Hi', 'Yes');
+        Observer.Expect('cmp_empty_gt_Hi', 'No');
+        Observer.Expect('cmp_abc_lt_Hi', 'Yes');
+        Observer.Expect('cmp_abc_gt_Hi', 'No');
+        Observer.Expect('cmp_aHi_lt_Hi', 'Yes');
+        Observer.Expect('cmp_aHi_gt_Hi', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1146,7 +1186,15 @@ codeunit 75791 "LT SH Ops"
         Run(Observer, 'cmp_abc_gt_Lo', 252);
         Run(Observer, 'cmp_tilde_lt_Lo', 253);
         Run(Observer, 'cmp_tilde_gt_Lo', 254);
-        Observer.Finish();
+        Observer.Expect('cmp_a_lt_Lo', 'Yes');
+        Observer.Expect('cmp_a_gt_Lo', 'No');
+        Observer.Expect('cmp_Rep_lt_Lo', 'No');
+        Observer.Expect('cmp_Rep_gt_Lo', 'Yes');
+        Observer.Expect('cmp_abc_lt_Lo', 'Yes');
+        Observer.Expect('cmp_abc_gt_Lo', 'No');
+        Observer.Expect('cmp_tilde_lt_Lo', 'Yes');
+        Observer.Expect('cmp_tilde_gt_Lo', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1162,7 +1210,15 @@ codeunit 75791 "LT SH Ops"
         RunSrc(Observer, 'd800_dfff_tb_appendline_hi', 6, 3);
         RunSrc(Observer, 'd800_dfff_tb_appendline_lo', 7, 3);
         RunSrc(Observer, 'd800_dfff_tb_append_pair', 8, 3);
-        Observer.Finish();
+        Observer.Expect('d800_dfff_tb_append_hi', '1:55296|1');
+        Observer.Expect('d800_dfff_tb_append_lo', '1:57343|1');
+        Observer.Expect('d800_dfff_tb_append_hi_lo', '2:55296,57343|2');
+        Observer.Expect('d800_dfff_tb_append_lo_hi', '2:57343,55296|2');
+        Observer.Expect('d800_dfff_tb_append_a_hi_b', '3:97,55296,98|3');
+        Observer.Expect('d800_dfff_tb_appendline_hi', '3:55296,13,10|3');
+        Observer.Expect('d800_dfff_tb_appendline_lo', '3:57343,13,10|3');
+        Observer.Expect('d800_dfff_tb_append_pair', '2:55296,57343|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1178,7 +1234,15 @@ codeunit 75791 "LT SH Ops"
         RunSrc(Observer, 'd800_dfff_tb_replace_lo_in_pair', 14, 3);
         RunSrc(Observer, 'd800_dfff_tb_replace_hi_in_pair', 15, 3);
         RunSrc(Observer, 'd800_dfff_tb_replace_hi_with_lo', 16, 3);
-        Observer.Finish();
+        Observer.Expect('d800_dfff_tb_insert_hi_in_ab', '3:55296,97,98|3');
+        Observer.Expect('d800_dfff_tb_insert_at0_lo', 'ERR:An invalid argument was passed to a ''TextBuilder'' data type method.');
+        Observer.Expect('d800_dfff_tb_insert_lo_before_hi', '2:57343,55296|2');
+        Observer.Expect('d800_dfff_tb_replace_b_with_hi', '3:97,55296,99|3');
+        Observer.Expect('d800_dfff_tb_replace_hi_with_x', '3:97,120,98|3');
+        Observer.Expect('d800_dfff_tb_replace_lo_in_pair', '2:55296,120|2');
+        Observer.Expect('d800_dfff_tb_replace_hi_in_pair', '2:120,57343|2');
+        Observer.Expect('d800_dfff_tb_replace_hi_with_lo', '1:57343|1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1189,7 +1253,10 @@ codeunit 75791 "LT SH Ops"
         RunSrc(Observer, 'd800_dfff_tb_replace_a_in_hi', 17, 3);
         RunSrc(Observer, 'd800_dfff_tb_totext_range', 18, 3);
         RunSrc(Observer, 'd800_dfff_tb_totext_range2', 19, 3);
-        Observer.Finish();
+        Observer.Expect('d800_dfff_tb_replace_a_in_hi', '1:55296|1');
+        Observer.Expect('d800_dfff_tb_totext_range', '1:55296');
+        Observer.Expect('d800_dfff_tb_totext_range2', '2:55296,98');
+        Observer.Verify();
     end;
 
     local procedure Attempt(Id: Integer; Src: Integer): Text
