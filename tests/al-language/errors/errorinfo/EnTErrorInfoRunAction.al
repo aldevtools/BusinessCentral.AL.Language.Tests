@@ -322,6 +322,57 @@ codeunit 75842 "LT EnT ErrorInfo Run Action"
         Observer.Finish();
     end;
 
+    // Public members of the classes BC generates for a codeunit (NavCodeunit, NavComplexValue, NavValue), used as the method name.
+    [Test]
+    procedure RunCell_PlatformMemberNames_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNamedCell(Observer, 'runasync', Codeunit::"LT EnT ErrorInfo Actions", 'RunAsync');
+        ObserveNamedCell(Observer, 'runcodeunit', Codeunit::"LT EnT ErrorInfo Actions", 'RunCodeunit');
+        ObserveNamedCell(Observer, 'invoke', Codeunit::"LT EnT ErrorInfo Actions", 'Invoke');
+        ObserveNamedCell(Observer, 'invokerun', Codeunit::"LT EnT ErrorInfo Actions", 'InvokeRun');
+        ObserveNamedCell(Observer, 'createhandle', Codeunit::"LT EnT ErrorInfo Actions", 'CreateHandle');
+        ObserveNamedCell(Observer, 'clear', Codeunit::"LT EnT ErrorInfo Actions", 'Clear');
+        ObserveNamedCell(Observer, 'bindsubscription', Codeunit::"LT EnT ErrorInfo Actions", 'BindSubscription');
+        ObserveNamedCell(Observer, 'tryinvoke', Codeunit::"LT EnT ErrorInfo Actions", 'TryInvoke');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunCell_PlatformMemberNames_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNamedCell(Observer, 'haspublicmethod', Codeunit::"LT EnT ErrorInfo Actions", 'HasPublicMethod');
+        ObserveNamedCell(Observer, 'setglobalvariable', Codeunit::"LT EnT ErrorInfo Actions", 'SetGlobalVariable');
+        ObserveNamedCell(Observer, 'compareto', Codeunit::"LT EnT ErrorInfo Actions", 'CompareTo');
+        ObserveNamedCell(Observer, 'totext', Codeunit::"LT EnT ErrorInfo Actions", 'ToText');
+        ObserveNamedCell(Observer, 'getbytes', Codeunit::"LT EnT ErrorInfo Actions", 'GetBytes');
+        ObserveNamedCell(Observer, 'storetobytes', Codeunit::"LT EnT ErrorInfo Actions", 'StoreToBytes');
+        ObserveNamedCell(Observer, 'getsqlwritablevalue', Codeunit::"LT EnT ErrorInfo Actions", 'GetSqlWritableValue');
+        ObserveNamedCell(Observer, 'toint32', Codeunit::"LT EnT ErrorInfo Actions", 'ToInt32');
+        Observer.Finish();
+    end;
+
+    local procedure ObserveNamedCell(var Observer: Codeunit "Probe Observer"; Prefix: Text; CodeunitId: Integer; MethodName: Text)
+    var
+        ErrInfo: ErrorInfo;
+    begin
+        ErrInfo.Message := 'cell message';
+        ClearLastError();
+        if not TryAddAction(ErrInfo, CodeunitId, MethodName) then begin
+            Observer.Observe(Prefix + ' add action', 'error');
+            Observer.Observe(Prefix + ' text', GetLastErrorText());
+            Observer.Observe(Prefix + ' code', GetLastErrorCode());
+            exit;
+        end;
+        Observer.Observe(Prefix + ' add action', 'ok');
+        asserterror Error(ErrInfo);
+        Observer.Observe(Prefix + ' text', GetLastErrorText());
+        Observer.Observe(Prefix + ' code', GetLastErrorCode());
+    end;
+
     local procedure ObserveRunCell(var Observer: Codeunit "Probe Observer"; CodeunitId: Integer; MethodName: Text)
     var
         ErrInfo: ErrorInfo;
