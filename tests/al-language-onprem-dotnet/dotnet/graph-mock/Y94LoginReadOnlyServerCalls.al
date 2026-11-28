@@ -7,15 +7,16 @@
 //   GraphQuery.IsM365CollaborationEnabled() (AzureADGraphImpl.Codeunit.al:104) and "Azure AD Graph".IsM365CollaborationEnabled;
 //   ALConfigSettings.Instance().EnableEntraGroupsOnPrem() (ServerSettingImpl.Codeunit.al:44) and "Server Setting".GetEnableEntraGroupsOnPrem;
 //   ALConfigSettings.Instance().ApiServicesEnabled() (ServerSettingImpl.Codeunit.al:51) and "Server Setting".GetApiServicesEnabled;
-//   NavUserAccountHelper.IsAzure() (EnvironmentInformationImpl.Codeunit.al:140) and "Environment Information".IsSaaSInfrastructure;
+//   NavUserAccountHelper.IsAzure() (EnvironmentInformationImpl.Codeunit.al:92 on 27.5, :94 on 28.5 and 29.0) and "Environment Information".IsSaaSInfrastructure;
 //   TaskScheduler.CanCreateTask() (value and second call already pinned by PlTTaskScheduler.al:26; here only the session state).
+//   System Application line numbers: BCApps releases/27.5, releases/28.5 and releases/29.0 (the same unless a line says otherwise).
 // Related: Y93GraphNoDirectory.al (GraphQuery without Microsoft Entra ID, same state snapshot), PVEnvironmentTestability.al
 //   (default IsSaaSInfrastructure per version), PlTTaskScheduler.al.
 // Facts: every call succeeds (no error, no last error). IsM365CollaborationEnabled answers No (direct and through "Azure AD Graph");
 //   EnableEntraGroupsOnPrem answers No; ApiServicesEnabled answers Yes; NavUserAccountHelper.IsAzure and IsSaaSInfrastructure answer No
 //   while IsSaaS answers Yes; CanCreateTask answers No. Each answer is the same on the second call. No call changes GlobalLanguage (1033),
 //   WorkDate, the User Personalization row (BUSINESS MANAGER/1033/Tenant) or the User Property row count (3). Same on all three versions.
-// Expected values: corpus CI (Linux containers) BC 27.5, 28.5 and 29.0, observe run 45897959235.
+// Expected values: observed on BC 27.5, 28.5 and 29.0 (Linux containers, the CI leg setup); the PR CI run confirms them.
 // BC versions: 27, 28, 29
 dotnet
 {
