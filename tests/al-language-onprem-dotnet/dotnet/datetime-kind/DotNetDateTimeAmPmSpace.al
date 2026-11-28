@@ -10,20 +10,29 @@
 //   String.Format '{0}' and '{0:t}', Convert.ToString, StringBuilder.Append, AL Format(Dn) and DateTimeOffset(Dn).ToString().
 //   Also a DotNet Object holding a DateTime, an ArrayList item, Now / UtcNow / CurrentDateTime ToString(), the culture patterns,
 //   GlobalLanguage 1033 / 1031 / 2057 / 1036, and two reports: FormatRegion = 'de-DE' and none, each with CurrReport.FormatRegion :=.
+// Culture objects with other forms, at 12:00 PM, 12:00 AM and 9:05:07 AM: ToString('g' / 'T' / 't' / 'F' / 'f' / 'h:mm tt',
+//   CultureInfo('en-US')), String.Format(CultureInfo('en-US'), '{0}' and '{0:t}', Dn), Convert.ToString(Dn, CultureInfo('en-US')),
+//   StringBuilder.AppendFormat(CultureInfo('en-US'), '{0}', Dn), DateTimeOffset.ToString(CultureInfo('en-US')),
+//   ToString('T' / 'g', GetCultureInfo('en-US')) and ToString('t', CultureInfo('en-US', false)).
 // Measured locally on BC on Linux 27.5, 28.5 and 29.0 (the CI leg setup); all three gave the same values.
 //   - The session's .NET CurrentCulture is en-US with LongTimePattern "h:mm:ss tt" and ShortTimePattern "h:mm tt" with a PLAIN space
 //     (U+0020). Every form that uses the current culture writes U+0020 before AM/PM: all ToString formats, ToLongTimeString,
 //     ToShortTimeString, String.Format, Convert.ToString, StringBuilder.Append, DateTimeOffset.ToString(), a DotNet Object, Now.
 //   - A culture object made in code writes U+202F (narrow no-break space): CultureInfo('en-US'), CultureInfo('en-US', false) and
 //     GetCultureInfo('en-US'); their patterns are "h:mm:ss<U+202F>tt". InvariantCulture writes 24-hour time without AM/PM.
+//     Every standard specifier and every other member with such a culture object writes U+202F too (g, T, t, F, f, String.Format,
+//     Convert.ToString, StringBuilder.AppendFormat, DateTimeOffset.ToString). A custom format 'h:mm tt' writes the space of the
+//     format string (U+0020) with any culture.
 //   - GlobalLanguage does not change the .NET culture (still en-US for 1031, 2057, 1036).
 //   - In a report with FormatRegion = 'de-DE' the .NET culture is de-DE (24-hour, no AM/PM) in OnPreReport and OnAfterGetRecord;
 //     CurrReport.FormatRegion := 'en-GB' switches it to en-GB in that trigger only (OnAfterGetRecord is back to de-DE, while AL Format
 //     keeps en-GB). A report without the property is en-US; := 'de-DE' switches the .NET culture in that trigger only. After the
 //     reports the session is en-US again.
 //   - AL Format(Dn) gives the AL DateTime format ("01/15/23 12:00 PM"), and an empty text for 1/1/0001.
-// Possible Linux suspect: the U+202F of a culture made in code comes from the ICU culture data of the host; the Windows nightly is the
-//   reference for those cells.
+// Possible Linux suspect: every cell that depends on culture data, both the U+0020 session-culture cells and the U+202F culture-object
+//   cells. On the same host the culture object en-US has "h:mm:ss<U+202F>tt" while CurrentCulture has "h:mm:ss tt", so BC or the Linux
+//   image sets up the session culture, and this probe does not show which. The Windows nightly does not run the OnPrem DotNet app yet,
+//   so no Windows run has checked these cells.
 // BC versions: 27, 28, 29
 
 dotnet
@@ -279,6 +288,42 @@ codeunit 99043 "LT DotNet DtAmPmSpace"
                     Off := Off.DateTimeOffset(Dn);
                     R := Off.ToString();
                 end;
+            // Culture objects made in code with other format specifiers and other members.
+            'tostring-g-en-US':
+                R := Dn.ToString('g', Culture.CultureInfo('en-US'));
+            'tostring-T-en-US':
+                R := Dn.ToString('T', Culture.CultureInfo('en-US'));
+            'tostring-t-en-US':
+                R := Dn.ToString('t', Culture.CultureInfo('en-US'));
+            'tostring-F-en-US':
+                R := Dn.ToString('F', Culture.CultureInfo('en-US'));
+            'tostring-f-en-US':
+                R := Dn.ToString('f', Culture.CultureInfo('en-US'));
+            'tostring-h:mm tt-en-US':
+                R := Dn.ToString('h:mm tt', Culture.CultureInfo('en-US'));
+            'string-format-en-US':
+                R := Str.Format(Culture.CultureInfo('en-US'), '{0}', Dn);
+            'string-format-t-en-US':
+                R := Str.Format(Culture.CultureInfo('en-US'), '{0:t}', Dn);
+            'convert-tostring-en-US':
+                R := Conv.ToString(Dn, Culture.CultureInfo('en-US'));
+            'stringbuilder-appendformat-en-US':
+                begin
+                    Sb := Sb.StringBuilder();
+                    Sb.AppendFormat(Culture.CultureInfo('en-US'), '{0}', Dn);
+                    R := Sb.ToString();
+                end;
+            'datetimeoffset-tostring-en-US':
+                begin
+                    Off := Off.DateTimeOffset(Dn);
+                    R := Off.ToString(Culture.CultureInfo('en-US'));
+                end;
+            'tostring-T-getcultureinfo-en-US':
+                R := Dn.ToString('T', Culture.GetCultureInfo('en-US'));
+            'tostring-g-getcultureinfo-en-US':
+                R := Dn.ToString('g', Culture.GetCultureInfo('en-US'));
+            'tostring-t-en-US-nouseroverride':
+                R := Dn.ToString('t', Culture.CultureInfo('en-US', false));
         end;
     end;
 
@@ -318,6 +363,24 @@ codeunit 99043 "LT DotNet DtAmPmSpace"
         Obs.Observe('stringbuilder-append', Run(Moment, 'stringbuilder-append'));
         Obs.Observe('al-format', Run(Moment, 'al-format'));
         Obs.Observe('datetimeoffset-tostring', Run(Moment, 'datetimeoffset-tostring'));
+    end;
+
+    local procedure ObserveCultureForms(Moment: Text; var Obs: Codeunit "Probe Observer")
+    begin
+        Obs.Observe('tostring-g-en-US', Run(Moment, 'tostring-g-en-US'));
+        Obs.Observe('tostring-T-en-US', Run(Moment, 'tostring-T-en-US'));
+        Obs.Observe('tostring-t-en-US', Run(Moment, 'tostring-t-en-US'));
+        Obs.Observe('tostring-F-en-US', Run(Moment, 'tostring-F-en-US'));
+        Obs.Observe('tostring-f-en-US', Run(Moment, 'tostring-f-en-US'));
+        Obs.Observe('tostring-h:mm tt-en-US', Run(Moment, 'tostring-h:mm tt-en-US'));
+        Obs.Observe('string-format-en-US', Run(Moment, 'string-format-en-US'));
+        Obs.Observe('string-format-t-en-US', Run(Moment, 'string-format-t-en-US'));
+        Obs.Observe('convert-tostring-en-US', Run(Moment, 'convert-tostring-en-US'));
+        Obs.Observe('stringbuilder-appendformat-en-US', Run(Moment, 'stringbuilder-appendformat-en-US'));
+        Obs.Observe('datetimeoffset-tostring-en-US', Run(Moment, 'datetimeoffset-tostring-en-US'));
+        Obs.Observe('tostring-T-getcultureinfo-en-US', Run(Moment, 'tostring-T-getcultureinfo-en-US'));
+        Obs.Observe('tostring-g-getcultureinfo-en-US', Run(Moment, 'tostring-g-getcultureinfo-en-US'));
+        Obs.Observe('tostring-t-en-US-nouseroverride', Run(Moment, 'tostring-t-en-US-nouseroverride'));
     end;
 
     [Test]
@@ -586,6 +649,75 @@ codeunit 99043 "LT DotNet DtAmPmSpace"
         Obs.Expect('report_formatregion_de-DE', 'property: culture=de-DE tostring=15.01.2023 15:00:00 t=15:00 al=15.01.23 15:00 | after en-GB: culture=en-GB tostring=15/01/2023 15:00:00 t=15:00 al=15/01/23 15:00 | row: culture=de-DE tostring=15.01.2023 15:00:00 t=15:00 al=15/01/23 15:00');
         Obs.Expect('report_no_formatregion', 'none: culture=en-US tostring=1/15/2023 3:00:00<U+0020>PM t=3:00<U+0020>PM al=01/15/23 03:00<U+0020>PM | after de-DE: culture=de-DE tostring=15.01.2023 15:00:00 t=15:00 al=15.01.23 15:00 | row: culture=en-US tostring=1/15/2023 3:00:00<U+0020>PM t=3:00<U+0020>PM al=15.01.23 15:00');
         Obs.Expect('after_reports', 'culture=en-US tostring=1/15/2023 3:00:00<U+0020>PM t=3:00<U+0020>PM al=01/15/23 03:00<U+0020>PM');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure AmPm_Noon_CultureObjectForms()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        ObserveCultureForms('2023-01-15T12:00:00Z', Obs);
+        Obs.Expect('tostring-g-en-US', 'ok:1/15/2023 12:00<U+202F>PM');
+        Obs.Expect('tostring-T-en-US', 'ok:12:00:00<U+202F>PM');
+        Obs.Expect('tostring-t-en-US', 'ok:12:00<U+202F>PM');
+        Obs.Expect('tostring-F-en-US', 'ok:Sunday, January 15, 2023 12:00:00<U+202F>PM');
+        Obs.Expect('tostring-f-en-US', 'ok:Sunday, January 15, 2023 12:00<U+202F>PM');
+        Obs.Expect('tostring-h:mm tt-en-US', 'ok:12:00<U+0020>PM');
+        Obs.Expect('string-format-en-US', 'ok:1/15/2023 12:00:00<U+202F>PM');
+        Obs.Expect('string-format-t-en-US', 'ok:12:00<U+202F>PM');
+        Obs.Expect('convert-tostring-en-US', 'ok:1/15/2023 12:00:00<U+202F>PM');
+        Obs.Expect('stringbuilder-appendformat-en-US', 'ok:1/15/2023 12:00:00<U+202F>PM');
+        Obs.Expect('datetimeoffset-tostring-en-US', 'ok:1/15/2023 12:00:00<U+202F>PM +00:00');
+        Obs.Expect('tostring-T-getcultureinfo-en-US', 'ok:12:00:00<U+202F>PM');
+        Obs.Expect('tostring-g-getcultureinfo-en-US', 'ok:1/15/2023 12:00<U+202F>PM');
+        Obs.Expect('tostring-t-en-US-nouseroverride', 'ok:12:00<U+202F>PM');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure AmPm_Midnight_CultureObjectForms()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        ObserveCultureForms('2023-01-15T00:00:00Z', Obs);
+        Obs.Expect('tostring-g-en-US', 'ok:1/15/2023 12:00<U+202F>AM');
+        Obs.Expect('tostring-T-en-US', 'ok:12:00:00<U+202F>AM');
+        Obs.Expect('tostring-t-en-US', 'ok:12:00<U+202F>AM');
+        Obs.Expect('tostring-F-en-US', 'ok:Sunday, January 15, 2023 12:00:00<U+202F>AM');
+        Obs.Expect('tostring-f-en-US', 'ok:Sunday, January 15, 2023 12:00<U+202F>AM');
+        Obs.Expect('tostring-h:mm tt-en-US', 'ok:12:00<U+0020>AM');
+        Obs.Expect('string-format-en-US', 'ok:1/15/2023 12:00:00<U+202F>AM');
+        Obs.Expect('string-format-t-en-US', 'ok:12:00<U+202F>AM');
+        Obs.Expect('convert-tostring-en-US', 'ok:1/15/2023 12:00:00<U+202F>AM');
+        Obs.Expect('stringbuilder-appendformat-en-US', 'ok:1/15/2023 12:00:00<U+202F>AM');
+        Obs.Expect('datetimeoffset-tostring-en-US', 'ok:1/15/2023 12:00:00<U+202F>AM +00:00');
+        Obs.Expect('tostring-T-getcultureinfo-en-US', 'ok:12:00:00<U+202F>AM');
+        Obs.Expect('tostring-g-getcultureinfo-en-US', 'ok:1/15/2023 12:00<U+202F>AM');
+        Obs.Expect('tostring-t-en-US-nouseroverride', 'ok:12:00<U+202F>AM');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure AmPm_OneDigitAmHour_CultureObjectForms()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        ObserveCultureForms('2023-01-15T09:05:07Z', Obs);
+        Obs.Expect('tostring-g-en-US', 'ok:1/15/2023 9:05<U+202F>AM');
+        Obs.Expect('tostring-T-en-US', 'ok:9:05:07<U+202F>AM');
+        Obs.Expect('tostring-t-en-US', 'ok:9:05<U+202F>AM');
+        Obs.Expect('tostring-F-en-US', 'ok:Sunday, January 15, 2023 9:05:07<U+202F>AM');
+        Obs.Expect('tostring-f-en-US', 'ok:Sunday, January 15, 2023 9:05<U+202F>AM');
+        Obs.Expect('tostring-h:mm tt-en-US', 'ok:9:05<U+0020>AM');
+        Obs.Expect('string-format-en-US', 'ok:1/15/2023 9:05:07<U+202F>AM');
+        Obs.Expect('string-format-t-en-US', 'ok:9:05<U+202F>AM');
+        Obs.Expect('convert-tostring-en-US', 'ok:1/15/2023 9:05:07<U+202F>AM');
+        Obs.Expect('stringbuilder-appendformat-en-US', 'ok:1/15/2023 9:05:07<U+202F>AM');
+        Obs.Expect('datetimeoffset-tostring-en-US', 'ok:1/15/2023 9:05:07<U+202F>AM +00:00');
+        Obs.Expect('tostring-T-getcultureinfo-en-US', 'ok:9:05:07<U+202F>AM');
+        Obs.Expect('tostring-g-getcultureinfo-en-US', 'ok:1/15/2023 9:05<U+202F>AM');
+        Obs.Expect('tostring-t-en-US-nouseroverride', 'ok:9:05<U+202F>AM');
         Obs.Verify();
     end;
 }
