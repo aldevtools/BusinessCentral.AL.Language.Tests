@@ -1,0 +1,91 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160) and the reader "LT LA Reader" (75901) of the corpus app
+//   (tests/al-language/events/platform-triggers/LmLoginAskCacheTests.al); XApp A tests/al-language-xapp-a/LmXaLoginAskCaches.al.
+// Probe (al-runner 9028, partner login caches): the cells of LmLoginAskCacheTests.al when the test app has an install codeunit
+//   that writes the table the first partner login subscriber writes ("LT LA XA T1", row 7 through the reader, `if Insert() then;`
+//   into a DataPerCompany = false table, from OnInstallAppPerCompany).
+// BC versions: 27 - 29
+
+// The install codeunit of this probe (allowed in .github/scripts/check-install-triggers.py): one `if Insert() then;` into a
+// DataPerCompany = false table of XApp A, through the reader of the corpus app; nothing else.
+codeunit 98560 "LT LA OP Install"
+{
+    Subtype = Install;
+
+    trigger OnInstallAppPerCompany()
+    var
+        Reader: Codeunit "LT LA Reader";
+    begin
+        Reader.InstallWriteT1();
+    end;
+}
+
+// singleinstance-shared-on-purpose: both test codeunits of this file read the login's count; what the second one reads is the probe.
+codeunit 98561 "LT LA OP Own Ask Count"
+{
+    SingleInstance = true;
+
+    var
+        Asks: Integer;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
+    local procedure OnSetup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
+    var
+        Reader: Codeunit "LT LA Reader";
+    begin
+        if TableId = Reader.T1Id() then
+            Asks += 1;
+    end;
+
+    procedure Get(): Integer
+    begin
+        exit(Asks);
+    end;
+}
+
+codeunit 98562 "LT LA OP Ask Cache Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    // B1: the first test of the first test codeunit.
+    [Test]
+    procedure AskCaches_InstallWrote_FirstTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reader: Codeunit "LT LA Reader";
+        Own: Codeunit "LT LA OP Own Ask Count";
+    begin
+        Reader.ObserveCaches(Observer, Own.Get());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AskCaches_InstallWrote_FirstTestOrder()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reader: Codeunit "LT LA Reader";
+    begin
+        Reader.ObserveOrder(Observer);
+        Observer.Finish();
+    end;
+}
+
+codeunit 98563 "LT LA OP Ask Cache Tests 2"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    // B2: the first test of a second test codeunit.
+    [Test]
+    procedure AskCaches_InstallWrote_SecondCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reader: Codeunit "LT LA Reader";
+        Own: Codeunit "LT LA OP Own Ask Count";
+    begin
+        Reader.ObserveCaches(Observer, Own.Get());
+        Observer.Finish();
+    end;
+}
