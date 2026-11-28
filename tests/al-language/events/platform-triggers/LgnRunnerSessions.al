@@ -599,6 +599,7 @@ codeunit 87452 "LGN RS Write Subs"
     begin
         if CurrentClientType() <> ClientType::Web then
             exit;
+        Row.SetRange(Kind, 'LOGIN');
         Memo.NoteLogin(Row.Count());
         if Mark.Get('HUB S') then
             if Mark.Value <> SessionId() then
@@ -623,11 +624,11 @@ codeunit 87453 "LGN RS Write Memo"
         Kinds: List of [Text];
         KindSessions: List of [Integer];
 
-    procedure NoteLogin(RowsNow: Integer)
+    procedure NoteLogin(LoginRowsNow: Integer)
     begin
         LoginCalls += 1;
         if LoginCalls = 1 then
-            RowsAtLogin := RowsNow;
+            RowsAtLogin := LoginRowsNow;
     end;
 
     procedure SetSecret(Value: Text)
@@ -690,6 +691,16 @@ codeunit 87454 "LGN RS Write Probe"
         exit(Row.Count());
     end;
 
+    // Rows of the kind Kind with the Session Id SessionNo.
+    procedure SessionKindRows(Kind: Code[10]; SessionNo: Integer): Integer
+    var
+        Row: Record "LGN RS Write Row";
+    begin
+        Row.SetRange(Kind, Kind);
+        Row.SetRange("Session Id", SessionNo);
+        exit(Row.Count());
+    end;
+
     procedure SessionLoginRows(SessionNo: Integer): Integer
     var
         Row: Record "LGN RS Write Row";
@@ -715,41 +726,26 @@ codeunit 87454 "LGN RS Write Probe"
         exit(-1);
     end;
 
-    // What a runner codeunit of this cell sees of the rows and of the memo. Own: the kind this codeunit inserted in OnRun ('' none).
+    // What a runner codeunit of this cell sees of the rows and of the memo. Own: the kind this codeunit noted in OnRun.
     procedure ObserveCell(var Observer: Codeunit "Probe Observer"; Own: Code[10])
     var
         Memo: Codeunit "LGN RS Write Memo";
-        InsertRows: Integer;
-        CommitRows: Integer;
     begin
-        InsertRows := KindRows('INSERT');
-        CommitRows := KindRows('COMMIT');
         Observer.Observe('this codeunit in the memo', Format(Memo.HasKind(Own)));
         Observer.Observe('memo kinds with another SessionId()', Format(Memo.OtherSessions(SessionId())));
         Observer.Observe('memo kinds (position)', Format(Memo.KindCount()));
+        Observer.Observe('INSERT writer in the memo (position)', Format(Memo.HasKind('INSERT')));
+        Observer.Observe('COMMIT writer in the memo (position)', Format(Memo.HasKind('COMMIT')));
         Observer.Observe('OnAfterLogin calls in this session', Format(Memo.LoginCount()));
-        Observer.Observe('rows of the write table at the first login of this session', Format(Memo.RowsAtFirstLogin()));
+        Observer.Observe('LOGIN rows at the first login of this session', Format(Memo.RowsAtFirstLogin()));
         Observer.Observe('SecretText the login set is empty', Format(Memo.SecretIsEmpty()));
         Observer.Observe('LOGIN rows', Format(KindRows('LOGIN')));
         Observer.Observe('LOGIN rows of this session', Format(SessionLoginRows(SessionId())));
         Observer.Observe('LOGIN rows of the hub session', Format(SessionLoginRows(HubSession())));
-        Observer.Observe('INSERT writer ran before or is this codeunit (memo)', Format(Memo.HasKind('INSERT')));
-        Observer.Observe('INSERT rows', Format(InsertRows));
-        Observer.Observe('INSERT rows = 1 when the INSERT writer ran, else 0', Format(InsertRows = Bool2Int(Memo.HasKind('INSERT'))));
-        Observer.Observe('INSERT rows = 0', Format(InsertRows = 0));
-        Observer.Observe('COMMIT writer ran before or is this codeunit (memo)', Format(Memo.HasKind('COMMIT')));
-        Observer.Observe('COMMIT rows', Format(CommitRows));
-        Observer.Observe('COMMIT rows = 1 when the COMMIT writer ran, else 0', Format(CommitRows = Bool2Int(Memo.HasKind('COMMIT'))));
-        Observer.Observe('COMMIT rows = 0', Format(CommitRows = 0));
-        Observer.Observe('rows of the write table', Format(AllRows()));
-        Observer.Observe('rows of the write table = 2 + INSERT rows + COMMIT rows', Format(AllRows() = 2 + InsertRows + CommitRows));
-    end;
-
-    local procedure Bool2Int(B: Boolean): Integer
-    begin
-        if B then
-            exit(1);
-        exit(0);
+        Observer.Observe('INSERT rows of this session', Format(SessionKindRows('INSERT', SessionId())));
+        Observer.Observe('COMMIT rows of this session', Format(SessionKindRows('COMMIT', SessionId())));
+        Observer.Observe('INSERT rows of other sessions (harness)', Format(KindRows('INSERT') - SessionKindRows('INSERT', SessionId())));
+        Observer.Observe('COMMIT rows of other sessions (harness)', Format(KindRows('COMMIT') - SessionKindRows('COMMIT', SessionId())));
     end;
 }
 
@@ -770,6 +766,7 @@ codeunit 87455 "LGN RS Writer Insert"
     begin
         Memo.AddKind('INSERT', SessionId());
         Row.Init();
+        Row."Session Id" := SessionId();
         Row.Kind := 'INSERT';
         Row.Insert();
     end;
@@ -802,6 +799,7 @@ codeunit 87456 "LGN RS Writer Commit"
     begin
         Memo.AddKind('COMMIT', SessionId());
         Row.Init();
+        Row."Session Id" := SessionId();
         Row.Kind := 'COMMIT';
         Row.Insert();
         Commit();
