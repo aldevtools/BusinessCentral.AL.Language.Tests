@@ -71,6 +71,34 @@ codeunit 62361 "RPT Order Rule Tests"
         Observer.Verify();
     end;
 
+    // The local names of the elements of a Word XML part in document order (the root first), each followed by a comma.
+    local procedure ElementNames(Part: Text): Text
+    var
+        Doc: XmlDocument;
+        Root: XmlElement;
+        Node: XmlNode;
+        Result: Text;
+    begin
+        if not XmlDocument.ReadFrom(Part, Doc) then
+            exit('not xml');
+        if not Doc.GetRoot(Root) then
+            exit('no root');
+        Result := Root.LocalName() + ',';
+        foreach Node in Root.GetDescendantElements() do
+            Result += Node.AsXmlElement().LocalName() + ',';
+        exit(Result);
+    end;
+
+    // Report.WordXmlPart of the four-app report: the issue's own surface (al-runner issue 7358).
+    [Test]
+    procedure OrderRule_WordXmlPart()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('elements', ElementNames(Report.WordXmlPart(Report::"RPT XA Order Rule")));
+        Observer.Finish();
+    end;
+
     // The Label names of a dataset in document order, each followed by a comma.
     local procedure LabelNames(Xml: Text): Text
     var
@@ -96,8 +124,10 @@ codeunit 62361 "RPT Order Rule Tests"
     var
         Observer: Codeunit "Probe Observer";
         Dataset: Codeunit "W3 Dataset";
+        Log: Codeunit "RPT XA Indep Log";
         Xml: Text;
     begin
+        Log.Take();
         Observer.Observe('saved', Format(Dataset.Save(ReportId, '', Xml)));
         Observer.Observe('labels', LabelNames(Xml));
         Observer.Expect('saved', 'Yes');
