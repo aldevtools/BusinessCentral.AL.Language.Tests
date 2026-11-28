@@ -129,7 +129,12 @@ codeunit 68056 "W4 Platform Tests"
         Observer.Expect('tenant_report_layout_selection_count', 'ok:[4]');
         Observer.Expect('media_resources_count', 'ok:[46]');
         Observer.Expect('signup_context_count', 'ok:[0]');
+#if BC29_1PLUS
+        // version change: 29.1-mdm-web-service-row
+        Observer.Expect('tenant_web_service_count', 'ok:[65]');
+#else
         Observer.Expect('tenant_web_service_count', 'ok:[64]');
+#endif
         Observer.Expect('tenant_web_service_odata_count', 'ok:[29]');
         Observer.Verify();
     end;

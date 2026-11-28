@@ -23,9 +23,11 @@
 //      codeunits of one company. The install session raised OnCompanyOpen and OnCompanyOpenCompleted in each company (2 calls), none in the per-database part.
 // Not pinned: P2 (session company first, or the key order of the Company table): in this CI the session company also sorts first. A per-company table
 //   insert from the per-database part: an error there cannot be caught (a write in a TryFunction), so the app would not install.
-// 29.1 (version changes 29.1-contoso-spend-request-series, 29.1-my-company-job-queue-entry): the session company has one more No. Series row and
+// 29.1: the session company has one more No. Series row and
 //   "My Company" one more Job Queue Entry. Since then the demo data counts of the session company and the job queue count of "My Company" are not
 //   asserted (only that they have rows), and the install rows compare their counts with the counts read in the test.
+// version change: 29.1-contoso-spend-request-series
+// version change: 29.1-my-company-job-queue-entry
 // BC versions: 27 - 29
 codeunit 81257 "LT BF Install Tests"
 {
@@ -81,8 +83,9 @@ codeunit 81257 "LT BF Install Tests"
     end;
 
     // The rows a company holds. In the session company the Report Selections (77) and No. Series (308) rows are demo data of the BC build
-    // (No. Series has 119 rows on 29.0 and 120 on 29.1, version change: 29.1-contoso-spend-request-series): only whether it has rows is
-    // asserted there. The other company holds no demo data; its counts are asserted.
+    // (No. Series has 119 rows on 29.0 and 120 on 29.1): only whether it has rows is asserted there. The other company holds no demo
+    // data; its counts are asserted.
+    // version change: 29.1-contoso-spend-request-series
     local procedure RowsText(Company: Text): Text
     begin
         if Company = CompanyName() then
@@ -343,8 +346,9 @@ codeunit 81257 "LT BF Install Tests"
     begin
         // Measured on 27.5, 28.5 and 29.0 (the same on all three): the session company has one row in each setup table and Company Information Name
         // CRONUS International Ltd.; "My Company" has one Application Area Setup row, no General Ledger Setup, Sales & Receivables Setup or Company
-        // Information row (Get fails) and one Job Queue Entry (two on 29.1, version change: 29.1-my-company-job-queue-entry; only that it has entries is
-        // asserted). The job queue count of the session company (6 in the measured runs) is not asserted: other test codeunits can change it.
+        // Information row (Get fails) and one Job Queue Entry (two on 29.1; only that it has entries is asserted). The job queue count of the
+        // session company (6 in the measured runs) is not asserted: other test codeunits can change it.
+        // version change: 29.1-my-company-job-queue-entry
         Observer.Observe('session company setup', SetupText(CompanyName(), false));
         Observer.Observe('My Company setup', SetupText('My Company', true));
         Observer.Expect('session company setup', 'app area setup=1;gl setup get=Yes;gl setup=1;sales setup get=Yes;sales setup=1;company information get=Yes;company information=1;company information name=CRONUS_International_Ltd.');

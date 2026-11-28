@@ -32,8 +32,8 @@ codeunit 93837 "LT Y71 MCP Config Card"
     end;
 
     // The caption of a feature without its parenthesized label: 'Data Query Tools (Preview)' on BC 29.0 and 'Data Query Tools (Preview/Billable)' on 29.1
-    // are both 'Data Query Tools', the name of the enum value. The label is a caption of the System Application, not behavior of the card
-    // (version change: 29.1-data-query-tools-caption).
+    // are both 'Data Query Tools', the name of the enum value. The label is a caption of the System Application, not behavior of the card.
+    // version change: 29.1-data-query-tools-caption
     local procedure FeatureName(Caption: Text): Text
     begin
         if Caption.Contains(' (') then

@@ -17,9 +17,9 @@
 //   (Visible() Yes) and its rows are read twice, before and after the host's OnAfterGetCurrRecord; GoToRecord to the current row runs
 //   nothing; Next runs the host's OnAfterGetCurrRecord and the procedure but no part trigger, and Visible() turns No. By value or by
 //   var, Worksheet or List, temporary or stored part: the same log.
-// BC 29 differs (CI and local runs): after the action the part reads its rows a third time ('st-agr(1) st-agr(1) st-agcr(1)' at the
+// BC 29.0 differs (CI and local runs): after the action the part reads its rows a third time ('st-agr(1) st-agr(1) st-agcr(1)' at the
 //   end of 'send'), and after Next the part runs OnAfterGetCurrRecord on its empty rows ('st-agcr(0)' at the end of 'next'), for the
-//   temporary part; the stored part (SetRange) gives the BC 27/28 log on 29 too. Guarded with #if BC29PLUS.
+//   temporary part; the stored part (SetRange) gives the BC 27/28 log on 29 too. Guarded with #elif BC29PLUS.
 // BC 29.1 (version change 29.1-page-part-refresh, guard BC29_1PLUS): the 27/28 log again; the extra read and the OnAfterGetCurrRecord
 //   of 29.0 are gone (CI run of the 29.1 leg). Not documented by Microsoft (KB 5135161 and the 29.1 what's new page say nothing about it).
 // BC versions: 27, 28, 29

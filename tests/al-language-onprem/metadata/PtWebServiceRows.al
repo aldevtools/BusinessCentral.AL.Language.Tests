@@ -110,7 +110,8 @@ codeunit 61281 "LT PT Web Service Rows"
 
     // The change of each count of Now against the counts Base read at the start of the test ('0|1' = one more row in the second table).
     // The tests assert these deltas, not the counts: the catalog size is data of the BC build (Tenant Web Service has 64 rows on 29.0
-    // and 65 on 29.1, version change: 29.1-mdm-web-service-row).
+    // and 65 on 29.1).
+    // version change: 29.1-mdm-web-service-row
     local procedure CountDelta(Base: Text; Now: Text) Result: Text
     var
         BaseParts: List of [Text];

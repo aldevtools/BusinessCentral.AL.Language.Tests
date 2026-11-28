@@ -7,11 +7,13 @@
 //   Then code outside the page clears Flag of row 2 and sets a SingleInstance "refresh done" flag; the next OnAfterGetCurrRecord
 //   consumes it, marks the flagged rows again (only row 1) and calls CurrPage.Update(false). The test then calls First and GoToRecord.
 //   Contrast tests: the same steps without the external refresh, and GoToRecord without First after the refresh.
-// Result (SaaS BC 29 and corpus CI, Windows and Linux alike): the TestPage still shows row 1 after the DrillDown; GoToRecord of row 2 returns
+// Result (SaaS BC 29 and corpus CI, Windows and Linux alike, 27 to 29.0): the TestPage still shows row 1 after the DrillDown; GoToRecord of row 2 returns
 //   true (row 2 is marked). After the external refresh, First returns true on row 1 and its OnAfterGetCurrRecord reapplies the marks: then
 //   GoToRecord of row 2 returns false and row 1 stays current, Next returns false, GoToRecord of row 1 returns true, and the refresh flag is
 //   consumed. Without the refresh, GoToRecord of row 2 after First returns true (row 3, never marked: false). GoToRecord of row 2 right after
 //   the refresh (no First) already returns false with row 1 current, and the refresh flag is consumed.
+//   BC 29.1 differs only in that last shape: GoToRecord of row 2 right after the refresh returns true with row 2 current, and a
+//   second GoToRecord of row 2 then returns false with row 1 current (27, 28 and 29.0: false with row 1 current both times).
 // Source: al-runner issue 6288 (the reporter's repro passed on a real BC 29 container).
 // BC versions: 27, 28, 29
 
