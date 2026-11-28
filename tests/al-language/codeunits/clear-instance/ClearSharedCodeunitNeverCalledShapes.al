@@ -903,4 +903,595 @@ codeunit 86907 "CNC Shape Test"
         Observer.Expect('entries', 'entries[4:0;5:2;]');
         Observer.Verify();
     end;
+
+    // Cells added in review round 1 (the real BC 29 path). New tests from here on, so the lines above stay where they are.
+
+    // Activity4: as Activity, with a fourth local (PostWhseActivityLine) between Code and PostSourceDoc.
+
+    [Test]
+    procedure Activity4_NeverCalled_OwnerWritesInOnRun()
+    var
+        H: Codeunit "CNC Holder Activity4";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(91);
+        H.SetMode(1);
+        Header(Row);
+        H.Run(Row);
+        Observer.Observe('holder', H.State());
+        Observer.Observe('owner', H.OwnerState());
+        Observer.Observe('si', H.StateSI());
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Activity4_WrittenBefore_OwnerWritesInOnRun()
+    var
+        H: Codeunit "CNC Holder Activity4";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(92);
+        H.WriteRegister(5);
+        H.SetMode(1);
+        Header(Row);
+        H.Run(Row);
+        Observer.Observe('holder', H.State());
+        Observer.Observe('a', H.StateA());
+        Observer.Observe('b', H.StateB());
+        Observer.Observe('si', H.StateSI());
+        Observer.Observe('owner', H.OwnerState());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Activity4_NeverCalled_OwnerRunsInOnRun_ThenHolderRuns()
+    var
+        H: Codeunit "CNC Holder Activity4";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(93);
+        H.SetMode(2);
+        Header(Row);
+        H.Run(Row);
+        Observer.Observe('first.holder', H.State());
+        Observer.Observe('first.owner', H.OwnerState());
+        Observer.Observe('first.entries', Entries());
+        H.RunReg();
+        Observer.Observe('second.holder', H.State());
+        Observer.Observe('second.entries', Entries());
+        Observer.Finish();
+    end;
+
+    // YesNo: "CNC Holder Activity" held in a global of "CNC YesNo" and run by its local SetParamsAndRunWhseActivityPost,
+    // reached from its OnRun; the test runs "CNC YesNo" by Run on a codeunit variable.
+
+    [Test]
+    procedure YesNo_NeverCalled_OwnerWritesInOnRun()
+    var
+        Y: Codeunit "CNC YesNo";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(94);
+        Y.SetMode(1);
+        Header(Row);
+        Y.Run(Row);
+        Observer.Observe('holder', Y.State());
+        Observer.Observe('owner', Y.OwnerState());
+        Observer.Observe('si', Y.StateSI());
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure YesNo_WrittenBefore_OwnerWritesInOnRun()
+    var
+        Y: Codeunit "CNC YesNo";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(95);
+        Y.WriteRegister(5);
+        Y.SetMode(1);
+        Header(Row);
+        Y.Run(Row);
+        Observer.Observe('holder', Y.State());
+        Observer.Observe('a', Y.StateA());
+        Observer.Observe('b', Y.StateB());
+        Observer.Observe('si', Y.StateSI());
+        Observer.Observe('owner', Y.OwnerState());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure YesNo_NeverCalled_OwnerRunsInOnRun_ThenHolderRuns()
+    var
+        Y: Codeunit "CNC YesNo";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(96);
+        Y.SetMode(2);
+        Header(Row);
+        Y.Run(Row);
+        Observer.Observe('first.holder', Y.State());
+        Observer.Observe('first.owner', Y.OwnerState());
+        Observer.Observe('first.entries', Entries());
+        Y.RunReg();
+        Observer.Observe('second.holder', Y.State());
+        Observer.Observe('second.entries', Entries());
+        Observer.Finish();
+    end;
+
+    // RealPath: "CNC YesNo Real" runs "CNC Holder Real" as "Whse.-Act.-Post (Yes/No)" runs "Whse.-Activity-Post" (BC 29.0):
+    // global holder, local SetParamsAndRunWhseActivityPost, Run, then Clear of the holder. The holder: OnRun -> local Code ->
+    // local PostWhseActivityLine -> local PostSourceDoc -> local PostSourceDocument (owner in a local, Clear(SalesPost) right
+    // before SetWhseJnlRegisterCU, then Run); the holder's own register run in the local PostWhseJnlLine below
+    // PostWhseActivityLine, on a local temporary record; Clear(WhseJnlRegisterLine) at the end of Code.
+    // Readings: owner = the owner's view right after its Run; inside = the holder's view right after PostWhseJnlLine;
+    // end = the holder's view at the end of Code, before its Clear; after = the holder's view after Run returned (after
+    // the Clear); second = after the Yes/No codeunit ran the register through the holder once more (before its own Clear).
+
+    [Test]
+    procedure RealPath_NeverCalled_OwnerWritesInOnRun()
+    var
+        Y: Codeunit "CNC YesNo Real";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(97);
+        Y.SetMode(1, false, false);
+        Header(Row);
+        Y.Run(Row);
+        Observer.Observe('owner', Y.OwnerState());
+        Observer.Observe('end', Y.EndState());
+        Observer.Observe('end.si', Y.EndStateSI());
+        Observer.Observe('after', Y.AfterState());
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealPath_WrittenBefore_OwnerWritesInOnRun()
+    var
+        Y: Codeunit "CNC YesNo Real";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(98);
+        Y.WriteRegister(5);
+        Y.SetMode(1, false, false);
+        Header(Row);
+        Y.Run(Row);
+        Observer.Observe('owner', Y.OwnerState());
+        Observer.Observe('end', Y.EndState());
+        Observer.Observe('end.a', Y.EndStateA());
+        Observer.Observe('end.b', Y.EndStateB());
+        Observer.Observe('end.si', Y.EndStateSI());
+        Observer.Observe('after', Y.AfterState());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealPath_NeverCalled_OwnerRunsInOnRun_ThenHolderRuns()
+    var
+        Y: Codeunit "CNC YesNo Real";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(99);
+        Y.SetMode(2, false, true);
+        Header(Row);
+        Y.Run(Row);
+        Observer.Observe('owner', Y.OwnerState());
+        Observer.Observe('end', Y.EndState());
+        Observer.Observe('after', Y.AfterState());
+        Observer.Observe('second', Y.SecondState());
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealPath_NeverCalled_OwnerRunsInOnRun_HolderRunsInOnRun()
+    var
+        Y: Codeunit "CNC YesNo Real";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(100);
+        Y.SetMode(2, true, false);
+        Header(Row);
+        Y.Run(Row);
+        Observer.Observe('owner', Y.OwnerState());
+        Observer.Observe('inside', Y.InsideState());
+        Observer.Observe('end', Y.EndState());
+        Observer.Observe('end.si', Y.EndStateSI());
+        Observer.Observe('after', Y.AfterState());
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+}
+
+// Activity with a fourth local procedure: OnRun -> Code -> PostWhseActivityLine -> PostSourceDoc -> PostSourceDocument.
+codeunit 86908 "CNC Holder Activity4"
+{
+    TableNo = "CKK Row";
+
+    var
+        WhseJnlRegisterLine: Codeunit "CNC Reg";
+        Mode: Integer;
+        OwnerView: Text;
+
+    trigger OnRun()
+    begin
+        Code();
+    end;
+
+    local procedure Code()
+    begin
+        PostWhseActivityLine();
+    end;
+
+    local procedure PostWhseActivityLine()
+    begin
+        PostSourceDoc();
+    end;
+
+    local procedure PostSourceDoc()
+    begin
+        PostSourceDocument();
+    end;
+
+    local procedure PostSourceDocument()
+    var
+        SalesHeader: Record "CKK Row" temporary;
+        SalesPost: Codeunit "CNC Owner Internal";
+    begin
+        SalesHeader."No." := 1;
+        SalesHeader.Insert();
+        SalesPost.SetWhseJnlRegisterCU(WhseJnlRegisterLine);
+        SalesPost.SetMode(Mode);
+        SalesPost.Run(SalesHeader);
+        OwnerView := SalesPost.State();
+    end;
+
+    procedure SetMode(M: Integer)
+    begin
+        Mode := M;
+    end;
+
+    procedure WriteRegister(V: Integer)
+    begin
+        WhseJnlRegisterLine.SetAll(V);
+    end;
+
+    procedure RunReg()
+    var
+        TempRow: Record "CKK Row" temporary;
+    begin
+        TempRow."No." := 7;
+        TempRow.Insert();
+        WhseJnlRegisterLine.Run(TempRow);
+    end;
+
+    procedure State(): Text
+    begin
+        exit(WhseJnlRegisterLine.State());
+    end;
+
+    procedure OwnerState(): Text
+    begin
+        exit(OwnerView);
+    end;
+
+    procedure StateA(): Text
+    begin
+        exit(WhseJnlRegisterLine.StateA());
+    end;
+
+    procedure StateB(): Text
+    begin
+        exit(WhseJnlRegisterLine.StateB());
+    end;
+
+    procedure StateSI(): Text
+    begin
+        exit(WhseJnlRegisterLine.StateSI());
+    end;
+}
+
+// "Whse.-Act.-Post (Yes/No)" shape: the holder in a global, run from a local procedure reached from OnRun.
+codeunit 86909 "CNC YesNo"
+{
+    TableNo = "CKK Row";
+
+    var
+        WhseActivityPost: Codeunit "CNC Holder Activity";
+        Mode: Integer;
+
+    trigger OnRun()
+    begin
+        Code(Rec);
+    end;
+
+    local procedure Code(var Row: Record "CKK Row")
+    begin
+        SetParamsAndRunWhseActivityPost(Row);
+    end;
+
+    local procedure SetParamsAndRunWhseActivityPost(var Row: Record "CKK Row")
+    begin
+        WhseActivityPost.SetMode(Mode, false);
+        WhseActivityPost.Run(Row);
+    end;
+
+    procedure SetMode(M: Integer)
+    begin
+        Mode := M;
+    end;
+
+    procedure WriteRegister(V: Integer)
+    begin
+        WhseActivityPost.WriteRegister(V);
+    end;
+
+    procedure RunReg()
+    begin
+        WhseActivityPost.RunReg();
+    end;
+
+    procedure State(): Text
+    begin
+        exit(WhseActivityPost.State());
+    end;
+
+    procedure OwnerState(): Text
+    begin
+        exit(WhseActivityPost.OwnerState());
+    end;
+
+    procedure StateA(): Text
+    begin
+        exit(WhseActivityPost.StateA());
+    end;
+
+    procedure StateB(): Text
+    begin
+        exit(WhseActivityPost.StateB());
+    end;
+
+    procedure StateSI(): Text
+    begin
+        exit(WhseActivityPost.StateSI());
+    end;
+}
+
+// The holder of the real path ("Whse.-Activity-Post", BC 29.0): four locals, Clear(SalesPost) before the setter, its own
+// register run in PostWhseJnlLine on a local temporary record, Clear(WhseJnlRegisterLine) at the end of Code.
+codeunit 86910 "CNC Holder Real"
+{
+    TableNo = "CKK Row";
+
+    var
+        WhseJnlRegisterLine: Codeunit "CNC Reg";
+        Mode: Integer;
+        RegisterInside: Boolean;
+        OwnerView: Text;
+        InsideView: Text;
+        EndView: Text;
+        EndViewA: Text;
+        EndViewB: Text;
+        EndViewSI: Text;
+
+    trigger OnRun()
+    begin
+        Code();
+    end;
+
+    local procedure Code()
+    begin
+        PostWhseActivityLine();
+        EndView := WhseJnlRegisterLine.State();
+        EndViewA := WhseJnlRegisterLine.StateA();
+        EndViewB := WhseJnlRegisterLine.StateB();
+        EndViewSI := WhseJnlRegisterLine.StateSI();
+        Clear(WhseJnlRegisterLine);
+    end;
+
+    local procedure PostWhseActivityLine()
+    begin
+        PostSourceDoc();
+        if RegisterInside then begin
+            PostWhseJnlLine();
+            InsideView := WhseJnlRegisterLine.State();
+        end;
+    end;
+
+    local procedure PostSourceDoc()
+    begin
+        PostSourceDocument();
+    end;
+
+    local procedure PostSourceDocument()
+    var
+        SalesHeader: Record "CKK Row" temporary;
+        SalesPost: Codeunit "CNC Owner Internal";
+    begin
+        SalesHeader."No." := 1;
+        SalesHeader.Insert();
+        Clear(SalesPost);
+        SalesPost.SetWhseJnlRegisterCU(WhseJnlRegisterLine);
+        SalesPost.SetMode(Mode);
+        SalesPost.Run(SalesHeader);
+        OwnerView := SalesPost.State();
+    end;
+
+    local procedure PostWhseJnlLine()
+    var
+        TempWhseJnlLine: Record "CKK Row" temporary;
+    begin
+        TempWhseJnlLine."No." := 7;
+        TempWhseJnlLine.Insert();
+        WhseJnlRegisterLine.Run(TempWhseJnlLine);
+    end;
+
+    procedure SetMode(M: Integer; RunInside: Boolean)
+    begin
+        Mode := M;
+        RegisterInside := RunInside;
+    end;
+
+    procedure WriteRegister(V: Integer)
+    begin
+        WhseJnlRegisterLine.SetAll(V);
+    end;
+
+    procedure RunReg()
+    var
+        TempRow: Record "CKK Row" temporary;
+    begin
+        TempRow."No." := 7;
+        TempRow.Insert();
+        WhseJnlRegisterLine.Run(TempRow);
+    end;
+
+    procedure State(): Text
+    begin
+        exit(WhseJnlRegisterLine.State());
+    end;
+
+    procedure OwnerState(): Text
+    begin
+        exit(OwnerView);
+    end;
+
+    procedure InsideState(): Text
+    begin
+        exit(InsideView);
+    end;
+
+    procedure EndState(): Text
+    begin
+        exit(EndView);
+    end;
+
+    procedure EndStateA(): Text
+    begin
+        exit(EndViewA);
+    end;
+
+    procedure EndStateB(): Text
+    begin
+        exit(EndViewB);
+    end;
+
+    procedure EndStateSI(): Text
+    begin
+        exit(EndViewSI);
+    end;
+}
+
+// "Whse.-Act.-Post (Yes/No)" of the real path: Run of the global holder in the local SetParamsAndRunWhseActivityPost, then
+// Clear of the holder. Keeps what the holder reported before that Clear.
+codeunit 86911 "CNC YesNo Real"
+{
+    TableNo = "CKK Row";
+
+    var
+        WhseActivityPost: Codeunit "CNC Holder Real";
+        Mode: Integer;
+        RegisterInside: Boolean;
+        RegisterAfter: Boolean;
+        OwnerView: Text;
+        InsideView: Text;
+        EndView: Text;
+        EndViewA: Text;
+        EndViewB: Text;
+        EndViewSI: Text;
+        AfterView: Text;
+        SecondView: Text;
+
+    trigger OnRun()
+    begin
+        Code(Rec);
+    end;
+
+    local procedure Code(var Row: Record "CKK Row")
+    begin
+        SetParamsAndRunWhseActivityPost(Row);
+    end;
+
+    local procedure SetParamsAndRunWhseActivityPost(var Row: Record "CKK Row")
+    begin
+        WhseActivityPost.SetMode(Mode, RegisterInside);
+        WhseActivityPost.Run(Row);
+        OwnerView := WhseActivityPost.OwnerState();
+        InsideView := WhseActivityPost.InsideState();
+        EndView := WhseActivityPost.EndState();
+        EndViewA := WhseActivityPost.EndStateA();
+        EndViewB := WhseActivityPost.EndStateB();
+        EndViewSI := WhseActivityPost.EndStateSI();
+        AfterView := WhseActivityPost.State();
+        if RegisterAfter then begin
+            WhseActivityPost.RunReg();
+            SecondView := WhseActivityPost.State();
+        end;
+        Clear(WhseActivityPost);
+    end;
+
+    procedure SetMode(M: Integer; RunInside: Boolean; RunAfter: Boolean)
+    begin
+        Mode := M;
+        RegisterInside := RunInside;
+        RegisterAfter := RunAfter;
+    end;
+
+    procedure WriteRegister(V: Integer)
+    begin
+        WhseActivityPost.WriteRegister(V);
+    end;
+
+    procedure OwnerState(): Text
+    begin
+        exit(OwnerView);
+    end;
+
+    procedure InsideState(): Text
+    begin
+        exit(InsideView);
+    end;
+
+    procedure EndState(): Text
+    begin
+        exit(EndView);
+    end;
+
+    procedure EndStateA(): Text
+    begin
+        exit(EndViewA);
+    end;
+
+    procedure EndStateB(): Text
+    begin
+        exit(EndViewB);
+    end;
+
+    procedure EndStateSI(): Text
+    begin
+        exit(EndViewSI);
+    end;
+
+    procedure AfterState(): Text
+    begin
+        exit(AfterView);
+    end;
+
+    procedure SecondState(): Text
+    begin
+        exit(SecondView);
+    end;
 }
