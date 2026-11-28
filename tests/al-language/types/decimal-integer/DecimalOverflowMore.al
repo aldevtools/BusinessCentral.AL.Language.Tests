@@ -1,8 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/decimal/decimal-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 73590 ("LT DOV Row") and helper codeunit 73590 ("LT DOV Probe", its Max and Show)
-//   of DecimalOverflowCells.al; own helper codeunit 73110, test codeunit 73111
-// local object: the helper codeunit runs each cell in a TryFunction and reads the target after it.
+//   of DecimalOverflowCells.al; own helper codeunit 73110, test codeunit 73111; for the var-argument cells table 73112,
+//   interface "LT DOX Setter I", codeunits 73113 (harness), 73114 (setter), 73115 (event subscribers) and test codeunit 73116
+// local object: the helper codeunits run each cell in a TryFunction and read the target after it; table 73112 holds the field
+//   shapes under test (Caption, MaxValue, a table procedure), codeunits 73114 and 73115 are the callees under test.
 // Probe (follow-up of corpus pull request 1630, DecimalOverflowCells.al; AL Runner issues 9267 and 9269, the cells AL Runner pull
 //   request 9471 needs): Decimal arithmetic at the limit of the Decimal type, MAX18 = 79228162514264337500000000000 (what the literal
 //   79228162514264337593543950335.0 holds), and the range check of a record Decimal field. Cells:
@@ -31,6 +33,16 @@
 //   gave the same readings, both 27.5 legs alike, so they hold on every version with no version guard. The review cells (tests
 //   Overflow_Negative3 and later): CI observe run 46171889951 gave the same readings on BC 27.5, both 27.5 legs alike, so they
 //   hold on every version with no version guard too.
+//   Var-argument cells (codeunit 73116; review of this pull request at 21:32 and 22:42, AL Runner issue 9548), each one fact
+//   apart from VarArgument_Cells: the reporter's shape (a test procedure, a local record inserted, asserterror around a callee
+//   that sets its var Decimal to 1E16 and then 5); the sign -1E16; a local record of the TryFunction and a global record of the
+//   harness; a plain procedure between the TryFunction and the setter; the setter in another codeunit, behind an interface, as
+//   an event subscriber (1E16, and 1E16 then 5), as a TryFunction called as a statement and as a table procedure; X += V,
+//   X := V * 10 and Evaluate then X := 5 in the callee; the parameter passed on to SetTo and to SetPastAndBack; a field with
+//   Caption, with MaxValue = 100 (500 and 1E16) and an Integer field with MaxValue = 100 (500); 999,999,999,999,999.995; a
+//   builtin write-back (List.Get(1, X), then X := 5 or not); the TryFunction result discarded and asserterror around it in a
+//   plain procedure; the global record and a var Record parameter as the record handed to the TryFunction.
+//   They are asserted for BC 28 and later with the local BC 29 readings; on BC 27.5 they are an observe round.
 // BC versions: 27, 28, 29 by CI
 codeunit 73110 "LT DOX Probe"
 {
@@ -1086,5 +1098,459 @@ codeunit 73111 "LT DOX Overflow Tests"
         Observer.Expect('literal_neg_times_1', 'ok: big -79228162514264.3375 e15');
         Observer.Expect('literal_minus_max18', 'ok: 93543950335');
         Observer.Verify();
+    end;
+}
+
+// Var-argument cells (review of corpus pull request 1669, 21:32 and 22:42; AL Runner issue 9548): one fact apart from
+// VarArgument_Cells each. Table 73112 holds the field shapes; codeunit 73113 the harness, codeunit 73114 a setter in another
+// codeunit (also behind interface "LT DOX Setter I"), codeunit 73115 the event subscribers, codeunit 73116 the tests.
+table 73112 "LT DOX Prop Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Amount; Decimal) { }
+        field(3; "Cap Amount"; Decimal) { Caption = 'Captioned Amount'; }
+        field(4; "Max Amount"; Decimal) { MaxValue = 100; }
+        field(5; "Max Int"; Integer) { MaxValue = 100; }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+
+    procedure SetAmount(var X: Decimal; V: Decimal)
+    begin
+        X := V;
+    end;
+}
+
+interface "LT DOX Setter I"
+{
+    procedure SetTo(var X: Decimal; V: Decimal);
+}
+
+codeunit 73114 "LT DOX Setter" implements "LT DOX Setter I"
+{
+    procedure SetTo(var X: Decimal; V: Decimal)
+    begin
+        X := V;
+    end;
+}
+
+codeunit 73115 "LT DOX Subscribers"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT DOX Var Probe", 'OnSet', '', false, false)]
+    local procedure SetPast(var X: Decimal)
+    begin
+        X := 10000000000000000.0;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT DOX Var Probe", 'OnSetBack', '', false, false)]
+    local procedure SetPastAndBack(var X: Decimal)
+    begin
+        X := 10000000000000000.0;
+        X := 5;
+    end;
+}
+
+codeunit 73113 "LT DOX Var Probe"
+{
+    var
+        Dov: Codeunit "LT DOV Probe";
+        GRow: Record "LT DOV Row";
+
+    [IntegrationEvent(false, false)]
+    procedure OnSet(var X: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnSetBack(var X: Decimal)
+    begin
+    end;
+
+    local procedure SetTo(var X: Decimal; V: Decimal)
+    begin
+        X := V;
+    end;
+
+    local procedure SetPastAndBack(var X: Decimal)
+    begin
+        X := 10000000000000000.0;
+        X := 5;
+    end;
+
+    local procedure SetIntTo(var X: Integer; V: Integer)
+    begin
+        X := V;
+    end;
+
+    [TryFunction]
+    local procedure TrySetTo(var X: Decimal; V: Decimal)
+    begin
+        X := V;
+    end;
+
+    local procedure PlainCaller(var Row: Record "LT DOV Row")
+    begin
+        SetTo(Row.Amount, 10000000000000000.0);
+    end;
+
+    local procedure AddTo(var X: Decimal; V: Decimal)
+    begin
+        X += V;
+    end;
+
+    local procedure SetTimes10(var X: Decimal; V: Decimal)
+    begin
+        X := V * 10;
+    end;
+
+    local procedure EvaluateBack(var X: Decimal)
+    begin
+        Evaluate(X, '10000000000000000');
+        X := 5;
+    end;
+
+    local procedure PassOn(var X: Decimal)
+    begin
+        SetTo(X, 10000000000000000.0);
+    end;
+
+    local procedure PassOnBack(var X: Decimal)
+    begin
+        SetPastAndBack(X);
+    end;
+
+    local procedure ListGet(var X: Decimal; L: List of [Decimal])
+    begin
+        L.Get(1, X);
+    end;
+
+    local procedure ListGetBack(var X: Decimal; L: List of [Decimal])
+    begin
+        L.Get(1, X);
+        X := 5;
+    end;
+
+    // The target of a cell: Row.Amount (field_*), the global GRow.Amount (global_*), a field of PRow (prop_*), or a local record
+    // of this TryFunction (local_*, not readable after the error).
+    [TryFunction]
+    local procedure TryVar(Cell: Text; var Row: Record "LT DOV Row"; var PRow: Record "LT DOX Prop Row")
+    var
+        LRow: Record "LT DOV Row";
+        Setter: Codeunit "LT DOX Setter";
+        SetterI: Interface "LT DOX Setter I";
+        L: List of [Decimal];
+    begin
+        case Cell of
+            'field_varset_1e16':
+                SetTo(Row.Amount, 10000000000000000.0);
+            'field_varleave':
+                Row.Amount := Row.Amount;
+            'field_varset_neg1e16':
+                SetTo(Row.Amount, -10000000000000000.0);
+            'local_varset_1e16':
+                begin
+                    LRow.Amount := 1;
+                    SetTo(LRow.Amount, 10000000000000000.0);
+                end;
+            'global_varset_1e16':
+                SetTo(GRow.Amount, 10000000000000000.0);
+            'field_plaincaller_1e16':
+                PlainCaller(Row);
+            'field_othercodeunit_1e16':
+                Setter.SetTo(Row.Amount, 10000000000000000.0);
+            'field_interface_1e16':
+                begin
+                    SetterI := Setter;
+                    SetterI.SetTo(Row.Amount, 10000000000000000.0);
+                end;
+            'field_event_1e16':
+                OnSet(Row.Amount);
+            'field_event_back':
+                OnSetBack(Row.Amount);
+            'field_trycallee_1e16':
+                TrySetTo(Row.Amount, 10000000000000000.0);
+            'prop_tableproc_1e16':
+                PRow.SetAmount(PRow.Amount, 10000000000000000.0);
+            'field_plusassign_1e16':
+                AddTo(Row.Amount, 10000000000000000.0);
+            'field_times10_1e15':
+                SetTimes10(Row.Amount, 1000000000000000.0);
+            'field_evaluate_back':
+                EvaluateBack(Row.Amount);
+            'field_passon_1e16':
+                PassOn(Row.Amount);
+            'field_passon_back':
+                PassOnBack(Row.Amount);
+            'prop_caption_1e16':
+                SetTo(PRow."Cap Amount", 10000000000000000.0);
+            'prop_max_500':
+                SetTo(PRow."Max Amount", 500);
+            'prop_max_1e16':
+                SetTo(PRow."Max Amount", 10000000000000000.0);
+            'prop_maxint_500':
+                SetIntTo(PRow."Max Int", 500);
+            'field_varset_995':
+                SetTo(Row.Amount, 999999999999999.995);
+            'field_listget_1e16':
+                begin
+                    L.Add(10000000000000000.0);
+                    ListGet(Row.Amount, L);
+                end;
+            'field_listget_back':
+                begin
+                    L.Add(10000000000000000.0);
+                    ListGetBack(Row.Amount, L);
+                end;
+        end;
+    end;
+
+    local procedure Preset(var Row: Record "LT DOV Row"; var PRow: Record "LT DOX Prop Row")
+    begin
+        Row.Amount := 1;
+        GRow.Amount := 1;
+        PRow.Amount := 1;
+        PRow."Cap Amount" := 1;
+        PRow."Max Amount" := 1;
+        PRow."Max Int" := 1;
+    end;
+
+    local procedure Target(Name: Text; var Row: Record "LT DOV Row"; var PRow: Record "LT DOX Prop Row"): Text
+    begin
+        case true of
+            Name.StartsWith('local_'):
+                exit('not readable');
+            Name.StartsWith('global_'):
+                exit(Dov.Show(GRow.Amount));
+            Name.StartsWith('prop_tableproc'):
+                exit(Dov.Show(PRow.Amount));
+            Name.StartsWith('prop_caption'):
+                exit(Dov.Show(PRow."Cap Amount"));
+            Name.StartsWith('prop_maxint'):
+                exit(Format(PRow."Max Int"));
+            Name.StartsWith('prop_max'):
+                exit(Dov.Show(PRow."Max Amount"));
+        end;
+        exit(Dov.Show(Row.Amount));
+    end;
+
+    local procedure Outcome(Ok: Boolean; After: Text): Text
+    var
+        T: Text;
+    begin
+        if Ok then
+            T := 'ok: ' + After
+        else
+            T := 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + '; after ' + After;
+        ClearLastError();
+        exit(T);
+    end;
+
+    // As Cell of codeunit 73110: a local record of this procedure, preset to 1, handed to TryVar.
+    procedure Cell(var Observer: Codeunit "Probe Observer"; Name: Text)
+    var
+        Row: Record "LT DOV Row";
+        PRow: Record "LT DOX Prop Row";
+        Ok: Boolean;
+    begin
+        Preset(Row, PRow);
+        ClearLastError();
+        Ok := TryVar(Name, Row, PRow);
+        Observer.Observe(Name, Outcome(Ok, Target(Name, Row, PRow)));
+    end;
+
+    // The record handed to TryVar is the global GRow of this codeunit.
+    procedure GlobalRowCell(var Observer: Codeunit "Probe Observer"; Name: Text)
+    var
+        PRow: Record "LT DOX Prop Row";
+        Ok: Boolean;
+    begin
+        Preset(GRow, PRow);
+        ClearLastError();
+        Ok := TryVar(Name, GRow, PRow);
+        Observer.Observe('globalrow_' + Name, Outcome(Ok, Dov.Show(GRow.Amount)));
+    end;
+
+    // The record handed to TryVar is a var Record parameter of this procedure (the test's local record).
+    procedure VarRowCell(var Observer: Codeunit "Probe Observer"; Name: Text; var Row: Record "LT DOV Row")
+    var
+        PRow: Record "LT DOX Prop Row";
+        Ok: Boolean;
+    begin
+        Preset(Row, PRow);
+        ClearLastError();
+        Ok := TryVar(Name, Row, PRow);
+        Observer.Observe('varrow_' + Name, Outcome(Ok, Dov.Show(Row.Amount)));
+    end;
+
+    // TryVar called as a statement, its result discarded; then Format(Row.Amount) (reached only when nothing raises).
+    procedure DiscardCell(var Observer: Codeunit "Probe Observer"; Name: Text)
+    var
+        Row: Record "LT DOV Row";
+        PRow: Record "LT DOX Prop Row";
+    begin
+        Preset(Row, PRow);
+        TryVar(Name, Row, PRow);
+        Observer.Observe('discard_' + Name, 'reached: ' + Format(Row.Amount));
+    end;
+
+    // asserterror TryVar(...) from this plain procedure.
+    procedure AsserterrorCell(var Observer: Codeunit "Probe Observer"; Name: Text)
+    var
+        Row: Record "LT DOV Row";
+        PRow: Record "LT DOX Prop Row";
+    begin
+        Preset(Row, PRow);
+        ClearLastError();
+        asserterror TryVar(Name, Row, PRow);
+        Observer.Observe('asserterror_' + Name, Outcome(false, Dov.Show(Row.Amount)));
+    end;
+}
+
+codeunit 73116 "LT DOX Var Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    local procedure SetPastAndBack(var X: Decimal)
+    begin
+        X := 10000000000000000.0;
+        X := 5;
+    end;
+
+    // The reporter's shape (AL Runner issue 9548): a test procedure, a local record inserted, asserterror around the call.
+    [Test]
+    procedure Reporter_AsserterrorSetPastAndBack()
+    var
+        Observer: Codeunit "Probe Observer";
+        LRow: Record "LT DOV Row";
+        Check: Record "LT DOV Row";
+    begin
+        LRow.DeleteAll();
+        LRow.Id := 2;
+        LRow.Amount := 1;
+        LRow.Insert();
+        asserterror SetPastAndBack(LRow.Amount);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('code', GetLastErrorCode());
+        Observer.Observe('amount', Format(LRow.Amount));
+        Observer.Observe('row_after', Format(Check.Get(2)));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure VarArg_SignRecordCaller()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+    begin
+        Probe.Cell(Observer, 'field_varset_neg1e16');
+        Probe.Cell(Observer, 'local_varset_1e16');
+        Probe.Cell(Observer, 'global_varset_1e16');
+        Probe.Cell(Observer, 'field_plaincaller_1e16');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure VarArg_Callee1()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+    begin
+        Probe.Cell(Observer, 'field_othercodeunit_1e16');
+        Probe.Cell(Observer, 'field_interface_1e16');
+        Probe.Cell(Observer, 'field_event_1e16');
+        Probe.Cell(Observer, 'field_event_back');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure VarArg_Callee2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+    begin
+        Probe.Cell(Observer, 'field_trycallee_1e16');
+        Probe.Cell(Observer, 'prop_tableproc_1e16');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure VarArg_Statement()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+    begin
+        Probe.Cell(Observer, 'field_plusassign_1e16');
+        Probe.Cell(Observer, 'field_times10_1e15');
+        Probe.Cell(Observer, 'field_evaluate_back');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure VarArg_PassedOn()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+    begin
+        Probe.Cell(Observer, 'field_passon_1e16');
+        Probe.Cell(Observer, 'field_passon_back');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure VarArg_FieldProperties()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+    begin
+        Probe.Cell(Observer, 'prop_caption_1e16');
+        Probe.Cell(Observer, 'prop_max_500');
+        Probe.Cell(Observer, 'prop_max_1e16');
+        Probe.Cell(Observer, 'prop_maxint_500');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure VarArg_ValueAndBuiltin()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+    begin
+        Probe.Cell(Observer, 'field_varset_995');
+        Probe.Cell(Observer, 'field_listget_1e16');
+        Probe.Cell(Observer, 'field_listget_back');
+        Observer.Finish();
+    end;
+
+    // The TryFunction result discarded: the call raises out of DiscardCell (caught here by asserterror), or reaches the Format.
+    [Test]
+    procedure VarArg_TryResultDiscarded()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+    begin
+        asserterror Probe.DiscardCell(Observer, 'field_varset_1e16');
+        Observer.Observe('discard_field_varset_1e16_error', GetLastErrorText() + ' | ' + GetLastErrorCode());
+        ClearLastError();
+        Probe.DiscardCell(Observer, 'field_varleave');
+        Observer.Finish();
+    end;
+
+    // asserterror TryVar(...) in a plain procedure; the global record and a var Record parameter as the record origin.
+    [Test]
+    procedure VarArg_CallerAndRecordOrigin()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT DOX Var Probe";
+        Row: Record "LT DOV Row";
+    begin
+        Probe.AsserterrorCell(Observer, 'field_varset_1e16');
+        Probe.GlobalRowCell(Observer, 'field_varset_1e16');
+        Probe.VarRowCell(Observer, 'field_varset_1e16', Row);
+        Observer.Finish();
     end;
 }
