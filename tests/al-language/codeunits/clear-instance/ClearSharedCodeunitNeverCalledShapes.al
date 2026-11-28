@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); "CKK Row" (table 86270) of ClearSharedCodeunitGlobalKinds.al; "CNC Reg Entry",
-// "CNC U", "CNC I", "CNC Reg" and "CNC Owner" (86890 to 86898) of ClearSharedCodeunitNeverCalledTree.al; own objects 86901 to 86907
+// "CNC U", "CNC I", "CNC Reg" and "CNC Owner" (86890 to 86898) of ClearSharedCodeunitNeverCalledTree.al; own objects 86901 to 86911
 // Probe: the call shapes around the ClearAll of ClearSharedCodeunitNeverCalledTree.al. There a plain holder ("CNC Holder") holds
 // the register and the owner in globals and runs the owner from a public procedure; the owner's OnRun reaches ClearAll through
-// a local RunWithCheck. "Whse.-Activity-Post" running "Sales-Post" (BC 29) differs in four facts, and each cell here changes one
-// of them against that shape:
+// a local RunWithCheck. "Whse.-Activity-Post" running "Sales-Post" (Base Application 29.0) differs in more facts. The cells up to
+// Activity change the four below; the review round 1 cells at the end of codeunit 86907 add the rest (list and results there):
 // - TableNo: the holder has a TableNo (called through its public procedure, and entered through its own OnRun by Run).
 // - LocalProc: the holder runs the owner from a local procedure (PostSourceDocument).
 // - LocalOwner: the holder holds the owner in a local variable of the procedure that runs it.
@@ -905,6 +905,24 @@ codeunit 86907 "CNC Shape Test"
     end;
 
     // Cells added in review round 1 (the real BC 29 path). New tests from here on, so the lines above stay where they are.
+    // More facts of the real path, each with its cells:
+    // - Activity4: Activity plus a fourth local, PostWhseActivityLine, between Code and PostSourceDoc.
+    // - YesNo: Activity, with the holder in a global of a non-test codeunit ("Whse.-Act.-Post (Yes/No)") that runs it from its
+    //   local SetParamsAndRunWhseActivityPost, reached from its OnRun; the test runs that codeunit by Run.
+    // - RealPath: Activity4 and YesNo together, plus Clear(SalesPost) right before SetWhseJnlRegisterCU, the holder's own
+    //   register run in the local PostWhseJnlLine below PostWhseActivityLine (on a local temporary record), and the Clear of the
+    //   register at the end of Code and of the holder in the Yes/No codeunit.
+    // What BC did:
+    // - Activity4 and YesNo: the same values as Activity in all three cells.
+    // - RealPath: the owner's view and the holder's view at the end of Code are the same as in Activity, also when the holder
+    //   runs the register itself in PostWhseJnlLine (counter 2, row 5 Runs 2). After the holder's Clear of the register at the
+    //   end of Code, the holder's view after Run returned reads every global at its default (Cnt 0). The Yes/No codeunit's next
+    //   run of the register through the holder uses a new instance: a new entry row 6 with counter 1, row 5 unchanged.
+    // Measured: the cells above on BC 27.5, 28.5 and 29.0 (corpus CI); these cells on local BC 29.0 and by the corpus CI of
+    //   the final commit.
+    // Not measured: two or three of the Activity facts together without the rest; a guarded `if Owner.Run(..) then`;
+    //   `Codeunit.Run(Codeunit::...)` on the owner or the holder; the owner local declared elsewhere or passed by var; another
+    //   ClearAll path; a register written before together with RegisterAfter.
 
     // Activity4: as Activity, with a fourth local (PostWhseActivityLine) between Code and PostSourceDoc.
 
@@ -923,7 +941,11 @@ codeunit 86907 "CNC Shape Test"
         Observer.Observe('owner', H.OwnerState());
         Observer.Observe('si', H.StateSI());
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('holder', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('si', 'ci[Yes]u[91,No.: 91,u91,u label,u plain]|u[91,No.: 91,u91,u label,u plain]ci[Yes]u[91,No.: 91,u91,u label,u plain]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -943,7 +965,12 @@ codeunit 86907 "CNC Shape Test"
         Observer.Observe('b', H.StateB());
         Observer.Observe('si', H.StateSI());
         Observer.Observe('owner', H.OwnerState());
-        Observer.Finish();
+        Observer.Expect('holder', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('a', 'a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('b', 'b[0,,,0,,1,falsefalse,0,b label,b plain]w[w label,w plain]a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('si', 'ci[Yes]u[92,No.: 92,u92,u label,u plain]|u[92,No.: 92,u92,u label,u plain]ci[Yes]u[92,No.: 92,u92,u label,u plain]');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -963,7 +990,12 @@ codeunit 86907 "CNC Shape Test"
         H.RunReg();
         Observer.Observe('second.holder', H.State());
         Observer.Observe('second.entries', Entries());
-        Observer.Finish();
+        Observer.Expect('first.holder', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('first.owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('first.entries', 'entries[4:0;5:1;]');
+        Observer.Expect('second.holder', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('second.entries', 'entries[4:0;5:2;]');
+        Observer.Verify();
     end;
 
     // YesNo: "CNC Holder Activity" held in a global of "CNC YesNo" and run by its local SetParamsAndRunWhseActivityPost,
@@ -984,7 +1016,11 @@ codeunit 86907 "CNC Shape Test"
         Observer.Observe('owner', Y.OwnerState());
         Observer.Observe('si', Y.StateSI());
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('holder', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('si', 'ci[Yes]u[94,No.: 94,u94,u label,u plain]|u[94,No.: 94,u94,u label,u plain]ci[Yes]u[94,No.: 94,u94,u label,u plain]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1004,7 +1040,12 @@ codeunit 86907 "CNC Shape Test"
         Observer.Observe('b', Y.StateB());
         Observer.Observe('si', Y.StateSI());
         Observer.Observe('owner', Y.OwnerState());
-        Observer.Finish();
+        Observer.Expect('holder', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('a', 'a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('b', 'b[0,,,0,,1,falsefalse,0,b label,b plain]w[w label,w plain]a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('si', 'ci[Yes]u[95,No.: 95,u95,u label,u plain]|u[95,No.: 95,u95,u label,u plain]ci[Yes]u[95,No.: 95,u95,u label,u plain]');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1024,7 +1065,12 @@ codeunit 86907 "CNC Shape Test"
         Y.RunReg();
         Observer.Observe('second.holder', Y.State());
         Observer.Observe('second.entries', Entries());
-        Observer.Finish();
+        Observer.Expect('first.holder', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('first.owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('first.entries', 'entries[4:0;5:1;]');
+        Observer.Expect('second.holder', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('second.entries', 'entries[4:0;5:2;]');
+        Observer.Verify();
     end;
 
     // RealPath: "CNC YesNo Real" runs "CNC Holder Real" as "Whse.-Act.-Post (Yes/No)" runs "Whse.-Activity-Post" (BC 29.0):
@@ -1052,7 +1098,12 @@ codeunit 86907 "CNC Shape Test"
         Observer.Observe('end.si', Y.EndStateSI());
         Observer.Observe('after', Y.AfterState());
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end.si', 'ci[Yes]u[97,No.: 97,u97,u label,u plain]|u[97,No.: 97,u97,u label,u plain]ci[Yes]u[97,No.: 97,u97,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1073,7 +1124,13 @@ codeunit 86907 "CNC Shape Test"
         Observer.Observe('end.b', Y.EndStateB());
         Observer.Observe('end.si', Y.EndStateSI());
         Observer.Observe('after', Y.AfterState());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end.a', 'a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.b', 'b[0,,,0,,1,falsefalse,0,b label,b plain]w[w label,w plain]a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.si', 'ci[Yes]u[98,No.: 98,u98,u label,u plain]|u[98,No.: 98,u98,u label,u plain]ci[Yes]u[98,No.: 98,u98,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1092,7 +1149,12 @@ codeunit 86907 "CNC Shape Test"
         Observer.Observe('after', Y.AfterState());
         Observer.Observe('second', Y.SecondState());
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1112,7 +1174,13 @@ codeunit 86907 "CNC Shape Test"
         Observer.Observe('end.si', Y.EndStateSI());
         Observer.Observe('after', Y.AfterState());
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('inside', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('end.si', 'ci[Yes]u[100,No.: 100,u100,u label,u plain]|u[100,No.: 100,u100,u label,u plain]ci[Yes]u[100,No.: 100,u100,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:2;]');
+        Observer.Verify();
     end;
 }
 
