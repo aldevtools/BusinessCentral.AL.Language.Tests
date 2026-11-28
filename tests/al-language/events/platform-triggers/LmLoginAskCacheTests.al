@@ -20,7 +20,8 @@
 //      ask. E3. +1 by a setup ask subscriber of this app. E4. A Boolean set in the ask of T3, which an OnDatabaseInsert subscriber
 //      of XApp A writes during L1's insert into T1.
 // Measured on local BC 27.5, 28.5 and 29.0 (BC on Linux, the CI leg setup, hybrid runner); the same values on all three and in all
-//   three test apps, except the Record global's current key (cell B).
+//   three test apps, except the Record global's current key (cell B). The split into Rows and InstallRows (review round 1b) was
+//   measured on local BC 29.0 and by the corpus CI on 27.5, 28.5 and 29.0.
 // BC result:
 //   A1 = A2 = A3: LastAsk 'ASKED-98541' (T2, the last table asked), Asked Yes, AskCount 2, the Dictionary holds both tables, the
 //      temporary Record both rows with the current key 98541, Side Cache 1, own count 1. Nothing resets the caches between test
@@ -28,8 +29,9 @@
 //      LsLoginSubscriberTests.al:36; A3 alone does not tell it apart from a new session that logs in again.
 //      The Record global Rows (filtered to the keys 1-6): its current key right after its FindFirst in the ask of T1 (observed
 //      as 'ask rows key in the ask of T1') and after both asks. The second Record global InstallRows (filtered to key 7, the row
-//      the install codeunit of the OnPrem test app writes): its current key after both asks. With the filters, A1-A3 and C1 do
-//      not depend on whether that app is installed in the same database (the Windows nightly installs both).
+//      the install codeunit of the OnPrem test app writes): its current key after both asks. With the filter, Rows in A1-A3 and
+//      C1 does not depend on whether that app is installed in the same database (the Windows nightly installs both). InstallRows
+//      does, so A1-A3 and C1 observe it but do not assert it (0 on the CI legs, where that app is not installed).
 //   B1 = B2: the same values, except InstallRows: its FindFirst in the ask found the install's row 7.
 //   C1: the same values as A1.
 //   D1 1, D2 11, D3 11, E1 11, E2 1, E3 1, E4 Yes, in every cell.
@@ -206,7 +208,26 @@ codeunit 75902 "LT LA Ask Cache Tests"
         Own: Codeunit "LT LA Own Ask Count";
     begin
         Reader.ObserveCaches(Observer, Own.Get());
-        Observer.Finish();
+        Observer.Expect('ask last', 'ASKED-98541');
+        Observer.Expect('ask asked', 'Yes');
+        Observer.Expect('ask count', '2');
+        Observer.Expect('ask seen count', '2');
+        Observer.Expect('ask seen', '98540=asked;98541=asked;');
+        Observer.Expect('ask buf', '98540=asked;98541=asked;');
+        Observer.Expect('ask buf current key', '98541');
+        Observer.Expect('ask rows current key', '0');
+        Observer.Expect('ask rows key in the ask of T1', '0');
+        Observer.Ignore('ask install rows current key'); // 0 here, 7 when the OnPrem test app is installed in the same database (header of LmLoginAskCacheTests.al)
+        Observer.Expect('side notes', '1');
+        Observer.Expect('own asks', '1');
+        Observer.Expect('gtm count', '1');
+        Observer.Expect('later', '11');
+        Observer.Expect('bumped', '11');
+        Observer.Expect('mixed', '11');
+        Observer.Expect('event', '1');
+        Observer.Expect('foreign', '1');
+        Observer.Expect('nested', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -235,7 +256,26 @@ codeunit 75902 "LT LA Ask Cache Tests"
         Own: Codeunit "LT LA Own Ask Count";
     begin
         Reader.ObserveCaches(Observer, Own.Get());
-        Observer.Finish();
+        Observer.Expect('ask last', 'ASKED-98541');
+        Observer.Expect('ask asked', 'Yes');
+        Observer.Expect('ask count', '2');
+        Observer.Expect('ask seen count', '2');
+        Observer.Expect('ask seen', '98540=asked;98541=asked;');
+        Observer.Expect('ask buf', '98540=asked;98541=asked;');
+        Observer.Expect('ask buf current key', '98541');
+        Observer.Expect('ask rows current key', '0');
+        Observer.Expect('ask rows key in the ask of T1', '0');
+        Observer.Ignore('ask install rows current key'); // 0 here, 7 when the OnPrem test app is installed in the same database (header of LmLoginAskCacheTests.al)
+        Observer.Expect('side notes', '1');
+        Observer.Expect('own asks', '1');
+        Observer.Expect('gtm count', '1');
+        Observer.Expect('later', '11');
+        Observer.Expect('bumped', '11');
+        Observer.Expect('mixed', '11');
+        Observer.Expect('event', '1');
+        Observer.Expect('foreign', '1');
+        Observer.Expect('nested', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -253,7 +293,26 @@ codeunit 75903 "LT LA Ask Cache Tests 2"
         Own: Codeunit "LT LA Own Ask Count";
     begin
         Reader.ObserveCaches(Observer, Own.Get());
-        Observer.Finish();
+        Observer.Expect('ask last', 'ASKED-98541');
+        Observer.Expect('ask asked', 'Yes');
+        Observer.Expect('ask count', '2');
+        Observer.Expect('ask seen count', '2');
+        Observer.Expect('ask seen', '98540=asked;98541=asked;');
+        Observer.Expect('ask buf', '98540=asked;98541=asked;');
+        Observer.Expect('ask buf current key', '98541');
+        Observer.Expect('ask rows current key', '0');
+        Observer.Expect('ask rows key in the ask of T1', '0');
+        Observer.Ignore('ask install rows current key'); // 0 here, 7 when the OnPrem test app is installed in the same database (header of LmLoginAskCacheTests.al)
+        Observer.Expect('side notes', '1');
+        Observer.Expect('own asks', '1');
+        Observer.Expect('gtm count', '1');
+        Observer.Expect('later', '11');
+        Observer.Expect('bumped', '11');
+        Observer.Expect('mixed', '11');
+        Observer.Expect('event', '1');
+        Observer.Expect('foreign', '1');
+        Observer.Expect('nested', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
