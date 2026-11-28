@@ -155,8 +155,8 @@ codeunit 62361 "RPT Order Rule Tests"
     end;
 
     [Test]
-    [HandlerFunctions('OkRunHandler')]
-    procedure OrderRule_RunModal_RequestPageOk()
+    [HandlerFunctions('PreviewRunHandler')]
+    procedure OrderRule_RunModal_RequestPagePreview()
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "RPT XA Indep Log";
@@ -185,13 +185,15 @@ codeunit 62361 "RPT Order Rule Tests"
         Observer.Verify();
     end;
 
+    // Report 97996 has a dataset and is not ProcessingOnly, so its request page has no OK action (only Print, Preview and
+    // Send to). The run continues through Preview.
     [RequestPageHandler]
-    procedure OkRunHandler(var RP: TestRequestPage "RPT XA Order Rule")
+    procedure PreviewRunHandler(var RP: TestRequestPage "RPT XA Order Rule")
     var
         Log: Codeunit "RPT XA Indep Log";
     begin
         HandlerLog := Log.Take();
-        RP.OK().Invoke();
+        RP.Preview().Invoke();
     end;
 
     [RequestPageHandler]
