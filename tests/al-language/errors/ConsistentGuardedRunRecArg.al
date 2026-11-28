@@ -261,6 +261,97 @@ page 99576 "GRA Sheet Z"
     }
 }
 
+// Clause (4) of runner PR 9421: the Enum shapes. GRA Kind is the Enum of the page-style filters.
+enum 99577 "GRA Kind"
+{
+    Extensible = false;
+
+    value(0; Quote) { }
+    value(1; Order) { }
+    value(2; Invoice) { }
+}
+
+// A table whose primary key is an Enum field then a Code field (the two-key and page view shapes).
+table 99578 "GRA V"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Doc Kind"; Enum "GRA Kind") { }
+        field(2; "No."; Code[20]) { }
+        field(3; Name; Text[30]) { }
+        field(4; "Date Filter"; Date) { FieldClass = FlowFilter; }
+    }
+
+    keys
+    {
+        key(PK; "Doc Kind", "No.") { Clustered = true; }
+    }
+}
+
+// A table with a one-field primary key and an Enum field outside it (the PageMix shape of a one-field key).
+table 99579 "GRA P"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Kind; Enum "GRA Kind") { }
+        field(3; Name; Text[30]) { }
+        field(4; "Date Filter"; Date) { FieldClass = FlowFilter; }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// A list page of GRA V with a view on the Enum key field (filter group 2). Its action passes the page's Rec to one codeunit method,
+// which runs the inner codeunit guarded on it; then the action ends in Error('END').
+page 99582 "GRA List V"
+{
+    PageType = List;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "GRA V";
+    SourceTableView = where("Doc Kind" = const(Order));
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(RunRec)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    RunV: Codeunit "GRA Run V";
+                begin
+                    RunV.RunPageRec(Rec);
+                    Error('END');
+                end;
+            }
+        }
+    }
+}
+
 // The steps the inner codeunit runs, and a log (a SingleInstance codeunit is not rolled back).
 codeunit 99569 "GRA Mode"
 {
@@ -504,6 +595,135 @@ codeunit 99573 "GRA Inner Z"
     end;
 }
 
+// The inner codeunit for a record of GRA V. Before the shared steps it runs, in order, the steps on its own table: frec / trec =
+// Consistent(false) / (true) on the argument, foa / toa = on a local variable of GRA V. Then the shared steps of "GRA Steps" (which
+// skip these four).
+codeunit 99580 "GRA Inner V"
+{
+    TableNo = "GRA V";
+
+    trigger OnRun()
+    var
+        Steps: Codeunit "GRA Steps";
+        Mode: Codeunit "GRA Mode";
+        VA: Record "GRA V";
+        NoX: Record "GRA X";
+        NoY: Record "GRA Y";
+        NoZ: Record "GRA Z";
+        Step: Text;
+    begin
+        Mode.Log('in=' + Rec.Name + ' ' + View(Rec));
+        foreach Step in Mode.Get().Split(',') do
+            case Step of
+                'frec':
+                    Rec.Consistent(false);
+                'trec':
+                    Rec.Consistent(true);
+                'foa':
+                    VA.Consistent(false);
+                'toa':
+                    VA.Consistent(true);
+            end;
+        Steps.DoSteps(NoX, NoY, NoZ, 'v');
+    end;
+
+    procedure View(var V: Record "GRA V"): Text
+    var
+        Group: Integer;
+        G0: Text;
+        G2: Text;
+    begin
+        Group := V.FilterGroup();
+        V.FilterGroup(0);
+        G0 := 'no:' + V.GetFilter("No.") + ' df:' + Format(V.GetFilter("Date Filter") <> '');
+        V.FilterGroup(2);
+        G2 := V.GetFilter("Doc Kind");
+        V.FilterGroup(Group);
+        exit(StrSubstNo('fg=%1 g0=[%2] g2=[%3] n=%4', Group, G0, G2, V.Count()));
+    end;
+}
+
+// The inner codeunit for a record of GRA P; same own-table steps as "GRA Inner V".
+codeunit 99581 "GRA Inner P"
+{
+    TableNo = "GRA P";
+
+    trigger OnRun()
+    var
+        Steps: Codeunit "GRA Steps";
+        Mode: Codeunit "GRA Mode";
+        PA: Record "GRA P";
+        NoX: Record "GRA X";
+        NoY: Record "GRA Y";
+        NoZ: Record "GRA Z";
+        Step: Text;
+    begin
+        Mode.Log('in=' + Rec.Name + ' ' + View(Rec));
+        foreach Step in Mode.Get().Split(',') do
+            case Step of
+                'frec':
+                    Rec.Consistent(false);
+                'trec':
+                    Rec.Consistent(true);
+                'foa':
+                    PA.Consistent(false);
+                'toa':
+                    PA.Consistent(true);
+            end;
+        Steps.DoSteps(NoX, NoY, NoZ, 'p');
+    end;
+
+    procedure View(var P: Record "GRA P"): Text
+    var
+        Group: Integer;
+        G0: Text;
+        G2: Text;
+    begin
+        Group := P.FilterGroup();
+        P.FilterGroup(0);
+        G0 := 'id:' + P.GetFilter(Id) + ' df:' + Format(P.GetFilter("Date Filter") <> '');
+        P.FilterGroup(2);
+        G2 := P.GetFilter(Kind);
+        P.FilterGroup(Group);
+        exit(StrSubstNo('fg=%1 g0=[%2] g2=[%3] n=%4', Group, G0, G2, P.Count()));
+    end;
+}
+
+// What the action of "GRA List V" calls: runs the inner codeunit guarded on the page's Rec itself and logs the outcome.
+codeunit 99583 "GRA Run V"
+{
+    procedure RunPageRec(var PageRec: Record "GRA V")
+    var
+        Mode: Codeunit "GRA Mode";
+        InnerV: Codeunit "GRA Inner V";
+        Ok: Boolean;
+    begin
+        Ok := Codeunit.Run(Codeunit::"GRA Inner V", PageRec);
+        Mode.Log('run=' + Format(Ok));
+        Mode.Log('text=' + GetLastErrorText());
+        Mode.Log('code=' + GetLastErrorCode());
+        Mode.Log('arg=' + PageRec.Name + ' ' + InnerV.View(PageRec));
+        ClearLastError();
+    end;
+}
+
+// An inner codeunit without a record (issue 9441): logs 'in' when OnRun starts and 'out' after the shared steps.
+codeunit 99584 "GRA Inner N"
+{
+    trigger OnRun()
+    var
+        Steps: Codeunit "GRA Steps";
+        Mode: Codeunit "GRA Mode";
+        NoX: Record "GRA X";
+        NoY: Record "GRA Y";
+        NoZ: Record "GRA Z";
+    begin
+        Mode.Log('in');
+        Steps.DoSteps(NoX, NoY, NoZ, 'n');
+        Mode.Log('out');
+    end;
+}
+
 codeunit 99574 "GRA Tests"
 {
     Subtype = Test;
@@ -672,13 +892,18 @@ codeunit 99574 "GRA Tests"
     end;
 
     // Runs the inner codeunit with the record kind: z / x / y = the row 'caller' of GRA Z / GRA X / GRA Y, tmp = a temporary GRA X
-    // record with one row (Id 1, 'temp'). ArgView: the argument's Name and view after the run.
+    // record with one row (Id 1, 'temp'), v / p = the row 'caller' of GRA V / GRA P, n = no record (GRA Inner N). ArgView: the
+    // argument's Name and view after the run.
     local procedure RunRec(Kind: Text; Filter: Text; var ArgView: Text) Ok: Boolean
     var
         X: Record "GRA X";
         Y: Record "GRA Y";
         Z: Record "GRA Z";
         TempX: Record "GRA X" temporary;
+        V: Record "GRA V";
+        P: Record "GRA P";
+        InnerV: Codeunit "GRA Inner V";
+        InnerP: Codeunit "GRA Inner P";
     begin
         case Kind of
             'z':
@@ -710,6 +935,25 @@ codeunit 99574 "GRA Tests"
                     PrepareX(TempX, Filter);
                     Ok := Codeunit.Run(Codeunit::"GRA Inner X", TempX);
                     ArgView := TempX.Name + ' ' + Steps.ViewX(TempX);
+                end;
+            'v':
+                begin
+                    V.Get(V."Doc Kind"::Order, '1');
+                    PrepareV(V, Filter);
+                    Ok := Codeunit.Run(Codeunit::"GRA Inner V", V);
+                    ArgView := V.Name + ' ' + InnerV.View(V);
+                end;
+            'p':
+                begin
+                    P.Get(1);
+                    PrepareP(P, Filter);
+                    Ok := Codeunit.Run(Codeunit::"GRA Inner P", P);
+                    ArgView := P.Name + ' ' + InnerP.View(P);
+                end;
+            'n':
+                begin
+                    Ok := Codeunit.Run(Codeunit::"GRA Inner N");
+                    ArgView := 'none';
                 end;
         end;
     end;
@@ -806,6 +1050,99 @@ codeunit 99574 "GRA Tests"
         asserterror CommitThenEnd();
         Observer.ObserveError('commit');
         Observer.Observe('durable rows', DurableRows());
+    end;
+
+    // The cells with a GRA V or GRA P argument: as Initialize, plus committed rows in GRA V (Order '1' 'caller', Order '2' 'other',
+    // Quote '1' 'quote') and in GRA P (Id 1 Order 'caller', Id 2 Quote 'other').
+    local procedure InitializeVP(NewSteps: Text)
+    var
+        V: Record "GRA V";
+        P: Record "GRA P";
+    begin
+        Initialize(NewSteps);
+        V.Consistent(true);
+        P.Consistent(true);
+        V.DeleteAll();
+        P.DeleteAll();
+        V."Doc Kind" := V."Doc Kind"::Order;
+        V."No." := '1';
+        V.Name := 'caller';
+        V.Insert();
+        V."No." := '2';
+        V.Name := 'other';
+        V.Insert();
+        V."Doc Kind" := V."Doc Kind"::Quote;
+        V."No." := '1';
+        V.Name := 'quote';
+        V.Insert();
+        P.Id := 1;
+        P.Kind := P.Kind::Order;
+        P.Name := 'caller';
+        P.Insert();
+        P.Id := 2;
+        P.Kind := P.Kind::Quote;
+        P.Name := 'other';
+        P.Insert();
+        Commit();
+    end;
+
+    // pagemix = SetRange of the Enum field to Order in FilterGroup 2, back to group 0, and SetRange("Date Filter", 0D, WorkDate());
+    // pagemixkey = the same plus SetFilter("No.", '1') (GRA V) or SetRange(Id, 1) (GRA P) in group 0.
+    local procedure PrepareV(var V: Record "GRA V"; Filter: Text)
+    begin
+        V.FilterGroup(2);
+        V.SetRange("Doc Kind", V."Doc Kind"::Order);
+        V.FilterGroup(0);
+        V.SetRange("Date Filter", 0D, WorkDate());
+        if Filter = 'pagemixkey' then
+            V.SetFilter("No.", '1');
+    end;
+
+    local procedure PrepareP(var P: Record "GRA P"; Filter: Text)
+    begin
+        P.FilterGroup(2);
+        P.SetRange(Kind, P.Kind::Order);
+        P.FilterGroup(0);
+        P.SetRange("Date Filter", 0D, WorkDate());
+        if Filter = 'pagemixkey' then
+            P.SetRange(Id, 1);
+    end;
+
+    // The GRA V / GRA P cells: same reads as Cell, with the rows of GRA V and GRA P after the run.
+    local procedure CellVP(var Observer: Codeunit "Probe Observer"; Kind: Text; Filter: Text; NewSteps: Text)
+    begin
+        InitializeVP(NewSteps);
+        asserterror RunThenEnd(Kind, Filter, '');
+        Observer.ObserveError('run end');
+        Observer.Observe('log', Mode.GetLog());
+        asserterror CommitThenEnd();
+        Observer.ObserveError('commit');
+        Observer.Observe('durable rows', DurableRows() + ' ' + RowsVP());
+    end;
+
+    local procedure RowsVP(): Text
+    var
+        V: Record "GRA V";
+        P: Record "GRA P";
+    begin
+        exit(StrSubstNo('v=%1 p=%2', V.Count(), P.Count()));
+    end;
+
+    // The page view cells: GRA List V opens on its first row ('caller'), the action passes the page's Rec to "GRA Run V".
+    local procedure PageVCell(var Observer: Codeunit "Probe Observer"; NewSteps: Text)
+    var
+        ListV: TestPage "GRA List V";
+    begin
+        InitializeVP(NewSteps);
+        ListV.OpenView();
+        ListV.First();
+        asserterror ListV.RunRec.Invoke();
+        Observer.ObserveError('run end');
+        ListV.Close();
+        Observer.Observe('log', Mode.GetLog());
+        asserterror CommitThenEnd();
+        Observer.ObserveError('commit');
+        Observer.Observe('durable rows', DurableRows() + ' ' + RowsVP());
     end;
 
     // ---- issue 9157: the argument sets the first mark, a database variable the second, no Modify of the argument before ----
@@ -2135,5 +2472,632 @@ codeunit 99574 "GRA Tests"
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
         Observer.Verify();
+    end;
+
+    // ---- runner PR 9421, clause (4): a mark the argument set, released or marked again, lifted again during the run ----
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByRec_TrueXByA_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,trec,txa,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByRec_TrueXByA_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,trec,txa,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByRec_TrueXByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,trec,txa', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByA_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,txa,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByA_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,txa,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecXKey_MarkXByA_TrueXByRec_TrueXByA_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', 'key', 'fxa,trec,txa,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecXKey_MarkXByA_TrueXByRec_TrueXByA_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', 'key', 'fxa,trec,txa,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecTemp_MarkXByA_TrueXByRec_TrueXByA_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'tmp', '', 'fxa,trec,txa,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecTemp_MarkXByA_TrueXByRec_TrueXByA_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'tmp', '', 'fxa,trec,txa,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZ_MarkRec_TrueRec_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', '', 'frec,trec,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZ_MarkRec_TrueRec_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', '', 'frec,trec,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZ_MarkRec_TrueRec_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', '', 'frec,trec', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZKey_MarkRec_TrueRec_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', 'key', 'frec,trec,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkRec_TrueRec_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'frec,trec,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkRec_TrueRec_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'frec,trec,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecTemp_MarkRec_TrueRec_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'tmp', '', 'frec,trec,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecTemp_MarkRec_TrueRec_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'tmp', '', 'frec,trec,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecY_MarkXByA_MarkRec_TrueRec_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'y', '', 'fxa,frec,trec,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecY_MarkXByA_MarkRec_TrueRec_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'y', '', 'fxa,frec,trec', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_MarkRec_TrueXByA_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,frec,txa,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_MarkRec_TrueXByA_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,frec,txa,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_MarkRec_TrueRec_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,frec,trec,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_MarkRec_TrueRec_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,frec,trec,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_MarkRec_TrueRec_TrueXByA_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,frec,trec,txa,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_MarkRec_TrueRec_TrueXByA_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,frec,trec,txa,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_MarkRec_TrueRec_TrueXByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,frec,trec,txa', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByRec_MarkRec_TrueXByA_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,trec,frec,txa,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByRec_TrueXByA_MarkWByA_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,trec,txa,fwa,fya,fyc,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByRec_TrueXByA_MarkWByA_MarkYByA_MarkYByC_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,trec,txa,fwa,fya,fyc', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_MarkXByA_TrueXByA_MarkWByA_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', '', 'fxa,txa,fwa,fya,fyc,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZKey_MarkRec_TrueRec_StartX_TrueXByB_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', 'key', 'frec,trec,startx,txb,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZKey_MarkRec_TrueRec_StartX_TrueXByB_MarkYByA_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', 'key', 'frec,trec,startx,txb,fya', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZKey_StartX_TrueXByB_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', 'key', 'startx,txb,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecXKey_MarkXByA_TrueXByRec_TrueXByA_StartX_TrueXByB_MarkYByA_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'x', 'key', 'fxa,trec,txa,startx,txb,fya,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageZRec_MarkRec_TrueRec_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageCell(Observer, 'rec', 'frec,trec,startx');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageZRec_MarkRec_TrueRec_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageCell(Observer, 'rec', 'frec,trec,startx,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageZRec_MarkRec_TrueRec_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageCell(Observer, 'rec', 'frec,trec');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SheetZRec_MarkRec_TrueRec_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageCell(Observer, 'sheet', 'frec,trec,startx');
+        Observer.Finish();
+    end;
+
+    // ---- clause (4) with the Enum shapes: GRA V (Enum then Code key), GRA P (Enum outside a one-field key), page GRA List V ----
+
+    [Test]
+    procedure RecVPageMix_MarkRec_TrueRec_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemix', 'frec,trec,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecVPageMix_MarkRec_TrueRec_StartX_MarkYByA_MarkYByC_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemix', 'frec,trec,startx,fya,fyc');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecVPageMix_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemix', 'startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecVPageMix_MarkVByA_TrueVByRec_TrueVByA_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemix', 'foa,trec,toa,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecVPageMix_MarkVByA_TrueVByRec_TrueVByA_StartX_MarkYByA_MarkYByC_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemix', 'foa,trec,toa,startx,fya,fyc');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecVPageMix_MarkVByA_TrueVByA_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemix', 'foa,toa,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecVPageMix_MarkVByA_MarkRec_TrueRec_TrueVByA_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemix', 'foa,frec,trec,toa,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecVPageMixKey_MarkRec_TrueRec_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemixkey', 'frec,trec,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecVPageMixKey_MarkVByA_TrueVByRec_TrueVByA_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'v', 'pagemixkey', 'foa,trec,toa,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecPPageMix_MarkRec_TrueRec_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'p', 'pagemix', 'frec,trec,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecPPageMix_MarkRec_TrueRec_StartX_MarkYByA_MarkYByC_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'p', 'pagemix', 'frec,trec,startx,fya,fyc');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecPPageMix_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'p', 'pagemix', 'startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecPPageMix_MarkPByA_TruePByRec_TruePByA_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'p', 'pagemix', 'foa,trec,toa,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecPPageMixKey_MarkPByA_TruePByRec_TruePByA_StartX_MarkYByA_MarkYByC_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellVP(Observer, 'p', 'pagemixkey', 'foa,trec,toa,startx,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageVRec_MarkRec_TrueRec_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageVCell(Observer, 'frec,trec,startx');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageVRec_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageVCell(Observer, 'startx');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageVRec_MarkVByA_TrueVByRec_TrueVByA_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageVCell(Observer, 'foa,trec,toa,startx');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageVRec_MarkVByA_TrueVByA_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageVCell(Observer, 'foa,toa,startx');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageVRec_MarkRec_TrueRec_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageVCell(Observer, 'frec,trec,startx,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageVRec_MarkRec_TrueRec_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        PageVCell(Observer, 'frec,trec');
+        Observer.Finish();
+    end;
+
+    // ---- issue 9441: a caller mark and the point the guarded run raises (OnRun logs in first and out last) ----
+
+    [Test]
+    procedure NoRec_CallerMarks_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', '', 'mark');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_CallerMarks_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', 'err', 'mark');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_CallerMarksReleased_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', '', 'markrel');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_CallerMarksReleasedByB_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', '', 'markrelb');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_CallerMarksReleasedByB_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', 'err', 'markrelb');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_CallerMarksTemp_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', '', 'tmpmark');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_CallerMarksTempReleased_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', '', 'tmpmarkrel');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', 'startx', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'n', '', 'startx,err', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZ_CallerMarksReleasedByB_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', '', 'startx', 'markrelb');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZ_CallerMarksTemp_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'z', '', 'startx,err', 'tmpmark');
+        Observer.Finish();
     end;
 }
