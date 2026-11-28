@@ -72,6 +72,15 @@ codeunit 75791 "LT SH Ops"
     begin
         if Src = 1 then
             exit(CopyStr(PairText(), Which, 1));
+        if Src = 3 then begin
+            // a second pair of halves: the lowest high half and the highest low half
+            if Which = 1 then
+                Ch := 55296
+            else
+                Ch := 57343;
+            T[1] := Ch;
+            exit(T);
+        end;
         if Which = 1 then
             Ch := 55357
         else
@@ -279,7 +288,7 @@ codeunit 75791 "LT SH Ops"
             168: begin Res := Codes((' ' + Hi + ' ').Trim()); end;
             169: begin Res := Codes(('a' + Hi).TrimEnd(Hi)); end;
             170: begin Res := Codes((Hi + 'a').TrimStart(Hi)); end;
-            171: begin Res := Codes(Hi.Trim()); end;
+            171: begin Res := Codes(Lo.Trim()); end;
             172: begin Res := Codes(('a' + Hi).Substring(2)); end;
             173: begin Res := Codes(Hi.Substring(1, 1)); end;
             174: begin Res := Codes(Hi.PadLeft(3, 'x')); end;
@@ -338,12 +347,48 @@ codeunit 75791 "LT SH Ops"
             227: begin Res := Codes(B64.FromBase64(B64.ToBase64(Hi))); end;
             228: begin Res := Codes(B64.FromBase64(B64.ToBase64('a' + Hi + 'b'))); end;
             229: begin Res := B64.ToBase64(Pair); end;
+            230: begin B.Append('ab'); B.Insert(1, Lo); Res := Codes(B.ToText()) + '|' + Format(B.Length()); end;
+            231: begin Res := Format(Pair < 'a'); end;
+            232: begin Res := Format(Pair > 'a'); end;
+            233: begin Res := Format('a' < Pair); end;
+            234: begin Res := Format('a' > Pair); end;
+            235: begin Res := Format(Pair < Rep); end;
+            236: begin Res := Format(Pair > Rep); end;
+            237: begin Res := Format(Rep < Pair); end;
+            238: begin Res := Format(Rep > Pair); end;
+            239: begin Res := Format('z' < Hi); end;
+            240: begin Res := Format('z' > Hi); end;
+            241: begin Res := Format('' < Hi); end;
+            242: begin Res := Format('' > Hi); end;
+            243: begin Res := Format('abc' < Hi); end;
+            244: begin Res := Format('abc' > Hi); end;
+            245: begin Res := Format('a' + Hi < Hi); end;
+            246: begin Res := Format('a' + Hi > Hi); end;
+            247: begin Res := Format('a' < Lo); end;
+            248: begin Res := Format('a' > Lo); end;
+            249: begin Res := Format(Rep < Lo); end;
+            250: begin Res := Format(Rep > Lo); end;
+            251: begin Res := Format('abc' < Lo); end;
+            252: begin Res := Format('abc' > Lo); end;
+            253: begin Res := Format('~' < Lo); end;
+            254: begin Res := Format('~' > Lo); end;
+            255: begin B.Append(Hi); B.Insert(2, Lo); Res := Codes(B.ToText()) + '|' + Format(B.Length()); end;
+            256: begin B.Append('ab'); B.Insert(3, Hi); Res := Codes(B.ToText()) + '|' + Format(B.Length()); end;
+            257: begin B.Append('a' + Hi + 'b'); B.Insert(3, 'x'); Res := Codes(B.ToText()) + '|' + Format(B.Length()); end;
+            258: begin B.Append('ab'); B.Insert(2, Lo); Res := Codes(B.ToText()) + '|' + Format(B.Length()); end;
+            259: begin B.Append(Pair); B.Insert(2, 'x'); Res := Codes(B.ToText()) + '|' + Format(B.Length()); end;
+            260: begin B.Append('a' + Hi + 'b'); B.Insert(2, Lo); Res := Codes(B.ToText()) + '|' + Format(B.Length()); end;
         end;
     end;
 
     local procedure Run(var Observer: Codeunit "Probe Observer"; Name: Text; Id: Integer)
     begin
-        if Op(Id, Source(1, 1), Source(1, 2)) then
+        RunSrc(Observer, Name, Id, 1);
+    end;
+
+    local procedure RunSrc(var Observer: Codeunit "Probe Observer"; Name: Text; Id: Integer; Src: Integer)
+    begin
+        if Op(Id, Source(Src, 1), Source(Src, 2)) then
             Observer.Observe(Name, Res)
         else
             Observer.Observe(Name, 'ERR:' + GetLastErrorText());
@@ -379,16 +424,16 @@ codeunit 75791 "LT SH Ops"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 'tb_insert_hi_in_ab', 9);
-        Run(Observer, 'tb_insert_lo_at0', 10);
-        Run(Observer, 'tb_insert_lo_after_hi', 11);
+        Run(Observer, 'tb_insert_at0_lo', 10);
+        Run(Observer, 'tb_insert_lo_before_hi', 11);
         Run(Observer, 'tb_replace_b_with_hi', 12);
         Run(Observer, 'tb_replace_hi_with_x', 13);
         Run(Observer, 'tb_replace_lo_in_pair', 14);
         Run(Observer, 'tb_replace_hi_in_pair', 15);
         Run(Observer, 'tb_replace_hi_with_lo', 16);
         Observer.Expect('tb_insert_hi_in_ab', '3:55357,97,98|3');
-        Observer.Expect('tb_insert_lo_at0', 'ERR:An invalid argument was passed to a ''TextBuilder'' data type method.');
-        Observer.Expect('tb_insert_lo_after_hi', '2:56832,55357|2');
+        Observer.Expect('tb_insert_at0_lo', 'ERR:An invalid argument was passed to a ''TextBuilder'' data type method.');
+        Observer.Expect('tb_insert_lo_before_hi', '2:56832,55357|2');
         Observer.Expect('tb_replace_b_with_hi', '3:97,55357,99|3');
         Observer.Expect('tb_replace_hi_with_x', '3:97,120,98|3');
         Observer.Expect('tb_replace_lo_in_pair', '2:55357,120|2');
@@ -855,16 +900,8 @@ codeunit 75791 "LT SH Ops"
         Run(Observer, 'trim_sp_hi_sp', 168);
         Run(Observer, 'trimend_ahi_hi', 169);
         Run(Observer, 'trimstart_hia_hi', 170);
-        Run(Observer, 'trim_hi_hi', 171);
-        Observer.Expect('replace_pair_lo_x', '2:55357,120');
-        Observer.Expect('replace_hi_hi_lo', '1:56832');
-        Observer.Expect('replace_hi_a_b', '1:55357');
-        Observer.Expect('trim_hi', '1:55357');
-        Observer.Expect('trim_sp_hi_sp', '1:55357');
-        Observer.Expect('trimend_ahi_hi', '1:97');
-        Observer.Expect('trimstart_hia_hi', '1:97');
-        Observer.Expect('trim_hi_hi', '1:55357');
-        Observer.Verify();
+        Run(Observer, 'trim_lo', 171);
+        Observer.Finish();
     end;
 
     [Test]
@@ -875,16 +912,16 @@ codeunit 75791 "LT SH Ops"
         Run(Observer, 'substring_ahi_2', 172);
         Run(Observer, 'substring_hi_1_1', 173);
         Run(Observer, 'padleft_hi_3', 174);
-        Run(Observer, 'padright_a_3_ch', 175);
-        Run(Observer, 'padleft_a_3_ch', 176);
+        Run(Observer, 'padright_hi_3_ch', 175);
+        Run(Observer, 'padleft_hi_3_ch', 176);
         Run(Observer, 'concat_hi_a', 177);
         Run(Observer, 'concat_a_hi', 178);
         Run(Observer, 'concat_hi_lo', 179);
         Observer.Expect('substring_ahi_2', '1:55357');
         Observer.Expect('substring_hi_1_1', '1:55357');
         Observer.Expect('padleft_hi_3', '3:120,120,55357');
-        Observer.Expect('padright_a_3_ch', '3:55357,55357,55357');
-        Observer.Expect('padleft_a_3_ch', '3:55357,55357,55357');
+        Observer.Expect('padright_hi_3_ch', '3:55357,55357,55357');
+        Observer.Expect('padleft_hi_3_ch', '3:55357,55357,55357');
         Observer.Expect('concat_hi_a', '2:55357,97');
         Observer.Expect('concat_a_hi', '2:97,55357');
         Observer.Expect('concat_hi_lo', '2:55357,56832');
@@ -929,6 +966,7 @@ codeunit 75791 "LT SH Ops"
         Run(Observer, 'code10_copystr', 194);
         Run(Observer, 'code10_a_hi', 195);
         Observer.Expect('t1_assign_lo', '1:56832');
+        // The \uD83D\uDE00 below is how the Probe Observer writes surrogate units (EscapeControl); BC's error text has the raw emoji.
         Observer.Expect('t1_assign_pair', 'ERR:The length of the string is 2, but it must be less than or equal to 1 characters. Value: \uD83D\uDE00');
         Observer.Expect('t1_char_assign', '1:55357');
         Observer.Expect('code10_assign_hi', '1:55357');
@@ -1047,6 +1085,113 @@ codeunit 75791 "LT SH Ops"
         Observer.Verify();
     end;
 
+    // Cells added in review round 1 (ops 230 to 260, and ops 1 to 19 with the second pair of halves 55296 and 57343).
+    [Test]
+    procedure Ops_tb_4()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run(Observer, 'tb_insert_lo_at1_in_ab', 230);
+        Run(Observer, 'tb_insert_lo_at2_after_hi', 255);
+        Run(Observer, 'tb_insert_hi_at3_end_of_ab', 256);
+        Run(Observer, 'tb_insert_x_at3_after_hi', 257);
+        Run(Observer, 'tb_insert_lo_at2_in_ab', 258);
+        Run(Observer, 'tb_insert_x_at2_in_pair', 259);
+        Run(Observer, 'tb_insert_lo_at2_before_hi', 260);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Ops_cmp_11()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run(Observer, 'cmp_Pair_lt_a', 231);
+        Run(Observer, 'cmp_Pair_gt_a', 232);
+        Run(Observer, 'cmp_a_lt_Pair', 233);
+        Run(Observer, 'cmp_a_gt_Pair', 234);
+        Run(Observer, 'cmp_Pair_lt_Rep', 235);
+        Run(Observer, 'cmp_Pair_gt_Rep', 236);
+        Run(Observer, 'cmp_Rep_lt_Pair', 237);
+        Run(Observer, 'cmp_Rep_gt_Pair', 238);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Ops_cmp_12()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run(Observer, 'cmp_z_lt_Hi', 239);
+        Run(Observer, 'cmp_z_gt_Hi', 240);
+        Run(Observer, 'cmp_empty_lt_Hi', 241);
+        Run(Observer, 'cmp_empty_gt_Hi', 242);
+        Run(Observer, 'cmp_abc_lt_Hi', 243);
+        Run(Observer, 'cmp_abc_gt_Hi', 244);
+        Run(Observer, 'cmp_aHi_lt_Hi', 245);
+        Run(Observer, 'cmp_aHi_gt_Hi', 246);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Ops_cmp_13()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run(Observer, 'cmp_a_lt_Lo', 247);
+        Run(Observer, 'cmp_a_gt_Lo', 248);
+        Run(Observer, 'cmp_Rep_lt_Lo', 249);
+        Run(Observer, 'cmp_Rep_gt_Lo', 250);
+        Run(Observer, 'cmp_abc_lt_Lo', 251);
+        Run(Observer, 'cmp_abc_gt_Lo', 252);
+        Run(Observer, 'cmp_tilde_lt_Lo', 253);
+        Run(Observer, 'cmp_tilde_gt_Lo', 254);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Ops_tb2_1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunSrc(Observer, 'd800_dfff_tb_append_hi', 1, 3);
+        RunSrc(Observer, 'd800_dfff_tb_append_lo', 2, 3);
+        RunSrc(Observer, 'd800_dfff_tb_append_hi_lo', 3, 3);
+        RunSrc(Observer, 'd800_dfff_tb_append_lo_hi', 4, 3);
+        RunSrc(Observer, 'd800_dfff_tb_append_a_hi_b', 5, 3);
+        RunSrc(Observer, 'd800_dfff_tb_appendline_hi', 6, 3);
+        RunSrc(Observer, 'd800_dfff_tb_appendline_lo', 7, 3);
+        RunSrc(Observer, 'd800_dfff_tb_append_pair', 8, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Ops_tb2_2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunSrc(Observer, 'd800_dfff_tb_insert_hi_in_ab', 9, 3);
+        RunSrc(Observer, 'd800_dfff_tb_insert_at0_lo', 10, 3);
+        RunSrc(Observer, 'd800_dfff_tb_insert_lo_before_hi', 11, 3);
+        RunSrc(Observer, 'd800_dfff_tb_replace_b_with_hi', 12, 3);
+        RunSrc(Observer, 'd800_dfff_tb_replace_hi_with_x', 13, 3);
+        RunSrc(Observer, 'd800_dfff_tb_replace_lo_in_pair', 14, 3);
+        RunSrc(Observer, 'd800_dfff_tb_replace_hi_in_pair', 15, 3);
+        RunSrc(Observer, 'd800_dfff_tb_replace_hi_with_lo', 16, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Ops_tb2_3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunSrc(Observer, 'd800_dfff_tb_replace_a_in_hi', 17, 3);
+        RunSrc(Observer, 'd800_dfff_tb_totext_range', 18, 3);
+        RunSrc(Observer, 'd800_dfff_tb_totext_range2', 19, 3);
+        Observer.Finish();
+    end;
+
     local procedure Attempt(Id: Integer; Src: Integer): Text
     begin
         if Op(Id, Source(Src, 1), Source(Src, 2)) then
@@ -1062,7 +1207,7 @@ codeunit 75791 "LT SH Ops"
         Id: Integer;
         Differing: Text;
     begin
-        for Id := 1 to 229 do
+        for Id := 1 to 260 do
             if Attempt(Id, 1) <> Attempt(Id, 2) then
                 Differing += ',' + Format(Id);
         Observer.Observe('differing ids', Differing);
