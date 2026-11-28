@@ -23,7 +23,8 @@
 //   Review cells of corpus pull request 1670 (the tests after O8_GetBySystemId): the T1 form read with FindLast, Find('-'),
 //   Find('=') and Find('+'); a temporary row copied from the database row SRC, inserted and found with GetBySystemId of SRC's
 //   SystemId (systemid_kept: whether the temporary Insert keeps it); R1d: after Get and Rename, the row T2 read again with Get.
-//   They are asserted for BC 28 and later with the local BC 29 readings; on BC 27.5 they are an observe round.
+//   CI observe run 46180911102 gave the same readings for them on BC 27.5, both 27.5 legs alike, so they hold on every version with
+//   no version guard too.
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session); on BC 27.5 this pull request's CI observe run 46172322367
 //   gave the same readings, both 27.5 legs alike (the Length cells included), so they hold on every version with no version guard.
 // BC versions: 27, 28, 29 by CI
@@ -368,7 +369,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         T.FindLast();
         T.SetRange("No.");
         RenameInsert(Observer, T);
-#if BC28PLUS
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
         Observer.Expect('own_ext', 'hasValue=Yes text=[]');
@@ -377,9 +377,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -393,7 +390,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         T.Find('-');
         T.SetRange("No.");
         RenameInsert(Observer, T);
-#if BC28PLUS
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
         Observer.Expect('own_ext', 'hasValue=Yes text=[]');
@@ -402,9 +398,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -418,7 +411,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         T."No." := 'T1';
         T.Find('=');
         RenameInsert(Observer, T);
-#if BC28PLUS
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
         Observer.Expect('own_ext', 'hasValue=Yes text=[]');
@@ -427,9 +419,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -443,7 +432,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         T.Find('+');
         T.SetRange("No.");
         RenameInsert(Observer, T);
-#if BC28PLUS
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
         Observer.Expect('own_ext', 'hasValue=Yes text=[]');
@@ -452,9 +440,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // A temporary row copied from the database row SRC (Blobs not loaded), inserted, found by SRC's SystemId, then the T1 form.
@@ -475,7 +460,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         Observer.Observe('read', T."No.");
         Observer.Observe('systemid_kept', Format(T.SystemId = Src.SystemId));
         RenameInsert(Observer, T);
-#if BC28PLUS
         Observer.Expect('found', 'Yes');
         Observer.Expect('read', 'SRC');
         Observer.Expect('systemid_kept', 'Yes');
@@ -487,9 +471,6 @@ codeunit 73784 "LT BIU Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // R1d: Get('T1'), Rename('T2'), then the row T2 read again with Get (StoredTemp), before any Insert or Modify.
@@ -504,14 +485,10 @@ codeunit 73784 "LT BIU Temp Read Tests"
         T.Get('T1');
         T.Rename('T2');
         Probe.StoredTemp(Observer, T, 'T2');
-#if BC28PLUS
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
