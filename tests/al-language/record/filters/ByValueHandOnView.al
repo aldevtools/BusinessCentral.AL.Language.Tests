@@ -625,8 +625,15 @@ codeunit 89853 "BVH Hand On Tests"
         Row: Record "BVH Row";
         Line: Record "BVH Line";
         Buffer: Record "BVH Buffer";
+        Id: Integer;
     begin
         Row.DeleteAll();
+        // The group-1 filter Amount >15 of A_Validate_Proc_Group1Filter stays on every BVH Row record of the later tests (see the
+        // gs={1:...} in their Expect lines), so DeleteAll keeps row 3 (Amount 10) and its Insert below then fails with "already
+        // exists". Get and Delete by key reach the rows the filter hides.
+        for Id := 1 to 9 do
+            if Row.Get(Id) then
+                Row.Delete();
         Line.DeleteAll();
         Buffer.DeleteAll();
         AddRow(1, 'C-NAME', 0, 30, true);
