@@ -17,6 +17,21 @@
 //   committed snapshot in its first test and leaves the login rows alone. 87437, 87438 and 87439 are 130450 codeunits
 //   (TestPermissions NonRestrictive; no TestPermissions; a MessageHandler). Their order on the websocket runner is not fixed,
 //   so each of them asserts only facts that do not depend on its position.
+// Measured on BC 28.5 (28.5.54976.59048) and 29.0 (29.0.54011.59052), local BC on Linux legs that mirror the CI legs (2026-11-28),
+//   same values on both:
+//   - Hub codeunit (Disabled): one login in its session; SessionId() at company open (OnCompanyOpenCompleted) and at login
+//     (OnAfterLogin) equals SessionId() in the test; one LOGIN row of its own; IsSessionActive of its own id, one Active
+//     Session row and one Session row with its own id. No runner codeunit of this file ran in its session yet.
+//   - The 130450 codeunits run in ONE session, shared by all three, and not the hub's: SessionId() differs from the hub's,
+//     but SessionId() at company open, at login, in OnRun and in the test is the same value in each of them. The session
+//     raised OnAfterLogin and OnCompanyOpenCompleted once (memo 1 in every codeunit, so the later codeunits did not log in
+//     again), and wrote exactly one LOGIN row after the hub snapshot, with its own id (0 rows of another session). Every runner
+//     codeunit of this file that ran before in the session left the same SessionId() in the memo (0 with another id) and its
+//     session is active. LOGIN rows in total: 2 (the hub session's 1, left alone, and the runner session's 1).
+//   - The hub session is gone when the 130450 codeunits run: IsSessionActive(hub id) = No, no Active Session row and no
+//     Session row with the hub id. The own id has one Active Session row (also with this server instance) and one Session row.
+// Not asserted: the position of each 130450 codeunit (the memo held 1, 2, 3 runner codeunits in id order on both local legs)
+//   and the unfiltered row counts of Active Session and Session (tier dependent).
 // Object ids 87431-87439.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -250,25 +265,11 @@ codeunit 87435 "LGN RS Probe"
         exit(ActiveSession.Count());
     end;
 
-    procedure AllActiveSessionRows(): Integer
-    var
-        ActiveSession: Record "Active Session";
-    begin
-        exit(ActiveSession.Count());
-    end;
-
     procedure SessionTableRows(SessionNo: Integer): Integer
     var
         SessionRec: Record Session;
     begin
         SessionRec.SetRange("Connection ID", SessionNo);
-        exit(SessionRec.Count());
-    end;
-
-    procedure AllSessionTableRows(): Integer
-    var
-        SessionRec: Record Session;
-    begin
         exit(SessionRec.Count());
     end;
 
@@ -330,7 +331,6 @@ codeunit 87435 "LGN RS Probe"
         Observer.Observe('active sessions among the LOGIN rows after the hub snapshot', Format(ActiveSessionsAfter(HubMax)));
         Observer.Observe('runner codeunits of this file in the memo with another SessionId()', Format(OtherRunners(SessionId())));
         Observer.Observe('runner codeunits of this file in the memo whose session is not active', Format(InactiveRunners()));
-        Observer.Observe('runner codeunits in the memo (exploration)', Format(RunnerCount()));
         Observer.Observe('IsSessionActive(this session)', Format(Session.IsSessionActive(SessionId())));
         Observer.Observe('IsSessionActive(hub session)', Format(Session.IsSessionActive(HubSession)));
         Observer.Observe('Active Session rows of this session', Format(ActiveSessionRows(SessionId())));
@@ -338,8 +338,6 @@ codeunit 87435 "LGN RS Probe"
         Observer.Observe('Active Session rows of the hub session', Format(ActiveSessionRows(HubSession)));
         Observer.Observe('Session rows of this session', Format(SessionTableRows(SessionId())));
         Observer.Observe('Session rows of the hub session', Format(SessionTableRows(HubSession)));
-        Observer.Observe('Active Session rows (exploration)', Format(AllActiveSessionRows()));
-        Observer.Observe('Session rows (exploration)', Format(AllSessionTableRows()));
     end;
 }
 
@@ -379,9 +377,19 @@ codeunit 87436 "LGN RS Hub"
         Observer.Observe('Active Session rows of this session', Format(Probe.ActiveSessionRows(SessionId())));
         Observer.Observe('Active Session rows of this session on this server instance', Format(Probe.ActiveSessionRowsOfInstance(SessionId())));
         Observer.Observe('Session rows of this session', Format(Probe.SessionTableRows(SessionId())));
-        Observer.Observe('Active Session rows (exploration)', Format(Probe.AllActiveSessionRows()));
-        Observer.Observe('Session rows (exploration)', Format(Probe.AllSessionTableRows()));
-        Observer.Finish();
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('OnAfterLogin calls in this session', '1');
+        Observer.Expect('SessionId() at login equals SessionId() in the test', 'Yes');
+        Observer.Expect('OnCompanyOpenCompleted calls in this session', '1');
+        Observer.Expect('SessionId() at company open equals SessionId() in the test', 'Yes');
+        Observer.Expect('LOGIN rows', '1');
+        Observer.Expect('LOGIN rows of this session', '1');
+        Observer.Expect('runner codeunits in the memo', '0');
+        Observer.Expect('IsSessionActive(this session)', 'Yes');
+        Observer.Expect('Active Session rows of this session', '1');
+        Observer.Expect('Active Session rows of this session on this server instance', '1');
+        Observer.Expect('Session rows of this session', '1');
+        Observer.Verify();
     end;
 #endif
 }
@@ -411,7 +419,30 @@ codeunit 87437 "LGN RS Runner NonRestr"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveRunner(Observer, OnRunSession);
-        Observer.Finish();
+        Observer.Expect('hub snapshot found', 'Yes');
+        Observer.Expect('same session as the hub codeunit', 'No');
+        Observer.Expect('OnAfterLogin calls in this session', '1');
+        Observer.Expect('SessionId() at login equals SessionId() in the test', 'Yes');
+        Observer.Expect('OnCompanyOpenCompleted calls in this session', '1');
+        Observer.Expect('SessionId() at company open equals SessionId() in the test', 'Yes');
+        Observer.Expect('SessionId() in OnRun equals SessionId() in the test', 'Yes');
+        Observer.Expect('LOGIN rows', '2');
+        Observer.Expect('LOGIN rows of the hub session', '1');
+        Observer.Expect('LOGIN rows of this session', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot of this session', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot of another session', '0');
+        Observer.Expect('active sessions among the LOGIN rows after the hub snapshot', '1');
+        Observer.Expect('runner codeunits of this file in the memo with another SessionId()', '0');
+        Observer.Expect('runner codeunits of this file in the memo whose session is not active', '0');
+        Observer.Expect('IsSessionActive(this session)', 'Yes');
+        Observer.Expect('IsSessionActive(hub session)', 'No');
+        Observer.Expect('Active Session rows of this session', '1');
+        Observer.Expect('Active Session rows of this session on this server instance', '1');
+        Observer.Expect('Active Session rows of the hub session', '0');
+        Observer.Expect('Session rows of this session', '1');
+        Observer.Expect('Session rows of the hub session', '0');
+        Observer.Verify();
     end;
 }
 #endif
@@ -440,7 +471,30 @@ codeunit 87438 "LGN RS Runner Restr"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveRunner(Observer, OnRunSession);
-        Observer.Finish();
+        Observer.Expect('hub snapshot found', 'Yes');
+        Observer.Expect('same session as the hub codeunit', 'No');
+        Observer.Expect('OnAfterLogin calls in this session', '1');
+        Observer.Expect('SessionId() at login equals SessionId() in the test', 'Yes');
+        Observer.Expect('OnCompanyOpenCompleted calls in this session', '1');
+        Observer.Expect('SessionId() at company open equals SessionId() in the test', 'Yes');
+        Observer.Expect('SessionId() in OnRun equals SessionId() in the test', 'Yes');
+        Observer.Expect('LOGIN rows', '2');
+        Observer.Expect('LOGIN rows of the hub session', '1');
+        Observer.Expect('LOGIN rows of this session', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot of this session', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot of another session', '0');
+        Observer.Expect('active sessions among the LOGIN rows after the hub snapshot', '1');
+        Observer.Expect('runner codeunits of this file in the memo with another SessionId()', '0');
+        Observer.Expect('runner codeunits of this file in the memo whose session is not active', '0');
+        Observer.Expect('IsSessionActive(this session)', 'Yes');
+        Observer.Expect('IsSessionActive(hub session)', 'No');
+        Observer.Expect('Active Session rows of this session', '1');
+        Observer.Expect('Active Session rows of this session on this server instance', '1');
+        Observer.Expect('Active Session rows of the hub session', '0');
+        Observer.Expect('Session rows of this session', '1');
+        Observer.Expect('Session rows of the hub session', '0');
+        Observer.Verify();
     end;
 }
 #endif
@@ -472,7 +526,30 @@ codeunit 87439 "LGN RS Runner Handler"
     begin
         Message('RS probe');
         Probe.ObserveRunner(Observer, OnRunSession);
-        Observer.Finish();
+        Observer.Expect('hub snapshot found', 'Yes');
+        Observer.Expect('same session as the hub codeunit', 'No');
+        Observer.Expect('OnAfterLogin calls in this session', '1');
+        Observer.Expect('SessionId() at login equals SessionId() in the test', 'Yes');
+        Observer.Expect('OnCompanyOpenCompleted calls in this session', '1');
+        Observer.Expect('SessionId() at company open equals SessionId() in the test', 'Yes');
+        Observer.Expect('SessionId() in OnRun equals SessionId() in the test', 'Yes');
+        Observer.Expect('LOGIN rows', '2');
+        Observer.Expect('LOGIN rows of the hub session', '1');
+        Observer.Expect('LOGIN rows of this session', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot of this session', '1');
+        Observer.Expect('LOGIN rows after the hub snapshot of another session', '0');
+        Observer.Expect('active sessions among the LOGIN rows after the hub snapshot', '1');
+        Observer.Expect('runner codeunits of this file in the memo with another SessionId()', '0');
+        Observer.Expect('runner codeunits of this file in the memo whose session is not active', '0');
+        Observer.Expect('IsSessionActive(this session)', 'Yes');
+        Observer.Expect('IsSessionActive(hub session)', 'No');
+        Observer.Expect('Active Session rows of this session', '1');
+        Observer.Expect('Active Session rows of this session on this server instance', '1');
+        Observer.Expect('Active Session rows of the hub session', '0');
+        Observer.Expect('Session rows of this session', '1');
+        Observer.Expect('Session rows of the hub session', '0');
+        Observer.Verify();
     end;
 
     [MessageHandler]
