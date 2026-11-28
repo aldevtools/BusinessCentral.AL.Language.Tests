@@ -42,7 +42,8 @@
 //   Caption, with MaxValue = 100 (500 and 1E16) and an Integer field with MaxValue = 100 (500); 999,999,999,999,999.995; a
 //   builtin write-back (List.Get(1, X), then X := 5 or not); the TryFunction result discarded and asserterror around it in a
 //   plain procedure; the global record and a var Record parameter as the record handed to the TryFunction.
-//   They are asserted for BC 28 and later with the local BC 29 readings; on BC 27.5 they are an observe round.
+//   CI observe run 46199033161 gave the same readings for them on BC 27.5, both 27.5 legs alike, so they hold on every version with
+//   no version guard too.
 // BC versions: 27, 28, 29 by CI
 codeunit 73110 "LT DOX Probe"
 {
@@ -1438,15 +1439,11 @@ codeunit 73116 "LT DOX Var Tests"
         Observer.Observe('code', GetLastErrorCode());
         Observer.Observe('amount', Format(LRow.Amount));
         Observer.Observe('row_after', Format(Check.Get(2)));
-#if BC28PLUS
         Observer.Expect('error', 'The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99.');
         Observer.Expect('code', 'OutsidePermittedRange');
         Observer.Expect('amount', '1');
         Observer.Expect('row_after', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -1459,15 +1456,11 @@ codeunit 73116 "LT DOX Var Tests"
         Probe.Cell(Observer, 'local_varset_1e16');
         Probe.Cell(Observer, 'global_varset_1e16');
         Probe.Cell(Observer, 'field_plaincaller_1e16');
-#if BC28PLUS
         Observer.Expect('field_varset_neg1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('local_varset_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after not readable');
         Observer.Expect('global_varset_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_plaincaller_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -1480,15 +1473,11 @@ codeunit 73116 "LT DOX Var Tests"
         Probe.Cell(Observer, 'field_interface_1e16');
         Probe.Cell(Observer, 'field_event_1e16');
         Probe.Cell(Observer, 'field_event_back');
-#if BC28PLUS
         Observer.Expect('field_othercodeunit_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_interface_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_event_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_event_back', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -1499,13 +1488,9 @@ codeunit 73116 "LT DOX Var Tests"
     begin
         Probe.Cell(Observer, 'field_trycallee_1e16');
         Probe.Cell(Observer, 'prop_tableproc_1e16');
-#if BC28PLUS
         Observer.Expect('field_trycallee_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('prop_tableproc_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -1517,14 +1502,10 @@ codeunit 73116 "LT DOX Var Tests"
         Probe.Cell(Observer, 'field_plusassign_1e16');
         Probe.Cell(Observer, 'field_times10_1e15');
         Probe.Cell(Observer, 'field_evaluate_back');
-#if BC28PLUS
         Observer.Expect('field_plusassign_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,001. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_times10_1e15', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_evaluate_back', 'E: The value "10000000000000000" can''t be evaluated into type Decimal. | Evaluate; after 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -1535,13 +1516,9 @@ codeunit 73116 "LT DOX Var Tests"
     begin
         Probe.Cell(Observer, 'field_passon_1e16');
         Probe.Cell(Observer, 'field_passon_back');
-#if BC28PLUS
         Observer.Expect('field_passon_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_passon_back', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -1554,15 +1531,11 @@ codeunit 73116 "LT DOX Var Tests"
         Probe.Cell(Observer, 'prop_max_500');
         Probe.Cell(Observer, 'prop_max_1e16');
         Probe.Cell(Observer, 'prop_maxint_500');
-#if BC28PLUS
         Observer.Expect('prop_caption_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('prop_max_500', 'ok: 500');
         Observer.Expect('prop_max_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('prop_maxint_500', 'ok: 500');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -1574,14 +1547,10 @@ codeunit 73116 "LT DOX Var Tests"
         Probe.Cell(Observer, 'field_varset_995');
         Probe.Cell(Observer, 'field_listget_1e16');
         Probe.Cell(Observer, 'field_listget_back');
-#if BC28PLUS
         Observer.Expect('field_varset_995', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 999,999,999,999,999.995. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_listget_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('field_listget_back', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The TryFunction result discarded: the call raises out of DiscardCell (caught here by asserterror), or reaches the Format.
@@ -1595,13 +1564,9 @@ codeunit 73116 "LT DOX Var Tests"
         Observer.Observe('discard_field_varset_1e16_error', GetLastErrorText() + ' | ' + GetLastErrorCode());
         ClearLastError();
         Probe.DiscardCell(Observer, 'field_varleave');
-#if BC28PLUS
         Observer.Expect('discard_field_varset_1e16_error', 'The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange');
         Observer.Expect('discard_field_varleave', 'reached: 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // asserterror TryVar(...) in a plain procedure; the global record and a var Record parameter as the record origin.
@@ -1615,13 +1580,9 @@ codeunit 73116 "LT DOX Var Tests"
         Probe.AsserterrorCell(Observer, 'field_varset_1e16');
         Probe.GlobalRowCell(Observer, 'field_varset_1e16');
         Probe.VarRowCell(Observer, 'field_varset_1e16', Row);
-#if BC28PLUS
         Observer.Expect('asserterror_field_varset_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('globalrow_field_varset_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('varrow_field_varset_1e16', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
