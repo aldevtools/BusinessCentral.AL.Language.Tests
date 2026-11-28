@@ -325,7 +325,12 @@ codeunit 97000 "LT TRL Resource Rows"
         Observer.Expect('excel stored', '1305|Excel|Yes|Yes|||Yes');
         Observer.Expect('excel has value', 'Yes');
         Observer.Expect('excel export', 'Yes');
+#if BC29_1PLUS
+        // version change: 29.1-excel-layout-stored-as-file (corpus CI 29.1: the stored Excel layout is the file)
+        Observer.Expect('excel length equals the file', 'Yes');
+#else
         Observer.Expect('excel length equals the file', 'No');
+#endif
         Observer.Verify();
     end;
 
@@ -343,7 +348,12 @@ codeunit 97000 "LT TRL Resource Rows"
         Observer.Expect('excel own stored', '91854|Excel|Yes|Yes|||Yes');
         Observer.Expect('excel own has value', 'Yes');
         Observer.Expect('excel own export', 'Yes');
+#if BC29_1PLUS
+        // version change: 29.1-excel-layout-stored-as-file (corpus CI 29.1: the stored Excel layout is the file)
+        Observer.Expect('excel own length equals the file', 'Yes');
+#else
         Observer.Expect('excel own length equals the file', 'No');
+#endif
 #if BC29PLUS
         Observer.Expect('excel own length', '20313');
 #else
