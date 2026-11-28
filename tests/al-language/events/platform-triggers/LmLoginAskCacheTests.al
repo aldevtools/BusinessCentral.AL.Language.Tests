@@ -41,7 +41,7 @@ codeunit 75899 "LT LA Main Foreign Ask"
     begin
         if TableId <> Database::"LT LA XA T1" then
             exit;
-        Notes.Add('main-ask-T1');
+        Notes.Add('main-setup-T1');
         Foreign.Bump();
     end;
 }
