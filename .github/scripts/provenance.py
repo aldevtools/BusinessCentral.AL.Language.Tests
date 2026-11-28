@@ -16,7 +16,8 @@ resolve: the prepare job's matrix with two keys added to each entry: bc_artifact
 passes to bc-linux, and bc_build, the full build. The newest build of the minor comes from Microsoft's index file, the
 way bc-linux resolves it: the released storage, and the insider storage only when the released index was read and has
 no build of the minor (a read error is retried, so one network error never moves a run to an insider build). A version
-with an entry in PINNED takes that URL. Exit 1 when a version cannot be resolved: the run then starts no BC container.
+with an entry in PINNED takes that URL; a full build is taken as it is, also one of a pinned minor. Exit 1 when a
+version cannot be resolved: the run then starts no BC container.
 After "Re-run all jobs" the prepare job resolves again, so the build is one per run attempt.
 
 stamp: gives each <testsuite> of FILE a <properties> child with source_run, source_attempt, source_commit, bc_build (the
@@ -56,11 +57,18 @@ INSIDER = 'https://bcinsider-fvh2ekdjecfjd6gk.b02.azurefd.net'
 BC_TYPE = 'sandbox'
 BC_COUNTRY = 'w1'
 
-# bc_version prefix -> artifact URL. 29.x is pinned to the 29.0 build before 29.0.54011.55892 (published 2026-10-07).
-# That build reports debugger protocol 9.0, and no published al tool supports it yet: 18.0.37.11445-beta and
-# 18.0.43.1464 stop at 7.0, 30.0.42.60748-beta at 8.0, so every codeunit ended "al runtests exited 1 with no results"
-# (corpus #561). Remove the entry once an al tool lists debugger 9.0. (Moved here from the five test jobs of ci.yml.)
-PINNED = {'29.0': RELEASED + '/sandbox/29.0.54011.55816/w1'}
+# bc_version (a released minor) -> artifact URL: one build per default leg, so the oracle changes only with a corpus
+# change (al-runtime-rs ADR-078, point 5). Without a pin a leg takes the newest build of its minor, and results can
+# differ between builds of one minor (the Aspose.Words version did). A newer build of a pinned minor is a pull request
+# that changes its entry; its CI run shows what the new build changes. test-provenance.py checks that every default leg
+# of ci-legs.py has an entry. The 29.0 entry is for dispatched 29.0 runs: builds after 29.0.54011.55816 report debugger
+# protocol 9.0, which the al tool of that time did not support (corpus #561).
+PINNED = {
+    '27.5': RELEASED + '/sandbox/27.5.54899.59044/w1',
+    '28.5': RELEASED + '/sandbox/28.5.54976.59048/w1',
+    '29.0': RELEASED + '/sandbox/29.0.54011.55816/w1',
+    '29.1': RELEASED + '/sandbox/29.1.57326.59053/w1',
+}
 
 PROPS = ('source_run', 'source_attempt', 'source_commit', 'bc_build', 'app')
 SCHEMA = 1
@@ -101,12 +109,11 @@ def build_of(url):
 
 
 def resolve_one(bc_version, fetch=_fetch, attempts=3, pause=3):
-    for prefix, url in PINNED.items():
-        if bc_version.startswith(prefix):
-            return url, build_of(url)
     if len(bc_version.split('.')) >= 3:  # a full build: bc-linux downloads it from the released storage as it is
         url = '%s/%s/%s/%s' % (RELEASED, BC_TYPE, bc_version, BC_COUNTRY)
         return url, build_of(url)
+    if bc_version in PINNED:  # the minor itself, never a prefix: 29.1 is not 29.10, and a full build is taken as given
+        return PINNED[bc_version], build_of(PINNED[bc_version])
     errors = []
     for attempt in range(attempts):
         for base in (RELEASED, INSIDER):

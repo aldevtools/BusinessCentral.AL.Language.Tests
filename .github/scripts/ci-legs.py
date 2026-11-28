@@ -2,7 +2,7 @@
 """The BC versions CI runs and the preprocessor symbols of each, derived from one list of released minors.
 
     ci-legs.py matrix [--version V]   the prepare job's matrix: {"include": [{bc_version, leg, runtime, preprocessor_symbols}]}
-    ci-legs.py symbols VERSION        the preprocessor symbols of VERSION, comma-separated
+    ci-legs.py symbols VERSION        the preprocessor symbols of VERSION (a minor or a full build), comma-separated
     ci-legs.py released               the released minors, as a JSON list
 
 WHY. The list of released minors (.github/released-minors.txt) is the only place that names minors. Before it, ci.yml
@@ -86,11 +86,16 @@ def leg(version, minors, given=None):
             'preprocessor_symbols': ','.join(symbols(version, minors))}
 
 
+def minor_of(version):
+    """'28.5.54151.58194' -> '28.5'; a minor stays as it is."""
+    b = BUILD.match(version.strip())
+    return b.group(1) if b else version
+
+
 def matrix(minors, version=None):
     """version: None (the default legs) or the bc_version input, a minor or a full build."""
     if version is not None:
-        b = BUILD.match(version.strip())
-        return {'include': [leg(parse(b.group(1) if b else version), minors, version.strip())]}
+        return {'include': [leg(parse(minor_of(version)), minors, version.strip())]}
     newest = {}
     for v in minors:
         newest[v[0]] = max(newest.get(v[0], v), v)
@@ -110,7 +115,7 @@ def main(argv=None):
     if a.cmd == 'matrix':
         print(json.dumps(matrix(minors, a.version or None), separators=(',', ':')))
     elif a.cmd == 'symbols':
-        print(','.join(symbols(parse(a.version), minors)))
+        print(','.join(symbols(parse(minor_of(a.version)), minors)))
     else:
         print(json.dumps([name(v) for v in minors]))
     return 0

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Self-test for ci-legs.py: the legs and the preprocessor symbols derived from the list of released minors (the table
 of al-runtime-rs ADR-078, point 3), and the real list file."""
+import contextlib
+import io
 import importlib.util
 import json
 from pathlib import Path
@@ -64,6 +66,12 @@ check('matrix --version: that version alone', [e['bc_version'] for e in one] == 
 full = cl.matrix(LIST, '28.5.54151.58194')['include']
 check('matrix --version: a full build keeps the build, symbols of its minor', full[0]['bc_version'] == '28.5.54151.58194'
       and full[0]['preprocessor_symbols'] == ','.join(B27 + B28) and full[0]['leg'] == '28', full)
+check('minor_of: a full build gives its minor, a minor stays', cl.minor_of('28.5.54151.58194') == '28.5' and cl.minor_of('29.1') == '29.1')
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    cl.main(['symbols', '28.5.54151.58194'])
+check('symbols command: a full build gives the symbols of its minor (nightly-windows.yml passes its input)',
+      buf.getvalue().strip() == ','.join(cl.symbols((28, 5), cl.released())), buf.getvalue())
 check('matrix --version: a bad version is an error', 'not a BC version' in (raises(lambda: cl.matrix(LIST, '29')) or ''))
 real = cl.released()
 check('real list: from 27.0, every minor of 27 and 28', real[0] == (27, 0) and all((j, n) in real for j in (27, 28) for n in range(6)))
