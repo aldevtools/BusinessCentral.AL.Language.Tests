@@ -15,8 +15,14 @@
 //   - O8: a database row read with GetBySystemId, copied under the new key NEW and inserted (the read origins of
 //     BlobInsertUnloadedOrigin.al).
 //   Readings as in BlobInsertUnloaded.al: own = the record's own Blobs (HasValue and the text a stream reads), before and stored =
-//   the row read again with Get, HasValue before and the Blobs after CalcFields; R1 adds len_* (Blob.Length) and calc_* (after
-//   CalcFields on the record itself).
+//   the row read again with Get, HasValue before and the Blobs after CalcFields; R1 adds len (Blob.Length) and calc_* and
+//   calc_len (after CalcFields on the record itself).
+//   A temporary row inserted with Insert() keeps a null SystemId (already pinned by record/PnASystemFields.al:50 and
+//   record/TestSystemFieldStampsContracts.al:115); TS shows it for these rows, so T1_GetBySystemIdNull and
+//   T12_GetBySystemIdNull read T0, the first row.
+//   Review cells of corpus pull request 1670 (the tests after O8_GetBySystemId): the T1 form read with FindLast, Find('-'),
+//   Find('=') and Find('+'); a temporary row copied from the database row SRC, inserted and found with GetBySystemId of SRC's
+//   SystemId (systemid_kept: whether the temporary Insert keeps it); R1d: after Get and Rename, the row T2 read again with Get.
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session); on BC 27.5 this pull request's CI observe run 46172322367
 //   gave the same readings, both 27.5 legs alike (the Length cells included), so they hold on every version with no version guard.
 // BC versions: 27, 28, 29 by CI
@@ -206,7 +212,7 @@ codeunit 73784 "LT BIU Temp Read Tests"
     end;
 
     [Test]
-    procedure T1_GetBySystemId()
+    procedure T1_GetBySystemIdNull()
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -296,7 +302,7 @@ codeunit 73784 "LT BIU Temp Read Tests"
     end;
 
     [Test]
-    procedure T12_GetBySystemId()
+    procedure T12_GetBySystemIdNull()
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -347,5 +353,98 @@ codeunit 73784 "LT BIU Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
+    end;
+
+    // Review cells of corpus pull request 1670: the other temporary read origins before the T1 form.
+    [Test]
+    procedure T1_FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T);
+        T.SetRange("No.", 'T1');
+        T.FindLast();
+        T.SetRange("No.");
+        RenameInsert(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure T1_FindMinus()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T);
+        T.SetRange("No.", 'T1');
+        T.Find('-');
+        T.SetRange("No.");
+        RenameInsert(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure T1_FindEquals()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T);
+        Clear(T);
+        T."No." := 'T1';
+        T.Find('=');
+        RenameInsert(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure T1_FindPlus()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T);
+        T.SetRange("No.", 'T1');
+        T.Find('+');
+        T.SetRange("No.");
+        RenameInsert(Observer, T);
+        Observer.Finish();
+    end;
+
+    // A temporary row copied from the database row SRC (Blobs not loaded), inserted, found by SRC's SystemId, then the T1 form.
+    [Test]
+    procedure T1_FromDatabaseRowBySystemId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT BIU Probe";
+        Src: Record "LT BIU Row";
+        T: Record "LT BIU Row" temporary;
+    begin
+        Probe.Seed();
+        Src.Get('SRC');
+        T := Src;
+        T.Insert();
+        Clear(T);
+        Observer.Observe('found', Format(T.GetBySystemId(Src.SystemId)));
+        Observer.Observe('read', T."No.");
+        Observer.Observe('systemid_kept', Format(T.SystemId = Src.SystemId));
+        RenameInsert(Observer, T);
+        Observer.Finish();
+    end;
+
+    // R1d: Get('T1'), Rename('T2'), then the row T2 read again with Get (StoredTemp), before any Insert or Modify.
+    [Test]
+    procedure R1d_TempGetRenameStored()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT BIU Probe";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T);
+        T.Get('T1');
+        T.Rename('T2');
+        Probe.StoredTemp(Observer, T, 'T2');
+        Observer.Finish();
     end;
 }
