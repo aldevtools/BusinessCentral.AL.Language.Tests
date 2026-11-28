@@ -12,10 +12,12 @@
 //   System Application line numbers: BCApps releases/27.5, releases/28.5 and releases/29.0 (the same unless a line says otherwise).
 // Related: Y93GraphNoDirectory.al (GraphQuery without Microsoft Entra ID, same state snapshot), PVEnvironmentTestability.al
 //   (default IsSaaSInfrastructure per version), PlTTaskScheduler.al.
-// Facts: every call succeeds (no error, no last error). IsM365CollaborationEnabled answers No (direct and through "Azure AD Graph");
+// Facts: every call succeeds, and GetLastErrorText() is empty after each successful call (each follows ClearLastError()). IsM365CollaborationEnabled answers No (direct and through "Azure AD Graph");
 //   EnableEntraGroupsOnPrem answers No; ApiServicesEnabled answers Yes; NavUserAccountHelper.IsAzure and IsSaaSInfrastructure answer No
 //   while IsSaaS answers Yes; CanCreateTask answers No. Each answer is the same on the second call. No call changes GlobalLanguage (1033),
 //   WorkDate, the User Personalization row (BUSINESS MANAGER/1033/Tenant) or the User Property row count (3). Same on all three versions.
+//   The User Personalization row already exists before every call, so a call that creates the row only when it is missing
+//   would not show here.
 // Expected values: observed on BC 27.5, 28.5 and 29.0 (Linux containers, the CI leg setup); the PR CI run confirms them.
 // BC versions: 27, 28, 29
 dotnet
@@ -153,7 +155,15 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         Observer.Observe('facade_again', Outcome(TryFacadeM365(B), B));
         Observer.Observe('last_error_after_facade', '[' + GetLastErrorText() + ']');
         Observer.Observe('state_after_facade_unchanged', Format(Snapshot() = Before));
-        Observer.Finish();
+        Observer.Expect('state_before', 'lang=1033;workdate=<workdate>;pers=BUSINESS MANAGER/1033/Tenant;userprops=3');
+        Observer.Expect('direct', 'ok:No;last=[]');
+        Observer.Expect('direct_again', 'ok:No;last=[]');
+        Observer.Expect('state_after_direct_unchanged', 'Yes');
+        Observer.Expect('facade', 'ok:No;last=[]');
+        Observer.Expect('facade_again', 'ok:No;last=[]');
+        Observer.Expect('last_error_after_facade', '[]');
+        Observer.Expect('state_after_facade_unchanged', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -174,7 +184,13 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         ClearLastError();
         Observer.Observe('facade_again', Outcome(TryFacadeEntraGroups(B), B));
         Observer.Observe('state_after_facade_unchanged', Format(Snapshot() = Before));
-        Observer.Finish();
+        Observer.Expect('direct', 'ok:No;last=[]');
+        Observer.Expect('direct_again', 'ok:No;last=[]');
+        Observer.Expect('state_after_direct_unchanged', 'Yes');
+        Observer.Expect('facade', 'ok:No;last=[]');
+        Observer.Expect('facade_again', 'ok:No;last=[]');
+        Observer.Expect('state_after_facade_unchanged', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -195,7 +211,13 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         ClearLastError();
         Observer.Observe('facade_again', Outcome(TryFacadeApiServices(B), B));
         Observer.Observe('state_after_facade_unchanged', Format(Snapshot() = Before));
-        Observer.Finish();
+        Observer.Expect('direct', 'ok:Yes;last=[]');
+        Observer.Expect('direct_again', 'ok:Yes;last=[]');
+        Observer.Expect('state_after_direct_unchanged', 'Yes');
+        Observer.Expect('facade', 'ok:Yes;last=[]');
+        Observer.Expect('facade_again', 'ok:Yes;last=[]');
+        Observer.Expect('state_after_facade_unchanged', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -218,7 +240,14 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         ClearLastError();
         Observer.Observe('facade_again', Outcome(TryFacadeSaaSInfrastructure(B), B));
         Observer.Observe('state_after_facade_unchanged', Format(Snapshot() = Before));
-        Observer.Finish();
+        Observer.Expect('is_saas', 'Yes');
+        Observer.Expect('direct', 'ok:No;last=[]');
+        Observer.Expect('direct_again', 'ok:No;last=[]');
+        Observer.Expect('state_after_direct_unchanged', 'Yes');
+        Observer.Expect('facade', 'ok:No;last=[]');
+        Observer.Expect('facade_again', 'ok:No;last=[]');
+        Observer.Expect('state_after_facade_unchanged', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -235,6 +264,11 @@ codeunit 61495 "LT Y94 Login ReadOnly Calls"
         Observer.Observe('again', Format(TaskScheduler.CanCreateTask()));
         Observer.Observe('last_error_after_again', '[' + GetLastErrorText() + ']');
         Observer.Observe('state_after_unchanged', Format(Snapshot() = Before));
-        Observer.Finish();
+        Observer.Expect('value', 'No');
+        Observer.Expect('last_error_after_value', '[]');
+        Observer.Expect('again', 'No');
+        Observer.Expect('last_error_after_again', '[]');
+        Observer.Expect('state_after_unchanged', 'Yes');
+        Observer.Verify();
     end;
 }
