@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Self-test of check-version-change-docs.py: a documented id passes, a missing page, a bad id and a page whose
-front matter id differs from its file name fail."""
+"""Self-test of check-version-change-docs.py: a documented id passes; a missing page (for a comment id and for an id
+inside a sentence), a bad id, a page whose front matter id differs from its file name and a probe line without the
+page's id fail."""
 import importlib.util
 import os
 import tempfile
@@ -45,5 +46,28 @@ assert len(problems) == 1 and 'differs from the file name' in problems[0], probl
 
 ids, problems = run({'tests/a/X.txt': '// version change: 29.1-not-al\n'})
 assert ids == {} and problems == [], problems
+
+# An id inside a sentence counts, in both written forms; a token on a line without "version change" does not.
+ids, problems = run({
+    'tests/a/X.al': '// 29.1 (version changes 29.1-contoso-series, 29.1-job-queue-entry): more rows\n'
+                    '    // (64 rows on 29.0, version change: 29.1-mdm-row).\n'
+                    '// see 29.1-not-an-id and 27.5-28.5\n',
+})
+assert sorted(ids) == ['29.1-contoso-series', '29.1-job-queue-entry', '29.1-mdm-row'], ids
+assert len(problems) == 3 and all('has no page' in p for p in problems), problems
+assert any('X.al:1' in p and '29.1-job-queue-entry' in p for p in problems), problems
+assert any('X.al:2' in p and '29.1-mdm-row ' in p for p in problems), problems
+
+# Probe lines: each entry must name an existing line that holds the page's id.
+PROBES = ('---\nid: 29.1-page-part-refresh\ntitle: x\nprobes:\n  - tests/a/X.al:2\n  - tests/a/X.al:1\n'
+          '  - tests/a/Gone.al:1\n  - tests/a/X.al:9\nsummary: y\n---\nbody\n')
+ids, problems = run({
+    'tests/a/X.al': 'begin\n// version change: 29.1-page-part-refresh\nend\n',
+    'docs/content/changes/29.1-page-part-refresh.md': PROBES,
+})
+assert len(problems) == 3, problems
+assert any('X.al:1 does not hold the id' in p for p in problems), problems
+assert any('Gone.al:1: no such file' in p for p in problems), problems
+assert any('X.al:9: the file has' in p for p in problems), problems
 
 print('check-version-change-docs.py: all self-tests passed')

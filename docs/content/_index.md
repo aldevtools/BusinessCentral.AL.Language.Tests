@@ -28,11 +28,12 @@ Every entry comes from the test corpus in this repository,
 probe: it runs AL code on a real Business Central service tier and asserts the exact result.
 
 - **Corpus CI.** Every push runs the corpus on the newest minor of each supported major version.
-- **Weekly sweep.** A weekly run covers every minor from 27.0 on, and the insider builds of the next version.
+- **Weekly sweep (planned, not running yet).** A weekly run over every minor from 27.0 on, and the insider builds of
+  the next version.
 
 When a test gives a different result on two versions, it is checked by hand. A real change gets a version guard in
 the probe (`#if BC29PLUS` and similar), a `// version change: <id>` comment at that guard, and an entry on this site.
-A CI check fails when a guard comment has no entry here, so every guard stays documented.
+A CI check fails when an id named at a guard has no entry here, or when an entry's probe line does not hold its id.
 
 A difference that only comes from how a test was written (for example a test that counts every row of a table that a
 new app adds to) is fixed in the test and is not listed here.

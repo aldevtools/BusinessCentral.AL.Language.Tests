@@ -21,10 +21,10 @@ tiers; a report alone is not enough.
 Each change is one Markdown file: `docs/content/changes/<id>.md`. The site is built with
 [Hugo](https://gohugo.io/) and the [Hextra](https://github.com/imfing/hextra) theme. No Node.js is needed.
 
-1. Add the version guard and the comment `// version change: <id>` in the probe, next to the guard.
+1. Add the version guard and the comment `// version change: <id>` in the probe, on its own line next to the guard.
 2. Copy an existing file in `docs/content/changes/`, rename it to `<id>.md` and fill in the fields.
 3. Build the site locally: `cd docs && hugo server`. Hugo downloads the theme on the first run (it needs Go).
-4. Open a pull request. CI fails if a `// version change:` comment has no matching file.
+4. Open a pull request. CI fails if an id in a probe has no matching file, or if a `probes` line does not hold the id.
 
 The site is published to GitHub Pages when the pull request is merged into master.
 
@@ -42,7 +42,7 @@ The site is published to GitHub Pages when the pull request is merged into maste
 | `also_differs_from` | Other versions that give a different result than `first_seen`, besides `last_seen_before`. |
 | `microsoft_documented` | `yes` if Microsoft's release notes, what's new page or update knowledge base article mention the change, else `no`. |
 | `microsoft_link` | The link to that documentation. Empty when `microsoft_documented` is `no`. |
-| `probes` | The probe files that measure the change, as `path:line` from the repository root. |
+| `probes` | The probe lines that name the change id (the `// version change:` comments), as `path:line` from the repository root. CI checks that each line holds the id. |
 | `summary` | Two sentences at most: what was different and what it is now. |
 
 Below the front matter, describe the AL code, what changed, who is affected, and which Microsoft sources were
