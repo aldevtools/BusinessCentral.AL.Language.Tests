@@ -8,7 +8,8 @@
 //   publisher, publish order, extension object id, extension name) predicts another order of the four (see the fixture file
 //   of app A). Observed: the columns of the SaveAs Xml dataset in document order, the order of the OnPreReport triggers, the
 //   order of the labels in the dataset, and for the request page the OnOpenPage and OnClosePage order and the order of the
-//   fields in the parameters text (each app adds one field after the same base field).
+//   fields in the parameters text (each app adds one field after the same base field), and the dataset part of
+//   Report.WordXmlPart (the elements from Labels on, in document order).
 //   Also the label order of the two-app reports 97994 and 97995 (B and D; their extensions each declare one label).
 // Already pinned elsewhere: two apps, B before D, for the dataset, the triggers, the request page and Report.WordXmlPart
 //   (reports/extensions/IndependentAppsReportExtensions.al).
@@ -89,14 +90,20 @@ codeunit 62361 "RPT Order Rule Tests"
         exit(Result);
     end;
 
-    // Report.WordXmlPart of the four-app report: the issue's own surface (al-runner issue 7358).
+    // Report.WordXmlPart of the four-app report: the issue's own surface (al-runner issue 7358). The elements before Labels are
+    // report and company metadata that can change with the BC build; from Labels on they are the dataset in document order.
     [Test]
     procedure OrderRule_WordXmlPart()
     var
         Observer: Codeunit "Probe Observer";
+        Names: Text;
     begin
-        Observer.Observe('elements', ElementNames(Report.WordXmlPart(Report::"RPT XA Order Rule")));
-        Observer.Finish();
+        Names := ElementNames(Report.WordXmlPart(Report::"RPT XA Order Rule"));
+        Observer.Observe('elements', Names);
+        Observer.Observe('elements from Labels', Names.Substring(Names.IndexOf(',Labels,') + 1));
+        Observer.Ignore('elements'); // metadata part: observed, not asserted
+        Observer.Expect('elements from Labels', 'Labels,BaseLabel,BLabel,DLabel,ELabel,FLabel,Head,BCol,DCol,ECol,FCol,HeadNo,');
+        Observer.Verify();
     end;
 
     // The Label names of a dataset in document order, each followed by a comma.
