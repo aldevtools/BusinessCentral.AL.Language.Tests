@@ -562,11 +562,23 @@ codeunit 87439 "LGN RS Runner Handler"
 // Cell 2 (AL Runner PR 9426 review): a runner codeunit whose OnRun inserts a row into a table the session's login writes,
 //   read by a later runner codeunit of the same session, and a login that leaves a SecretText in a SingleInstance codeunit.
 // Fixture: this cell's login subscriber (87452) writes one LOGIN row per login of a Web client session into table 87451, and
-//   notes in its SingleInstance memo (87453) the login calls and the rows of 87451 at the first login. In the session of the
-//   130450 codeunits (the hub's mark 'HUB S' exists and is another session) it also puts a SecretText into the memo.
-//   87455 inserts an INSERT row into 87451 in its OnRun; 87456 inserts a COMMIT row and calls Commit() in its OnRun. 87457
-//   (NonRestrictive) and 87458 (MessageHandler, TestPermissions = Disabled) only read. Each runner codeunit adds its kind to
-//   the memo in its OnRun.
+//   notes in its SingleInstance memo (87453) the login calls and the LOGIN rows of 87451 at the first login. In the session of
+//   the 130450 codeunits (the hub's mark 'HUB S' exists and is another session) it also puts a SecretText into the memo.
+//   87455 inserts an INSERT row (with SessionId()) into 87451 in its OnRun; 87456 inserts a COMMIT row and calls Commit() in
+//   its OnRun. 87457 (NonRestrictive) and 87458 (MessageHandler, TestPermissions = Disabled) only read. Each runner codeunit
+//   adds its kind to the memo in its OnRun.
+// Measured on BC 28.5 (28.5.54976.59048) and 29.0 (29.0.54011.59052), local BC on Linux legs that mirror the CI legs (2026-11-28):
+//   - The row a runner codeunit's OnRun inserts is seen by the tests of that codeunit (1 row of this session), and is gone in
+//     every other runner codeunit of the session (0 rows of this session), with or without Commit() in OnRun: 130450 rolls
+//     back what the codeunit wrote, OnRun included, when the codeunit ends. The LOGIN rows stay as the login left them:
+//     2 in total, 1 of the hub session, 1 of this session.
+//   - The login ran once in the session (memo 1 call); at that login the table held 1 LOGIN row (the hub session's). The
+//     SecretText it left in the memo is not empty in every runner codeunit. Every runner codeunit's memo entry has the same
+//     SessionId().
+// Not asserted: the position of each runner codeunit (memo held 1, 2, 3, 4 entries in id order on both legs, so the readers
+//   ran after both writers) and the INSERT and COMMIT rows of other sessions: the websocket harness runs each OnRun once more
+//   while it fills the test suite, in a session that is not a Web client session, and those writes stay (1 row each).
+// BC versions: 28.5, 29.0 (BC 27 not measured, as above).
 
 // local object: the rows the login of a test session writes and the rows the writer codeunits of this cell insert
 table 87451 "LGN RS Write Row"
@@ -733,9 +745,6 @@ codeunit 87454 "LGN RS Write Probe"
     begin
         Observer.Observe('this codeunit in the memo', Format(Memo.HasKind(Own)));
         Observer.Observe('memo kinds with another SessionId()', Format(Memo.OtherSessions(SessionId())));
-        Observer.Observe('memo kinds (position)', Format(Memo.KindCount()));
-        Observer.Observe('INSERT writer in the memo (position)', Format(Memo.HasKind('INSERT')));
-        Observer.Observe('COMMIT writer in the memo (position)', Format(Memo.HasKind('COMMIT')));
         Observer.Observe('OnAfterLogin calls in this session', Format(Memo.LoginCount()));
         Observer.Observe('LOGIN rows at the first login of this session', Format(Memo.RowsAtFirstLogin()));
         Observer.Observe('SecretText the login set is empty', Format(Memo.SecretIsEmpty()));
@@ -744,8 +753,6 @@ codeunit 87454 "LGN RS Write Probe"
         Observer.Observe('LOGIN rows of the hub session', Format(SessionLoginRows(HubSession())));
         Observer.Observe('INSERT rows of this session', Format(SessionKindRows('INSERT', SessionId())));
         Observer.Observe('COMMIT rows of this session', Format(SessionKindRows('COMMIT', SessionId())));
-        Observer.Observe('INSERT rows of other sessions (harness)', Format(KindRows('INSERT') - SessionKindRows('INSERT', SessionId())));
-        Observer.Observe('COMMIT rows of other sessions (harness)', Format(KindRows('COMMIT') - SessionKindRows('COMMIT', SessionId())));
     end;
 }
 
@@ -777,7 +784,17 @@ codeunit 87455 "LGN RS Writer Insert"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveCell(Observer, 'INSERT');
-        Observer.Finish();
+        Observer.Expect('this codeunit in the memo', 'Yes');
+        Observer.Expect('memo kinds with another SessionId()', '0');
+        Observer.Expect('OnAfterLogin calls in this session', '1');
+        Observer.Expect('LOGIN rows at the first login of this session', '1');
+        Observer.Expect('SecretText the login set is empty', 'No');
+        Observer.Expect('LOGIN rows', '2');
+        Observer.Expect('LOGIN rows of this session', '1');
+        Observer.Expect('LOGIN rows of the hub session', '1');
+        Observer.Expect('INSERT rows of this session', '1');
+        Observer.Expect('COMMIT rows of this session', '0');
+        Observer.Verify();
     end;
 }
 #endif
@@ -811,7 +828,17 @@ codeunit 87456 "LGN RS Writer Commit"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveCell(Observer, 'COMMIT');
-        Observer.Finish();
+        Observer.Expect('this codeunit in the memo', 'Yes');
+        Observer.Expect('memo kinds with another SessionId()', '0');
+        Observer.Expect('OnAfterLogin calls in this session', '1');
+        Observer.Expect('LOGIN rows at the first login of this session', '1');
+        Observer.Expect('SecretText the login set is empty', 'No');
+        Observer.Expect('LOGIN rows', '2');
+        Observer.Expect('LOGIN rows of this session', '1');
+        Observer.Expect('LOGIN rows of the hub session', '1');
+        Observer.Expect('INSERT rows of this session', '0');
+        Observer.Expect('COMMIT rows of this session', '1');
+        Observer.Verify();
     end;
 }
 #endif
@@ -839,7 +866,17 @@ codeunit 87457 "LGN RS After Writers"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveCell(Observer, 'READN');
-        Observer.Finish();
+        Observer.Expect('this codeunit in the memo', 'Yes');
+        Observer.Expect('memo kinds with another SessionId()', '0');
+        Observer.Expect('OnAfterLogin calls in this session', '1');
+        Observer.Expect('LOGIN rows at the first login of this session', '1');
+        Observer.Expect('SecretText the login set is empty', 'No');
+        Observer.Expect('LOGIN rows', '2');
+        Observer.Expect('LOGIN rows of this session', '1');
+        Observer.Expect('LOGIN rows of the hub session', '1');
+        Observer.Expect('INSERT rows of this session', '0');
+        Observer.Expect('COMMIT rows of this session', '0');
+        Observer.Verify();
     end;
 }
 #endif
@@ -869,7 +906,17 @@ codeunit 87458 "LGN RS After Writers Handler"
     begin
         Message('RS write probe');
         Probe.ObserveCell(Observer, 'READH');
-        Observer.Finish();
+        Observer.Expect('this codeunit in the memo', 'Yes');
+        Observer.Expect('memo kinds with another SessionId()', '0');
+        Observer.Expect('OnAfterLogin calls in this session', '1');
+        Observer.Expect('LOGIN rows at the first login of this session', '1');
+        Observer.Expect('SecretText the login set is empty', 'No');
+        Observer.Expect('LOGIN rows', '2');
+        Observer.Expect('LOGIN rows of this session', '1');
+        Observer.Expect('LOGIN rows of the hub session', '1');
+        Observer.Expect('INSERT rows of this session', '0');
+        Observer.Expect('COMMIT rows of this session', '0');
+        Observer.Verify();
     end;
 
     [MessageHandler]
