@@ -10,6 +10,12 @@
 //   install it ran in. B sets the OnDatabaseInsert flag and adds a bit to the trigger mask (16 for table 61370, 32 for 61371); D only notes what it is given.
 // The corpus CI installs A, D, B; other hosts install B before D. So the facts are asserted as relations to the install sequence the Y8 log records
 //   (a subscriber runs during an install exactly when its app was installed first or is the installing app itself).
+// AllObjInstall_* (al-runner issues 8954 and 6924, fixture tests/al-language-xapp-a/AllObjInstallXa.al): what the install code of A, B and D
+//   sees of the three apps in NAV App Installed App, NavApp.GetModuleInfo, AllObj and AllObjWithCaption. The installing app is not yet in
+//   NAV App Installed App, but GetModuleInfo finds it and both tables already hold its objects with its own package id. An app installed
+//   before it is in all four, one installed after it in none. The row counts per package during the install equal the counts of the test
+//   session. Per app the per-company trigger runs once per company, then the per-database trigger; the installs do not interleave. Asserted
+//   as relations to the install order, so they hold for any order of B and D (CI installs A, D, B; other hosts B before D).
 // BC versions: 27 - 29
 codeunit 94170 "LT Y79 Install Unrelated"
 {
