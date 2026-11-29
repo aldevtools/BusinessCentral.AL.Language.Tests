@@ -28,7 +28,9 @@
 //   control of kind 6, the same static call from the test itself (SaveAsReqPage_StaticTopLevel_SetupPrintersError).
 //   SetupPrinters on Report.RunRequestPage depends on the session kind (events/platform-triggers/PeVTests.al:464: client-services
 //   sessions raise it once, web client sessions do not), so the two kind 6 cells (StaticSetupPrintersError and StaticTopLevel) are an
-//   observe round on every version until the corpus CI has measured them.
+//   observe round on every version until the corpus CI has measured them. So is the OnPostReport control
+//   (OnPostReport_NoError_SixCallForms): in one of four local runs its Word Boolean call answered 'false, last=FormAlreadyOpened/Server
+//   page is already open.' instead of 'true', so it is not asserted until the cause is known.
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first six tests: CI on 27.5 gave the same readings, both
 //   27.5 legs alike, so they hold on every version with no version guard. The review cells are asserted for BC 28 and later; on BC
 //   27.5 they are an observe round.
@@ -372,7 +374,19 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 1, 0);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Pdf bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Word stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Word bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Xml stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Xml bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('handler calls', '0');
+        Observer.Expect('setupprinters calls in static', '0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -382,7 +396,19 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 1, 3);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Pdf bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Word stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Word bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Xml stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Xml bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('handler calls', '6');
+        Observer.Expect('setupprinters calls in static', '0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -392,7 +418,19 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 1, 1);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/H1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/H1');
+        Observer.Expect('Word stmt', 'raised Dialog/H1');
+        Observer.Expect('Word bool', 'false, last=Dialog/H1');
+        Observer.Expect('Xml stmt', 'raised Dialog/H1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/H1');
+        Observer.Expect('handler calls', '6');
+        Observer.Expect('setupprinters calls in static', '0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -402,7 +440,19 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 1, 2);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E1');
+        Observer.Expect('Word stmt', 'raised Dialog/E1');
+        Observer.Expect('Word bool', 'false, last=Dialog/E1');
+        Observer.Expect('Xml stmt', 'raised Dialog/E1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E1');
+        Observer.Expect('handler calls', '6');
+        Observer.Expect('setupprinters calls in static', '0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -422,7 +472,19 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 4, 1);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/H1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/H1');
+        Observer.Expect('Word stmt', 'raised Dialog/H1');
+        Observer.Expect('Word bool', 'false, last=Dialog/H1');
+        Observer.Expect('Xml stmt', 'raised Dialog/H1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/H1');
+        Observer.Expect('handler calls', '6');
+        Observer.Expect('setupprinters calls in static', '0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -432,7 +494,19 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 4, 2);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E1');
+        Observer.Expect('Word stmt', 'raised Dialog/E1');
+        Observer.Expect('Word bool', 'false, last=Dialog/E1');
+        Observer.Expect('Xml stmt', 'raised Dialog/E1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E1');
+        Observer.Expect('handler calls', '6');
+        Observer.Expect('setupprinters calls in static', '0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -442,7 +516,19 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 1, 5);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/H1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/H1');
+        Observer.Expect('Word stmt', 'raised Dialog/H1');
+        Observer.Expect('Word bool', 'false, last=Dialog/H1');
+        Observer.Expect('Xml stmt', 'raised Dialog/H1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/H1');
+        Observer.Expect('handler calls', '6');
+        Observer.Expect('setupprinters calls in static', '0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
