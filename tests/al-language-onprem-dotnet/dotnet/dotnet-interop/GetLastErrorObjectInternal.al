@@ -14,6 +14,11 @@
 //     collected Message (for the returned one also the id of the first collection).
 //   - TestField with a Message the test wrote in the form of a collected Internal Message (36 letters a as the id): the collected
 //     Message is NOT the written text but the generic text with a new id; GetLastErrorText and the object carry that new id.
+//   - After a [TryFunction] that raises it and returns false, after a non-collectible one raised while the collecting scope holds
+//     a collected Client error, after an ErrorInfo that GetCollectedErrors returned raised again not collectible, and after
+//     asserterror Error(EI) with a DetailedMessage or with no Message: the same class, InnerException null, Message (and base
+//     Message) the generic text, CR LF, 'Correlation ID: ' and the bare id of GetLastErrorText(). Raised again, that id is NOT the
+//     id of the collected Message (a new id).
 //   Code Dialog in every case.
 // BC versions: 27.5, 28.5, 29.0
 dotnet
@@ -160,6 +165,31 @@ codeunit 95310 "LT EIO Last Error Object"
         Count := Errors.Count();
         if Count > 0 then
             First := Errors.Get(1).Message;
+    end;
+
+    // Cell 16: a [TryFunction] that raises EI (no writes inside, as the test container requires).
+    [TryFunction]
+    local procedure TryRaise(EI: ErrorInfo)
+    begin
+        Error(EI);
+    end;
+
+    // Cell 17: a collected Client error, then a non-collectible Internal one.
+    [ErrorBehavior(ErrorBehavior::Collect)]
+    local procedure CollectClientThenRaise(ClientEI: ErrorInfo; EI: ErrorInfo)
+    begin
+        Error(ClientEI);
+        Error(EI);
+    end;
+
+    local procedure CollectibleClient(Msg: Text): ErrorInfo
+    var
+        EI: ErrorInfo;
+    begin
+        EI.Message(Msg);
+        EI.ErrorType(ErrorType::Client);
+        EI.Collectible(true);
+        exit(EI);
     end;
 
     // The reads of cell 12, on the last error as it is now. The texts are read first, then the object once.
@@ -352,6 +382,129 @@ codeunit 95310 "LT EIO Last Error Object"
         Observer.Expect('message = text', 'No');
         Observer.Expect('message id = text id', 'Yes');
         Observer.Expect('message id = reference id', 'No');
+        Observer.Expect('inner is null', 'Yes');
+        Observer.Expect('base type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('base message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Verify();
+    end;
+
+    // Cell 16: after a [TryFunction] that raises the Internal ErrorInfo returns false.
+    [Test]
+    procedure Internal_TryFunction_LastErrorObject()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('try result', Format(TryRaise(Internal('x'))));
+        Describe(Observer, '');
+        Observer.Expect('try result', 'No');
+        Observer.Expect('text shape', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('code', 'Dialog');
+        Observer.Expect('object is null', 'No');
+        Observer.Expect('type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('message = text', 'No');
+        Observer.Expect('message id = text id', 'Yes');
+        Observer.Expect('inner is null', 'Yes');
+        Observer.Expect('base type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('base message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Verify();
+    end;
+
+    // Cell 17: a non-collectible Internal error while the collecting scope holds a collected Client error.
+    [Test]
+    procedure NotCollectible_AfterCollectedClient_LastErrorObject()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        asserterror CollectClientThenRaise(CollectibleClient('client held'), Internal('x'));
+        Describe(Observer, '');
+        Observer.Expect('text shape', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('code', 'Dialog');
+        Observer.Expect('object is null', 'No');
+        Observer.Expect('type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('message = text', 'No');
+        Observer.Expect('message id = text id', 'Yes');
+        Observer.Expect('inner is null', 'Yes');
+        Observer.Expect('base type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('base message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Verify();
+    end;
+
+    // Cell 18: an ErrorInfo that GetCollectedErrors returned, made non-collectible and raised again. The reference is its
+    // collected Message.
+    [Test]
+    procedure Collected_RaisedAgain_LastErrorObject()
+    var
+        Observer: Codeunit "Probe Observer";
+        Collected: ErrorInfo;
+        Count: Integer;
+        CollectedMessage: Text;
+    begin
+        CollectOne(CollectibleInternal('x'), Collected, Count);
+        CollectedMessage := Collected.Message;
+        Collected.Collectible(false);
+        asserterror Error(Collected);
+        Observer.Observe('count', Format(Count));
+        Observer.Observe('collected shape', Shape(CollectedMessage));
+        Describe(Observer, CollectedMessage);
+        Observer.Expect('count', '1');
+        Observer.Expect('collected shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('text shape', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('code', 'Dialog');
+        Observer.Expect('object is null', 'No');
+        Observer.Expect('type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('message = text', 'No');
+        Observer.Expect('message id = text id', 'Yes');
+        Observer.Expect('message id = reference id', 'No');
+        Observer.Expect('inner is null', 'Yes');
+        Observer.Expect('base type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('base message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Verify();
+    end;
+
+    // Cell 19a: an Internal ErrorInfo with a Message and a DetailedMessage, after asserterror.
+    [Test]
+    procedure Internal_DetailedMessage_LastErrorObject()
+    var
+        Observer: Codeunit "Probe Observer";
+        EI: ErrorInfo;
+    begin
+        EI := Internal('x');
+        EI.DetailedMessage('detail');
+        asserterror Error(EI);
+        Describe(Observer, '');
+        Observer.Expect('text shape', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('code', 'Dialog');
+        Observer.Expect('object is null', 'No');
+        Observer.Expect('type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('message = text', 'No');
+        Observer.Expect('message id = text id', 'Yes');
+        Observer.Expect('inner is null', 'Yes');
+        Observer.Expect('base type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('base message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Verify();
+    end;
+
+    // Cell 19b: an Internal ErrorInfo with no Message, after asserterror.
+    [Test]
+    procedure Internal_NoMessage_LastErrorObject()
+    var
+        Observer: Codeunit "Probe Observer";
+        EI: ErrorInfo;
+    begin
+        EI.ErrorType(ErrorType::Internal);
+        asserterror Error(EI);
+        Describe(Observer, '');
+        Observer.Expect('text shape', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('code', 'Dialog');
+        Observer.Expect('object is null', 'No');
+        Observer.Expect('type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
+        Observer.Expect('message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('message = text', 'No');
+        Observer.Expect('message id = text id', 'Yes');
         Observer.Expect('inner is null', 'Yes');
         Observer.Expect('base type', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException');
         Observer.Expect('base message shape', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
