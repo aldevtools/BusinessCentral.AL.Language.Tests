@@ -134,6 +134,11 @@ codeunit 70897 "LT UL Reporter"
 //   changed by a second login subscriber). Each is read from test code, from the OnInsert trigger of an Insert(true) on table 74823 and
 //   by the OnCompanyOpenCompleted subscriber of codeunit 74824 (a copy of what session-open code saw). Read in test 1 of codeunit C, in
 //   test 2 of C after test 1 added to the lists, and in codeunit D.
+// Facts of part 2 (same on BC 27.5, 28.5 and 29.0): every reader site (test code, OnInsert of Insert(true), the session-open copy) sees
+//   the same state. The one-list and three-list caches hold what the login left (Decided = Yes and an empty list; the third list holds
+//   one value, the other two are empty). The setup ask of the row the login inserts ran before the second login subscriber: the list
+//   holds Retail (ask fill), then Restaurant (second subscriber), and Decided = Yes. The session-open subscriber ran once, after both
+//   login subscribers. What test 1 adds is seen by test 2, by its OnInsert and by codeunit D; the session-open copy keeps the login state.
 
 table 74823 "LT UL Read Row"
 {
@@ -248,7 +253,17 @@ codeunit 70898 "LT UL Login Shapes C"
     begin
         Reporter.Report(Observer);
         Reporter.AddToLists();
-        Observer.Finish();
+        Observer.Expect('test one', 'r=No f=No d=Yes m=0: k=No t=No l=LT.UL.One');
+        Observer.Expect('test three', 'r=No f=No d=No m=0: o=0: x=1:2; k=Yes t=No');
+        Observer.Expect('test ask', 'r=No f=No d=Yes m=2:1;2; k=Yes t=No l=LT.UL.Ask');
+        Observer.Expect('insert one', 'r=No f=No d=Yes m=0: k=No t=No l=LT.UL.One');
+        Observer.Expect('insert three', 'r=No f=No d=No m=0: o=0: x=1:2; k=Yes t=No');
+        Observer.Expect('insert ask', 'r=No f=No d=Yes m=2:1;2; k=Yes t=No l=LT.UL.Ask');
+        Observer.Expect('open calls', '1');
+        Observer.Expect('open one', 'r=No f=No d=Yes m=0: k=No t=No l=LT.UL.One');
+        Observer.Expect('open three', 'r=No f=No d=No m=0: o=0: x=1:2; k=Yes t=No');
+        Observer.Expect('open ask', 'r=No f=No d=Yes m=2:1;2; k=Yes t=No l=LT.UL.Ask');
+        Observer.Verify();
     end;
 
     [Test]
@@ -258,7 +273,17 @@ codeunit 70898 "LT UL Login Shapes C"
         Reporter: Codeunit "LT UL Shapes Reporter";
     begin
         Reporter.Report(Observer);
-        Observer.Finish();
+        Observer.Expect('test one', 'r=No f=No d=Yes m=1:3; k=Yes t=Yes l=LT.UL.One');
+        Observer.Expect('test three', 'r=No f=No d=No m=1:1; o=1:1; x=1:2; k=Yes t=Yes');
+        Observer.Expect('test ask', 'r=No f=No d=Yes m=3:1;2;3; k=Yes t=Yes l=LT.UL.Ask');
+        Observer.Expect('insert one', 'r=No f=No d=Yes m=1:3; k=Yes t=Yes l=LT.UL.One');
+        Observer.Expect('insert three', 'r=No f=No d=No m=1:1; o=1:1; x=1:2; k=Yes t=Yes');
+        Observer.Expect('insert ask', 'r=No f=No d=Yes m=3:1;2;3; k=Yes t=Yes l=LT.UL.Ask');
+        Observer.Expect('open calls', '1');
+        Observer.Expect('open one', 'r=No f=No d=Yes m=0: k=No t=No l=LT.UL.One');
+        Observer.Expect('open three', 'r=No f=No d=No m=0: o=0: x=1:2; k=Yes t=No');
+        Observer.Expect('open ask', 'r=No f=No d=Yes m=2:1;2; k=Yes t=No l=LT.UL.Ask');
+        Observer.Verify();
     end;
 }
 
@@ -274,6 +299,16 @@ codeunit 70899 "LT UL Login Shapes D"
         Reporter: Codeunit "LT UL Shapes Reporter";
     begin
         Reporter.Report(Observer);
-        Observer.Finish();
+        Observer.Expect('test one', 'r=No f=No d=Yes m=1:3; k=Yes t=Yes l=LT.UL.One');
+        Observer.Expect('test three', 'r=No f=No d=No m=1:1; o=1:1; x=1:2; k=Yes t=Yes');
+        Observer.Expect('test ask', 'r=No f=No d=Yes m=3:1;2;3; k=Yes t=Yes l=LT.UL.Ask');
+        Observer.Expect('insert one', 'r=No f=No d=Yes m=1:3; k=Yes t=Yes l=LT.UL.One');
+        Observer.Expect('insert three', 'r=No f=No d=No m=1:1; o=1:1; x=1:2; k=Yes t=Yes');
+        Observer.Expect('insert ask', 'r=No f=No d=Yes m=3:1;2;3; k=Yes t=Yes l=LT.UL.Ask');
+        Observer.Expect('open calls', '1');
+        Observer.Expect('open one', 'r=No f=No d=Yes m=0: k=No t=No l=LT.UL.One');
+        Observer.Expect('open three', 'r=No f=No d=No m=0: o=0: x=1:2; k=Yes t=No');
+        Observer.Expect('open ask', 'r=No f=No d=Yes m=2:1;2; k=Yes t=No l=LT.UL.Ask');
+        Observer.Verify();
     end;
 }
