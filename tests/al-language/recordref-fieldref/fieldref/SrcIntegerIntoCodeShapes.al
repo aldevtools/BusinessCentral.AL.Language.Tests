@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setrange-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 57410, test codeunits 57411 and 57412
+// Fixtures used: Probe Observer (69160); own tables 57410 and 57413, test codeunits 57411 and 57412
 // local object: the table holds Code fields of three lengths (Code[20], Code[3], Code[5]), the property under test.
 // Probe (follow-up of corpus pull request 1552, SrcSetRangeConvert.al and SrcFilterConvertKinds.al; the AL Runner assumption
 //   setrange-other-type-convert refuses these shapes): an Integer (and a BigInteger and a Decimal) into a Code field in shapes 1552
@@ -26,8 +26,8 @@
 //   Decimal longer than Code[3]; Record.SetFilter('%1|%2', V1, V2); the length error through Record.SetFilter and
 //   FieldRef.SetFilter; an Integer and BigInteger 123456789 into the Text[30] field Txt through Record.SetFilter; a range of a
 //   Variant and a FieldRef.Value(); a RecordRef opened with Open(Table, true) on rows of its own; filter group 1 on a Record and on
-//   a FieldRef, with the rows a fresh Record and a fresh RecordRef see before and after (codeunit 57412; the two tests share the
-//   session, so the second test's before reading follows the first test's filter). Every one of these compiles.
+//   a FieldRef, with the rows a fresh Record and a fresh RecordRef see before and after it and after it is cleared through another
+//   Record (codeunit 57412, on its own table 57413; each test clears filter group 1 first). Every one of these compiles.
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first five tests hold on every version with no version
 //   guard: CI on 27.5 gave the same readings. The review cells are asserted for BC 28 and later; on BC 27.5 they are an observe
 //   round.
@@ -554,17 +554,42 @@ codeunit 57411 "REC SetRange Int Code Tests"
     end;
 }
 
-// Filter group 1 in its own codeunit (review of corpus pull request 1677): the rows a fresh Record and a fresh RecordRef of the
-// table see before the group 1 filter, the filter, and the rows they see after it.
+// Filter group 1 in its own codeunit (review of corpus pull request 1677), on a table of its own (57413): the rows a fresh Record
+// and a fresh RecordRef see before the group 1 filter, the filter, the rows they see after it, and after the filter is cleared
+// through another Record. Each test clears filter group 1 through a fresh Record first, so its readings do not depend on whether
+// the other test passed.
+table 57413 "REC SetRange Int Code FG Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Cod; Code[20]) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
 codeunit 57412 "REC SetRange Int Code FG Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
+    // Clears the filter on Cod in filter group 1 through a fresh Record.
+    local procedure ClearGroup1()
+    var
+        R: Record "REC SetRange Int Code FG Row";
+    begin
+        R.FilterGroup(1);
+        R.SetRange(Cod);
+    end;
+
     local procedure Seed()
     var
-        R: Record "REC SetRange Int Code Row";
+        R: Record "REC SetRange Int Code FG Row";
     begin
+        ClearGroup1();
         R.DeleteAll();
         R.Init();
         R.Id := 1;
@@ -576,7 +601,7 @@ codeunit 57412 "REC SetRange Int Code FG Tests"
         R.Insert();
     end;
 
-    local procedure Rows(var R: Record "REC SetRange Int Code Row"): Text
+    local procedure Rows(var R: Record "REC SetRange Int Code FG Row"): Text
     var
         T: Text;
     begin
@@ -600,11 +625,11 @@ codeunit 57412 "REC SetRange Int Code FG Tests"
 
     local procedure Fresh(var Observer: Codeunit "Probe Observer"; Prefix: Text)
     var
-        R2: Record "REC SetRange Int Code Row";
+        R2: Record "REC SetRange Int Code FG Row";
         RR2: RecordRef;
     begin
         Observer.Observe(Prefix + 'fresh_record', 'rows ' + Rows(R2) + ' | filters ' + R2.GetFilters());
-        RR2.Open(Database::"REC SetRange Int Code Row");
+        RR2.Open(Database::"REC SetRange Int Code FG Row");
         Observer.Observe(Prefix + 'fresh_recordref', 'rows ' + RowsRef(RR2) + ' | filters ' + RR2.GetFilters());
     end;
 
@@ -612,7 +637,7 @@ codeunit 57412 "REC SetRange Int Code FG Tests"
     procedure FilterGroup1_Record()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "REC SetRange Int Code Row";
+        R: Record "REC SetRange Int Code FG Row";
         I: Integer;
         V: Variant;
     begin
@@ -624,12 +649,16 @@ codeunit 57412 "REC SetRange Int Code FG Tests"
         R.SetRange(Cod, V);
         Observer.Observe('rec_filtergroup1', R.GetFilters() + ' | rows ' + Rows(R));
         Fresh(Observer, 'after_');
+        ClearGroup1();
+        Fresh(Observer, 'cleared_');
 #if BC28PLUS
         Observer.Expect('before_fresh_record', 'rows 1 2 | filters ');
         Observer.Expect('before_fresh_recordref', 'rows 1 2 | filters ');
         Observer.Expect('rec_filtergroup1', 'Cod: 5 | rows 1');
         Observer.Expect('after_fresh_record', 'rows 1 | filters ');
         Observer.Expect('after_fresh_recordref', 'rows 1 | filters ');
+        Observer.Expect('cleared_fresh_record', 'rows 1 2 | filters ');
+        Observer.Expect('cleared_fresh_recordref', 'rows 1 2 | filters ');
         Observer.Verify();
 #else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
@@ -645,18 +674,22 @@ codeunit 57412 "REC SetRange Int Code FG Tests"
     begin
         Seed();
         I := 5;
-        RR.Open(Database::"REC SetRange Int Code Row");
         Fresh(Observer, 'before_');
+        RR.Open(Database::"REC SetRange Int Code FG Row");
         RR.FilterGroup(1);
         RR.Field(2).SetRange(I);
         Observer.Observe('fr_filtergroup1', RR.GetFilters() + ' | rows ' + RowsRef(RR));
         Fresh(Observer, 'after_');
+        ClearGroup1();
+        Fresh(Observer, 'cleared_');
 #if BC28PLUS
-        Observer.Expect('before_fresh_record', 'rows 1 | filters ');
-        Observer.Expect('before_fresh_recordref', 'rows 1 | filters ');
+        Observer.Expect('before_fresh_record', 'rows 1 2 | filters ');
+        Observer.Expect('before_fresh_recordref', 'rows 1 2 | filters ');
         Observer.Expect('fr_filtergroup1', 'Cod: 5 | rows 1');
         Observer.Expect('after_fresh_record', 'rows 1 | filters ');
         Observer.Expect('after_fresh_recordref', 'rows 1 | filters ');
+        Observer.Expect('cleared_fresh_record', 'rows 1 2 | filters ');
+        Observer.Expect('cleared_fresh_recordref', 'rows 1 2 | filters ');
         Observer.Verify();
 #else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
