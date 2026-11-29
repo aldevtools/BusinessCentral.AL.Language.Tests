@@ -59,6 +59,7 @@ codeunit 70892 "LT LW Reader"
         // (Microsoft's login code writes "User Login" 9008 first in some sessions) and on the other login subscribers of XApp A that
         // write watched tables before this probe's subscribers: only whether a table of this probe loaded it is asserted.
         Observer.Observe(Prefix + 'empty loaded', Format(Cache.RawLoadTable() <> 0));
+        Observer.Observe(Prefix + 'empty load table (local only)', Format(Cache.RawLoadTable()));
         Observer.Observe(Prefix + 'empty loaded by a table of this probe', Format(Cache.RawLoadTable() in [98902, 98903, 70890, 70891]));
         Observer.Observe(Prefix + 'empty mon', Cache.RawMon());
         Observer.Observe(Prefix + 'empty sub', Cache.RawSub());
