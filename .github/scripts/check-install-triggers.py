@@ -15,7 +15,9 @@ from pathlib import Path
 
 ALLOWED = {
     # corpus issue 1614: makes six number sequences only when NumberSequence.Exists says they are missing; no table
-    # writes. (SeqNextHubFunction.al)
+    # writes. (SeqNextHubFunction.al) Named exception, approved by the owner on 2026-11-29: a sequence that exists before
+    # the test runner's Function isolation starts can only come from install code; made in OnRun, a test rollback on
+    # BC 28.5 sometimes removed it. Any further install codeunit needs its own owner decision.
     'tests/al-language codeunit 73339',  # "LT SQH Install"
     # Issue 8954: local DotNet builders only in a write-free TryFunction; observation uses Get/Insert/Modify(false).
     'tests/al-language-onprem-dotnet codeunit 99452',
