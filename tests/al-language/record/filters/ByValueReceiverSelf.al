@@ -18,8 +18,8 @@
 //   Readings: in the callee, the copy's filter group, key, order, the filters of groups -1 to 6, the FlowFilter's GetFilter, the
 //   FlowField Total after CalcFields and Count; the callee's own Rec the same way (shape A: the receiver; shape B: the record the
 //   procedure runs on); back in the caller, the caller's view.
-//   BC 28 and later: the readings of a local BC 29.0.54011.57673 (Linux, W1, en-US session). BC 27.5: an observe round, not measured
-//   yet.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings, both 27.5 legs alike, so
+//   they hold on every version with no version guard.
 // BC versions: 27, 28, 29 by CI
 
 table 97230 "REC BVX Row"
@@ -228,13 +228,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OtherProcRowCell(Observer, 0);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -243,13 +239,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OtherProcRowCell(Observer, 1);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -258,13 +250,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OtherProcRowCell(Observer, 2);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp Filter: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={A} total=10 n=3');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -273,13 +261,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OtherProcRowCell(Observer, 3);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
         Observer.Expect('caller after', 'grp=2 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // Shape A with a receiver that holds a filter of its own.
@@ -296,14 +280,10 @@ codeunit 97234 "REC BVX Tests"
         Observer.Observe('callee', Other.SeesCopy(Row));
         Observer.Observe('caller after', Callee.Describe(Row));
         Observer.Observe('receiver after', Callee.Describe(Other));
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={Grp: B} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=1');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Expect('receiver after', 'grp=0 key=Id asc=Yes -1={} 0={Grp: B} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -312,13 +292,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PlainCodeunitCell(Observer, 0);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -327,13 +303,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PlainCodeunitCell(Observer, 1);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -342,13 +314,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PlainCodeunitCell(Observer, 2);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp Filter: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={A} total=10 n=3');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -357,13 +325,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PlainCodeunitCell(Observer, 3);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
         Observer.Expect('caller after', 'grp=2 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -372,13 +336,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         HandSelfCell(Observer, 0, false);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -387,13 +347,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         HandSelfCell(Observer, 1, false);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -402,13 +358,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         HandSelfCell(Observer, 2, false);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={Grp Filter: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={A} total=10 n=3');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp Filter: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={A} total=10 n=3');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -417,13 +369,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         HandSelfCell(Observer, 3, false);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=2 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Expect('caller after', 'grp=2 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -432,13 +380,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         HandSelfCell(Observer, 0, true);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -447,13 +391,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         HandSelfCell(Observer, 1, true);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -462,13 +402,9 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         HandSelfCell(Observer, 2, true);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={Grp Filter: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={A} total=10 n=3');
         Observer.Expect('caller after', 'grp=0 key=Id asc=Yes -1={} 0={Grp Filter: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={A} total=10 n=3');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -477,12 +413,8 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         HandSelfCell(Observer, 3, true);
-#if BC28PLUS
         Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=2 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Expect('caller after', 'grp=2 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
