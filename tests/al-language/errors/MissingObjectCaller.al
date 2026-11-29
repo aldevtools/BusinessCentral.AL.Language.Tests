@@ -3,8 +3,14 @@
 // Fixtures used: Probe Observer (69160); objects 68761-68769 below (self-contained)
 // Probe: al-runner issue 9715. Which object the missing-object error names as the caller ("from the object X"), for a
 // codeunit, report, page, xmlport and query id that no app declares, run from the test method itself, from a local
-// procedure of the test codeunit, from a helper codeunit, from a codeunit a helper calls (nested), and from the OnRun of
-// a codeunit the test runs. The Observer masks the emit version ("n").
+// procedure of the test codeunit, from a helper codeunit, from a codeunit a helper calls (nested), three codeunits deep,
+// from a local procedure of a helper, from an event subscriber, a table trigger, an interface method and the OnRun of a
+// codeunit the test runs. The Observer masks the emit version ("n").
+// BC names the object of the frame below the calling frame: the publisher's for a subscriber, and the test method's
+// caller for a call the test method makes itself. Under the classic test runner (codeunit 130450) that caller is
+// "Test Runner - Mgt"; on the TestRunnerHub the test method has no AL caller and BC names the test codeunit (measured
+// on BC 27.5, 28.5 and 29.0; the local, helper, nested and OnRun cells, also run on the hub, gave the same names there).
+// The Expect text "Test Runner - Mgt." routes this codeunit to the classic runner.
 // BC versions: 27, 28, 29
 
 codeunit 68761 "MOC Inner"
@@ -195,7 +201,8 @@ codeunit 68764 "MOC Missing Caller Tests"
         asserterror Codeunit.Run(99999999);
         Observer.ObserveError('direct codeunit statement');
         Observer.Expect('direct codeunit statement|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        Observer.Finish();
+        Observer.Expect('direct codeunit statement|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -207,7 +214,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Ok := Codeunit.Run(99999999);
         Observer.ObserveError('direct codeunit guarded');
-        Observer.Finish();
+        Observer.Expect('direct codeunit guarded|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct codeunit guarded|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -218,7 +227,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Report.Run(99999999);
         Observer.ObserveError('direct report');
-        Observer.Finish();
+        Observer.Expect('direct report|text', 'You tried to invoke the Report object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct report|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -229,7 +240,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Page.Run(99999999);
         Observer.ObserveError('direct page');
-        Observer.Finish();
+        Observer.Expect('direct page|text', 'You tried to invoke the Page object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct page|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -240,7 +253,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Xmlport.Run(99999999);
         Observer.ObserveError('direct xmlport');
-        Observer.Finish();
+        Observer.Expect('direct xmlport|text', 'You tried to invoke the XmlPort object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct xmlport|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -254,14 +269,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         TempBlob.CreateOutStream(OutS);
         asserterror Query.SaveAsXml(99999999, OutS);
         Observer.ObserveError('direct query');
-        Observer.Finish();
-    end;
-
-    // OBSERVE ONLY (dropped before the assert round): the error leaves the test method, as in al-runner issue 9715.
-    [Test]
-    procedure Direct_Codeunit_Escapes()
-    begin
-        Codeunit.Run(99999999);
+        Observer.Expect('direct query|text', 'You tried to invoke the Query object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('direct query|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- a local procedure of the test codeunit makes the call ----
@@ -274,7 +284,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror LocalRunMissingCodeunit(99999999);
         Observer.ObserveError('local codeunit');
-        Observer.Finish();
+        Observer.Expect('local codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('local codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -285,7 +297,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror LocalRunMissingReport(99999999);
         Observer.ObserveError('local report');
-        Observer.Finish();
+        Observer.Expect('local report|text', 'You tried to invoke the Report object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('local report|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- a helper codeunit makes the call ----
@@ -315,7 +329,19 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Inner.SaveMissingQuery(99999999);
         Observer.ObserveError('helper query');
-        Observer.Finish();
+        Observer.Expect('helper codeunit statement|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper codeunit statement|code', 'AL:MetadataNotFound');
+        Observer.Expect('helper codeunit guarded|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper codeunit guarded|code', 'AL:MetadataNotFound');
+        Observer.Expect('helper report|text', 'You tried to invoke the Report object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper report|code', 'AL:MetadataNotFound');
+        Observer.Expect('helper page|text', 'You tried to invoke the Page object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper page|code', 'AL:MetadataNotFound');
+        Observer.Expect('helper xmlport|text', 'You tried to invoke the XmlPort object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper xmlport|code', 'AL:MetadataNotFound');
+        Observer.Expect('helper query|text', 'You tried to invoke the Query object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper query|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- nested: the test calls Outer, Outer calls Inner, Inner makes the call ----
@@ -345,7 +371,19 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Outer.SaveMissingQuery(99999999);
         Observer.ObserveError('nested query');
-        Observer.Finish();
+        Observer.Expect('nested codeunit statement|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('nested codeunit statement|code', 'AL:MetadataNotFound');
+        Observer.Expect('nested codeunit guarded|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('nested codeunit guarded|code', 'AL:MetadataNotFound');
+        Observer.Expect('nested report|text', 'You tried to invoke the Report object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('nested report|code', 'AL:MetadataNotFound');
+        Observer.Expect('nested page|text', 'You tried to invoke the Page object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('nested page|code', 'AL:MetadataNotFound');
+        Observer.Expect('nested xmlport|text', 'You tried to invoke the XmlPort object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('nested xmlport|code', 'AL:MetadataNotFound');
+        Observer.Expect('nested query|text', 'You tried to invoke the Query object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('nested query|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- four deep: the test calls Top, Top calls Outer, Outer calls Inner, Inner makes the call ----
@@ -362,7 +400,11 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Top.RunMissingReport(99999999);
         Observer.ObserveError('deep report');
-        Observer.Finish();
+        Observer.Expect('deep codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('deep codeunit|code', 'AL:MetadataNotFound');
+        Observer.Expect('deep report|text', 'You tried to invoke the Report object with the ID 99999999 from the object MOC Outer. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('deep report|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- a helper codeunit's local procedure makes the call ----
@@ -376,7 +418,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Inner.RunMissingCodeunitViaLocal(99999999);
         Observer.ObserveError('helper local codeunit');
-        Observer.Finish();
+        Observer.Expect('helper local codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Inner. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('helper local codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- an event subscriber makes the call ----
@@ -390,7 +434,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Publisher.Raise(99999999);
         Observer.ObserveError('subscriber codeunit');
-        Observer.Finish();
+        Observer.Expect('subscriber codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Publisher. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('subscriber codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- a table trigger makes the call ----
@@ -405,7 +451,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         Row.Id := 1;
         asserterror Row.Insert(true);
         Observer.ObserveError('table trigger codeunit');
-        Observer.Finish();
+        Observer.Expect('table trigger codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('table trigger codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- an interface method makes the call ----
@@ -421,7 +469,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         Runner := Impl;
         asserterror Runner.RunMissing(99999999);
         Observer.ObserveError('interface codeunit');
-        Observer.Finish();
+        Observer.Expect('interface codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('interface codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     // ---- the OnRun of a codeunit the test runs makes the call ----
@@ -434,7 +484,9 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Codeunit.Run(Codeunit::"MOC Run Missing OnRun");
         Observer.ObserveError('onrun codeunit');
-        Observer.Finish();
+        Observer.Expect('onrun codeunit|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MOC Missing Caller Tests. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('onrun codeunit|code', 'AL:MetadataNotFound');
+        Observer.Verify();
     end;
 
     local procedure LocalRunMissingCodeunit(Id: Integer)
