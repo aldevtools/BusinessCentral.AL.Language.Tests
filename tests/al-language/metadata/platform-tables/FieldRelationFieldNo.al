@@ -20,7 +20,8 @@
 //  - Follow-up (AL Runner issue 8592; the five tests at the end of codeunit 75930, tables 75932-75934): a related Code[20] field
 //    that is the first field of its table's (Code[20], Integer) primary key, the same with NotBlank = true, the Integer second
 //    field of that key onto a target keyed by one Integer field, a field that is its table's whole primary key, and a control
-//    outside the key. Observe round: these five tests end with Observer.Finish(); nothing is asserted yet.
+//    outside the key. Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session); asserted for BC 28 and later, an observe
+//    round on BC 27.5.
 // BC versions: 27.5, 28.5, 29.0
 
 table 75920 "RFN Target One"
@@ -486,7 +487,12 @@ codeunit 75930 "RFN Relation Field No Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code to (code), first of own key (code, integer)', FieldRow(Database::"MD RelFieldNo CodeInt Src", 1));
+#if BC28PLUS
+        Observer.Expect('code to (code), first of own key (code, integer)', '75920/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -495,7 +501,12 @@ codeunit 75930 "RFN Relation Field No Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code to (code), first of own key (code, integer), NotBlank', FieldRow(Database::"MD RelFieldNo CodeInt NB Src", 1));
+#if BC28PLUS
+        Observer.Expect('code to (code), first of own key (code, integer), NotBlank', '75920/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -504,7 +515,12 @@ codeunit 75930 "RFN Relation Field No Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('integer to (integer), second of own key (code, integer)', FieldRow(Database::"MD RelFieldNo CodeInt Src", 2));
+#if BC28PLUS
+        Observer.Expect('integer to (integer), second of own key (code, integer)', '75921/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -513,7 +529,12 @@ codeunit 75930 "RFN Relation Field No Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code to (code), own key (code) alone', FieldRow(Database::"MD RelFieldNo Code Src", 1));
+#if BC28PLUS
+        Observer.Expect('code to (code), own key (code) alone', '75920/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -522,7 +543,12 @@ codeunit 75930 "RFN Relation Field No Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code to (code), outside own key (code, integer)', FieldRow(Database::"MD RelFieldNo CodeInt Src", 10));
+#if BC28PLUS
+        Observer.Expect('code to (code), outside own key (code, integer)', '75920/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
 
