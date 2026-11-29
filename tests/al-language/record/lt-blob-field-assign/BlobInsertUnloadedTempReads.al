@@ -15,8 +15,16 @@
 //   lands on T1, recorded as read.
 //   Readings as in BlobInsertUnloaded.al: own = the record's own Blobs (HasValue and the text a stream reads), len their Length,
 //   before and stored = the row read again with Get, HasValue before and the Blobs after CalcFields.
-//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session); on BC 27.5 this pull request's CI observe run 46220482908
-//   gave the same readings, both 27.5 legs alike, so they hold on every version with no version guard.
+//   Review round 2 (the tests after Control_R1d_Get): every read in every observed form, as the runner marks a temporary row's
+//   Blobs on any read. R1d after Find('-'), Find('+'), Find('='), Find('<'), Find('>'), Next without FindSet, the RecordRef
+//   FindFirst and Get reads and GetBySystemId of the null Guid (which reads T0, the first row, as every row keeps a null SystemId);
+//   R1 of BlobInsertUnloadedTemp.al (Rename('T2'), then the record's own Blobs, their Length, CalcFields and the same again) after
+//   FindSet then Next, FindLast, Find('<'), Find('>'), Next without FindSet, GetBySystemId (of a given SystemId) and the two
+//   RecordRef reads; and three more reads in the T1 form and in R1d: Find('=') with the key not set first (the rows inserted as
+//   T0, T5, T1, so the record holds T1 from its Insert), FindSet without Next, and a RecordRef FindSet then SetTable.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first eleven tests hold on every version with no
+//   version guard: CI on 27.5 gave the same readings. The review round 2 cells are asserted for BC 28 and later; on BC 27.5 they
+//   are an observe round.
 // BC versions: 27, 28, 29 by CI
 codeunit 73786 "REC Blob Temp Read Tests"
 {
@@ -305,5 +313,370 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
+    end;
+
+    // Review round 2 of corpus pull request 1676: every read in every observed form.
+    // The read: lands on T1 (GetBySystemIdNull lands on T0, the first row, as all rows keep a null SystemId).
+    local procedure ReadBy(var T: Record "LT BIU Row" temporary; How: Text)
+    var
+        RR: RecordRef;
+        NullGuid: Guid;
+        Id: RecordId;
+    begin
+        case How of
+            'FindMinus':
+                begin
+                    T.SetRange("No.", 'T1');
+                    T.Find('-');
+                    T.SetRange("No.");
+                end;
+            'FindPlus':
+                begin
+                    T.SetRange("No.", 'T1');
+                    T.Find('+');
+                    T.SetRange("No.");
+                end;
+            'FindEquals':
+                begin
+                    Clear(T);
+                    T."No." := 'T1';
+                    T.Find('=');
+                end;
+            'FindLess':
+                begin
+                    Clear(T);
+                    T."No." := 'T5';
+                    T.Find('<');
+                end;
+            'FindGreater':
+                begin
+                    Clear(T);
+                    T."No." := 'T0';
+                    T.Find('>');
+                end;
+            'NextWithoutFindSet':
+                begin
+                    T.Get('T0');
+                    T.Next();
+                end;
+            'FindSetNext':
+                begin
+                    T.FindSet();
+                    T.Next();
+                end;
+            'FindLast':
+                begin
+                    T.SetRange("No.", 'T1');
+                    T.FindLast();
+                    T.SetRange("No.");
+                end;
+            'FindSetNoNext':
+                begin
+                    T.SetRange("No.", 'T1');
+                    T.FindSet();
+                    T.SetRange("No.");
+                end;
+            'GetBySystemIdNull':
+                begin
+                    Clear(T);
+                    T.GetBySystemId(NullGuid);
+                end;
+            'GetBySystemIdGiven':
+                begin
+                    Clear(T);
+                    T.GetBySystemId('{00000000-0000-0000-0000-0000000000C1}');
+                end;
+            'RecordRefFindFirst':
+                begin
+                    Clear(T);
+                    RR.GetTable(T);
+                    RR.Field(1).SetRange('T1');
+                    RR.FindFirst();
+                    RR.SetTable(T);
+                    T.Reset();
+                end;
+            'RecordRefFindSet':
+                begin
+                    Clear(T);
+                    RR.GetTable(T);
+                    RR.Field(1).SetRange('T1');
+                    RR.FindSet();
+                    RR.SetTable(T);
+                    T.Reset();
+                end;
+            'RecordRefGet':
+                begin
+                    T.Get('T1');
+                    Id := T.RecordId;
+                    Clear(T);
+                    RR.GetTable(T);
+                    RR.Get(Id);
+                    RR.SetTable(T);
+                end;
+        end;
+    end;
+
+    // T0, T5 and T1, in this order, so the record holds T1 from its Insert: Find('=') with the key not set first.
+    local procedure SeedTempRowsT1Last(var T: Record "LT BIU Row" temporary)
+    begin
+        T.Reset();
+        T.DeleteAll();
+        AddRow(T, 'T0', 'zero', '', false);
+        AddRow(T, 'T5', 'five', '', false);
+        AddRow(T, 'T1', 'mem', '', false);
+    end;
+
+    // R1 after the read: Rename('T2'), then the record's own Blobs (HasValue, text, Length), CalcFields, and the same again.
+    local procedure RenameReads(var Observer: Codeunit "Probe Observer"; var T: Record "LT BIU Row" temporary)
+    var
+        Probe: Codeunit "LT BIU Probe";
+    begin
+        Observer.Observe('read', T."No.");
+        T.Rename('T2');
+        Probe.Own(Observer, T);
+        Observer.Observe('len', StrSubstNo('body=%1 raw=%2 ext=%3', T.Body.Length(), T.Raw.Length(), T.Ext.Length()));
+        T.CalcFields(Body, Raw, Ext);
+        Observer.Observe('calc_body', Probe.ShowBody(T));
+        Observer.Observe('calc_raw', Probe.ShowRaw(T));
+        Observer.Observe('calc_ext', Probe.ShowExt(T));
+        Observer.Observe('calc_len', StrSubstNo('body=%1 raw=%2 ext=%3', T.Body.Length(), T.Raw.Length(), T.Ext.Length()));
+    end;
+
+    local procedure R1dCell(var Observer: Codeunit "Probe Observer"; How: Text)
+    var
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T, false);
+        ReadBy(T, How);
+        RenameStored(Observer, T);
+    end;
+
+    local procedure R1Cell(var Observer: Codeunit "Probe Observer"; How: Text; GivenIds: Boolean)
+    var
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T, GivenIds);
+        ReadBy(T, How);
+        RenameReads(Observer, T);
+    end;
+
+    [Test]
+    procedure R1d_FindMinus()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'FindMinus');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_FindPlus()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'FindPlus');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_FindEquals()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'FindEquals');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_FindLess()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'FindLess');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_FindGreater()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'FindGreater');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_NextWithoutFindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'NextWithoutFindSet');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_RecordRefFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'RecordRefFindFirst');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_RecordRefGet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'RecordRefGet');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_GetBySystemIdNull()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'GetBySystemIdNull');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1_FindSetNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1Cell(Observer, 'FindSetNext', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1_FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1Cell(Observer, 'FindLast', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1_FindLess()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1Cell(Observer, 'FindLess', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1_FindGreater()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1Cell(Observer, 'FindGreater', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1_NextWithoutFindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1Cell(Observer, 'NextWithoutFindSet', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1_GetBySystemIdGiven()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1Cell(Observer, 'GetBySystemIdGiven', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1_RecordRefFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1Cell(Observer, 'RecordRefFindFirst', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1_RecordRefGet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1Cell(Observer, 'RecordRefGet', false);
+        Observer.Finish();
+    end;
+
+    // The three more reads, in the T1 form and in R1d.
+    [Test]
+    procedure T1_FindEqualsKeyNotSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRowsT1Last(T);
+        T.Find('=');
+        RenameInsert(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure T1_FindSetNoNext()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T, false);
+        ReadBy(T, 'FindSetNoNext');
+        RenameInsert(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure T1_RecordRefFindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRows(T, false);
+        ReadBy(T, 'RecordRefFindSet');
+        RenameInsert(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_FindEqualsKeyNotSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "LT BIU Row" temporary;
+    begin
+        SeedTempRowsT1Last(T);
+        T.Find('=');
+        RenameStored(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_FindSetNoNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'FindSetNoNext');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure R1d_RecordRefFindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        R1dCell(Observer, 'RecordRefFindSet');
+        Observer.Finish();
     end;
 }
