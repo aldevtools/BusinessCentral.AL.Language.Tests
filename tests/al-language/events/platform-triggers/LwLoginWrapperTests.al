@@ -55,9 +55,11 @@ codeunit 70892 "LT LW Reader"
         Cache: Codeunit "LT LW XA Cache Empty";
     begin
         Observer.Observe(Prefix + 'empty flags', Cache.RawFlags());
-        // The first insert or modify event of the session loads it: 98902 (the first login subscriber's insert), or a Microsoft table
-        // in a session where Microsoft's login code writes first.
-        Observer.Observe(Prefix + 'empty loaded by 98902', Format(Cache.RawLoadTable() = 98902));
+        // The first insert or modify event the wrapper passes on loads it. Which table that is depends on the kind of session
+        // (Microsoft's login code writes "User Login" 9008 first in some sessions) and on the other login subscribers of XApp A that
+        // write watched tables before this probe's subscribers: only whether a table of this probe loaded it is asserted.
+        Observer.Observe(Prefix + 'empty loaded', Format(Cache.RawLoadTable() <> 0));
+        Observer.Observe(Prefix + 'empty loaded by a table of this probe', Format(Cache.RawLoadTable() in [98902, 98903, 70890, 70891]));
         Observer.Observe(Prefix + 'empty mon', Cache.RawMon());
         Observer.Observe(Prefix + 'empty sub', Cache.RawSub());
         Observer.Observe(Prefix + 'empty unused', Cache.RawUnused());
@@ -250,14 +252,17 @@ codeunit 70893 "LT LW Login Wrapper A"
         Watched.DeleteAll();
         Fresh.DeleteAll();
         Watched.Init();
+        Watched."Entry No." := 0;
         Watched.Tag := 'W1';
         Watched.Insert();
         Watched.Init();
+        Watched."Entry No." := 0;
         Watched.Tag := 'W2';
         Watched.Insert();
         Watched.Tag := 'W2m';
         Watched.Modify();
         Fresh.Init();
+        Fresh."Entry No." := 0;
         Fresh.Tag := 'F1';
         Fresh.Insert();
         Observer.Observe('local asks by the test writes', Format(Reader.LocalAskCount() - LocalBefore));
