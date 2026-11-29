@@ -5,7 +5,7 @@
 //   what is under test
 // Fixtures used: own tables 83770 to 83772, pages 83775 to 83777, 83779, 83781 and 83782, codeunits 83773 and 83774, 83778,
 //   83780, 83783, test codeunit 83784
-// Probe (al-runner issue 9630): the page of ListNewLineExtraCodeCodedRecModify.al's repro whose third FactBox enqueues its page
+// Probe (al-runner issue 9655): the page of ListNewLineExtraCodeCodedRecModify.al's repro whose third FactBox enqueues its page
 //   background task from OnAfterGetCurrRecord through a local procedure of the part, EnqueueCount, instead of in the trigger
 //   itself; a variation of that FactBox, on a copy of the page, declares the procedure without local. Each page is opened with
 //   Page.RunModal on a record filtered to one empty group. Readings: what the page and its parts show after each SetValue (the
