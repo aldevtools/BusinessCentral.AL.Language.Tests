@@ -1,7 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-savevalues-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 75962, report 75962, report extension 75962, log codeunit 75962;
-//                the platform table "Object Options" (rows of report 75962 only; every test deletes them first and commits)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 75962, reports 75962 and 75964, report extension 75962,
+//                log codeunit 75962; the platform table "Object Options" (rows of reports 75962 and 75964 only; every test deletes
+//                them first and commits)
+// local object: the two reports and the extension are under test (their saved request page values), the table is their data item,
+//               the log codeunit records what a run used; the tests commit, so no shared fixture fits
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (BC on Linux, the CI setup); every literal asserted below is what
 //        those tiers produced (the same on all three). Other builds are checked by the corpus CI matrix. Asked by al-runner issue 8815;
 //        the Report.RunModal(id) shape of the same topic is in ReportObjectOptionsSaveValues.al (issue 8250).
@@ -94,6 +97,47 @@ reportextension 75962 "OBV Saved Var Ext" extends "OBV Saved Var"
 
     var
         ExtNote: Text;
+}
+
+// The report shape of al-runner issue 8815: no report extension, no filter fields, an Integer data item with a table view.
+report 75964 "OBV Saved Plain"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Integer; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            trigger OnPreDataItem()
+            var
+                Log: Codeunit "OBV Log";
+            begin
+                Log.Record(SomeFilter, Flag, '');
+                CurrReport.Break();
+            end;
+        }
+    }
+
+    requestpage
+    {
+        SaveValues = true;
+
+        layout
+        {
+            area(content)
+            {
+                field("Some Filter"; SomeFilter) { ApplicationArea = All; }
+                field(Flag; Flag) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        SomeFilter: Text;
+        Flag: Boolean;
 }
 
 // What the report ran with (filled in OnPreDataItem). Used only by "OBV Var Run Tests".
@@ -269,6 +313,36 @@ codeunit 75963 "OBV Var Run Tests"
         Observer.Observe(Prefix + ' Option Data holds Some Filter', Format((Value <> '') and Data.Contains(Value)));
         Observer.Observe(Prefix + ' Option Data holds Ext Note', Format((Value <> '') and Data.Contains(Value + '-EXT')));
         Observer.Observe(Prefix + ' Option Data holds the Code filter', Format(Data.Contains('OBVF')));
+    end;
+
+    local procedure ClearPlainRows()
+    var
+        ObjectOptions: Record "Object Options";
+    begin
+        ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
+        ObjectOptions.SetRange("Object ID", Report::"OBV Saved Plain");
+        ObjectOptions.DeleteAll();
+        Commit();
+    end;
+
+    local procedure PlainRowCount(): Integer
+    var
+        ObjectOptions: Record "Object Options";
+    begin
+        ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
+        ObjectOptions.SetRange("Object ID", Report::"OBV Saved Plain");
+        exit(ObjectOptions.Count());
+    end;
+
+    // Clears what the handler saw, without a Commit.
+    local procedure ResetSeen(NewMode: Option)
+    begin
+        Mode := NewMode;
+        SeenTxt := 'not read';
+        SeenFlag := 'not read';
+        SeenExt := 'not read';
+        SeenFilter := 'not read';
+        Log.Reset();
     end;
 
     [TryFunction]
@@ -542,7 +616,7 @@ codeunit 75963 "OBV Var Run Tests"
 
     [Test]
     [HandlerFunctions('Handler')]
-    procedure SameVariable_ClearThenDeleteRows_SecondRunShows()
+    procedure SameVariable_ClearThenDeleteRows_SecondRunShowsBlank()
     var
         Observer: Codeunit "Probe Observer";
         Rep: Report "OBV Saved Var";
@@ -570,7 +644,7 @@ codeunit 75963 "OBV Var Run Tests"
     // No request page: does the run use the saved row, and does it write one?
     [Test]
     [HandlerFunctions('Handler')]
-    procedure NoRequestPage_WithRow_RunsWith()
+    procedure NoRequestPage_WithRow_RunsWithSavedValuesAndKeepsOneRow()
     var
         Observer: Codeunit "Probe Observer";
         Rep: Report "OBV Saved Var";
@@ -608,7 +682,7 @@ codeunit 75963 "OBV Var Run Tests"
 
     [Test]
     [HandlerFunctions('Handler')]
-    procedure NoRequestPage_DeleteRows_RunsWith()
+    procedure NoRequestPage_DeleteRows_RunsBlankAndWritesNoRow()
     var
         Observer: Codeunit "Probe Observer";
         Rep: Report "OBV Saved Var";
@@ -642,7 +716,7 @@ codeunit 75963 "OBV Var Run Tests"
     // Report.Run and a report variable's Run (not modal).
     [Test]
     [HandlerFunctions('Handler')]
-    procedure VarRun_Ok_RowAndNextRun()
+    procedure VarRun_Ok_WritesRowAndNextRunShowsValues()
     var
         Observer: Codeunit "Probe Observer";
         Rep: Report "OBV Saved Var";
@@ -700,7 +774,7 @@ codeunit 75963 "OBV Var Run Tests"
 
     [Test]
     [HandlerFunctions('Handler')]
-    procedure StaticRun_RowAndDeleteRows()
+    procedure StaticRun_Ok_WritesRowAndShowsBlankAfterDelete()
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -733,7 +807,7 @@ codeunit 75963 "OBV Var Run Tests"
     // RunRequestPage: does it read the saved row, and does its OK write one?
     [Test]
     [HandlerFunctions('Handler')]
-    procedure VarRunRequestPage_WithRowAndAfterDelete()
+    procedure VarRunRequestPage_ShowsSavedValuesAndBlankAfterDelete()
     var
         Observer: Codeunit "Probe Observer";
         Rep: Report "OBV Saved Var";
@@ -770,7 +844,7 @@ codeunit 75963 "OBV Var Run Tests"
 
     [Test]
     [HandlerFunctions('Handler')]
-    procedure StaticRunRequestPage_WithRowAndAfterDelete()
+    procedure StaticRunRequestPage_ShowsBlankEvenWithRow()
     var
         Observer: Codeunit "Probe Observer";
         Params: Text;
@@ -798,7 +872,7 @@ codeunit 75963 "OBV Var Run Tests"
 
     [Test]
     [HandlerFunctions('Handler')]
-    procedure VarRunModal_Cancel_RowsAndNextRun()
+    procedure VarRunModal_Cancel_WritesNoRowAndDoesNotRun()
     var
         Observer: Codeunit "Probe Observer";
         Rep: Report "OBV Saved Var";
@@ -857,7 +931,7 @@ codeunit 75963 "OBV Var Run Tests"
 
     [Test]
     [HandlerFunctions('Handler')]
-    procedure VarRunModal_RowOfAnotherUser_NextVarRunShows()
+    procedure VarRunModal_RowOfAnotherUser_NextVarRunShowsBlank()
     var
         Observer: Codeunit "Probe Observer";
         ObjectOptions: Record "Object Options";
@@ -885,57 +959,10 @@ codeunit 75963 "OBV Var Run Tests"
         Observer.Verify();
     end;
 
-    // Report.Execute with empty parameters, with a saved row and after deleting it.
-    [Test]
-    [HandlerFunctions('Handler')]
-    procedure Execute_EmptyParameters_WithRowAndAfterDelete()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        SaveThroughVariable('OBV-EXE');
-        StartRead(Mode::ReadOk);
-        if TryExecuteById() then
-            Observer.Observe('Report.Execute', 'no error')
-        else
-            Observer.ObserveError('Report.Execute');
-        ObserveRun(Observer, 'Report.Execute');
-        StartRead(Mode::ReadOk);
-        if TryExecuteVariable() then
-            Observer.Observe('var Execute', 'no error')
-        else
-            Observer.ObserveError('var Execute');
-        ObserveRun(Observer, 'var Execute');
-        ClearRows();
-        StartRead(Mode::ReadOk);
-        if TryExecuteVariable() then
-            Observer.Observe('var Execute after delete', 'no error')
-        else
-            Observer.ObserveError('var Execute after delete');
-        ObserveRun(Observer, 'var Execute after delete');
-        Observer.Observe('handler calls', Format(HandlerCalls));
-        Observer.Expect('Report.Execute', 'no error');
-        Observer.Expect('Report.Execute ran', 'Yes');
-        Observer.Expect('Report.Execute ran with Some Filter', '');
-        Observer.Expect('Report.Execute ran with Flag', 'No');
-        Observer.Expect('Report.Execute ran with the Code filter', '');
-        Observer.Expect('var Execute', 'no error');
-        Observer.Expect('var Execute ran', 'Yes');
-        Observer.Expect('var Execute ran with Some Filter', 'OBV-EXE');
-        Observer.Expect('var Execute ran with Flag', 'Yes');
-        Observer.Expect('var Execute ran with the Code filter', 'OBVF');
-        Observer.Expect('var Execute after delete', 'no error');
-        Observer.Expect('var Execute after delete ran', 'Yes');
-        Observer.Expect('var Execute after delete ran with Some Filter', '');
-        Observer.Expect('var Execute after delete ran with Flag', 'No');
-        Observer.Expect('var Execute after delete ran with the Code filter', '');
-        Observer.Expect('handler calls', '1');
-        Observer.Verify();
-    end;
-
     // The same calls in the other order: a report variable call first, then the call by id.
     [Test]
     [HandlerFunctions('Handler')]
-    procedure RunRequestPage_VarThenStatic_WithRow()
+    procedure RunRequestPage_VarThenById_VarShowsSavedValuesByIdShowsBlank()
     var
         Observer: Codeunit "Probe Observer";
         Rep: Report "OBV Saved Var";
@@ -963,7 +990,7 @@ codeunit 75963 "OBV Var Run Tests"
 
     [Test]
     [HandlerFunctions('Handler')]
-    procedure Execute_VarThenStatic_WithRow()
+    procedure Execute_VarThenById_VarRunsSavedValuesByIdRunsBlank()
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -995,6 +1022,270 @@ codeunit 75963 "OBV Var Run Tests"
         Observer.Verify();
     end;
 
+    // Report.Execute with empty parameters: one call per test.
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_ReportExecute_WithRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SaveThroughVariable('OBV-EXI');
+        StartRead(Mode::ReadOk);
+        if TryExecuteById() then
+            Observer.Observe('Report.Execute', 'no error')
+        else
+            Observer.ObserveError('Report.Execute');
+        ObserveRun(Observer, 'Report.Execute');
+        Observer.Observe('rows', Format(RowCount()));
+        Observer.Observe('handler calls', Format(HandlerCalls));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_VarExecute_WithRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SaveThroughVariable('OBV-EXV');
+        StartRead(Mode::ReadOk);
+        if TryExecuteVariable() then
+            Observer.Observe('var Execute', 'no error')
+        else
+            Observer.ObserveError('var Execute');
+        ObserveRun(Observer, 'var Execute');
+        Observer.Observe('rows', Format(RowCount()));
+        Observer.Observe('handler calls', Format(HandlerCalls));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_VarExecute_DeleteRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SaveThroughVariable('OBV-EXD');
+        ClearRows();
+        StartRead(Mode::ReadOk);
+        if TryExecuteVariable() then
+            Observer.Observe('var Execute', 'no error')
+        else
+            Observer.ObserveError('var Execute');
+        ObserveRun(Observer, 'var Execute');
+        Observer.Observe('rows', Format(RowCount()));
+        Observer.Observe('handler calls', Format(HandlerCalls));
+        Observer.Finish();
+    end;
+
+    // RunRequestPage OK on an existing row, the handler sets new values.
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_VarRunRequestPage_WithRow_SetNewValuesOk()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "OBV Saved Var";
+        Rep2: Report "OBV Saved Var";
+        Params: Text;
+        Data: Text;
+    begin
+        SaveThroughVariable('OBV-RRPO');
+        SetTxt := 'OBV-RRPN';
+        Mode := Mode::Set;
+        Log.Reset();
+        Commit();
+        Params := Rep.RunRequestPage();
+        Data := OptionDataText();
+        Observer.Observe('parameters hold the new value', Format(Params.Contains('OBV-RRPN')));
+        Observer.Observe('var RunRequestPage ran', Format(Log.GetRan()));
+        Observer.Observe('rows after its OK', Format(RowCount()));
+        Observer.Observe('Option Data holds the old value', Format(Data.Contains('OBV-RRPO')));
+        Observer.Observe('Option Data holds the new value', Format(Data.Contains('OBV-RRPN')));
+        StartRead(Mode::Read);
+        Rep2.RunModal();
+        ObserveShown(Observer, 'next var run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_StaticRunRequestPage_WithRow_SetNewValuesOk()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep2: Report "OBV Saved Var";
+        Params: Text;
+        Data: Text;
+    begin
+        SaveThroughVariable('OBV-SRPO');
+        SetTxt := 'OBV-SRPN';
+        Mode := Mode::Set;
+        Log.Reset();
+        Commit();
+        Params := Report.RunRequestPage(Report::"OBV Saved Var");
+        Data := OptionDataText();
+        Observer.Observe('parameters hold the new value', Format(Params.Contains('OBV-SRPN')));
+        Observer.Observe('Report.RunRequestPage ran', Format(Log.GetRan()));
+        Observer.Observe('rows after its OK', Format(RowCount()));
+        Observer.Observe('Option Data holds the old value', Format(Data.Contains('OBV-SRPO')));
+        Observer.Observe('Option Data holds the new value', Format(Data.Contains('OBV-SRPN')));
+        StartRead(Mode::Read);
+        Rep2.RunModal();
+        ObserveShown(Observer, 'next var run');
+        Observer.Finish();
+    end;
+
+    // Rollback: the saving run inside asserterror, followed by Error.
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_Rollback_VarRunModalInsideAsserterror()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "OBV Saved Var";
+        Rep2: Report "OBV Saved Var";
+    begin
+        Prepare('OBV-RBV');
+        Commit();
+        asserterror begin
+            Rep.UseRequestPage(true);
+            Rep.RunModal();
+            Error('OBV rollback');
+        end;
+        Observer.ObserveError('the error');
+        ObserveRun(Observer, 'the saving run');
+        ObserveRow(Observer, 'after the rollback', 'OBV-RBV');
+        StartRead(Mode::ReadOk);
+        Rep2.UseRequestPage(true);
+        Rep2.RunModal();
+        ObserveShown(Observer, 'next var run');
+        ObserveRun(Observer, 'next var run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_Rollback_StaticRunModalInsideAsserterror()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep2: Report "OBV Saved Var";
+    begin
+        Prepare('OBV-RBS');
+        Commit();
+        asserterror begin
+            Report.RunModal(Report::"OBV Saved Var");
+            Error('OBV rollback');
+        end;
+        Observer.ObserveError('the error');
+        ObserveRun(Observer, 'the saving run');
+        ObserveRow(Observer, 'after the rollback', 'OBV-RBS');
+        StartRead(Mode::ReadOk);
+        Rep2.UseRequestPage(true);
+        Rep2.RunModal();
+        ObserveShown(Observer, 'next var run');
+        ObserveRun(Observer, 'next var run');
+        Observer.Finish();
+    end;
+
+    // No Commit after the saving run: a new variable run in the same transaction.
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_NoCommit_VarRunModalThenVarRun()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "OBV Saved Var";
+        Rep2: Report "OBV Saved Var";
+    begin
+        Prepare('OBV-NC');
+        Commit();
+        Rep.UseRequestPage(true);
+        Rep.RunModal();
+        ObserveRow(Observer, 'after OK', 'OBV-NC');
+        ResetSeen(Mode::ReadOk);
+        Rep2.UseRequestPage(true);
+        Rep2.RunModal();
+        ObserveShown(Observer, 'next var run');
+        ObserveRun(Observer, 'next var run');
+        Observer.Finish();
+    end;
+
+    // No Commit after the saving run, then the transaction is rolled back outside the run.
+    [Test]
+    [HandlerFunctions('Handler')]
+    procedure DRAFT_NoCommit_VarRunModalThenRollback()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "OBV Saved Var";
+        Rep2: Report "OBV Saved Var";
+    begin
+        Prepare('OBV-NCR');
+        Commit();
+        Rep.UseRequestPage(true);
+        Rep.RunModal();
+        Observer.Observe('rows before the rollback', Format(RowCount()));
+        asserterror Error('OBV rollback');
+        Observer.ObserveError('the error');
+        ObserveRow(Observer, 'after the rollback', 'OBV-NCR');
+        StartRead(Mode::ReadOk);
+        Rep2.UseRequestPage(true);
+        Rep2.RunModal();
+        ObserveShown(Observer, 'next var run');
+        ObserveRun(Observer, 'next var run');
+        Observer.Finish();
+    end;
+
+    // The report of al-runner issue 8815 (no extension, no filter fields) through a report variable.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure DRAFT_PlainReport_VarRunModal_DeleteRows()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "OBV Saved Plain";
+        Rep2: Report "OBV Saved Plain";
+    begin
+        ClearPlainRows();
+        Log.Reset();
+        HandlerCalls := 0;
+        Mode := Mode::Set;
+        SetTxt := 'ABC';
+        Commit();
+        Rep.UseRequestPage(true);
+        Rep.RunModal();
+        ObserveRun(Observer, 'the saving run');
+        Observer.Observe('rows after OK', Format(PlainRowCount()));
+        ClearPlainRows();
+        StartRead(Mode::ReadOk);
+        Rep2.UseRequestPage(true);
+        Rep2.RunModal();
+        Observer.Observe('next var run shows Some Filter', SeenTxt);
+        Observer.Observe('next var run shows Flag', SeenFlag);
+        ObserveRun(Observer, 'next var run');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure DRAFT_PlainReport_VarRunModal_NoDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "OBV Saved Plain";
+        Rep2: Report "OBV Saved Plain";
+    begin
+        ClearPlainRows();
+        Log.Reset();
+        HandlerCalls := 0;
+        Mode := Mode::Set;
+        SetTxt := 'ABC';
+        Commit();
+        Rep.UseRequestPage(true);
+        Rep.RunModal();
+        StartRead(Mode::ReadOk);
+        Rep2.UseRequestPage(true);
+        Rep2.RunModal();
+        Observer.Observe('next var run shows Some Filter', SeenTxt);
+        Observer.Observe('next var run shows Flag', SeenFlag);
+        ObserveRun(Observer, 'next var run');
+        Observer.Finish();
+    end;
+
     [RequestPageHandler]
     procedure Handler(var RequestPage: TestRequestPage "OBV Saved Var")
     begin
@@ -1017,6 +1308,29 @@ codeunit 75963 "OBV Var Run Tests"
                     SeenFlag := RequestPage.Flag.Value();
                     SeenExt := RequestPage.ExtNote.Value();
                     SeenFilter := RequestPage.ObvRow.GetFilter(Code);
+                    if Mode = Mode::ReadOk then
+                        RequestPage.OK().Invoke()
+                    else
+                        RequestPage.Cancel().Invoke();
+                end;
+        end;
+    end;
+
+    [RequestPageHandler]
+    procedure PlainHandler(var RequestPage: TestRequestPage "OBV Saved Plain")
+    begin
+        HandlerCalls += 1;
+        case Mode of
+            Mode::Set:
+                begin
+                    RequestPage."Some Filter".SetValue(SetTxt);
+                    RequestPage.Flag.SetValue(true);
+                    RequestPage.OK().Invoke();
+                end;
+            Mode::Read, Mode::ReadOk:
+                begin
+                    SeenTxt := RequestPage."Some Filter".Value();
+                    SeenFlag := RequestPage.Flag.Value();
                     if Mode = Mode::ReadOk then
                         RequestPage.OK().Invoke()
                     else
