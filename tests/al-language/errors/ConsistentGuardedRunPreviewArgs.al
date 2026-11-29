@@ -25,7 +25,8 @@
 //   - D_NoFilter_CommitProhibited: the argument is a GRV D record without a filter, called from the test. Steps startx,fya,commit.
 //   - Post_InvoiceCard_CommitThenFieldError: not the preview: the Invoice card's Post action calls a table procedure of GRV D that
 //     runs the inner codeunit guarded on Rec (if not Codeunit.Run(Inner, Rec)), with no CommitBehavior; the page is opened with
-//     OpenEdit and GoToRecord. Steps commit,fwa,twa,fwa,ferr (ferr = FieldError on a GRV Y record).
+//     OpenEdit and GoToRecord. Steps commit,fwa,twa,fwa,ferr (ferr = FieldError on a GRV Y record). Post_InvoiceCard_TwoCommits
+//     ThenFieldError: commit,commit,fwa,twa,fwa,ferr; Post_InvoiceCard_CommitAfterLiftThenFieldError: commit,fwa,twa,commit,fwa,ferr.
 //   Steps: startx = insert a row into GRV X and Consistent(false) on that local variable (gone when the step returns);
 //   fxa/fxc/fya/fyc/fwa = Consistent(false) on the variable XA/XC/YA/YC/WA; txb/twa = Consistent(true) on XB/WA; commit = Commit();
 //   err = Error('inner failed'); ferr = YA.FieldError(Name). The step variables are locals of the step procedure.
@@ -1151,5 +1152,23 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_TwoCommitsThenFieldError()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'PostInvoice', 'commit,commit,fwa,twa,fwa,ferr');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_CommitAfterLiftThenFieldError()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'PostInvoice', 'commit,fwa,twa,commit,fwa,ferr');
+        Observer.Finish();
     end;
 }
