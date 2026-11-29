@@ -17,7 +17,9 @@
 //     Insert(false, true) and a given SystemId, the others with Insert(), and the reverse); after Delete of the first key row,
 //     after Modify of it (IsNullGuid(SystemId) after the Modify), after Rename of T2 to Id 0, a key that sorts first; a record
 //     positioned on T2 without Clear; a Boolean-form miss with Id and Name set before the call (what the record holds after).
-//   Observe round: every test ends with Observer.Finish(), which fails the test with the readings (OBSERVE:...); nothing is asserted yet.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first five tests hold on every version with no version
+//   guard: on BC 27.5 this pull request's CI observe run 46207762027 gave the same readings for them (on table 73780, before the
+//   move), both 27.5 legs alike. The review cells are asserted for BC 28 and later; on BC 27.5 they are an observe round.
 // BC versions: 27, 28, 29 by CI
 codeunit 73785 "REC SystemId Temp Null Tests"
 {
@@ -113,7 +115,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Ids.Add(2);
         SeedTemp(T, Ids);
         StatementRead(Observer, T);
-        Observer.Finish();
+        Observer.Expect('read', 'found: 2 B');
+        Observer.Verify();
     end;
 
     [Test]
@@ -124,7 +127,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
     begin
         ThreeRows(T);
         StatementRead(Observer, T);
-        Observer.Finish();
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
     end;
 
     [Test]
@@ -136,7 +140,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
     begin
         SeedTemp(T, Ids);
         StatementRead(Observer, T);
-        Observer.Finish();
+        Observer.Expect('read', 'E: The W3 Row does not exist. Identification fields and values: {x} | DB:RecordNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -150,7 +155,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Ids.Add(1);
         SeedTemp(T, Ids);
         BooleanRead(Observer, T);
-        Observer.Finish();
+        Observer.Expect('read', 'Yes: 1 C');
+        Observer.Verify();
     end;
 
     [Test]
@@ -162,7 +168,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
     begin
         SeedTemp(T, Ids);
         BooleanRead(Observer, T);
-        Observer.Finish();
+        Observer.Expect('read', 'not found');
+        Observer.Verify();
     end;
 
     // Review cells of corpus pull request 1675.
@@ -174,7 +181,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
     begin
         ThreeRows(T);
         BooleanRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'Yes: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // 1. A filter set before the call: on T2, and one that matches no row.
@@ -189,7 +201,13 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.SetRange(Id, 3);
         Read(Observer, T);
         Observer.Observe('filters', T.GetFilters());
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Expect('filters', 'Id: 3');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -203,7 +221,13 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.SetRange(Id, 99);
         Read(Observer, T);
         Observer.Observe('filters', T.GetFilters());
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Expect('filters', 'Id: 99');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // 2. Sort order: Ascending(false) on the primary key; SetCurrentKey on ByName.
@@ -217,7 +241,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Clear(T);
         T.Ascending(false);
         Read(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -230,7 +259,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Clear(T);
         T.SetCurrentKey(Name, Id);
         Read(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // 3. A mixed table: T0 (the first key row) with a given SystemId and T1, T2 plain; then the reverse.
@@ -246,7 +280,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         AddRow(T, 1, true, '{00000000-0000-0000-0000-0000000000B1}');
         AddRow(T, 3, false, '');
         StatementRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 2 B');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -261,7 +300,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         AddRow(T, 1, false, '');
         AddRow(T, 3, true, '{00000000-0000-0000-0000-0000000000B3}');
         StatementRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // 4. After Delete of the first key row, after Modify of it, after Rename of T2 to Id 0 (a key that sorts first).
@@ -275,7 +319,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.Get(1);
         T.Delete();
         StatementRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 2 B');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -290,7 +339,13 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.Modify();
         Observer.Observe('null_after_modify', Format(IsNullGuid(T.SystemId)));
         StatementRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('null_after_modify', 'Yes');
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -303,7 +358,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.Get(3);
         T.Rename(0);
         StatementRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 0 A');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // 5. A record positioned on T2, without Clear.
@@ -316,7 +376,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         ThreeRows(T);
         T.Get(3);
         Read(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // 6. A Boolean-form miss (no row) with Id and Name set before the call: what the record holds after.
@@ -336,6 +401,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         else
             Observer.Observe('read', 'not found');
         Observer.Observe('after', Format(T.Id) + ' ' + T.Name);
+#if BC28PLUS
+        Observer.Expect('read', 'not found');
+        Observer.Expect('after', '7 kept');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
