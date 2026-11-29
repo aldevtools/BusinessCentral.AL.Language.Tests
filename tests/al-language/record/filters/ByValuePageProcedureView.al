@@ -12,7 +12,8 @@
 //     host's SubPageLink filter in filter group 4) to a local procedure of the part; the same through a local IntegrationEvent of
 //     the part raised with the by-value copy; a ListPart's page field OnValidate hands Rec to its own local procedure; a List opened
 //     by Page.Run(page, Rec) with a declared secondary key and a group 0 filter; the host opened by SetTableView, SetRecord and
-//     RunModal;
+//     RunModal; and the CardPart's OnAfterGetRecord or OnOpenPage calling a local procedure with no arguments, which hands Rec to
+//     the local procedure (the Base Application factbox's CalcNoOfRecords shape; the two ViaPageProc tests);
 //   - shape 3: Row.Proc(Row) (Rec.Describe(Rec)) is called from a Worksheet page's OnAfterGetCurrRecord while Rec holds a filter in
 //     filter group 2 set by OnOpenPage: on a stored row, on a new line (DelayedInsert; the trigger's last run from New() through a
 //     SetValue), with the filter in group 0, from
@@ -294,18 +295,31 @@ page 97195 "REC BVPage Row Card Part"
         }
     }
 
+    // Mode 5: the trigger calls a local procedure with no arguments, which hands Rec to OwnLocal (the Base Application factbox's
+    // CalcNoOfRecords shape).
     trigger OnOpenPage()
     var
         Log: Codeunit "REC BVPage Log";
     begin
-        Log.SetSlot('open', 'callee ' + OwnLocal(Rec) + ';caller ' + Rec.CallerView());
+        if Log.GetMode() = 5 then
+            Log.SetSlot('open_via', 'callee ' + ViaPageProc() + ';caller ' + Rec.CallerView())
+        else
+            Log.SetSlot('open', 'callee ' + OwnLocal(Rec) + ';caller ' + Rec.CallerView());
     end;
 
     trigger OnAfterGetRecord()
     var
         Log: Codeunit "REC BVPage Log";
     begin
-        Log.SetSlot('part', 'callee ' + OwnLocal(Rec) + ';caller ' + Rec.CallerView());
+        if Log.GetMode() = 5 then
+            Log.SetSlot('part_via', 'callee ' + ViaPageProc() + ';caller ' + Rec.CallerView())
+        else
+            Log.SetSlot('part', 'callee ' + OwnLocal(Rec) + ';caller ' + Rec.CallerView());
+    end;
+
+    local procedure ViaPageProc(): Text
+    begin
+        exit(OwnLocal(Rec));
     end;
 
     // The page's own procedure is the callee; mode 4 raises the part's local event with the copy first.
@@ -801,5 +815,34 @@ codeunit 97199 "REC BVPage Tests"
         Temp."Line No." := LineNo;
         Temp.Note := Note;
         Temp.Insert();
+    end;
+
+    // The by-value caller is a page procedure with no arguments, called from the CardPart's trigger (follow-up review of #1691).
+    [Test]
+    procedure ByValue_CardPartLink_OwnLocalProc_ViaPageProc()
+    var
+        Observer: Codeunit "Probe Observer";
+        HeadCard: TestPage "REC BVPage Head Card";
+    begin
+        Initialize();
+        Log.Arm(5, 2);
+        OpenHostOnH1(HeadCard);
+        Observer.Observe('part_via', Log.GetSlot('part_via'));
+        HeadCard.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ByValue_CardPartLink_OwnLocalProc_ViaPageProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        HeadCard: TestPage "REC BVPage Head Card";
+    begin
+        Initialize();
+        Log.Arm(5, 2);
+        OpenHostOnH1(HeadCard);
+        Observer.Observe('open_via', Log.GetSlot('open_via'));
+        HeadCard.Close();
+        Observer.Finish();
     end;
 }
