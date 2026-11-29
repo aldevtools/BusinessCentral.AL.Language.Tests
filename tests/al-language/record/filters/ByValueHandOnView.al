@@ -33,17 +33,21 @@
 //   current Id and Name, the FlowField Total after CalcFields; GetView next to it. BVH Reader.Light reads a report data item without
 //   Count, marks or CalcFields.
 // Facts (observed, same on 27.5, 28.5 and 29.0; see the Expect lines):
-//   - In every group the by-value copy (copy, subscriber, hand on, sender) holds the caller's group-1 filter and row set, but its view
-//     is the plain primary-key view: no group-0 filter, no secondary key, no descending order, no marks, no filter in group 2 or higher,
-//     no rows of the caller's group-0 view (Count 4 when the caller's group-0 filter had 3).
+//   - In every group the by-value copy (copy, subscriber, hand on, sender) has no filter in any group and the plain primary-key view:
+//     no group-0 filter, no secondary key, no descending order, no marks, no filter in group 2 or higher, and the whole table
+//     (Count 4 when the caller's group-0 filter had 3).
+//   - A filter in group 1 is the session-wide filter of ByValueRecordView.al:36, not something the copy keeps: in
+//     A_Validate_Proc_Group1Filter the copy and a fresh variable that never had a filter ('fresh') both show it. Seed and that test
+//     clear it, so no other test sees it.
 //   - A: inside the table's own triggers and procedures, Rec keeps the caller's view in full (group-0 filter, key, order, group 2+
 //     filters, marks, FlowFilter), and the caller's view is unchanged afterwards. The copy handed to Proc(Rec) and Rec.Proc(Rec) is
 //     view-less. The caller's filter group (-1..4) is kept on Rec.
 //   - E: a record of another table that is a local of the callee procedure reaches Proc(X) view-less (key Id, no group-0 filter), and the
 //     local record keeps its own view after the call.
 //   - B: the report data item keeps its view; the subscriber copy is view-less; the hand-on to a var parameter stays view-less until the
-//     sender sets SetRecFilter, which then stands in group 0 (Id=1); the second report's SetTableView sees that filter.
-//   - C: in the four-parameter event the by-value Line and Header are view-less (group-1 filter kept, key Id), the RecordRef from
+//     sender sets SetRecFilter, which then stands in group 0 (Id of the current row: 3, then 1); the second report's SetTableView sees
+//     that filter.
+//   - C: in the four-parameter event the by-value Line and Header are view-less (no filter, key Id), the RecordRef from
 //     GetTable has no filters and the row of the by-value record.
 //   - D: a global record after Copy, SetAutoCalcFields and ReadIsolation: the copy is view-less with ReadIsolation Default whatever the
 //     global's isolation (UpdLock, ReadCommitted, none); the global keeps its isolation and group-0 view; the FlowField is 0 with or
@@ -958,6 +962,8 @@ codeunit 89853 "BVH Hand On Tests"
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
         Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('fresh', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('fresh view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
 
@@ -973,11 +979,11 @@ codeunit 89853 "BVH Hand On Tests"
         Row.FilterGroup(0);
         Row.Get(1);
         ValidateRow1(Observer, Row, 1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;2:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={2:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;2:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={2:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -994,11 +1000,11 @@ codeunit 89853 "BVH Hand On Tests"
         Row.FilterGroup(0);
         Row.Get(1);
         ValidateRow1(Observer, Row, 1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;3:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={3:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;3:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={3:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1015,11 +1021,11 @@ codeunit 89853 "BVH Hand On Tests"
         Row.FilterGroup(0);
         Row.Get(1);
         ValidateRow1(Observer, Row, 1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;4:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={4:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;4:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={4:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1036,11 +1042,11 @@ codeunit 89853 "BVH Hand On Tests"
         Row.FilterGroup(0);
         Row.Get(1);
         ValidateRow1(Observer, Row, 1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={-1:Amount: >15;1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={-1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={-1:Amount: >15;1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={-1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1061,11 +1067,11 @@ codeunit 89853 "BVH Hand On Tests"
         Row.FilterGroup(0);
         Row.Get(1);
         ValidateRow1(Observer, Row, 1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;5:Amount: >5;6:Flag: Yes;7:Status: Open;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={5:Amount: >5;6:Flag: Yes;7:Status: Open;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;5:Amount: >5;6:Flag: Yes;7:Status: Open;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={5:Amount: >5;6:Flag: Yes;7:Status: Open;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1102,11 +1108,11 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CallerInGroup(Observer, 2);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;2:Amount: >15;} grp=2 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={2:Amount: >15;} grp=2 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Amount=FILTER(>15))');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;2:Amount: >15;} grp=2 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={2:Amount: >15;} grp=2 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Amount=FILTER(>15))');
         Observer.Verify();
     end;
@@ -1117,11 +1123,11 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CallerInGroup(Observer, 3);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;3:Amount: >15;} grp=3 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={3:Amount: >15;} grp=3 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Amount=FILTER(>15))');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;3:Amount: >15;} grp=3 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={3:Amount: >15;} grp=3 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Amount=FILTER(>15))');
         Observer.Verify();
     end;
@@ -1132,11 +1138,11 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CallerInGroup(Observer, 4);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;4:Amount: >15;} grp=4 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={4:Amount: >15;} grp=4 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Amount=FILTER(>15))');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;4:Amount: >15;} grp=4 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={4:Amount: >15;} grp=4 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Amount=FILTER(>15))');
         Observer.Verify();
     end;
@@ -1147,11 +1153,11 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CallerInGroup(Observer, -1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={-1:Amount: >15;1:Amount: >15;} grp=-1 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={-1:Amount: >15;} grp=-1 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Amount=FILTER(>15))');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={-1:Amount: >15;1:Amount: >15;} grp=-1 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={-1:Amount: >15;} grp=-1 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Amount=FILTER(>15))');
         Observer.Verify();
     end;
@@ -1166,11 +1172,11 @@ codeunit 89853 "BVH Hand On Tests"
         Row.SetLoadFields(Id, Mode);
         Row.Get(1);
         ValidateRow1(Observer, Row, 1);
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1188,11 +1194,11 @@ codeunit 89853 "BVH Hand On Tests"
         Row.Mark(true);
         Row.MarkedOnly(true);
         ValidateRow1(Observer, Row, 1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={-1:Marked: Yes;0:Marked: Yes;1:Marked: Yes, Amount: >15;2:Marked: Yes;3:Marked: Yes;4:Marked: Yes;5:Marked: Yes;6:Marked: Yes;7:Marked: Yes;} grp=0 n=1 key=Id asc=Yes iso=Default mo=Yes m=1 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={-1:Marked: Yes;0:Marked: Yes;1:Marked: Yes;2:Marked: Yes;3:Marked: Yes;4:Marked: Yes;5:Marked: Yes;6:Marked: Yes;7:Marked: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=Yes m=2 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={-1:Marked: Yes;0:Marked: Yes;1:Marked: Yes, Amount: >15;2:Marked: Yes;3:Marked: Yes;4:Marked: Yes;5:Marked: Yes;6:Marked: Yes;7:Marked: Yes;} grp=0 n=1 key=Id asc=Yes iso=Default mo=Yes m=1 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={-1:Marked: Yes;0:Marked: Yes;1:Marked: Yes;2:Marked: Yes;3:Marked: Yes;4:Marked: Yes;5:Marked: Yes;6:Marked: Yes;7:Marked: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=Yes m=2 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1220,11 +1226,11 @@ codeunit 89853 "BVH Hand On Tests"
         Seed();
         SetRichView(Row);
         ValidateRow1(Observer, Row, 1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Day Filter: 1;1:Amount: >15;2:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=1 ff={1} cf={Day Filter: 1} id=1 name=C-NAME total=8');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Day Filter: 1;2:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=1 ff={1} cf={Day Filter: 1} id=1 name=C-NAME total=8');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name) ORDER(Descending) WHERE(Status=FILTER(Open),Day Filter=FILTER(1))');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Day Filter: 1;1:Amount: >15;2:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=1 ff={1} cf={Day Filter: 1} id=1 name=C-NAME total=8');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Day Filter: 1;2:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=1 ff={1} cf={Day Filter: 1} id=1 name=C-NAME total=8');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Name) ORDER(Descending) WHERE(Status=FILTER(Open),Day Filter=FILTER(1))');
         Observer.Verify();
     end;
@@ -1238,11 +1244,11 @@ codeunit 89853 "BVH Hand On Tests"
         Seed();
         SetRichView(Row);
         ValidateRow1(Observer, Row, 2);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Day Filter: 1;1:Amount: >15;2:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=1 ff={1} cf={Day Filter: 1} id=1 name=C-NAME total=8');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Day Filter: 1;2:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=1 ff={1} cf={Day Filter: 1} id=1 name=C-NAME total=8');
         Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name) ORDER(Descending) WHERE(Status=FILTER(Open),Day Filter=FILTER(1))');
-        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Day Filter: 1;1:Amount: >15;2:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=1 ff={1} cf={Day Filter: 1} id=1 name=C-NAME total=8');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Day Filter: 1;2:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=1 ff={1} cf={Day Filter: 1} id=1 name=C-NAME total=8');
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Name) ORDER(Descending) WHERE(Status=FILTER(Open),Day Filter=FILTER(1))');
         Observer.Verify();
     end;
@@ -1266,9 +1272,9 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Apply(Observer, 0, 1);
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Flag=FILTER(true))');
         Observer.Verify();
     end;
@@ -1279,9 +1285,9 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Apply(Observer, 0, 2);
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Flag=FILTER(true))');
         Observer.Verify();
     end;
@@ -1292,9 +1298,9 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Apply(Observer, 1, 1);
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1305,9 +1311,9 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Apply(Observer, 2, 1);
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open;1:Amount: >15;} grp=0 n=2 key=Name asc=No iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Name asc=No iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Name) ORDER(Descending) WHERE(Status=FILTER(Open))');
         Observer.Verify();
     end;
@@ -1318,9 +1324,9 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Apply(Observer, 3, 1);
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={1:Amount: >15;2:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={2:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1331,9 +1337,9 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Apply(Observer, 4, 1);
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('local after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Flag=FILTER(true))');
         Observer.Verify();
     end;
@@ -1344,9 +1350,9 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Apply(Observer, 5, 1);
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1363,9 +1369,9 @@ codeunit 89853 "BVH Hand On Tests"
         Buffer.Validate(Code, 'X');
         ObserveSlot(Observer, 'copy');
         ObserveSlot(Observer, 'local after');
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Flag=FILTER(true))');
         Observer.Verify();
     end;
@@ -1382,9 +1388,9 @@ codeunit 89853 "BVH Hand On Tests"
         Buffer.Insert(true);
         ObserveSlot(Observer, 'copy');
         ObserveSlot(Observer, 'local after');
-        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('copy', 'ld=No temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('local after', 'ld=No temp=No same=Yes gs={0:Status: Open, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('local after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Flag=FILTER(true))');
         Observer.Verify();
     end;
@@ -1409,19 +1415,19 @@ codeunit 89853 "BVH Hand On Tests"
         ObserveSlot(Observer, 'second item');
         Observer.Observe('second rows', Log.Take('second rows'));
         ObserveSlot(Observer, 'subscriber after');
-        Observer.Expect('item', 'gs={0:Amount: >5;1:Amount: >15;2:Status: Open, Flag: Yes;} grp=0 key=Name id=1 name=C-NAME');
-        Observer.Expect('item view', 'VERSION(1) SORTING(Name) WHERE(Amount=FILTER(>5))');
-        Observer.Expect('subscriber', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('subscriber view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('hand on', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('hand on view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('after setrecfilter', 'ld=Yes temp=No same=Yes gs={0:Id: 1;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('after setrecfilter view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1))');
-        Observer.Expect('second item', 'ld=No temp=No same=Yes gs={0:Id: 1;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
-        Observer.Expect('second item view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1))');
-        Observer.Expect('second rows', '1');
-        Observer.Expect('subscriber after', 'ld=Yes temp=No same=Yes gs={0:Id: 1;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('subscriber after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1))');
+        Observer.Expect('item', 'gs={0:Amount: >5;2:Status: Open, Flag: Yes;} grp=0 key=Name id=3 name=A-NAME | gs={0:Amount: >5;2:Status: Open, Flag: Yes;} grp=0 key=Name id=1 name=C-NAME');
+        Observer.Expect('item view', 'VERSION(1) SORTING(Name) WHERE(Amount=FILTER(>5)) | VERSION(1) SORTING(Name) WHERE(Amount=FILTER(>5))');
+        Observer.Expect('subscriber', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('subscriber view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('hand on', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('hand on view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('after setrecfilter', 'ld=Yes temp=No same=Yes gs={0:Id: 3;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={0:Id: 1;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('after setrecfilter view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(3)) | VERSION(1) SORTING(Id) WHERE(Id=FILTER(1))');
+        Observer.Expect('second item', 'ld=No temp=No same=Yes gs={0:Id: 3;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0 | ld=No temp=No same=Yes gs={0:Id: 1;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('second item view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(3)) | VERSION(1) SORTING(Id) WHERE(Id=FILTER(1))');
+        Observer.Expect('second rows', '3 | 1');
+        Observer.Expect('subscriber after', 'ld=Yes temp=No same=Yes gs={0:Id: 3;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={0:Id: 1;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('subscriber after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(3)) | VERSION(1) SORTING(Id) WHERE(Id=FILTER(1))');
         Observer.Verify();
     end;
 
@@ -1446,13 +1452,13 @@ codeunit 89853 "BVH Hand On Tests"
         ObserveSlot(Observer, 'after setrecfilter');
         ObserveSlot(Observer, 'second item');
         Observer.Observe('second rows', Log.Take('second rows'));
-        Observer.Expect('item', 'gs={1:Amount: >15;2:Status: Open, Amount: >15, Flag: Yes;} grp=0 key=Name id=1 name=C-NAME');
+        Observer.Expect('item', 'gs={2:Status: Open, Amount: >15, Flag: Yes;} grp=0 key=Name id=1 name=C-NAME');
         Observer.Expect('item view', 'VERSION(1) SORTING(Name) ORDER(Descending)');
-        Observer.Expect('subscriber', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('subscriber', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('subscriber view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('after setrecfilter', 'ld=Yes temp=No same=Yes gs={0:Id: 1;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('after setrecfilter', 'ld=Yes temp=No same=Yes gs={0:Id: 1;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('after setrecfilter view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1))');
-        Observer.Expect('second item', 'ld=No temp=No same=Yes gs={0:Id: 1;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('second item', 'ld=No temp=No same=Yes gs={0:Id: 1;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
         Observer.Expect('second item view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(1))');
         Observer.Expect('second rows', '1');
         Observer.Verify();
@@ -1477,13 +1483,13 @@ codeunit 89853 "BVH Hand On Tests"
         Observer.Expect('new line view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
         Observer.Expect('old line', 'temp=No gs={} grp=0 n=4 key=Id asc=Yes iso=Default id=1 rowid=1 kind=1 | temp=No gs={} grp=0 n=5 key=Id asc=Yes iso=Default id=2 rowid=1 kind=1');
         Observer.Expect('old line view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
-        Observer.Expect('new header', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=2 name=B-NAME total=0 | ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=2 name=B-NAME total=0');
+        Observer.Expect('new header', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=2 name=B-NAME total=0 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=2 name=B-NAME total=0');
         Observer.Expect('new header view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
-        Observer.Expect('old header', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('old header', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('old header view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
         Observer.Expect('line ref', 'temp=No f={} n=4 rid=BVH Line: 1 f1=1 f2=1 iso=Default | temp=No f={} n=5 rid=BVH Line: 2 f1=2 f2=1 iso=Default');
         Observer.Expect('line ref view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
-        Observer.Expect('header ref', 'temp=No f={} n=3 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default | temp=No f={} n=3 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default');
+        Observer.Expect('header ref', 'temp=No f={} n=4 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default | temp=No f={} n=4 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default');
         Observer.Expect('header ref view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
@@ -1501,7 +1507,7 @@ codeunit 89853 "BVH Hand On Tests"
         ObserveSlot(Observer, 'line ref');
         Observer.Expect('old line', 'temp=No gs={} grp=0 n=4 key=Id asc=Yes iso=Default id=2 rowid=1 kind=1 | temp=No gs={} grp=0 n=5 key=Id asc=Yes iso=Default id=1 rowid=1 kind=1');
         Observer.Expect('old line view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
-        Observer.Expect('old header', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('old header', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('old header view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
         Observer.Expect('line ref', 'temp=No f={} n=4 rid=BVH Line: 2 f1=2 f2=1 iso=Default | temp=No f={} n=5 rid=BVH Line: 1 f1=1 f2=1 iso=Default');
         Observer.Expect('line ref view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
@@ -1532,16 +1538,16 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PostBatch(Observer, 1, 0);
-        Observer.Expect('total before find', '0');
-        Observer.Expect('find', 'Yes');
-        Observer.Expect('total after find', '0');
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('sender', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('sender view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('sender ref', 'temp=No f={} n=3 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default');
-        Observer.Expect('sender ref view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('global after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Amount: >=10, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('total before find', '0 | 0');
+        Observer.Expect('find', 'Yes | Yes');
+        Observer.Expect('total after find', '0 | 0');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('sender', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('sender view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'temp=No f={} n=4 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default | temp=No f={} n=4 rid=BVH Row: 3 f1=3 f2=A-NAME iso=Default');
+        Observer.Expect('sender ref view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('global after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Amount: >=10, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
         Observer.Expect('global after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Amount=FILTER(>=10),Flag=FILTER(true))');
         Observer.Verify();
     end;
@@ -1552,16 +1558,16 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PostBatch(Observer, 0, 0);
-        Observer.Expect('total before find', '0');
-        Observer.Expect('find', 'Yes');
-        Observer.Expect('total after find', '0');
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('sender', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('sender view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('sender ref', 'temp=No f={} n=3 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default');
-        Observer.Expect('sender ref view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('global after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Amount: >=10, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('total before find', '0 | 0');
+        Observer.Expect('find', 'Yes | Yes');
+        Observer.Expect('total after find', '0 | 0');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('sender', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('sender view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'temp=No f={} n=4 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default | temp=No f={} n=4 rid=BVH Row: 3 f1=3 f2=A-NAME iso=Default');
+        Observer.Expect('sender ref view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('global after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Amount: >=10, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
         Observer.Expect('global after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Amount=FILTER(>=10),Flag=FILTER(true))');
         Observer.Verify();
     end;
@@ -1572,16 +1578,16 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PostBatch(Observer, 2, 0);
-        Observer.Expect('total before find', '0');
-        Observer.Expect('find', 'Yes');
-        Observer.Expect('total after find', '0');
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('sender', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('sender view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('sender ref', 'temp=No f={} n=3 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default');
-        Observer.Expect('sender ref view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('global after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Amount: >=10, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=ReadCommitted mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('total before find', '0 | 0');
+        Observer.Expect('find', 'Yes | Yes');
+        Observer.Expect('total after find', '0 | 0');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('sender', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('sender view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'temp=No f={} n=4 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default | temp=No f={} n=4 rid=BVH Row: 3 f1=3 f2=A-NAME iso=Default');
+        Observer.Expect('sender ref view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('global after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Amount: >=10, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=ReadCommitted mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
         Observer.Expect('global after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Amount=FILTER(>=10),Flag=FILTER(true))');
         Observer.Verify();
     end;
@@ -1592,16 +1598,16 @@ codeunit 89853 "BVH Hand On Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PostBatch(Observer, 1, 1);
-        Observer.Expect('total before find', '0');
-        Observer.Expect('find', 'Yes');
-        Observer.Expect('total after find', '0');
-        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('sender', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
-        Observer.Expect('sender view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('sender ref', 'temp=No f={} n=3 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default');
-        Observer.Expect('sender ref view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('global after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Amount: >=10, Flag: Yes;1:Amount: >15;} grp=0 n=1 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('total before find', '0 | 0');
+        Observer.Expect('find', 'Yes | Yes');
+        Observer.Expect('total after find', '0 | 0');
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('sender', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('sender view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'temp=No f={} n=4 rid=BVH Row: 1 f1=1 f2=C-NAME iso=Default | temp=No f={} n=4 rid=BVH Row: 3 f1=3 f2=A-NAME iso=Default');
+        Observer.Expect('sender ref view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('global after', 'ld=Yes temp=No same=Yes gs={0:Status: Open, Amount: >=10, Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
         Observer.Expect('global after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open),Amount=FILTER(>=10),Flag=FILTER(true))');
         Observer.Verify();
     end;
