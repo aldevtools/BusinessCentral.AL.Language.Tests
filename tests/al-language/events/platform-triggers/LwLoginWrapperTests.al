@@ -19,6 +19,31 @@
 //   W5. a test's writes after the login: inserts and a modify on a table the seeded cache watches (70890), an insert on a table no
 //       cache watches (70891); what each cache notes.
 //   Each cell is read in the first tests of codeunit A, after the test writes in codeunit A, and in codeunit B.
+// Measured on local BC on Linux legs 27.5, 28.5 and 29.0 (the CI leg setup, fresh stack per leg, the hub test runner); same values on
+//   all three. Every local session was of the kind where Microsoft's login code writes "User Login" (9008) first; the assertions do
+//   not depend on the kind of session.
+// BC result:
+//   W1. Checked Yes, Activated No, Loaded Yes, MonLoaded Yes, Disabled No. The cache was loaded by an insert or modify event of a table
+//       that is not this probe's (9008 in the measured sessions: other XApp A probes answer true for 9008 and for their own tables), so
+//       a wrapper cache also loads on events caused by other apps' and Microsoft's writes. TempMon: 0 rows, no filter, key 0. TempSub:
+//       0 rows, filter "Company Name: ''", empty key. TempUnused: 0 rows, no filter, key 0. Nothing written. The same after the test's
+//       writes and in codeunit B (the load ran once).
+//   W2. Checked, Activated, Loaded and InsertSeen Yes, Disabled No. TempMon: 2 rows (70890, 98902), no filter, current key 98902 (the
+//       last successful Get) after the login and 70890 after the test's writes. TempSub: 3 rows, 2 in the view, filter
+//       "Company Name: ''", current key S3|X (the last inserted row, outside the filter). TempUnused: 0 rows. Events: I98902 (first
+//       login subscriber), I98902 and M98902 (second login subscriber); the row of 98903 raises nothing for this cache.
+//   W3. Never bound: nothing loaded, never asked, nothing written. Bound through a local variable of the first login subscriber: asked
+//       only for 98902 and noted only that subscriber's insert (the binding ends when the subscriber returns); the test's writes ask
+//       it nothing (0 asks). Bound through a SingleInstance global: stays bound into the test session (Bound Yes), asked for 98902,
+//       98903, then in the test 70890 and 70891 (2 asks by the test's writes), noted every insert and modify of 98902 and 70890.
+//   W4. The markers come in subscriber order (L1, L2, end). 98902 is asked inside the first login subscriber, 98903 inside the second,
+//       70890 and 70891 only in the test. 130450 and 130451 are not asked before the login and at most once after it, through the
+//       wrapper (corpus probe LsLoginSubscriberTests.al cell D: the count depends on the test runner).
+//   W5. The test's two inserts and its modify on 70890 reach the seeded and the kept cache (I70890;I70890;M70890); the insert on 70891
+//       (no cache answers true) reaches no cache; the empty cache stays as it was. Codeunit B sees the same values.
+//   Not measured: a session whose first write event comes from this probe's own tables (the empty cache then loads on 98902); the
+//   websocket runner's 130450 ask reaching a cache that answers true for 130450 (not asked here on purpose: such an answer raises the
+//   database events of the runner's rows for every subscriber in the corpus run).
 // BC versions: 27 - 29
 
 table 70890 "LT LW Watched"
@@ -59,7 +84,6 @@ codeunit 70892 "LT LW Reader"
         // (Microsoft's login code writes "User Login" 9008 first in some sessions) and on the other login subscribers of XApp A that
         // write watched tables before this probe's subscribers: only whether a table of this probe loaded it is asserted.
         Observer.Observe(Prefix + 'empty loaded', Format(Cache.RawLoadTable() <> 0));
-        Observer.Observe(Prefix + 'empty load table (local only)', Format(Cache.RawLoadTable()));
         Observer.Observe(Prefix + 'empty loaded by a table of this probe', Format(Cache.RawLoadTable() in [98902, 98903, 70890, 70891]));
         Observer.Observe(Prefix + 'empty mon', Cache.RawMon());
         Observer.Observe(Prefix + 'empty sub', Cache.RawSub());
@@ -195,7 +219,14 @@ codeunit 70893 "LT LW Login Wrapper A"
         Reader: Codeunit "LT LW Reader";
     begin
         Reader.ObserveEmpty(Observer, '');
-        Observer.Finish();
+        Observer.Expect('empty flags', 'Yes,No,Yes,Yes,No');
+        Observer.Expect('empty loaded', 'Yes');
+        Observer.Expect('empty loaded by a table of this probe', 'No');
+        Observer.Expect('empty mon', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('empty sub', 'rows 0, in view 0, filters Company Name: '''', key |');
+        Observer.Expect('empty unused', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('empty written', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -205,7 +236,12 @@ codeunit 70893 "LT LW Login Wrapper A"
         Reader: Codeunit "LT LW Reader";
     begin
         Reader.ObserveSeeded(Observer, '');
-        Observer.Finish();
+        Observer.Expect('seeded flags', 'Yes,Yes,Yes,Yes,No');
+        Observer.Expect('seeded mon', 'rows 2, in view 2, filters , key 98902, ids 70890;98902;');
+        Observer.Expect('seeded sub', 'rows 3, in view 2, filters Company Name: '''', key S3|X');
+        Observer.Expect('seeded unused', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('seeded written', 'I98902;I98902;M98902;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -215,7 +251,11 @@ codeunit 70893 "LT LW Login Wrapper A"
         Reader: Codeunit "LT LW Reader";
     begin
         Reader.ObserveManual(Observer, '');
-        Observer.Finish();
+        Observer.Expect('never', 'loaded No, asked No, rows 0, written ');
+        Observer.Expect('local', 'loaded Yes, asked 98902;, rows 2, written I98902;');
+        Observer.Expect('kept', 'loaded Yes, asked 98902;98903;, rows 2, written I98902;I98902;M98902;');
+        Observer.Expect('kept bound', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -225,7 +265,13 @@ codeunit 70893 "LT LW Login Wrapper A"
         Reader: Codeunit "LT LW Reader";
     begin
         Reader.ObserveAsks(Observer, '');
-        Observer.Finish();
+        Observer.Expect('marks', 'L1;L2;E;');
+        Observer.Expect('windows', '|L1:T98902,|L2:T98903,|E:');
+        Observer.Expect('130450 asked before login', '0');
+        Observer.Expect('130450 asked after login at most once', 'Yes');
+        Observer.Expect('130451 asked before login', '0');
+        Observer.Expect('130451 asked after login at most once', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -235,7 +281,14 @@ codeunit 70893 "LT LW Login Wrapper A"
         Reader: Codeunit "LT LW Reader";
     begin
         Reader.ObserveEmpty(Observer, '');
-        Observer.Finish();
+        Observer.Expect('empty flags', 'Yes,No,Yes,Yes,No');
+        Observer.Expect('empty loaded', 'Yes');
+        Observer.Expect('empty loaded by a table of this probe', 'No');
+        Observer.Expect('empty mon', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('empty sub', 'rows 0, in view 0, filters Company Name: '''', key |');
+        Observer.Expect('empty unused', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('empty written', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -274,7 +327,26 @@ codeunit 70893 "LT LW Login Wrapper A"
         Observer.Observe('after writes: windows', Reader.Windows());
         Watched.DeleteAll();
         Fresh.DeleteAll();
-        Observer.Finish();
+        Observer.Expect('local asks by the test writes', '0');
+        Observer.Expect('kept asks by the test writes', '2');
+        Observer.Expect('after writes: empty flags', 'Yes,No,Yes,Yes,No');
+        Observer.Expect('after writes: empty loaded', 'Yes');
+        Observer.Expect('after writes: empty loaded by a table of this probe', 'No');
+        Observer.Expect('after writes: empty mon', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('after writes: empty sub', 'rows 0, in view 0, filters Company Name: '''', key |');
+        Observer.Expect('after writes: empty unused', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('after writes: empty written', '');
+        Observer.Expect('after writes: seeded flags', 'Yes,Yes,Yes,Yes,No');
+        Observer.Expect('after writes: seeded mon', 'rows 2, in view 2, filters , key 70890, ids 70890;98902;');
+        Observer.Expect('after writes: seeded sub', 'rows 3, in view 2, filters Company Name: '''', key S3|X');
+        Observer.Expect('after writes: seeded unused', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('after writes: seeded written', 'I98902;I98902;M98902;I70890;I70890;M70890;');
+        Observer.Expect('after writes: never', 'loaded No, asked No, rows 0, written ');
+        Observer.Expect('after writes: local', 'loaded Yes, asked 98902;, rows 2, written I98902;');
+        Observer.Expect('after writes: kept', 'loaded Yes, asked 98902;98903;70890;70891;, rows 2, written I98902;I98902;M98902;I70890;I70890;M70890;');
+        Observer.Expect('after writes: kept bound', 'Yes');
+        Observer.Expect('after writes: windows', '|L1:T98902,|L2:T98903,|E:T70890,T70891,');
+        Observer.Verify();
     end;
 }
 
@@ -291,7 +363,19 @@ codeunit 70894 "LT LW Login Wrapper B"
     begin
         Reader.ObserveEmpty(Observer, 'B ');
         Reader.ObserveSeeded(Observer, 'B ');
-        Observer.Finish();
+        Observer.Expect('B empty flags', 'Yes,No,Yes,Yes,No');
+        Observer.Expect('B empty loaded', 'Yes');
+        Observer.Expect('B empty loaded by a table of this probe', 'No');
+        Observer.Expect('B empty mon', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('B empty sub', 'rows 0, in view 0, filters Company Name: '''', key |');
+        Observer.Expect('B empty unused', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('B empty written', '');
+        Observer.Expect('B seeded flags', 'Yes,Yes,Yes,Yes,No');
+        Observer.Expect('B seeded mon', 'rows 2, in view 2, filters , key 70890, ids 70890;98902;');
+        Observer.Expect('B seeded sub', 'rows 3, in view 2, filters Company Name: '''', key S3|X');
+        Observer.Expect('B seeded unused', 'rows 0, in view 0, filters , key 0');
+        Observer.Expect('B seeded written', 'I98902;I98902;M98902;I70890;I70890;M70890;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -302,6 +386,16 @@ codeunit 70894 "LT LW Login Wrapper B"
     begin
         Reader.ObserveManual(Observer, 'B ');
         Reader.ObserveAsks(Observer, 'B ');
-        Observer.Finish();
+        Observer.Expect('B never', 'loaded No, asked No, rows 0, written ');
+        Observer.Expect('B local', 'loaded Yes, asked 98902;, rows 2, written I98902;');
+        Observer.Expect('B kept', 'loaded Yes, asked 98902;98903;70890;70891;, rows 2, written I98902;I98902;M98902;I70890;I70890;M70890;');
+        Observer.Expect('B kept bound', 'Yes');
+        Observer.Expect('B marks', 'L1;L2;E;');
+        Observer.Expect('B windows', '|L1:T98902,|L2:T98903,|E:T70890,T70891,');
+        Observer.Expect('B 130450 asked before login', '0');
+        Observer.Expect('B 130450 asked after login at most once', 'Yes');
+        Observer.Expect('B 130451 asked before login', '0');
+        Observer.Expect('B 130451 asked after login at most once', 'Yes');
+        Observer.Verify();
     end;
 }
