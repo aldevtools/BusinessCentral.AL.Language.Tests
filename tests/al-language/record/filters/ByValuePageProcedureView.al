@@ -19,7 +19,7 @@
 //     SetValue), with the filter in group 0, from
 //     an OnAction trigger, through a procedure of the page, and (control) handing Rec to a codeunit procedure;
 //   - a temporary record with an ad hoc key (SetCurrentKey on a field no key declares) handed by value to a parameter that is not
-//     declared temporary.
+//     declared temporary; and the same with a SetRange on the temporary record first (al-runner issue 9662).
 //   Readings in the callee, as in ByValueRecordViewListPart.al: its filter group, key and order, its filters per filter group (-1 to
 //   6), Count, the fields it holds, Find() and the fields it reads then. Shape 1 adds seq: SetCurrentKey on the primary key,
 //   SetRange("Line No.", 20000), FindFirst, Mark(true), SetRange("Line No."), MarkedOnly(true), Count. Shape 3 adds other: a local
@@ -228,6 +228,19 @@ codeunit 97193 "REC BVPage Callee"
                 Order += R."Head No." + '/' + Format(R."Line No.") + ' ';
             until R.Next() = 0;
         exit('temp=' + Format(R.IsTemporary()) + ' key=' + R.CurrentKey() + ' view=' + R.GetView() + ' order=' + Order.TrimEnd());
+    end;
+
+    // As AdHoc, with the filters the parameter holds (al-runner issue 9662: whether the caller's filters carry over).
+    procedure AdHocFiltered(R: Record "REC BVPage Row"): Text
+    var
+        Order: Text;
+    begin
+        if R.FindSet() then
+            repeat
+                Order += R."Head No." + '/' + Format(R."Line No.") + ' ';
+            until R.Next() = 0;
+        exit('temp=' + Format(R.IsTemporary()) + ' key=' + R.CurrentKey() + ' filters={' + R.GetFilters() + '} view=' + R.GetView() +
+            ' order=' + Order.TrimEnd());
     end;
 
     procedure Fields(R: Record "REC BVPage Row"): Text
@@ -854,5 +867,25 @@ codeunit 97199 "REC BVPage Tests"
 #else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
 #endif
+    end;
+
+    // As ByValue_TemporaryAdHocKey_ToStoredParameter, with a SetRange on the temporary record first (al-runner issue 9662).
+    [Test]
+    procedure ByValue_TemporaryAdHocKeyFiltered_ToStoredParameter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Callee: Codeunit "REC BVPage Callee";
+        Temp: Record "REC BVPage Row" temporary;
+    begin
+        Initialize();
+        AddTemp(Temp, 1, 'c');
+        AddTemp(Temp, 2, 'a');
+        AddTemp(Temp, 3, 'b');
+        Temp.SetCurrentKey(Note);
+        Temp.SetRange("Line No.", 2, 3);
+        Temp.FindFirst();
+        Observer.Observe('caller', 'key=' + Temp.CurrentKey() + ' filters={' + Temp.GetFilters() + '} view=' + Temp.GetView());
+        Observer.Observe('param', Callee.AdHocFiltered(Temp));
+        Observer.Finish();
     end;
 }
