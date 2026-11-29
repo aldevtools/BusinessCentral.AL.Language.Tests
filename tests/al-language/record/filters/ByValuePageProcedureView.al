@@ -829,7 +829,12 @@ codeunit 97199 "REC BVPage Tests"
         OpenHostOnH1(HeadCard);
         Observer.Observe('part_via', Log.GetSlot('part_via'));
         HeadCard.Close();
+#if BC28PLUS
+        Observer.Expect('part_via', 'callee grp=0 key=Head No.,Line No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=3 holds=H1/10000 amount=5 note=old kind=K2 find=Yes reads=H1/10000 amount=5 note=old kind=K2 seq_n=1;caller grp=0 -1={} 0={} 1={} 2={} 3={} 4={Head No.: H1} 5={} 6={} n=2');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -843,6 +848,11 @@ codeunit 97199 "REC BVPage Tests"
         OpenHostOnH1(HeadCard);
         Observer.Observe('open_via', Log.GetSlot('open_via'));
         HeadCard.Close();
+#if BC28PLUS
+        Observer.Expect('open_via', 'callee grp=0 key=Head No.,Line No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=3 holds=/0 amount=0 note= kind= find=No seq_n=1;caller grp=0 -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
