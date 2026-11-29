@@ -18,7 +18,8 @@
 //   Each cell presets the field to 1, runs in a TryFunction and records "ok: <field>" or "E: <GetLastErrorText> |
 //   <GetLastErrorCode>; after <field>" (the DecimalPlaces cells add "; stored <field after Insert and Get>"). A value outside the
 //   range Format accepts is shown as 'big <value / 10^15> e15' (Show of DecimalOverflowCells.al).
-//   Observe round: every test ends with Observer.Finish(), which fails the test with the readings (OBSERVE:...); nothing is asserted yet.
+//   BC 28 and later: the readings of a local BC 29.0.54011.57673 (Linux, W1, en-US session). BC 27.5: an observe round, not measured
+//   yet.
 // BC versions: 27, 28, 29 by CI
 table 73117 "DEC FieldShapes Row"
 {
@@ -209,7 +210,17 @@ codeunit 73119 "DEC FieldShapes Tests"
         Cell(Observer, 'dp02_1_005_var');
         Cell(Observer, 'dp25_1_1234567_assign');
         Cell(Observer, 'dp25_1_1234567_var');
+#if BC28PLUS
+        Observer.Expect('dp02_1_23456_assign', 'ok: 1.23456; stored 1.23456');
+        Observer.Expect('dp02_1_23456_var', 'ok: 1.23456; stored 1.23456');
+        Observer.Expect('dp02_1_005_assign', 'ok: 1.005; stored 1.005');
+        Observer.Expect('dp02_1_005_var', 'ok: 1.005; stored 1.005');
+        Observer.Expect('dp25_1_1234567_assign', 'ok: 1.1234567; stored 1.1234567');
+        Observer.Expect('dp25_1_1234567_var', 'ok: 1.1234567; stored 1.1234567');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -223,7 +234,17 @@ codeunit 73119 "DEC FieldShapes Tests"
         Cell(Observer, 'max100_1e16_assign');
         Cell(Observer, 'max100_1e16_var');
         Cell(Observer, 'max100_1e16_validate');
+#if BC28PLUS
+        Observer.Expect('max100_500_assign', 'ok: 500');
+        Observer.Expect('max100_500_var', 'ok: 500');
+        Observer.Expect('max100_500_validate', 'ok: 500');
+        Observer.Expect('max100_1e16_assign', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('max100_1e16_var', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('max100_1e16_validate', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -237,7 +258,17 @@ codeunit 73119 "DEC FieldShapes Tests"
         Cell(Observer, 'minm100_m1e16_assign');
         Cell(Observer, 'minm100_m1e16_var');
         Cell(Observer, 'minm100_m1e16_validate');
+#if BC28PLUS
+        Observer.Expect('minm100_m500_assign', 'ok: -500');
+        Observer.Expect('minm100_m500_var', 'ok: -500');
+        Observer.Expect('minm100_m500_validate', 'ok: -500');
+        Observer.Expect('minm100_m1e16_assign', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('minm100_m1e16_var', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('minm100_m1e16_validate', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -251,7 +282,17 @@ codeunit 73119 "DEC FieldShapes Tests"
         Cell(Observer, 'big_1e15_var');
         Cell(Observer, 'big_max_assign');
         Cell(Observer, 'big_max_var');
+#if BC28PLUS
+        Observer.Expect('big_123456789012_assign', 'ok: 123456789012');
+        Observer.Expect('big_123456789012_var', 'ok: 123456789012');
+        Observer.Expect('big_1e15_assign', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 1,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('big_1e15_var', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 1,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('big_max_assign', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 9,223,372,036,854,775,810. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('big_max_var', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 9,223,372,036,854,775,810. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -263,6 +304,14 @@ codeunit 73119 "DEC FieldShapes Tests"
         Cell(Observer, 'temptable_1e16_var');
         Cell(Observer, 'temptable_m1e16_assign');
         Cell(Observer, 'temptable_m1e16_var');
+#if BC28PLUS
+        Observer.Expect('temptable_1e16_assign', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('temptable_1e16_var', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: 10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('temptable_m1e16_assign', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Expect('temptable_m1e16_var', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
