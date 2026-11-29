@@ -662,6 +662,59 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-install-session, in a job of its own: the install-session probe (al-runner issue 9046,
+  # IsInstallSession.al). Its subscribers are global ("Company Triggers" OnCompanyOpen and the like, "Extension Triggers" install
+  # events) and read the System Application table "User Login" at every company open. They measure this app's own install
+  # session at publish time and the test session's company open, so they cannot be bound manually from a test.
+  #
+  # WHY A SEPARATE JOB. The main test app must hold no global subscriber that reads a System Application table: then a test of
+  # al-language does not depend on the System Application at company open. Moving the probe into an app that only this job
+  # publishes keeps that true and keeps the measurement: XApp A and al-language are installed before this app, as XApp A was
+  # installed before al-language when the probe lived there. Its objects live in 75430..75434.
+  #
+  # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
+  test-install-session:
+    name: BC Install Session ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-install-session']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published because the test app depends on it (Probe Observer); XApp A because the probe reads its
+      # login subscriber (IsXaLoginSeen.al). Same publish order as the test job, then the test app.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+      test_app_dirs:        "tests/al-language-install-session"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75434' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The results manifest of a green master run (CONTRIBUTING.md, "BC build and result provenance"): one JSON file, the
   # artifact results-manifest, that names the run, its commit and, per BC version, the build and the codeunits of each
   # leg. al-runtime-rs reads it when it takes this run's JUnit files as its oracle. It runs only when every leg succeeded,
@@ -672,7 +725,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session]
     if: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
