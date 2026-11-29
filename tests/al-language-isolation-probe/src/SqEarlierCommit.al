@@ -490,3 +490,85 @@ codeunit 79583 "LT SQM EF"
         Commit();
     end;
 }
+
+// EG: an earlier test that passes makes the sequence in a mixed stretch and commits; a later test runs a page, writes a row and fails.
+// EGa: as ECa.
+// EGb: Record insert C1, Page.Run of a card page, Record insert C2, then fails.
+// EGc: reads the sequences and the tables and asserts them.
+codeunit 79584 "LT SQM EG"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure EGa_InsertsAndPasses()
+    begin
+        Initialize();
+        Seq.InsertEntry(Name(), Cell);
+        Access.InsertRow('B1');
+        Access.TempRecord();
+        Access.Builtins();
+        Access.QueryRead();
+        Access.RecordRefExtra();
+        Commit();
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    [HandlerFunctions('RowCardHandler')]
+    procedure EGb_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Access.RunPage();
+        Access.InsertRow('C2');
+        Error('EGb fails on purpose');
+    end;
+
+    [Test]
+    procedure EGc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    [PageHandler]
+    procedure RowCardHandler(var RowCard: TestPage "LT SQM Row Card")
+    begin
+        RowCard.Close();
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'EG';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
