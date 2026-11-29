@@ -12,7 +12,9 @@
 //   inserted by the test without a Commit before the open, and a copy of the repro's page that shows the row's count in a column
 //   its OnAfterGetRecord reads. The page is opened with Page.RunModal on a record filtered to one empty group. Readings: what the
 //   page and its parts show after each SetValue, the rows after OK, the other table's row and the stamp table. Measured on a local
-//   BC 29.1 OnPrem w1 container.
+//   BC 29.1 OnPrem w1 container; CI measured 27.5, 28.5 and 29.0 with the same values.
+// Not measured: Modify(true) on a table with an OnModify trigger, the other row missing, and the other row being the source of a
+//   FactBox part.
 // BC versions: 27, 28, 29
 table 83360 "LT NZ1 Line"
 {
