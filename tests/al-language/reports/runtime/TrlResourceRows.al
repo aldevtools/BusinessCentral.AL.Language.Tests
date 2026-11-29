@@ -8,7 +8,7 @@
 //   own reports with an RDLC, Word, Excel or Custom layout (Custom Type empty or an unknown GUID: Layout Format External): the answer, the stored row,
 //   and whether the stored layout has the length of the file (an own Word layout is 4463 bytes on the .NET 8 builds of 27.5 and 28.5, 4455 on
 //   their .NET 10 builds and 5451 on 29; an RDLC layout of an own report is 2022, an Excel layout 19696 on the .NET 8 builds and 20313 on the
-//   .NET 10 builds and 29, a Microsoft report's layout grows or changes with its data set). Lengths are the Linux CI tier's.
+//   .NET 10 builds and 29.0, and on 29.1 the file itself (20314), a Microsoft report's layout grows or changes with its data set). Lengths are the Linux CI tier's.
 //   A Word layout with field bindings for other columns is accepted on a Microsoft report without an error.
 // Every inserted row is deleted again by the test.
 
@@ -354,7 +354,10 @@ codeunit 97000 "LT TRL Resource Rows"
 #else
         Observer.Expect('excel own length equals the file', 'No');
 #endif
-#if BC29PLUS
+#if BC29_1PLUS
+        // version change: 29.1-excel-layout-stored-as-file (corpus CI 29.1: the stored layout is the 20314-byte file)
+        Observer.Expect('excel own length', '20314');
+#elif BC29PLUS
         Observer.Expect('excel own length', '20313');
 #else
         // The .NET 10 builds of 27.5 and 28.5 store 20313 bytes, as BC 29 does (corpus CI and the Windows nightly, 2026-11-17).
