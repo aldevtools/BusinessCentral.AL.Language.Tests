@@ -2,9 +2,9 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 99565-99584 (GRA X, GRA Y, GRA Z, GRA W, GRA Mode, GRA Steps,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 99565-99587 (GRA X, GRA Y, GRA Z, GRA W, GRA Mode, GRA Steps,
 //   GRA Inner X, GRA Inner Y, GRA Inner Z, GRA Tests, GRA List Z, GRA Sheet Z, GRA Kind, GRA V, GRA P, GRA Inner V, GRA Inner P,
-//   GRA List V, GRA Run V, GRA Inner N)
+//   GRA List V, GRA Run V, GRA Inner N, GRA Outer X, GRA Outer Z, GRA Outer N)
 // Probe: from al-runner issues 9151, 9157 and 9184 (follow-ups of issue 8970). Same cell shape as ConsistentGuardedRunRecFail.al
 //   (the inner codeunit of Codeunit.Run(Id, Rec) marks tables with Consistent(false), then ends or fails), with the record argument
 //   shapes those files leave out.
@@ -3840,5 +3840,215 @@ codeunit 99574 "GRA Tests"
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
         Observer.Verify();
+    end;
+
+    // ---- runner PR 9421 clause (5): the outer run of a nested drop, with a record argument ----
+    // The outer codeunit (GRA Outer X / GRA Outer Z, TableNo; GRA Outer N without a record, the control) runs GRA Inner N inside a
+    // [CommitBehavior(CommitBehavior::Error)] procedure, logs the nested result, then raises Error(''), like "GRC Outer" of
+    // ConsistentGuardedRunEnd.al. The caller runs the outer codeunit guarded: x = the row 'caller' of GRA X, xkey = the same with
+    // SetRange(Id, 1), tmp = a temporary GRA X record (one row 'temp'), z = the row 'caller' of GRA Z, n = no record.
+    local procedure CellOuter(var Observer: Codeunit "Probe Observer"; Kind: Text; NewSteps: Text)
+    begin
+        Initialize(NewSteps);
+        asserterror RunOuterThenEnd(Kind);
+        Observer.ObserveError('run end');
+        Observer.Observe('log', Mode.GetLog());
+        asserterror CommitThenEnd();
+        Observer.ObserveError('commit');
+        Observer.Observe('durable rows', DurableRows());
+    end;
+
+    local procedure RunOuterThenEnd(Kind: Text)
+    var
+        X: Record "GRA X";
+        Z: Record "GRA Z";
+        TempX: Record "GRA X" temporary;
+        Ok: Boolean;
+        ArgView: Text;
+    begin
+        case Kind of
+            'x', 'xkey':
+                begin
+                    X.Get(1);
+                    if Kind = 'xkey' then
+                        X.SetRange(Id, 1);
+                    Ok := Codeunit.Run(Codeunit::"GRA Outer X", X);
+                    ArgView := X.Name + ' ' + Steps.ViewX(X);
+                end;
+            'tmp':
+                begin
+                    TempX.Id := 1;
+                    TempX.Name := 'temp';
+                    TempX.Insert();
+                    Ok := Codeunit.Run(Codeunit::"GRA Outer X", TempX);
+                    ArgView := TempX.Name + ' ' + Steps.ViewX(TempX);
+                end;
+            'z':
+                begin
+                    Z.Get(1);
+                    Ok := Codeunit.Run(Codeunit::"GRA Outer Z", Z);
+                    ArgView := Z.Name + ' ' + Steps.ViewZ(Z);
+                end;
+            'n':
+                begin
+                    Ok := Codeunit.Run(Codeunit::"GRA Outer N");
+                    ArgView := 'none';
+                end;
+        end;
+        Mode.Log('run=' + Format(Ok));
+        Mode.Log('text=' + GetLastErrorText());
+        Mode.Log('code=' + GetLastErrorCode());
+        Mode.Log('arg=' + ArgView);
+        ClearLastError();
+        Error('END');
+    end;
+
+    [Test]
+    procedure RecX_OuterNestedDrop_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'x', 'startx,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecXKey_OuterNestedDrop_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'xkey', 'startx,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecTemp_OuterNestedDrop_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'tmp', 'startx,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecZ_OuterNestedDrop_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'z', 'startx,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_OuterNestedDrop_StartX_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'n', 'startx,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_OuterNested_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'x', 'startx');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_OuterNested_StartX_Ends()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'n', 'startx');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecX_OuterNested_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'x', 'err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoRec_OuterNested_Fails()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CellOuter(Observer, 'n', 'err');
+        Observer.Finish();
+    end;
+}
+
+// Clause (5) of runner PR 9421: the outer codeunit of a nested drop with a record argument of GRA X. Its OnRun runs GRA Inner N in a
+// [CommitBehavior(CommitBehavior::Error)] procedure, logs the nested result and its last error code, then raises Error('').
+codeunit 99585 "GRA Outer X"
+{
+    TableNo = "GRA X";
+
+    trigger OnRun()
+    begin
+        PreviewStart();
+        Error('');
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure PreviewStart()
+    var
+        Mode: Codeunit "GRA Mode";
+        Inner: Codeunit "GRA Inner N";
+        InnerResult: Boolean;
+    begin
+        InnerResult := Inner.Run();
+        Mode.Log('nested=' + Format(InnerResult) + ' ' + GetLastErrorCode());
+    end;
+}
+
+// The same with a record argument of GRA Z (a table no step marks).
+codeunit 99586 "GRA Outer Z"
+{
+    TableNo = "GRA Z";
+
+    trigger OnRun()
+    begin
+        PreviewStart();
+        Error('');
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure PreviewStart()
+    var
+        Mode: Codeunit "GRA Mode";
+        Inner: Codeunit "GRA Inner N";
+        InnerResult: Boolean;
+    begin
+        InnerResult := Inner.Run();
+        Mode.Log('nested=' + Format(InnerResult) + ' ' + GetLastErrorCode());
+    end;
+}
+
+// The control without a record argument.
+codeunit 99587 "GRA Outer N"
+{
+    trigger OnRun()
+    begin
+        PreviewStart();
+        Error('');
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure PreviewStart()
+    var
+        Mode: Codeunit "GRA Mode";
+        Inner: Codeunit "GRA Inner N";
+        InnerResult: Boolean;
+    begin
+        InnerResult := Inner.Run();
+        Mode.Log('nested=' + Format(InnerResult) + ' ' + GetLastErrorCode());
     end;
 }
