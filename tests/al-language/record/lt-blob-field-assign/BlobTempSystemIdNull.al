@@ -10,7 +10,8 @@
 //     with Clear, then T.GetBySystemId(null Guid) as a statement (inside a TryFunction, to record an error);
 //   - the Boolean form (if T.GetBySystemId(null Guid) then) on two rows inserted as T1, T0, and on no row;
 //   - the statement form on no row.
-//   Observe round: every test ends with Observer.Finish(), which fails the test with the readings (OBSERVE:...); nothing is asserted yet.
+//   BC 28 and later: the readings of a local BC 29.0.54011.57673 (Linux, W1, en-US session). BC 27.5: an observe round, not measured
+//   yet.
 // BC versions: 27, 28, 29 by CI
 codeunit 73785 "LT BIU Temp Null Id Tests"
 {
@@ -74,7 +75,12 @@ codeunit 73785 "LT BIU Temp Null Id Tests"
         Nos.Add('T1');
         SeedTemp(T, Nos);
         StatementRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: T1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -89,7 +95,12 @@ codeunit 73785 "LT BIU Temp Null Id Tests"
         Nos.Add('T0');
         SeedTemp(T, Nos);
         StatementRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: T0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -101,7 +112,12 @@ codeunit 73785 "LT BIU Temp Null Id Tests"
     begin
         SeedTemp(T, Nos);
         StatementRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'E: The LT BIU Row does not exist. Identification fields and values: {x} | DB:RecordNotFound');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -115,7 +131,12 @@ codeunit 73785 "LT BIU Temp Null Id Tests"
         Nos.Add('T0');
         SeedTemp(T, Nos);
         BooleanRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'Yes: T0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -127,6 +148,11 @@ codeunit 73785 "LT BIU Temp Null Id Tests"
     begin
         SeedTemp(T, Nos);
         BooleanRead(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'not found');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
