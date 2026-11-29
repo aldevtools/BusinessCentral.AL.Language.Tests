@@ -867,7 +867,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(0, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows= # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -876,7 +877,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(0));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows= # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -885,7 +887,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(1, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -894,7 +897,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(1));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -903,7 +907,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(2, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -912,7 +917,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(2));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -921,7 +927,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(3, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -930,7 +937,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(3));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -939,7 +947,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(4, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -948,7 +957,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(4));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -957,7 +967,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(5, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -966,7 +977,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(5));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -975,7 +987,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(6, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -984,7 +997,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(6));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -993,7 +1007,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(7, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1002,7 +1017,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(7));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1011,7 +1027,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(8, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14;T8/16; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1020,7 +1037,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(8));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14;T8/16; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1029,7 +1047,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(9, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14;T8/16;T9/18; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1038,7 +1057,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(9));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14;T8/16;T9/18; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1047,7 +1067,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(10, false));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14;T8/16;T9/18;T10/20; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1056,7 +1077,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPlain(10));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14;T8/16;T9/18;T10/20; # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1065,7 +1087,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(3, true));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6; # caption=DKW Nav Pure - Find - T3 # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1074,7 +1097,8 @@ codeunit 82814 "DKW Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('reads', NavRowsPure(0, true));
-        Observer.Finish();
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows= # caption=DKW Nav Pure # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
     end;
 
     local procedure PromDoc()
@@ -1113,7 +1137,10 @@ codeunit 82814 "DKW Tests"
         Observer.Observe('log', Log.Joined());
         Observer.Observe('doc no', Doc.NoCtl.Value);
         Doc.Close();
-        Observer.Finish();
+        Observer.Expect('reads', '1/1/2030/5.00;1/2/2030/9.00;1/3/2030/4.00; srcid=SO1 accept=Yes');
+        Observer.Expect('log', 'OnOpenPage | H0 | H1 | OnClosePage accepted=Yes calc=Yes | after run');
+        Observer.Expect('doc no', 'SO1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1135,7 +1162,10 @@ codeunit 82814 "DKW Tests"
         Observer.Observe('log', Log.Joined());
         Observer.Observe('doc no', Doc.NoCtl.Value);
         Doc.Close();
-        Observer.Finish();
+        Observer.Expect('reads', '1/1/2030/5.00;1/2/2030/9.00;1/3/2030/4.00; srcid=SO1 accept=Yes');
+        Observer.Expect('log', 'OnOpenPage | H0 | H1 | OnClosePage accepted=Yes calc=Yes | after run');
+        Observer.Expect('doc no', 'SO1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1156,7 +1186,9 @@ codeunit 82814 "DKW Tests"
         Observer.Observe('reads', Reads);
         Observer.Observe('log', Log.Joined());
         Doc.Close();
-        Observer.Finish();
+        Observer.Expect('reads', '1/1/2030/5.00;1/2/2030/9.00;1/3/2030/4.00; srcid=SO1 accept=Yes cap=DKW Prom Pure - Order SO1');
+        Observer.Expect('log', 'OnOpenPage | H0 | H1 | OnClosePage accepted=Yes calc=Yes | after run');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
