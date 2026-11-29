@@ -35,11 +35,13 @@
 // What BC did: every cell: the guarded run returns false, the error stays Dialog-coded inside the run's last error, the caller's
 //   asserterror sees END (the page cells as TestWrapped:Dialog), a later Commit in the caller works (END, Dialog), and no write of the
 //   run is durable (x=0); the argument keeps the caller's filters and FilterGroup 0 after the run.
-//   - Doc, A3, S2 cells: run=No, text 'inner failed', code Dialog; marks held at the end or lifted before do not change it.
+//   - Doc, A3 (Put-away and Invt. Put-away), S2 cells: run=No, text 'inner failed', code Dialog; marks held at the end or
+//     lifted before do not change it.
 //   - D_NoFilter_CommitProhibited: the Commit inside the run under the caller's CommitBehavior Error ends the run with run=No,
 //     text 'Commit is prohibited in the current scope. ...', code DB:Ok.
 //   - Post_InvoiceCard_CommitThenFieldError: no CommitBehavior; the Commit inside the run works, then the FieldError ends the run
-//     with run=No, code NCLCSRTS:TableErrorStr.
+//     with run=No, code NCLCSRTS:TableErrorStr. The same with two Commits before the marks (TwoCommits) and with the second Commit
+//     after the lift (CommitAfterLift).
 //   The log shows the work date as WORKDATE (it differs between BC builds).
 // local object: the tests must commit (a guarded Codeunit.Run commits), and the preview flow is the code under test.
 // BC versions: 27.5, 28.5, 29.0
@@ -1091,7 +1093,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RecCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,fya,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1160,7 +1168,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'PostInvoice', 'commit,commit,fwa,twa,fwa,ferr');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=Name must not be y1 in GRV Y Id=''1''.;code=NCLCSRTS:TableErrorStr;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1169,6 +1183,12 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'PostInvoice', 'commit,fwa,twa,commit,fwa,ferr');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=Name must not be y1 in GRV Y Id=''1''.;code=NCLCSRTS:TableErrorStr;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 }
