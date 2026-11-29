@@ -159,6 +159,60 @@ table 88452 "GRV D"
         ClearLastError();
         Error('END');
     end;
+
+    // The deep SendToPosting shape: a Commit, then the guarded run of a posting codeunit whose id is in a variable; that codeunit
+    // runs the inner posting codeunit unguarded (a nested Codeunit.Run).
+    procedure SendToPostingDeep()
+    var
+        Mode: Codeunit "GRV Mode";
+        RecRef: RecordRef;
+        PostingCodeunitID: Integer;
+        Ok: Boolean;
+    begin
+        PostingCodeunitID := Codeunit::"GRV Post YesNo";
+        Commit();
+        Ok := Codeunit.Run(PostingCodeunitID, Rec);
+        Mode.Log('run=' + Format(Ok));
+        Mode.Log('text=' + GetLastErrorText());
+        Mode.Log('code=' + GetLastErrorCode());
+        RecRef.GetTable(Rec);
+        Mode.Log('arg ' + Mode.Describe(RecRef, Rec.FilterGroup()) + ' name=' + Rec.Name);
+        ClearLastError();
+        Error('END');
+    end;
+}
+
+// The entry table of the deep shape: the item posting codeunit inserts into it with Insert(true); the bound preview handler
+// subscribes to its OnAfterInsertEvent.
+table 88477 "GRV E"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// The invoice posting interface of the deep shape: the inner posting codeunit holds it in a global and passes its own global
+// GRV GL Post instance by var.
+interface "GRV Invoice Posting"
+{
+    procedure PostLines(var GLPost: Codeunit "GRV GL Post"; Balanced: Boolean);
+    procedure PostLedgerEntry(var GLPost: Codeunit "GRV GL Post");
+}
+
+enum 88476 "GRV Inv Posting" implements "GRV Invoice Posting"
+{
+    Extensible = false;
+
+    value(0; Default) { Implementation = "GRV Invoice Posting" = "GRV Post Invoice"; }
 }
 
 table 88453 "GRV A3"
@@ -293,6 +347,15 @@ page 88456 "GRV Invoice Card"
                 trigger OnAction()
                 begin
                     Rec.SendToPosting();
+                end;
+            }
+            action(PostDeep)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.SendToPostingDeep();
                 end;
             }
         }
@@ -632,6 +695,10 @@ codeunit 88463 "GRV Inner S2"
 // the result, ends the preview state with Consistent(true) on a new variable of GRV X, and raises Error('END').
 codeunit 88464 "GRV Preview"
 {
+    var
+        // Bound for the deep cells only (kind 'dd'), as the preview codeunit binds its preview event handler.
+        PreviewHandler: Codeunit "GRV Preview Handler";
+
     procedure Preview(Subscriber: Variant; RecVar: Variant)
     begin
         PreviewStart(Subscriber, RecVar);
@@ -643,6 +710,8 @@ codeunit 88464 "GRV Preview"
         Mode: Codeunit "GRV Mode";
         RunResult: Boolean;
     begin
+        if Mode.GetKind() = 'dd' then
+            BindSubscription(PreviewHandler);
         RunResult := RunPreview(Subscriber, RecVar);
         Mode.Log('run=' + Format(RunResult));
         Mode.Log('text=' + GetLastErrorText());
@@ -715,10 +784,18 @@ codeunit 88465 "GRV YesNo"
         InnerD: Codeunit "GRV Inner D";
         InnerA3: Codeunit "GRV Inner A3";
         InnerS2: Codeunit "GRV Inner S2";
+        InnerPost: Codeunit "GRV Inner Post";
         Mode: Codeunit "GRV Mode";
         RecRef: RecordRef;
     begin
         case Mode.GetKind() of
+            'dd':
+                begin
+                    D.Copy(RecVar);
+                    Result := InnerPost.Run(D);
+                    RecRef.GetTable(D);
+                    Mode.Log('arg ' + Mode.Describe(RecRef, D.FilterGroup()) + ' name=' + D.Name);
+                end;
             'd':
                 begin
                     D.Copy(RecVar);
@@ -741,6 +818,318 @@ codeunit 88465 "GRV YesNo"
                     Mode.Log('arg ' + Mode.Describe(RecRef, S2.FilterGroup()) + ' name=' + S2.Name);
                 end;
         end;
+    end;
+}
+
+// The deep shape (the call structure of a purchase posting preview): the number series codeunit is SingleInstance and marks
+// and lifts the preview state table GRV X through locals of its procedures.
+codeunit 88468 "GRV Seq Mgt"
+{
+    SingleInstance = true;
+
+    var
+        Active: Boolean;
+
+    procedure Reset()
+    begin
+        Active := false;
+    end;
+
+    // A preview that was not stopped before: the next start lifts the state first.
+    procedure SetActive()
+    begin
+        Active := true;
+    end;
+
+    procedure SetPreviewMode(NewPreviewMode: Boolean)
+    begin
+        if NewPreviewMode then
+            StartPreviewMode()
+        else
+            StopPreviewMode();
+    end;
+
+    local procedure StartPreviewMode()
+    var
+        X: Record "GRV X";
+    begin
+        if Active then
+            StopPreviewMode();
+        X.Init();
+        X.Id := 60;
+        X.Name := 'seq';
+        X.Insert();
+        X.Consistent(false);
+        Active := true;
+    end;
+
+    local procedure StopPreviewMode()
+    var
+        X: Record "GRV X";
+    begin
+        Active := false;
+        if X.Get(60) then
+            X.Delete();
+        X.Consistent(true);
+    end;
+}
+
+// The preview event handler: PreventCommit marks GRV Y once per instance through a local; one instance is a local of the
+// inner posting codeunit's procedure, the other is the instance the preview codeunit bound (it subscribes to the insert of GRV E).
+codeunit 88469 "GRV Preview Handler"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        CommitPrevented: Boolean;
+
+    procedure PreventCommit()
+    var
+        Y: Record "GRV Y";
+    begin
+        if CommitPrevented then
+            exit;
+        Y.Init();
+        Y.Consistent(false);
+        CommitPrevented := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"GRV E", OnAfterInsertEvent, '', false, false)]
+    local procedure OnInsertEntry(var Rec: Record "GRV E"; RunTrigger: Boolean)
+    begin
+        if Rec.IsTemporary() then
+            exit;
+        PreventCommit();
+    end;
+}
+
+// The general ledger posting codeunit: its global GRV W is the entry record; each posting ends with FinishPosting, which calls
+// Consistent(Balanced) on it, inserts a new GRV W row through it, and calls Consistent(Balanced) again.
+codeunit 88470 "GRV GL Post"
+{
+    var
+        GlobalW: Record "GRV W";
+
+    procedure RunWithCheck(Balanced: Boolean)
+    begin
+        Code(Balanced);
+    end;
+
+    local procedure Code(Balanced: Boolean)
+    begin
+        FinishPosting(Balanced);
+    end;
+
+    local procedure FinishPosting(Balanced: Boolean)
+    var
+        LastW: Record "GRV W";
+        NextId: Integer;
+    begin
+        GlobalW.Consistent(Balanced);
+        NextId := 100;
+        if LastW.FindLast() then
+            if LastW.Id >= NextId then
+                NextId := LastW.Id + 1;
+        GlobalW.Init();
+        GlobalW.Id := NextId;
+        GlobalW.Name := 'entry';
+        GlobalW.Insert();
+        GlobalW.Consistent(Balanced);
+    end;
+}
+
+// The inventory to G/L codeunit: holds its own GRV GL Post instance in a global and posts one unbalanced, then one balanced line.
+codeunit 88471 "GRV To GL"
+{
+    var
+        GLPost: Codeunit "GRV GL Post";
+
+    procedure PostBuf()
+    begin
+        PostGenJnlLine(false);
+        PostGenJnlLine(true);
+    end;
+
+    local procedure PostGenJnlLine(Balanced: Boolean)
+    begin
+        GLPost.RunWithCheck(Balanced);
+    end;
+}
+
+// The item posting codeunit: holds GRV To GL in a global. RunWithCheck inserts a GRV E row with Insert(true); PostDeferredToGL
+// posts its value entries to the G/L through GRV To GL.
+codeunit 88472 "GRV Item Post"
+{
+    var
+        ToGL: Codeunit "GRV To GL";
+
+    procedure RunWithCheck()
+    begin
+        Code();
+    end;
+
+    local procedure Code()
+    begin
+        InsertEntry();
+    end;
+
+    local procedure InsertEntry()
+    var
+        E: Record "GRV E";
+        NextId: Integer;
+    begin
+        NextId := 1;
+        if E.FindLast() then
+            NextId := E.Id + 1;
+        E.Init();
+        E.Id := NextId;
+        E.Name := 'entry';
+        E.Insert(true);
+    end;
+
+    procedure PostDeferredToGL()
+    begin
+        PostValueEntryToGL();
+    end;
+
+    local procedure PostValueEntryToGL()
+    begin
+        ToGL.PostBuf();
+    end;
+}
+
+// The invoice posting implementation: posts through the GRV GL Post instance the caller passes by var.
+codeunit 88473 "GRV Post Invoice" implements "GRV Invoice Posting"
+{
+    procedure PostLines(var GLPost: Codeunit "GRV GL Post"; Balanced: Boolean)
+    begin
+        RunGLPost(GLPost, Balanced);
+    end;
+
+    procedure PostLedgerEntry(var GLPost: Codeunit "GRV GL Post")
+    begin
+        GLPost.RunWithCheck(true);
+    end;
+
+    local procedure RunGLPost(var GLPost: Codeunit "GRV GL Post"; Balanced: Boolean)
+    begin
+        GLPost.RunWithCheck(Balanced);
+    end;
+}
+
+// The inner posting codeunit of the deep cells. Its globals: GRV GL Post (holder B), GRV Item Post (which holds GRV To GL, which
+// holds another GRV GL Post: holder A) and the invoice posting interface. It logs the filter state of its argument, then runs
+// the deep steps (see the header).
+codeunit 88474 "GRV Inner Post"
+{
+    TableNo = "GRV D";
+
+    var
+        GLPost: Codeunit "GRV GL Post";
+        ItemPost: Codeunit "GRV Item Post";
+        InvoicePosting: Interface "GRV Invoice Posting";
+
+    trigger OnRun()
+    var
+        Mode: Codeunit "GRV Mode";
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(Rec);
+        Mode.Log('inner ' + Mode.Describe(RecRef, Rec.FilterGroup()) + ' name=' + Rec.Name);
+        RunWithCheck(Rec);
+    end;
+
+    local procedure RunWithCheck(var D: Record "GRV D")
+    var
+        SeqMgt: Codeunit "GRV Seq Mgt";
+        Mode: Codeunit "GRV Mode";
+        YA: Record "GRV Y";
+        Step: Text;
+    begin
+        InvoicePosting := Enum::"GRV Inv Posting"::Default;
+        foreach Step in Mode.GetSteps().Split(',') do
+            case Step of
+                'seqactive':
+                    SeqMgt.SetActive();
+                'seqstart':
+                    SeqMgt.SetPreviewMode(true);
+                'seqstop':
+                    SeqMgt.SetPreviewMode(false);
+                'pcloc':
+                    CheckAndUpdate();
+                'item':
+                    PostItemLine();
+                'deferred':
+                    PostDeferred();
+                'blf':
+                    PostInvoiceLines();
+                'bl':
+                    PostLedgerEntry();
+                'commit':
+                    Commit();
+                'err':
+                    Error('inner failed');
+                'ferr':
+                    begin
+                        YA.Get(1);
+                        YA.FieldError(Name);
+                    end;
+            end;
+    end;
+
+    local procedure CheckAndUpdate()
+    begin
+        InsertPostedHeaders();
+    end;
+
+    local procedure InsertPostedHeaders()
+    var
+        PreviewHandler: Codeunit "GRV Preview Handler";
+    begin
+        PreviewHandler.PreventCommit();
+    end;
+
+    local procedure PostItemLine()
+    begin
+        ItemPost.RunWithCheck();
+    end;
+
+    local procedure PostDeferred()
+    begin
+        ItemPost.PostDeferredToGL();
+    end;
+
+    local procedure PostInvoiceLines()
+    begin
+        InvoicePosting.PostLines(GLPost, false);
+    end;
+
+    local procedure PostLedgerEntry()
+    begin
+        InvoicePosting.PostLedgerEntry(GLPost);
+    end;
+}
+
+// The posting "Yes/No" codeunit of the deep Post cell: finds its record, copies it and runs the inner posting codeunit
+// unguarded on the copy.
+codeunit 88475 "GRV Post YesNo"
+{
+    TableNo = "GRV D";
+
+    trigger OnRun()
+    var
+        D: Record "GRV D";
+    begin
+        if not Rec.Find() then
+            Error('nothing to post');
+        D.Copy(Rec);
+        Code(D);
+        Rec := D;
+    end;
+
+    local procedure Code(var D: Record "GRV D")
+    begin
+        Codeunit.Run(Codeunit::"GRV Inner Post", D);
     end;
 }
 
@@ -975,6 +1364,50 @@ codeunit 88466 "GRV Tests"
         asserterror CommitThenEnd();
         Observer.ObserveError('commit');
         Observer.Observe('durable rows', DurableRows());
+    end;
+
+    // The deep cells (kind 'dd'): the SingleInstance number series state starts inactive, GRV E starts empty.
+    local procedure DeepCell(var Observer: Codeunit "Probe Observer"; Shape: Text; Steps: Text)
+    var
+        SeqMgt: Codeunit "GRV Seq Mgt";
+        E: Record "GRV E";
+    begin
+        SeqMgt.Reset();
+        E.DeleteAll();
+        Initialize(Steps, 'dd');
+        if Shape = 'PostDeepInvoice' then
+            asserterror DeepPostThenEnd()
+        else
+            asserterror DocThenEnd(Shape);
+        Observer.ObserveError('run end');
+        Observer.Observe('log', Mode.GetLog());
+        asserterror CommitThenEnd();
+        Observer.ObserveError('commit');
+        Observer.Observe('durable rows', DurableRows());
+        Observer.Observe('durable e', DurableE());
+        SeqMgt.Reset();
+    end;
+
+    local procedure DurableE(): Text
+    var
+        E: Record "GRV E";
+    begin
+        asserterror Error('unrelated');
+        ClearLastError();
+        exit(StrSubstNo('e=%1', E.Count()));
+    end;
+
+    // The deep Post shape: the Invoice card opened with OpenEdit and GoToRecord, then its PostDeep action.
+    local procedure DeepPostThenEnd()
+    var
+        D: Record "GRV D";
+        InvoiceCard: TestPage "GRV Invoice Card";
+    begin
+        D.Get(D."Doc Kind"::Invoice, '1');
+        InvoiceCard.OpenEdit();
+        InvoiceCard.GoToRecord(D);
+        InvoiceCard.PostDeep.Invoke();
+        Error('NOT REACHED');
     end;
 
     [Test]
@@ -1515,5 +1948,167 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Doc_Order_DeepHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'Order', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Invoice_DeepHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'Invoice', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_CreditMemo_DeepHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'CreditMemo', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_ReturnOrder_DeepHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'ReturnOrder', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_InvoiceTpFilter_DeepHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'InvoiceTpFilter', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Invoice_DeepHoldersFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'Invoice', 'seqstart,pcloc,item,deferred,blf,bl,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_InvoiceTpFilter_DeepHoldersFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'InvoiceTpFilter', 'seqstart,pcloc,item,deferred,blf,bl,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_InvoiceTpFilter_DeepHoldersBMarkedTwice()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'InvoiceTpFilter', 'seqstart,pcloc,item,deferred,blf,blf,bl,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_InvoiceTpFilter_DeepStartThenError()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'InvoiceTpFilter', 'seqstart,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_DeepHoldersCommitsThenFieldError()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        DeepCell(Observer, 'PostDeepInvoice', 'seqstop,commit,commit,deferred,blf,ferr');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Order_AgainLiftedTwoHoldersInterleaved()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'Order', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Order_AgainLiftedTwoVarsTwoRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'Order', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_CreditMemo_AgainLiftedTwoHoldersInterleaved()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'CreditMemo', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_CreditMemo_AgainLiftedTwoVarsTwoRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'CreditMemo', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_ReturnOrder_AgainLiftedTwoHoldersInterleaved()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'ReturnOrder', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_ReturnOrder_AgainLiftedTwoVarsTwoRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'ReturnOrder', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_InvoiceTpFilter_AgainLiftedTwoHoldersInterleaved()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'InvoiceTpFilter', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_InvoiceTpFilter_AgainLiftedTwoVarsTwoRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'InvoiceTpFilter', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
     end;
 }
