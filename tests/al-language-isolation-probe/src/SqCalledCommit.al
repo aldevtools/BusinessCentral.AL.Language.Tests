@@ -1092,3 +1092,299 @@ codeunit 76448 "LT SQM CN"
         Commit();
     end;
 }
+
+// CO: the poster under a guarded Run inside a receipt poster run unguarded through a codeunit variable, below a library and a local procedure.
+// COa: a local procedure calls the library, which runs the receipt poster (Commit(), then if Poster.Run(Row) then: the poster commits, inserts, writes row B1, commits, writes B1X; then row B1Y and Commit()); Record insert B2; passes.
+// COb: Record insert C1, then fails.
+// COc: reads the sequences and the tables and asserts them.
+codeunit 76449 "LT SQM CO"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        PageRead: Codeunit "LT SQM TestPage Read";
+        Library: Codeunit "LT SQC Library";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure COa_InsertsAndPasses()
+    begin
+        Initialize();
+        Post('B1');
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    procedure COb_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Error('COb fails on purpose');
+    end;
+
+    [Test]
+    procedure COc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | descriptions=' + PageRead.Descriptions() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    local procedure Post(RowKey: Code[30])
+    begin
+        Library.PostReceipt(Name(), RowKey);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'CO';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// CP: the poster under a guarded Codeunit.Run by id, after a Commit() in the library.
+// CPa: a local procedure calls the library, which commits and runs the poster with if Codeunit.Run(...) then (Commit(), insert, row B1, Commit() two calls below OnRun, row B1X); Record insert B2; passes.
+// CPb: Record insert C1, then fails.
+// CPc: reads the sequences and the tables and asserts them.
+codeunit 97016 "LT SQM CP"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        PageRead: Codeunit "LT SQM TestPage Read";
+        Library: Codeunit "LT SQC Library";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure CPa_InsertsAndPasses()
+    begin
+        Initialize();
+        Post('B1');
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    procedure CPb_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Error('CPb fails on purpose');
+    end;
+
+    [Test]
+    procedure CPc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | descriptions=' + PageRead.Descriptions() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    local procedure Post(RowKey: Code[30])
+    begin
+        Library.PostGuarded(Name(), RowKey);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'CP';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// CQ: the insert inside a guarded Codeunit.Run that has no Commit() of its own.
+// CQa: a local procedure calls the library, which commits and runs the releaser with if Codeunit.Run(...) then (insert, row B1, no Commit()); Record insert B2; passes.
+// CQb: Record insert C1, then fails.
+// CQc: reads the sequences and the tables and asserts them.
+codeunit 97017 "LT SQM CQ"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        PageRead: Codeunit "LT SQM TestPage Read";
+        Library: Codeunit "LT SQC Library";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure CQa_InsertsAndPasses()
+    begin
+        Initialize();
+        Post('B1');
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    procedure CQb_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Error('CQb fails on purpose');
+    end;
+
+    [Test]
+    procedure CQc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | descriptions=' + PageRead.Descriptions() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    local procedure Post(RowKey: Code[30])
+    begin
+        Library.ReleaseGuarded(Name(), RowKey);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'CQ';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// CR: the insert inside a nested unguarded Codeunit.Run by id, the Commit() in the OnRun of the document poster run through a codeunit variable.
+// CRa: a local procedure calls the library, which runs the document poster (Codeunit.Run of the releaser: insert, row B1; then Commit() in OnRun, row B1X); Record insert B2; passes.
+// CRb: Record insert C1, then fails.
+// CRc: reads the sequences and the tables and asserts them.
+codeunit 97019 "LT SQM CR"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        PageRead: Codeunit "LT SQM TestPage Read";
+        Library: Codeunit "LT SQC Library";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure CRa_InsertsAndPasses()
+    begin
+        Initialize();
+        Post('B1');
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    procedure CRb_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Error('CRb fails on purpose');
+    end;
+
+    [Test]
+    procedure CRc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | descriptions=' + PageRead.Descriptions() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    local procedure Post(RowKey: Code[30])
+    begin
+        Library.PostDocument(Name(), RowKey);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'CR';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
