@@ -9,10 +9,11 @@
 //   of app A). Observed: the columns of the SaveAs Xml dataset in document order, the order of the OnPreReport triggers, the
 //   order of the labels in the dataset, and for the request page the OnOpenPage and OnClosePage order and the order of the
 //   fields in the parameters text (each app adds one field after the same base field), and the dataset part of
-//   Report.WordXmlPart (the elements from Labels on, in document order).
+//   Report.WordXmlPart (the elements from Labels on). Report.WordXmlPart lists the labels and the columns of each data item
+//   sorted by name, whatever the app order (B, D, E, F here, with the base column HeadNo after FCol).
 //   Also the label order of the two-app reports 97994 and 97995 (B and D; their extensions each declare one label).
-// Already pinned elsewhere: two apps, B before D, for the dataset, the triggers, the request page and Report.WordXmlPart
-//   (reports/extensions/IndependentAppsReportExtensions.al).
+// Already pinned elsewhere: two apps, B before D, for the dataset, the triggers and the request page
+//   (reports/extensions/IndependentAppsReportExtensions.al; it observes Report.WordXmlPart but does not assert it).
 // BC versions: 27-29
 codeunit 62361 "RPT Order Rule Tests"
 {
@@ -91,7 +92,8 @@ codeunit 62361 "RPT Order Rule Tests"
     end;
 
     // Report.WordXmlPart of the four-app report: the issue's own surface (al-runner issue 7358). The elements before Labels are
-    // report and company metadata that can change with the BC build; from Labels on they are the dataset in document order.
+    // report and company metadata that can change with the BC build. From Labels on, the labels and the columns of each data item
+    // are sorted by name, whatever the app order (B, D, E, F here, with the base column HeadNo after FCol).
     [Test]
     procedure OrderRule_WordXmlPart()
     var
