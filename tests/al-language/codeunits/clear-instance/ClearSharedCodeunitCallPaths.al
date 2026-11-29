@@ -738,7 +738,7 @@ codeunit 88422 "CNP Path Test"
         Prime(212);
         Header(Row);
         asserterror LibraryWarehouse.PostGuarded(Row, 1, false);
-        Observer.ObserveError(\'run\');
+        Observer.ObserveError('run');
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after');
         Observer.Observe('entries', Entries());
         Observer.Finish();
@@ -754,7 +754,7 @@ codeunit 88422 "CNP Path Test"
         Prime(213);
         Header(Row);
         asserterror LibraryWarehouse.PostGuarded(Row, 2, true);
-        Observer.ObserveError(\'run\');
+        Observer.ObserveError('run');
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after,second');
         Observer.Observe('entries', Entries());
         Observer.Finish();
