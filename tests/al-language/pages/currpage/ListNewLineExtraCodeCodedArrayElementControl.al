@@ -5,7 +5,7 @@
 //   of the page, are what is under test
 // Fixtures used: own tables 83700 to 83702, pages 83705 to 83707, 83709, 83711, 83713, codeunits 83703 and 83704, 83708, 83710,
 //   83712, 83714, test codeunit 83715
-// Probe (al-runner issue 9628): the page of ListNewLineExtraCodeCodedRecModify.al's repro with one more field control, Extra1,
+// Probe (al-runner issue 9655): the page of ListNewLineExtraCodeCodedRecModify.al's repro with one more field control, Extra1,
 //   bound to Extra[1], an element of an array variable of the page, with CaptionClass = ExtraCaption[1], an element of another
 //   array, and Editable = false. A variation page drops the CaptionClass; another sets Extra[1] to the line's Note in
 //   OnAfterGetRecord, so the control shows a value the default cannot. Each page is opened with Page.RunModal on a record
