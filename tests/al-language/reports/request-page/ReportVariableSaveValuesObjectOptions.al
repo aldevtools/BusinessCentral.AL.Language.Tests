@@ -19,12 +19,19 @@
 //  - Cancel writes no row.
 //  - UseRequestPage(false) on a variable, and Report.RunModal(id, false), run with the values of the saved row (blank after the rows
 //    are deleted) and write no row.
-//  - A report variable's RunRequestPage shows the saved values (blank after delete) and its OK writes no row; Report.RunRequestPage(id)
-//    shows blank values even with a saved row.
+//  - A report variable's RunRequestPage shows the saved values (blank after delete); Report.RunRequestPage(id) shows blank values even
+//    with a saved row. The OK of either writes no row: with a saved row, new values set on the page reach the returned parameters, but
+//    the row keeps the old values and the next run shows them.
 //  - A report variable's Execute('') runs with the saved values (blank after delete); Report.Execute(id, '') runs with blank values
 //    even with a saved row. Neither raises.
 //  - Running the same report variable a second time without Clear raises 'The object has been run. Use the function CLEAR(Report).'
 //    (code ObjectHasAlreadyBeenRun) before the request page opens; after Clear the variable runs again and reads the rows.
+//  - The row write is not part of the AL transaction. A report variable RunModal or Report.RunModal(id) with OK inside asserterror,
+//    followed by Error, keeps the row (an own-table row inserted in the same block is rolled back), and the next run shows the values.
+//    The same holds for a rollback after the run with no Commit in between. Without a Commit, a new report variable run in the same
+//    transaction shows the values.
+//  - The report shape of al-runner issue 8815 (report 75964: no extension, no filter fields, an Integer data item with a table view)
+//    behaves the same through a report variable: the next run shows the saved values, and blank values after the rows are deleted.
 // BC versions: 27.5, 28.5, 29.0
 
 table 75962 "OBV Row"
@@ -1201,7 +1208,26 @@ codeunit 75963 "OBV Var Run Tests"
         Rep2.RunModal();
         ObserveShown(Observer, 'next var run');
         ObserveRun(Observer, 'next var run');
-        Observer.Finish();
+        Observer.Expect('the error|text', 'OBV rollback');
+        Observer.Expect('the error|code', 'Dialog');
+        Observer.Expect('own row written in the same block is kept', 'No');
+        Observer.Expect('the saving run ran', 'Yes');
+        Observer.Expect('the saving run ran with Some Filter', 'OBV-RBV');
+        Observer.Expect('the saving run ran with Flag', 'Yes');
+        Observer.Expect('the saving run ran with the Code filter', 'OBVF');
+        Observer.Expect('after the rollback rows', '1');
+        Observer.Expect('after the rollback Option Data holds Some Filter', 'Yes');
+        Observer.Expect('after the rollback Option Data holds Ext Note', 'Yes');
+        Observer.Expect('after the rollback Option Data holds the Code filter', 'Yes');
+        Observer.Expect('next var run shows Some Filter', 'OBV-RBV');
+        Observer.Expect('next var run shows Flag', 'Yes');
+        Observer.Expect('next var run shows Ext Note', 'OBV-RBV-EXT');
+        Observer.Expect('next var run shows the Code filter', 'OBVF');
+        Observer.Expect('next var run ran', 'Yes');
+        Observer.Expect('next var run ran with Some Filter', 'OBV-RBV');
+        Observer.Expect('next var run ran with Flag', 'Yes');
+        Observer.Expect('next var run ran with the Code filter', 'OBVF');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1229,7 +1255,26 @@ codeunit 75963 "OBV Var Run Tests"
         Rep2.RunModal();
         ObserveShown(Observer, 'next var run');
         ObserveRun(Observer, 'next var run');
-        Observer.Finish();
+        Observer.Expect('the error|text', 'OBV rollback');
+        Observer.Expect('the error|code', 'Dialog');
+        Observer.Expect('own row written in the same block is kept', 'No');
+        Observer.Expect('the saving run ran', 'Yes');
+        Observer.Expect('the saving run ran with Some Filter', 'OBV-RBS');
+        Observer.Expect('the saving run ran with Flag', 'Yes');
+        Observer.Expect('the saving run ran with the Code filter', 'OBVF');
+        Observer.Expect('after the rollback rows', '1');
+        Observer.Expect('after the rollback Option Data holds Some Filter', 'Yes');
+        Observer.Expect('after the rollback Option Data holds Ext Note', 'Yes');
+        Observer.Expect('after the rollback Option Data holds the Code filter', 'Yes');
+        Observer.Expect('next var run shows Some Filter', 'OBV-RBS');
+        Observer.Expect('next var run shows Flag', 'Yes');
+        Observer.Expect('next var run shows Ext Note', 'OBV-RBS-EXT');
+        Observer.Expect('next var run shows the Code filter', 'OBVF');
+        Observer.Expect('next var run ran', 'Yes');
+        Observer.Expect('next var run ran with Some Filter', 'OBV-RBS');
+        Observer.Expect('next var run ran with Flag', 'Yes');
+        Observer.Expect('next var run ran with the Code filter', 'OBVF');
+        Observer.Verify();
     end;
 
     // No Commit after the saving run: a new variable run in the same transaction.
@@ -1292,7 +1337,23 @@ codeunit 75963 "OBV Var Run Tests"
         Rep2.RunModal();
         ObserveShown(Observer, 'next var run');
         ObserveRun(Observer, 'next var run');
-        Observer.Finish();
+        Observer.Expect('rows before the rollback', '1');
+        Observer.Expect('the error|text', 'OBV rollback');
+        Observer.Expect('the error|code', 'Dialog');
+        Observer.Expect('own row written after the run is kept', 'No');
+        Observer.Expect('after the rollback rows', '1');
+        Observer.Expect('after the rollback Option Data holds Some Filter', 'Yes');
+        Observer.Expect('after the rollback Option Data holds Ext Note', 'Yes');
+        Observer.Expect('after the rollback Option Data holds the Code filter', 'Yes');
+        Observer.Expect('next var run shows Some Filter', 'OBV-NCR');
+        Observer.Expect('next var run shows Flag', 'Yes');
+        Observer.Expect('next var run shows Ext Note', 'OBV-NCR-EXT');
+        Observer.Expect('next var run shows the Code filter', 'OBVF');
+        Observer.Expect('next var run ran', 'Yes');
+        Observer.Expect('next var run ran with Some Filter', 'OBV-NCR');
+        Observer.Expect('next var run ran with Flag', 'Yes');
+        Observer.Expect('next var run ran with the Code filter', 'OBVF');
+        Observer.Verify();
     end;
 
     // The report of al-runner issue 8815 (no extension, no filter fields) through a report variable.
