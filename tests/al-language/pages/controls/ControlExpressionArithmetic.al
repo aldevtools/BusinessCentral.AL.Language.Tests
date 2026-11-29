@@ -4,7 +4,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-enabled-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-hidevalue-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 82000, pages 82001 to 82051, codeunits 82090 and 82091
+// Fixtures used: Probe Observer (codeunit 69160); own table 82000, pages 82001 to 82053, codeunits 82090 to 82092
 // Probe (al-runner issues 9694 and 9695): a control expression (Visible, Editable, Enabled, HideValue) with an arithmetic operator.
 //   The AL compiler accepts it; the client compiles the expression again when the page opens, with a grammar that has no
 //   binary arithmetic.
@@ -24,9 +24,13 @@
 //   - Editable or Enabled of a field control, and Enabled of an action, with a binary arithmetic operator: OpenEdit raises
 //     "Error compiling dynamic control expression: '<expression>' at index '<n>'. The error is: Expected the following
 //     character: )." (code Expression:Parse) on a Card, in a List repeater, and at the host's OpenEdit for a ListPart's control.
+//     OpenView, OpenNew and a Trap of Page.Run raise the same. The error comes after OnInit, OnOpenPage, OnAfterGetRecord and
+//     OnAfterGetCurrRecord of the first row; OnClosePage does not run.
 //     The quoted expression is BC's rewrite: Rec. dropped, a page variable named p<page id>p<page id><name>, a space inside
 //     each parenthesis. Without parentheses the text ends "End of expression expected.". A unary minus and a negative literal
 //     open, and the expression is evaluated.
+//   - Visible with arithmetic does not change the triggers: OnInit, OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord, and
+//     again for GoToKey, then OnClosePage.
 //   - HideValue with arithmetic: the page opens and GoToKey runs; reading the control's Value raises the same error.
 // local object: the control expressions and the page shapes are under test.
 // BC versions: 29.1 (local); 27.5, 28.5 and 29 by the corpus CI matrix.
@@ -1745,6 +1749,144 @@ page 82047 "CEA N Action Plus"
         One: Integer;
 }
 
+// The triggers around the client compile: Editable fails the open, Visible does not.
+page 82052 "CEA E Div Logged"
+{
+    PageType = Card;
+    SourceTable = "CEA Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Entry No."; Rec."Entry No.") { ApplicationArea = All; }
+                field(Description; Rec.Description)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Entry No." div One) >= 0;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        One := 1;
+        Log.Add('OnInit');
+    end;
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('OnAfterGetCurrRecord');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('OnClosePage');
+    end;
+
+    var
+        Log: Codeunit "CEA Log";
+        Zero: Integer;
+        One: Integer;
+}
+
+page 82053 "CEA V Div Logged"
+{
+    PageType = Card;
+    SourceTable = "CEA Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("Entry No."; Rec."Entry No.") { ApplicationArea = All; }
+                field(Description; Rec.Description)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Entry No." div Zero) >= 0;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnInit()
+    begin
+        One := 1;
+        Log.Add('OnInit');
+    end;
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('OnOpenPage');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('OnAfterGetRecord');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('OnAfterGetCurrRecord');
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('OnClosePage');
+    end;
+
+    var
+        Log: Codeunit "CEA Log";
+        Zero: Integer;
+        One: Integer;
+}
+
+// The log of the triggers of pages 82052 and 82053.
+codeunit 82092 "CEA Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        if Entries <> '' then
+            Entries += ',';
+        Entries += Entry;
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit(Result);
+    end;
+}
+
 // Opens the issue's page and the group page by Page.RunModal and Page.Run, with the row as the record.
 codeunit 82091 "CEA Opener"
 {
@@ -1770,6 +1912,14 @@ codeunit 82091 "CEA Opener"
     begin
         Row.Get(EntryNo);
         Page.Run(Page::"CEA V Div Zero", Row);
+    end;
+
+    procedure RunEditable(EntryNo: Integer)
+    var
+        Row: Record "CEA Row";
+    begin
+        Row.Get(EntryNo);
+        Page.Run(Page::"CEA E Div True", Row);
     end;
 }
 
@@ -2677,6 +2827,85 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure EditableDivTrue_CardLogged_OpenEdit_RaisesAfterFirstRowTriggers()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "CEA E Div Logged";
+        Log: Codeunit "CEA Log";
+    begin
+        Initialize();
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82052p82052One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Expect('log', 'OnInit,OnOpenPage,OnAfterGetRecord,OnAfterGetCurrRecord');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure VisibleDivZero_CardLogged_OpenView_ReadsYesTriggersAsUsual()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "CEA V Div Logged";
+        Log: Codeunit "CEA Log";
+    begin
+        Initialize();
+        P.OpenView();
+        P.GoToKey(1);
+        Observer.Observe('visible', Format(P.Description.Visible()));
+        P.Close();
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('visible', 'Yes');
+        Observer.Expect('log', 'OnInit,OnOpenPage,OnAfterGetRecord,OnAfterGetCurrRecord,OnAfterGetRecord,OnAfterGetCurrRecord,OnClosePage');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EditableDivTrue_Card_OpenView_RaisesParseError()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "CEA E Div True";
+    begin
+        Initialize();
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82031p82031One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EditableDivTrue_Card_OpenNew_RaisesParseError()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "CEA E Div True";
+    begin
+        Initialize();
+        asserterror P.OpenNew();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82031p82031One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EditableDivTrue_Card_TrapPageRun_PageRunRaisesParseError()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "CEA E Div True";
+        Opener: Codeunit "CEA Opener";
+    begin
+        Initialize();
+        P.Trap();
+        asserterror Opener.RunEditable(1);
+        Observer.ObserveError('run');
+        Observer.Expect('run|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82031p82031One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('run|code', 'Expression:Parse');
+        Observer.Verify();
+    end;
+
     [ModalPageHandler]
     procedure DirectHandler(var P: TestPage "CEA V Div Zero Direct")
     begin
@@ -2696,6 +2925,7 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
     local procedure Initialize()
     var
         Row: Record "CEA Row";
+        Log: Codeunit "CEA Log";
     begin
         Row.DeleteAll();
         Row.Init();
@@ -2704,6 +2934,7 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Row.Note := 'N1';
         Row.Insert();
         Shown := '';
+        Log.Take();
         Commit();
     end;
 }
