@@ -19,7 +19,8 @@
 //   - kind 0 (control): no RunRequestPage, no error.
 //   Each cell records, for Pdf and for Word, 'true, nonempty=<Yes|No>, last=<text>' or 'false, last=<code>/<text>', as in
 //   SaveAsTriggerErrors.al.
-//   Observe round: every test ends with Observer.Finish(), which fails the test with the readings (OBSERVE:...); nothing is asserted yet.
+//   BC 28 and later: the readings of a local BC 29.0.54011.57673 (Linux, W1, en-US session). BC 27.5: an observe round, not measured
+//   yet.
 // BC versions: 27, 28, 29 by CI
 codeunit 77420 "RPT SaveAsReqPage Mode"
 {
@@ -181,7 +182,13 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 1, 0);
+#if BC28PLUS
+        Observer.Expect('Pdf bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Word bool', 'true, nonempty=Yes, last=');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -191,7 +198,13 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 1, 3);
+#if BC28PLUS
+        Observer.Expect('Pdf bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Word bool', 'true, nonempty=Yes, last=');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -201,7 +214,13 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 1, 1);
+#if BC28PLUS
+        Observer.Expect('Pdf bool', 'false, last=Dialog/H1');
+        Observer.Expect('Word bool', 'false, last=Dialog/H1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -211,7 +230,13 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 1, 2);
+#if BC28PLUS
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E1');
+        Observer.Expect('Word bool', 'false, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -221,7 +246,13 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 4, 1);
+#if BC28PLUS
+        Observer.Expect('Pdf bool', 'false, last=Dialog/H1');
+        Observer.Expect('Word bool', 'false, last=Dialog/H1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -231,6 +262,12 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 4, 2);
+#if BC28PLUS
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E1');
+        Observer.Expect('Word bool', 'false, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
