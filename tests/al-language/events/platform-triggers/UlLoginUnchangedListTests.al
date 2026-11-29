@@ -128,3 +128,152 @@ codeunit 70897 "LT UL Reporter"
         Observer.Observe('filled taken', Format(Filled.RawTaken()));
     end;
 }
+
+// Part 2 (al-runner issue 9699): XApp A caches "LT UL XA One" (98925: five Booleans, one List of [Enum], a locked Label), "LT UL XA Three"
+//   (98926: five Booleans, three List of [Enum]) and "LT UL XA Ask One" (98927: filled in the setup ask of a row the login inserts, then
+//   changed by a second login subscriber). Each is read from test code, from the OnInsert trigger of an Insert(true) on table 74823 and
+//   by the OnCompanyOpenCompleted subscriber of codeunit 74824 (a copy of what session-open code saw). Read in test 1 of codeunit C, in
+//   test 2 of C after test 1 added to the lists, and in codeunit D.
+
+table 74823 "LT UL Read Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; OneState; Text[250]) { }
+        field(3; ThreeState; Text[250]) { }
+        field(4; AskState; Text[250]) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        One: Codeunit "LT UL XA One";
+        Three: Codeunit "LT UL XA Three";
+        AskOne: Codeunit "LT UL XA Ask One";
+    begin
+        OneState := CopyStr(One.State(), 1, MaxStrLen(OneState));
+        ThreeState := CopyStr(Three.State(), 1, MaxStrLen(ThreeState));
+        AskState := CopyStr(AskOne.State(), 1, MaxStrLen(AskState));
+    end;
+}
+
+// singleinstance-shared-on-purpose: the copy is what session-open code saw; both test codeunits C and D read the same copy.
+codeunit 74824 "LT UL Open Copy"
+{
+    SingleInstance = true;
+
+    var
+        Calls: Integer;
+        SeenOne: Text;
+        SeenThree: Text;
+        SeenAsk: Text;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpenCompleted', '', false, false)]
+    local procedure OnCompanyOpenCompleted()
+    var
+        One: Codeunit "LT UL XA One";
+        Three: Codeunit "LT UL XA Three";
+        AskOne: Codeunit "LT UL XA Ask One";
+    begin
+        Calls += 1;
+        if Calls = 1 then begin
+            SeenOne := One.State();
+            SeenThree := Three.State();
+            SeenAsk := AskOne.State();
+        end;
+    end;
+
+    procedure Report(Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Observe('open calls', Format(Calls));
+        Observer.Observe('open one', SeenOne);
+        Observer.Observe('open three', SeenThree);
+        Observer.Observe('open ask', SeenAsk);
+    end;
+}
+
+codeunit 74825 "LT UL Shapes Reporter"
+{
+    procedure Report(Observer: Codeunit "Probe Observer")
+    var
+        One: Codeunit "LT UL XA One";
+        Three: Codeunit "LT UL XA Three";
+        AskOne: Codeunit "LT UL XA Ask One";
+        OpenCopy: Codeunit "LT UL Open Copy";
+        Row: Record "LT UL Read Row";
+    begin
+        Observer.Observe('test one', One.State());
+        Observer.Observe('test three', Three.State());
+        Observer.Observe('test ask', AskOne.State());
+        Row.DeleteAll();
+        Row.Init();
+        Row."No." := 1;
+        Row.Insert(true);
+        Row.Get(1);
+        Observer.Observe('insert one', Row.OneState);
+        Observer.Observe('insert three', Row.ThreeState);
+        Observer.Observe('insert ask', Row.AskState);
+        OpenCopy.Report(Observer);
+    end;
+
+    procedure AddToLists()
+    var
+        One: Codeunit "LT UL XA One";
+        Three: Codeunit "LT UL XA Three";
+        AskOne: Codeunit "LT UL XA Ask One";
+    begin
+        One.TakeModules();
+        Three.TakeModules();
+        AskOne.TakeModules();
+    end;
+}
+
+codeunit 70898 "LT UL Login Shapes C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure UlC_T1_FirstRead_ThenAdd()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reporter: Codeunit "LT UL Shapes Reporter";
+    begin
+        Reporter.Report(Observer);
+        Reporter.AddToLists();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure UlC_T2_AfterAdd()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reporter: Codeunit "LT UL Shapes Reporter";
+    begin
+        Reporter.Report(Observer);
+        Observer.Finish();
+    end;
+}
+
+codeunit 70899 "LT UL Login Shapes D"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure UlD_T1_SecondCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reporter: Codeunit "LT UL Shapes Reporter";
+    begin
+        Reporter.Report(Observer);
+        Observer.Finish();
+    end;
+}
