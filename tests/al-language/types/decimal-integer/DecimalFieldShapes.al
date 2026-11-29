@@ -14,12 +14,17 @@
 //   - MaxValue = 100 with 500 (past MaxValue, inside +-999,999,999,999,999.99) and 1E16 (past both); MinValue = -100 with -500 and
 //     -1E16;
 //   - a BigInteger into a Decimal field: 123456789012 (in range), 1000000000000000 (1E15, past the range) and 9223372036854775807;
-//   - a TableType = Temporary table's Decimal field with 1E16 and -1E16.
+//   - a TableType = Temporary table's Decimal field with 1E16 and -1E16;
+//   - review cells (the tests after TemporaryTable_Cells): the DecimalPlaces fields with 1E16 and -1E16 through assign and var, and
+//     Validate on the in-range DecimalPlaces values.
+//   The var cells of MaxValue (max100_500_var, max100_1e16_var) overlap the var cells on the field "Max Amount" (MaxValue = 100) of
+//   DecimalOverflowMore.al (prop_max_500, prop_max_1e16); they are kept here beside the assign and Validate forms.
 //   Each cell presets the field to 1, runs in a TryFunction and records "ok: <field>" or "E: <GetLastErrorText> |
 //   <GetLastErrorCode>; after <field>" (the DecimalPlaces cells add "; stored <field after Insert and Get>"). A value outside the
 //   range Format accepts is shown as 'big <value / 10^15> e15' (Show of DecimalOverflowCells.al).
-//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings, both 27.5 legs alike, so
-//   they hold on every version with no version guard.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first five tests: CI on 27.5 gave the same readings, both
+//   27.5 legs alike, so they hold on every version with no version guard. The review cells are asserted for BC 28 and later; on BC
+//   27.5 they are an observe round.
 // BC versions: 27, 28, 29 by CI
 table 73117 "DEC FieldShapes Row"
 {
@@ -82,6 +87,26 @@ codeunit 73119 "DEC FieldShapes Tests"
                 Row.Dp25 := 1.1234567;
             'dp25_1_1234567_var':
                 SetTo(Row.Dp25, 1.1234567);
+            'dp02_1e16_assign':
+                Row.Dp02 := 10000000000000000.0;
+            'dp02_1e16_var':
+                SetTo(Row.Dp02, 10000000000000000.0);
+            'dp02_m1e16_assign':
+                Row.Dp02 := -10000000000000000.0;
+            'dp02_m1e16_var':
+                SetTo(Row.Dp02, -10000000000000000.0);
+            'dp25_1e16_assign':
+                Row.Dp25 := 10000000000000000.0;
+            'dp25_1e16_var':
+                SetTo(Row.Dp25, 10000000000000000.0);
+            'dp25_m1e16_assign':
+                Row.Dp25 := -10000000000000000.0;
+            'dp25_m1e16_var':
+                SetTo(Row.Dp25, -10000000000000000.0);
+            'dp02_1_23456_validate':
+                Row.Validate(Dp02, 1.23456);
+            'dp25_1_1234567_validate':
+                Row.Validate(Dp25, 1.1234567);
             'max100_500_assign':
                 Row.Max100 := 500;
             'max100_500_var':
@@ -293,5 +318,40 @@ codeunit 73119 "DEC FieldShapes Tests"
         Observer.Expect('temptable_m1e16_assign', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Expect('temptable_m1e16_var', 'E: The value of Decimal parameter  is outside of the permitted range. The current value is: -10,000,000,000,000,000. The permitted range is: from -999,999,999,999,999.99 to 999,999,999,999,999.99. | OutsidePermittedRange; after 1');
         Observer.Verify();
+    end;
+
+    // Review of corpus pull request 1690: the DecimalPlaces fields past the range, and Validate on in-range DecimalPlaces values.
+    [Test]
+    procedure DecimalPlaces_PastRange_Cells()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'dp02_1e16_assign');
+        Cell(Observer, 'dp02_1e16_var');
+        Cell(Observer, 'dp02_m1e16_assign');
+        Cell(Observer, 'dp02_m1e16_var');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DecimalPlaces25_PastRange_Cells()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'dp25_1e16_assign');
+        Cell(Observer, 'dp25_1e16_var');
+        Cell(Observer, 'dp25_m1e16_assign');
+        Cell(Observer, 'dp25_m1e16_var');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DecimalPlaces_Validate_Cells()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'dp02_1_23456_validate');
+        Cell(Observer, 'dp25_1_1234567_validate');
+        Observer.Finish();
     end;
 }
