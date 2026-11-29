@@ -477,6 +477,9 @@ codeunit 88460 "GRV Steps"
         YA: Record "GRV Y";
         YC: Record "GRV Y";
         WA: Record "GRV W";
+        WB: Record "GRV W";
+        HA: Codeunit "GRV W Holder";
+        HB: Codeunit "GRV W Holder";
         Step: Text;
     begin
         foreach Step in Mode.GetSteps().Split(',') do
@@ -497,6 +500,22 @@ codeunit 88460 "GRV Steps"
                     WA.Consistent(false);
                 'twa':
                     WA.Consistent(true);
+                'fwb':
+                    WB.Consistent(false);
+                'twb':
+                    WB.Consistent(true);
+                'iwa1':
+                    InsertW(WA, 1);
+                'iwb2':
+                    InsertW(WB, 2);
+                'hfa':
+                    HA.Mark();
+                'hta':
+                    HA.Lift();
+                'hfb':
+                    HB.Mark();
+                'htb':
+                    HB.Lift();
                 'commit':
                     Commit();
                 'err':
@@ -509,6 +528,15 @@ codeunit 88460 "GRV Steps"
             end;
     end;
 
+    // Puts the variable on its own new row of GRV W (the two variables then point at different rows).
+    local procedure InsertW(var W: Record "GRV W"; Id: Integer)
+    begin
+        W.Init();
+        W.Id := Id;
+        W.Name := 'w';
+        W.Insert();
+    end;
+
     // The preview state shape: insert a row and mark the table from a local variable that is gone when the procedure returns.
     local procedure StartX()
     var
@@ -519,6 +547,24 @@ codeunit 88460 "GRV Steps"
         X.Name := 'state';
         X.Insert();
         X.Consistent(false);
+    end;
+}
+
+// One instance holds its own global GRV W variable (the shape of a posting codeunit's global entry record): two instances
+// mark and lift GRV W through two different variables.
+codeunit 88467 "GRV W Holder"
+{
+    var
+        W: Record "GRV W";
+
+    procedure Mark()
+    begin
+        W.Consistent(false);
+    end;
+
+    procedure Lift()
+    begin
+        W.Consistent(true);
     end;
 }
 
@@ -1190,5 +1236,167 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Doc_Order_AgainLiftedTwoVars()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'Order', 'startx,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Order_AgainLiftedTwoHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'Order', 'startx,hfa,hta,hfb,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Invoice_AgainLiftedTwoVars()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'Invoice', 'startx,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Invoice_AgainLiftedTwoHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'Invoice', 'startx,hfa,hta,hfb,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_CreditMemo_AgainLiftedTwoVars()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'CreditMemo', 'startx,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_CreditMemo_AgainLiftedTwoHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'CreditMemo', 'startx,hfa,hta,hfb,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_ReturnOrder_AgainLiftedTwoVars()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'ReturnOrder', 'startx,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_ReturnOrder_AgainLiftedTwoHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'ReturnOrder', 'startx,hfa,hta,hfb,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_InvoiceTpFilter_AgainLiftedTwoVars()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'InvoiceTpFilter', 'startx,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_InvoiceTpFilter_AgainLiftedTwoHolders()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'InvoiceTpFilter', 'startx,hfa,hta,hfb,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Invoice_AgainLiftedTwoHoldersInterleaved()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'Invoice', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_Invoice_AgainLiftedTwoVarsTwoRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'Invoice', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_CommitThenFieldErrorOtherVariable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'PostInvoice', 'commit,fwa,twa,fwb,ferr');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_CommitThenFieldErrorOtherHolder()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'PostInvoice', 'commit,hfa,hta,hfb,ferr');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_TwoCommitsThenFieldErrorOtherVariable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'PostInvoice', 'commit,commit,fwa,twa,fwb,ferr');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_TwoCommitsThenFieldErrorOtherHolder()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'PostInvoice', 'commit,commit,hfa,hta,hfb,ferr');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_CommitAfterLiftThenFieldErrorOtherVariable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'PostInvoice', 'commit,fwa,twa,commit,fwb,ferr');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Post_InvoiceCard_CommitAfterLiftThenFieldErrorOtherHolder()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'd', 'PostInvoice', 'commit,hfa,hta,commit,hfb,ferr');
+        Observer.Finish();
     end;
 }
