@@ -2,15 +2,15 @@
 // Scope: in-scope
 // local object: a List page with page code and three CardPart FactBoxes whose third enqueues a page background task, whose
 //   table field's OnValidate inserts the page's new line, and whose third FactBox shows a cuegroup, are what is under test
-// Fixtures used: own tables 83720 to 83722, pages 83725 to 83727, 83729, 83731 and 83732, 83734 and 83735, codeunits 83723 and
-//   83724, 83728, 83730, 83733, 83736, test codeunit 83737
+// Fixtures used: own tables 83720 to 83722, pages 83725 to 83727, 83729, 83731 and 83732, 83734 and 83735, 83738 and 83739,
+//   codeunits 83723 and 83724, 83728, 83730, 83733, 83736, 83740, test codeunit 83737
 // Probe (al-runner issue 9655): the page of ListNewLineExtraCodeCodedRecModify.al's repro whose third FactBox, the one with the
 //   page background task, also shows a cuegroup with one Integer field, Hits, which declares DrillDown = true, Style =
-//   Unfavorable and an OnDrillDown trigger. Two variations of that FactBox, each on a copy of the page: the cuegroup field with
-//   no property but ApplicationArea, and the drill-down field outside a cuegroup. The test never drills down. Each page is
-//   opened with Page.RunModal on a record filtered to one empty group. Readings: what the page and its parts show after each
-//   SetValue, the Hits control, the rows after OK, the detail and stamp tables. Measured on a local BC 29.1 OnPrem w1
-//   container.
+//   Unfavorable and an OnDrillDown trigger. Three variations of that FactBox, each on a copy of the page: the cuegroup field
+//   with no property but ApplicationArea, the drill-down field outside a cuegroup, and the cuegroup with a Caption. The test
+//   never drills down. Each page is opened with Page.RunModal on a record filtered to one empty group. Readings: what the page
+//   and its parts show after each SetValue, the Hits control, the rows after OK, the detail and stamp tables. Measured on a
+//   local BC 29.1 OnPrem w1 container.
 // Not measured: a DrillDown invoked by the test, a cuegroup in the first or second FactBox, a cuegroup field bound to a
 //   FlowField.
 // BC versions: 27, 28, 29
@@ -779,6 +779,205 @@ codeunit 83736 "LT NZ8 Bare Opener"
     end;
 }
 
+// The repro's third FactBox whose cuegroup carries a Caption.
+page 83738 "LT NZ8 Captioned Cue Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT NZ8 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+            cuegroup(Counts)
+            {
+                Caption = 'Counts';
+                field(Hits; Hits)
+                {
+                    ApplicationArea = All;
+                    DrillDown = true;
+                    Style = Unfavorable;
+
+                    trigger OnDrillDown()
+                    begin
+                        Hits := 0;
+                    end;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NZ8 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+        Hits: Integer;
+}
+
+// The repro's page over that FactBox.
+page 83739 "LT NZ8 Captioned Cue Lines"
+{
+    PageType = List;
+    SourceTable = "LT NZ8 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NZ8 Stamper";
+                        Applier: Codeunit "LT NZ8 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NZ8 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NZ8 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NZ8 Captioned Cue Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NZ8 Line")
+    var
+        Other: Record "LT NZ8 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 83740 "LT NZ8 Captioned Cue Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NZ8 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NZ8 Captioned Cue Lines", Line);
+    end;
+}
+
 codeunit 83737 "LT NZ8 Tests"
 {
     Subtype = Test;
@@ -830,6 +1029,20 @@ codeunit 83737 "LT NZ8 Tests"
         Check('stamps', 'Value V;', Stamps());
     end;
 
+    [Test]
+    [HandlerFunctions('CaptionedCueHandler')]
+    procedure NewLine_FactBoxWithACaptionedCueGroup_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NZ8 Captioned Cue Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 hits=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
     [ModalPageHandler]
     procedure LinesHandler(var Lines: TestPage "LT NZ8 Lines")
     begin
@@ -860,6 +1073,20 @@ codeunit 83737 "LT NZ8 Tests"
 
     [ModalPageHandler]
     procedure BareHandler(var Lines: TestPage "LT NZ8 Bare Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'hits=' + Lines.Usage.Hits.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CaptionedCueHandler(var Lines: TestPage "LT NZ8 Captioned Cue Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
