@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-getbysystemid-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 67698 ("W3 Row": Id, Name, key ByName (Name, Id)) of _fixtures/W3Fixtures.al; own
-//   test codeunit 73785
+//   test codeunit 73785, table 73787 and page 73788
+// local object: table 73787 is TableType = Temporary and page 73788 has SourceTableTemporary, the properties under test.
 // Probe (follow-up of corpus pull request 1670, BlobInsertUnloadedTemp.al T1_GetBySystemIdNull; AL Runner issue 9563, and the
 //   review of corpus pull request 1675): which row GetBySystemId of the null Guid reads on a temporary record whose rows were
 //   inserted with a plain Insert() (so each keeps a null SystemId, record/PnASystemFields.al:50,
@@ -17,10 +18,17 @@
 //     Insert(false, true) and a given SystemId, the others with Insert(), and the reverse); after Delete of the first key row,
 //     after Modify of it (IsNullGuid(SystemId) after the Modify), after Rename of T2 to Id 0, a key that sorts first; a record
 //     positioned on T2 without Clear; a Boolean-form miss with Id and Name set before the call (what the record holds after).
+//   - Review cells of AL Runner pull request 9600 (the tests after Boolean_MissKeepsFields): a table declared TableType =
+//     Temporary (table 73787, through a Record variable not declared temporary); a page's Rec with SourceTableTemporary (page
+//     73788, through the page's own procedure, the page not opened); FilterGroup(2) with a filter; MarkedOnly(true) with no mark
+//     and with T2 marked; an ad hoc key (SetCurrentKey(Amount), no key on Amount); SetAscending(Id, false); a RecordRef
+//     (RecordRef.GetTable(T), then RecordRef.GetBySystemId).
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first five tests hold on every version with no version
 //   guard: on BC 27.5 this pull request's CI observe run 46207762027 gave the same readings for them (on table 73780, before the
 //   move), both 27.5 legs alike. For the review cells, CI observe run 46209598130 gave the same readings on BC 27.5, both 27.5 legs
 //   alike, so they hold on every version with no version guard too.
+//   The review cells of AL Runner pull request 9600 are asserted for BC 28 and later with the local BC 29 readings; on BC 27.5 they
+//   are an observe round.
 // BC versions: 27, 28, 29 by CI
 codeunit 73785 "REC SystemId Temp Null Tests"
 {
@@ -361,5 +369,205 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Observer.Expect('read', 'not found');
         Observer.Expect('after', '7 kept');
         Observer.Verify();
+    end;
+
+    // Review cells of AL Runner pull request 9600 (corpus pull request 1675, second round).
+    // A table declared TableType = Temporary, through a Record variable that is not declared temporary.
+    [Test]
+    procedure TableTypeTemporary_ThreeRows()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "REC SystemId TT Row";
+        NullGuid: Guid;
+    begin
+        R.DeleteAll();
+        R.Id := 2;
+        R.Insert();
+        R.Id := 1;
+        R.Insert();
+        R.Id := 3;
+        R.Insert();
+        Clear(R);
+        ClearLastError();
+        if TryGetTT(R, NullGuid) then
+            Observer.Observe('read', 'found: ' + Format(R.Id))
+        else
+            Observer.Observe('read', 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryGetTT(var R: Record "REC SystemId TT Row"; Id: Guid)
+    begin
+        R.GetBySystemId(Id);
+    end;
+
+    // A page's Rec with SourceTableTemporary, through the page's own code (the page is not opened).
+    [Test]
+    procedure SourceTableTemporary_PageRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Pg: Page "REC SystemId Temp Null Page";
+    begin
+        Observer.Observe('read', Pg.ReadNullSystemId());
+        Observer.Finish();
+    end;
+
+    // Shapes AL Runner pull request 9600 keeps on main's miss: another filter group, marks, an ad hoc key, SetAscending, RecordRef.
+    [Test]
+    procedure FilterGroup2_WithFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "W3 Row" temporary;
+    begin
+        ThreeRows(T);
+        Clear(T);
+        T.FilterGroup(2);
+        T.SetRange(Id, 3);
+        Read(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure MarkedOnly_NoMarks()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "W3 Row" temporary;
+    begin
+        ThreeRows(T);
+        Clear(T);
+        T.MarkedOnly(true);
+        Read(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure MarkedOnly_T2Marked()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "W3 Row" temporary;
+    begin
+        ThreeRows(T);
+        Clear(T);
+        T.Get(3);
+        T.Mark(true);
+        T.MarkedOnly(true);
+        Read(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AdHocKey_Amount()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "W3 Row" temporary;
+    begin
+        ThreeRows(T);
+        Clear(T);
+        T.SetCurrentKey(Amount);
+        Read(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SetAscending_IdFalse()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "W3 Row" temporary;
+    begin
+        ThreeRows(T);
+        Clear(T);
+        T.SetAscending(Id, false);
+        Read(Observer, T);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RecordRef_GetTableThenGetBySystemId()
+    var
+        Observer: Codeunit "Probe Observer";
+        T: Record "W3 Row" temporary;
+        RR: RecordRef;
+        NullGuid: Guid;
+    begin
+        ThreeRows(T);
+        Clear(T);
+        RR.GetTable(T);
+        ClearLastError();
+        if TryGetRR(RR, NullGuid) then
+            Observer.Observe('read', 'found: ' + Format(RR.Field(1).Value()) + ' ' + Format(RR.Field(2).Value()))
+        else
+            Observer.Observe('read', 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryGetRR(var RR: RecordRef; Id: Guid)
+    begin
+        RR.GetBySystemId(Id);
+    end;
+}
+
+// The review cells of AL Runner pull request 9600: a table declared TableType = Temporary, and a page whose Rec is
+// SourceTableTemporary.
+table 73787 "REC SystemId TT Row"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+page 73788 "REC SystemId Temp Null Page"
+{
+    PageType = List;
+    SourceTable = "W3 Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(IdCtl; Rec.Id) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    // Inserts Id 2, 1, 3 into the page's temporary Rec with Insert(), then GetBySystemId of the null Guid.
+    procedure ReadNullSystemId(): Text
+    var
+        NullGuid: Guid;
+    begin
+        Rec.Reset();
+        Rec.DeleteAll();
+        Rec.Init();
+        Rec.Id := 2;
+        Rec.Insert();
+        Rec.Init();
+        Rec.Id := 1;
+        Rec.Insert();
+        Rec.Init();
+        Rec.Id := 3;
+        Rec.Insert();
+        Rec.Init();
+        Rec.Id := 0;
+        ClearLastError();
+        if TryGet(NullGuid) then
+            exit('found: ' + Format(Rec.Id));
+        exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryGet(Id: Guid)
+    begin
+        Rec.GetBySystemId(Id);
     end;
 }
