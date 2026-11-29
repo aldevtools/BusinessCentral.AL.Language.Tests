@@ -6,6 +6,10 @@
 //   type List of [Enum] after the app's own OnAfterLogin subscriber changed it. Cells: the subscriber changes one Boolean and leaves the two
 //   List of [Enum] untouched ("LT UL XA Filter"); the subscriber fills both lists ("LT UL XA Filled"). Read in test 1 of codeunit A, in test 2
 //   of A after test 1 added to the lists, and in codeunit B.
+// Facts (same on BC 27.5, 28.5 and 29.0): the first test sees the login change (Decided = Yes) and the untouched lists empty;
+//   the filled lists hold what the subscriber added, for the non-extensible and the extensible enum alike. What test 1 adds
+//   to the lists and Booleans is still there in test 2 of the same codeunit and in codeunit B: the SingleInstance state
+//   is kept across tests and test codeunits in one run.
 // BC versions: 27 - 29
 
 codeunit 70895 "LT UL Login Unchanged A"
@@ -24,7 +28,22 @@ codeunit 70895 "LT UL Login Unchanged A"
         Reporter.Report(Observer, Filter, Filled);
         Filter.TakeModules();
         Filled.AddMembership();
-        Observer.Finish();
+        Observer.Expect('filter resolving', 'No');
+        Observer.Expect('filter filtered', 'No');
+        Observer.Expect('filter decided', 'Yes');
+        Observer.Expect('filter modules', '0:');
+        Observer.Expect('filter open modules', '0:');
+        Observer.Expect('filter known', 'No');
+        Observer.Expect('filter taken', 'No');
+        Observer.Expect('filter key', 'LT.UL.Key');
+        Observer.Expect('filled resolving', 'No');
+        Observer.Expect('filled filtered', 'No');
+        Observer.Expect('filled decided', 'No');
+        Observer.Expect('filled modules', '2:1;2;');
+        Observer.Expect('filled open modules', '1:2;');
+        Observer.Expect('filled known', 'Yes');
+        Observer.Expect('filled taken', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -36,7 +55,22 @@ codeunit 70895 "LT UL Login Unchanged A"
         Reporter: Codeunit "LT UL Reporter";
     begin
         Reporter.Report(Observer, Filter, Filled);
-        Observer.Finish();
+        Observer.Expect('filter resolving', 'No');
+        Observer.Expect('filter filtered', 'No');
+        Observer.Expect('filter decided', 'Yes');
+        Observer.Expect('filter modules', '1:3;');
+        Observer.Expect('filter open modules', '0:');
+        Observer.Expect('filter known', 'Yes');
+        Observer.Expect('filter taken', 'Yes');
+        Observer.Expect('filter key', 'LT.UL.Key');
+        Observer.Expect('filled resolving', 'No');
+        Observer.Expect('filled filtered', 'No');
+        Observer.Expect('filled decided', 'No');
+        Observer.Expect('filled modules', '3:1;2;3;');
+        Observer.Expect('filled open modules', '1:2;');
+        Observer.Expect('filled known', 'Yes');
+        Observer.Expect('filled taken', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -54,7 +88,22 @@ codeunit 70896 "LT UL Login Unchanged B"
         Reporter: Codeunit "LT UL Reporter";
     begin
         Reporter.Report(Observer, Filter, Filled);
-        Observer.Finish();
+        Observer.Expect('filter resolving', 'No');
+        Observer.Expect('filter filtered', 'No');
+        Observer.Expect('filter decided', 'Yes');
+        Observer.Expect('filter modules', '1:3;');
+        Observer.Expect('filter open modules', '0:');
+        Observer.Expect('filter known', 'Yes');
+        Observer.Expect('filter taken', 'Yes');
+        Observer.Expect('filter key', 'LT.UL.Key');
+        Observer.Expect('filled resolving', 'No');
+        Observer.Expect('filled filtered', 'No');
+        Observer.Expect('filled decided', 'No');
+        Observer.Expect('filled modules', '3:1;2;3;');
+        Observer.Expect('filled open modules', '1:2;');
+        Observer.Expect('filled known', 'Yes');
+        Observer.Expect('filled taken', 'Yes');
+        Observer.Verify();
     end;
 }
 
