@@ -524,6 +524,11 @@ codeunit 88422 "CNP Path Test"
         Row.Insert();
     end;
 
+    local procedure RunYesNoGuarded(var Row: Record "CKK Row" temporary): Boolean
+    begin
+        exit(Codeunit.Run(Codeunit::"CNP YesNo Run", Row));
+    end;
+
     local procedure ObserveLibrary(var Observer: Codeunit "Probe Observer"; Lib: Codeunit "CNP Library"; Names: Text)
     var
         Name: Text;
@@ -732,7 +737,8 @@ codeunit 88422 "CNP Path Test"
         ResetEntries(false);
         Prime(212);
         Header(Row);
-        LibraryWarehouse.PostGuarded(Row, 1, false);
+        asserterror LibraryWarehouse.PostGuarded(Row, 1, false);
+        Observer.ObserveError(\'run\');
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after');
         Observer.Observe('entries', Entries());
         Observer.Finish();
@@ -747,7 +753,8 @@ codeunit 88422 "CNP Path Test"
         ResetEntries(true);
         Prime(213);
         Header(Row);
-        LibraryWarehouse.PostGuarded(Row, 2, true);
+        asserterror LibraryWarehouse.PostGuarded(Row, 2, true);
+        Observer.ObserveError(\'run\');
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after,second');
         Observer.Observe('entries', Entries());
         Observer.Finish();
@@ -834,10 +841,8 @@ codeunit 88422 "CNP Path Test"
         Prime(225);
         Spy.Configure(2, false, true, 0, false);
         Header(Row);
-        if Codeunit.Run(Codeunit::"CNP YesNo Run", Row) then
-            Observer.Observe('result', 'true')
-        else
-            Observer.Observe('result', 'false');
+        asserterror RunYesNoGuarded(Row);
+        Observer.ObserveError('run');
         ObserveSpy(Observer, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
         Observer.Finish();
@@ -933,6 +938,162 @@ codeunit 88422 "CNP Path Test"
         Prime(235);
         Spy.Configure(2, false, false, 0, false);
         Header(Row);
+        asserterror YesNo.Preview(Row);
+        Observer.ObserveError('preview');
+        ObserveSpy(Observer, 'run.result,owner,holder.afterrun,end,after,cleared,preview.result,preview.lasterror');
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    // AfterCommit: the same cells with Commit() right before the guarded run. Microsoft's preview test
+    // (PreviewInventoryPickPost_SalesOrder) commits right before Preview, so no write transaction is open there.
+
+    [Test]
+    procedure LibraryGuarded_NeverCalled_OwnerWritesInOnRun_AfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(212);
+        Header(Row);
+        Commit();
+        LibraryWarehouse.PostGuarded(Row, 1, false);
+        ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after');
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LibraryGuarded_NeverCalled_OwnerRunsInOnRun_ThenLibraryRuns_AfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(213);
+        Header(Row);
+        Commit();
+        LibraryWarehouse.PostGuarded(Row, 2, true);
+        ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after,second');
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CodeunitRunGuarded_NeverCalled_OwnerRunsInOnRun_ThenYesNoRuns_AfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Spy: Codeunit "CNP Spy";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(225);
+        Spy.Configure(2, false, true, 0, false);
+        Header(Row);
+        Commit();
+        if Codeunit.Run(Codeunit::"CNP YesNo Run", Row) then
+            Observer.Observe('result', 'true')
+        else
+            Observer.Observe('result', 'false');
+        ObserveSpy(Observer, 'owner,end,after,second,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Preview_NeverCalled_OwnerWritesInOnRun_AfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Spy: Codeunit "CNP Spy";
+        YesNo: Codeunit "CNP YesNo Prev";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(231);
+        Spy.Configure(1, false, false, 0, true);
+        Header(Row);
+        Commit();
+        asserterror YesNo.Preview(Row);
+        Observer.ObserveError('preview');
+        ObserveSpy(Observer, 'run.result,run.error,owner,beforeerror,holder.afterrun,holder.afterrun.si,end,after,cleared,preview.result,preview.lasterror');
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Preview_WrittenBefore_OwnerWritesInOnRun_AfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Spy: Codeunit "CNP Spy";
+        YesNo: Codeunit "CNP YesNo Prev";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(232);
+        Spy.Configure(1, false, false, 5, true);
+        Header(Row);
+        Commit();
+        asserterror YesNo.Preview(Row);
+        Observer.ObserveError('preview');
+        ObserveSpy(Observer, 'run.result,owner,beforeerror,holder.afterrun,holder.afterrun.a,holder.afterrun.si,end,preview.result');
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Preview_NeverCalled_OwnerRunsInOnRun_AfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Spy: Codeunit "CNP Spy";
+        YesNo: Codeunit "CNP YesNo Prev";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(233);
+        Spy.Configure(2, false, false, 0, true);
+        Header(Row);
+        Commit();
+        asserterror YesNo.Preview(Row);
+        Observer.ObserveError('preview');
+        ObserveSpy(Observer, 'run.result,run.error,owner,beforeerror,holder.afterrun,end,preview.result');
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Preview_NeverCalled_OwnerRunsInOnRun_HolderRunsInOnRun_AfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Spy: Codeunit "CNP Spy";
+        YesNo: Codeunit "CNP YesNo Prev";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(234);
+        Spy.Configure(2, true, false, 0, true);
+        Header(Row);
+        Commit();
+        asserterror YesNo.Preview(Row);
+        Observer.ObserveError('preview');
+        ObserveSpy(Observer, 'run.result,owner,inside,beforeerror,holder.afterrun,holder.afterrun.si,end,preview.result');
+        Observer.Observe('entries', Entries());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PreviewNoRaise_NeverCalled_OwnerRunsInOnRun_AfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Spy: Codeunit "CNP Spy";
+        YesNo: Codeunit "CNP YesNo Prev";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(true);
+        Prime(235);
+        Spy.Configure(2, false, false, 0, false);
+        Header(Row);
+        Commit();
         asserterror YesNo.Preview(Row);
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,holder.afterrun,end,after,cleared,preview.result,preview.lasterror');
