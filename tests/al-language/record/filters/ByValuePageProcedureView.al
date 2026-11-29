@@ -886,6 +886,12 @@ codeunit 97199 "REC BVPage Tests"
         Temp.FindFirst();
         Observer.Observe('caller', 'key=' + Temp.CurrentKey() + ' filters={' + Temp.GetFilters() + '} view=' + Temp.GetView());
         Observer.Observe('param', Callee.AdHocFiltered(Temp));
+#if BC28PLUS
+        Observer.Expect('caller', 'key=Note filters={Line No.: 2..3} view=VERSION(1) SORTING(Note) WHERE(Line No.=FILTER(2..3))');
+        Observer.Expect('param', 'temp=No key=Head No.,Line No. filters={} view=VERSION(1) SORTING(Head No.,Line No.) order=H1/10000 H1/20000 H2/10000');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
