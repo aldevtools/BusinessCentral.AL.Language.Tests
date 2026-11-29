@@ -12,7 +12,8 @@
 //   - three levels, no rows: a parent, a child and a grandchild, the parent breaks.
 //   Readings through WR Helper.Save, as in WrMergeTests.al: whether the save completed, what it returned, the error text and code,
 //   the first four bytes (37,80,68,70 is %PDF) and whether the stream is not empty.
-//   Observe round: every test ends with Observer.Finish(), which fails the test with the readings (OBSERVE:...); nothing is asserted yet.
+//   BC 28 and later: the readings of a local BC 29.0.54011.57673 (Linux, W1, en-US session). BC 27.5: an observe round, not measured
+//   yet.
 // BC versions: 27, 28, 29 by CI
 report 91740 "RPT SaveNest Rows"
 {
@@ -163,7 +164,17 @@ codeunit 91744 "RPT SaveNest Rows Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveNest Rows", ReportFormat::Pdf, TempBlob);
+#if BC28PLUS
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
 
@@ -180,7 +191,17 @@ codeunit 91745 "RPT SaveNest No Rows Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveNest No Rows", ReportFormat::Pdf, TempBlob);
+#if BC28PLUS
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
 
@@ -197,7 +218,17 @@ codeunit 91746 "RPT SaveNest Child Empty Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveNest Child Empty", ReportFormat::Pdf, TempBlob);
+#if BC28PLUS
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
 
@@ -214,6 +245,16 @@ codeunit 91747 "RPT SaveNest Three Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveNest Three No Rows", ReportFormat::Pdf, TempBlob);
+#if BC28PLUS
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
