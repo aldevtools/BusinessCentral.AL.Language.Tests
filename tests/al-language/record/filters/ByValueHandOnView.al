@@ -630,8 +630,8 @@ codeunit 89853 "BVH Hand On Tests"
         Line: Record "BVH Line";
         Buffer: Record "BVH Buffer";
     begin
-        // A filter in filter group 1 that an earlier test left is seen by this variable too (ByValueRecordView.al,
-        // ByValue_Group1Filter_OtherInstance), and DeleteAll would keep the rows it hides. So clear it first.
+        // A filter in group 1 is session-wide (ByValueRecordView.al, ByValue_Group1Filter_OtherInstance). Clear it first, so a
+        // filter that A_Validate_Proc_Group1Filter left after a failure cannot hide rows from DeleteAll or from any later test.
         Row.FilterGroup(1);
         Row.SetRange(Amount);
         Row.FilterGroup(0);
