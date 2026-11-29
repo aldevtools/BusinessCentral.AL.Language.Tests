@@ -20,8 +20,12 @@
 //       cache watches (70891); what each cache notes.
 //   Each cell is read in the first tests of codeunit A, after the test writes in codeunit A, and in codeunit B.
 // Measured on local BC on Linux legs 27.5, 28.5 and 29.0 (the CI leg setup, fresh stack per leg, the hub test runner); same values on
-//   all three. Every local session was of the kind where Microsoft's login code writes "User Login" (9008) first; the assertions do
-//   not depend on the kind of session.
+//   all three. The first leg's sessions were of the kind where Microsoft's login code writes "User Login" (9008) first. A second
+//   local leg on the same three majors (2026-11-29, runner issue 9699: the test codeunits run three times in a row, the empty
+//   cache's load table ignored and named by a local-only test) also measured the other kind: in the first run the cache loaded on
+//   9008, in the second and third runs (new sessions seconds after the last login) on 98456 "LT LM XA Write", the first partner
+//   write of the login (LmXaMemoShapes.al), inside a login subscriber. Every other W1 value was the same in both kinds; the
+//   assertions do not depend on the kind of session.
 // BC result:
 //   W1. Checked Yes, Activated No, Loaded Yes, MonLoaded Yes, Disabled No. The cache was loaded by an insert or modify event of a table
 //       that is not this probe's (9008 in the measured sessions: other XApp A probes answer true for 9008 and for their own tables), so
@@ -41,7 +45,7 @@
 //       wrapper (corpus probe LsLoginSubscriberTests.al cell D: the count depends on the test runner).
 //   W5. The test's two inserts and its modify on 70890 reach the seeded and the kept cache (I70890;I70890;M70890); the insert on 70891
 //       (no cache answers true) reaches no cache; the empty cache stays as it was. Codeunit B sees the same values.
-//   Not measured: a session whose first write event comes from this probe's own tables (the empty cache then loads on 98902); the
+//   Not measured: a session whose first write event comes from this probe's own tables (98902); the
 //   websocket runner's 130450 ask reaching a cache that answers true for 130450 (not asked here on purpose: such an answer raises the
 //   database events of the runner's rows for every subscriber in the corpus run).
 // BC versions: 27 - 29
