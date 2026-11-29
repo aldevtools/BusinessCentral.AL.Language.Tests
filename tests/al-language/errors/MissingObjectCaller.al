@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); objects 68761-68769 below (self-contained)
+// local object: the codeunits, the table and the interface below are the call chains under test
 // Probe: al-runner issue 9715. Which object the missing-object error names as the caller ("from the object X"), for a
 // codeunit, report, page, xmlport and query id that no app declares, run from the test method itself, from a local
 // procedure of the test codeunit, from a helper codeunit, from a codeunit a helper calls (nested), three codeunits deep,
