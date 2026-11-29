@@ -3847,6 +3847,11 @@ codeunit 99574 "GRA Tests"
     // [CommitBehavior(CommitBehavior::Error)] procedure, logs the nested result, then raises Error(''), like "GRC Outer" of
     // ConsistentGuardedRunEnd.al. The caller runs the outer codeunit guarded: x = the row 'caller' of GRA X, xkey = the same with
     // SetRange(Id, 1), tmp = a temporary GRA X record (one row 'temp'), z = the row 'caller' of GRA Z, n = no record.
+    // What BC did: a nested drop (the nested run fails, with or without a mark: nested=No Dialog) and then the outer Error('') gives
+    //   run=No with code Dialog and an empty text, the same with every argument (GRA X, Key filter, temporary, GRA Z) as without one.
+    //   When the nested codeunit ends holding a mark (StartX_Ends), the nested run does not return (no 'nested=' line): the outer run
+    //   returns No with DB:TableInConsistent naming GRA X, with and without an argument. A later Commit does not raise; only the
+    //   committed rows are durable.
     local procedure CellOuter(var Observer: Codeunit "Probe Observer"; Kind: Text; NewSteps: Text)
     begin
         Initialize(NewSteps);
@@ -3909,7 +3914,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'x', 'startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;nested=No Dialog;run=No;text=;code=Dialog;arg=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3918,7 +3929,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'xkey', 'startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;nested=No Dialog;run=No;text=;code=Dialog;arg=caller fg=0 g0=[id:1 name: df:No] g2=[] mo=No mark=No n=1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3927,7 +3944,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'tmp', 'startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;nested=No Dialog;run=No;text=;code=Dialog;arg=temp fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3936,7 +3959,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'z', 'startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;nested=No Dialog;run=No;text=;code=Dialog;arg=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3945,7 +3974,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'n', 'startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;nested=No Dialog;run=No;text=;code=Dialog;arg=none;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3954,7 +3989,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'x', 'startx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;out;run=No;text=The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.;code=DB:TableInConsistent;arg=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3963,7 +4004,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'n', 'startx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;out;run=No;text=The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.;code=DB:TableInConsistent;arg=none;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3972,7 +4019,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'x', 'err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;nested=No Dialog;run=No;text=;code=Dialog;arg=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3981,7 +4034,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellOuter(Observer, 'n', 'err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in;nested=No Dialog;run=No;text=;code=Dialog;arg=none;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 }
 
