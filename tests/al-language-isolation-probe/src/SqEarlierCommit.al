@@ -1,6 +1,6 @@
 namespace ALLanguage.IsolationProbe;
 
-// Probe (observe draft): a number sequence that an earlier test of the codeunit made and committed in a stretch that mixes
+// Probe: a number sequence that an earlier test of the codeunit made and committed in a stretch that mixes
 // access kinds, then a later test fails (AL Runner issue 9473). Extends SqMixedAccess.al, whose cells make the sequence
 // in the failed test itself. Shapes only; no Microsoft code. Fixtures: SqMixedAccessFixture.al.
 
@@ -68,7 +68,7 @@ codeunit 79578 "LT SQM EA"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TBD' then
+        if Actual <> 'initialized=Yes | name=cur=2 | preview=cur=-2000000001 | name2=cur=1 | preview2=cur=-2000000001 | entries2=1 | rows=B1,B2,C1,INIT | entries=1 | next=3 | preview next=-2000000000 | name after=cur=3' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -160,7 +160,7 @@ codeunit 79579 "LT SQM EB"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TBD' then
+        if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | pv=No:'''' | rows=B1,C1,D1,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -233,7 +233,7 @@ codeunit 79580 "LT SQM EC"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TBD' then
+        if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -305,7 +305,7 @@ codeunit 79581 "LT SQM ED"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TBD' then
+        if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,C1,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -381,7 +381,7 @@ codeunit 79582 "LT SQM EE"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TBD' then
+        if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,C1,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -467,7 +467,7 @@ codeunit 79583 "LT SQM EF"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TBD' then
+        if Actual <> 'initialized=Yes | name=cur=3 | preview=cur=-2000000001 | rows=B1,B2,D1,INIT | entries=1 | next=4 | preview next=-2000000000 | name after=cur=4' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -543,7 +543,7 @@ codeunit 79584 "LT SQM EG"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TBD' then
+        if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
