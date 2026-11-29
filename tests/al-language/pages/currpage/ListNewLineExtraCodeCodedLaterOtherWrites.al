@@ -3,18 +3,19 @@
 // local object: a List page with page code and three CardPart FactBoxes whose third enqueues a page background task, whose
 //   table field's OnValidate inserts the page's new line, and whose later SetValue's control writes rows of other tables and of
 //   its own between its save and its update, are what is under test
-// Fixtures used: own tables 84000 to 84004, pages 84008 to 84010, 84012, 84015, 84018, 84021, 84024, codeunits 84005 to 84007,
-//   84011, 84013 and 84014, 84016 and 84017, 84019 and 84020, 84022 and 84023, 84025, test codeunit 84026
+// Fixtures used: own tables 84000 to 84004, pages 84008 to 84010, 84012, 84015, 84018, 84021, 84024, 84027, codeunits 84005 to
+//   84007, 84011, 84013 and 84014, 84016 and 84017, 84019 and 84020, 84022 and 84023, 84025 and 84026, 84028, test codeunit
+//   84029
 // Probe (al-runner issue 9655): the page of ListNewLineExtraCodeCodedRecModify.al's repro whose Value control, after
 //   CurrPage.SaveRecord(), Rec read again, a stamp row inserted and Rec's Status set and modified by a codeunit, and before
 //   CurrPage.Update(false), passes Rec to a codeunit, Recalc, that writes five times: a Modify of a Tally row the test
 //   committed, a Modify of the same row through a second record, two ModifyAll calls on the page's table filtered to lines of
 //   the group with a Status (the line has one by then), with RunTrigger false, and a Modify of a Ledger row the test committed;
 //   then it reads Rec again with GetBySystemId. Four variations of Recalc, each on a copy of the page, keep one part: the two
-//   Modify calls of the Tally row, the two ModifyAll calls, one Modify of a Tally row and one of a Ledger row, and the two
-//   ModifyAll calls with RunTrigger true. Each page is opened with Page.RunModal on a record filtered to one empty group.
-//   Readings: what the page and its parts show after each SetValue, the rows after OK, the detail, stamp and tally tables.
-//   Measured on a local BC 29.1 OnPrem w1 container.
+//   Modify calls of the Tally row, the two ModifyAll calls, one Modify of a Tally row and one of a Ledger row, the two
+//   ModifyAll calls with RunTrigger true, and one Modify of the Tally row. Each page is opened with Page.RunModal on a record
+//   filtered to one empty group. Readings: what the page and its parts show after each SetValue, the rows after OK, the detail,
+//   stamp and tally tables. Measured on a local BC 29.1 OnPrem w1 container.
 // Not measured: a Modify with RunTrigger true, a row of another table stored after the open, a row inserted or deleted by
 //   Recalc, a Commit, a RecordRef.
 // BC versions: 27, 28, 29
@@ -1092,7 +1093,167 @@ codeunit 84025 "LT NX3 Bulk Trigger Opener"
     end;
 }
 
-codeunit 84026 "LT NX3 Tests"
+// The probe's Recalc with only one Modify of a Tally row.
+codeunit 84026 "LT NX3 Once Recalc"
+{
+    procedure Run(var Line: Record "LT NX3 Line")
+    var
+        Tally: Record "LT NX3 Tally";
+        TallyAgain: Record "LT NX3 Tally";
+        Other: Record "LT NX3 Line";
+        Ledger: Record "LT NX3 Ledger";
+    begin
+        Tally.Get('T');
+        Tally.Hits += 1;
+        Tally.Modify();
+        if Line.GetBySystemId(Line.SystemId) then;
+    end;
+}
+
+// The probe's page whose control calls the Once Recalc codeunit.
+page 84027 "LT NX3 Once Lines"
+{
+    PageType = List;
+    SourceTable = "LT NX3 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NX3 Stamper";
+                        Applier: Codeunit "LT NX3 Applier";
+                        Recalc: Codeunit "LT NX3 Once Recalc";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        Recalc.Run(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NX3 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NX3 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NX3 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NX3 Line")
+    var
+        Other: Record "LT NX3 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 84028 "LT NX3 Once Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NX3 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NX3 Once Lines", Line);
+    end;
+}
+
+codeunit 84029 "LT NX3 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1176,6 +1337,21 @@ codeunit 84026 "LT NX3 Tests"
         Check('tally', '0', TallyHits());
     end;
 
+    [Test]
+    [HandlerFunctions('OnceHandler')]
+    procedure NewLine_LaterSetValueModifiesOneOtherRowBetweenSaveAndUpdate_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NX3 Once Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('tally', '1', TallyHits());
+    end;
+
     [ModalPageHandler]
     procedure LinesHandler(var Lines: TestPage "LT NX3 Lines")
     begin
@@ -1230,6 +1406,19 @@ codeunit 84026 "LT NX3 Tests"
 
     [ModalPageHandler]
     procedure BulkTriggerHandler(var Lines: TestPage "LT NX3 Bulk Trigger Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure OnceHandler(var Lines: TestPage "LT NX3 Once Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
