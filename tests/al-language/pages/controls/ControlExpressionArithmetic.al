@@ -11,11 +11,14 @@
 // Probe: written against a local BC 29.1.57326.57497 container; every literal asserted below is what that container produced.
 //   Other BC versions are checked by the corpus CI matrix.
 // Facts:
-//   - Visible of a field control with a binary arithmetic operator (div, /, mod, *, +, a binary -; with or without parentheses,
-//     between two arithmetic terms, on literals only, + of a Text field): the page opens, the row shows and saves, nothing
-//     raises (also a division by zero), and the TestPage reads Visible Yes on a Card, whatever the value of the expression, and
-//     No in the repeater of a List page and of a ListPart on a Card. On a Card: a control directly in the content area or in a
-//     group, after OpenView, OpenEdit, OpenNew, a Trap of Page.Run and in a ModalPageHandler of Page.RunModal.
+//   - BC 29 (CI 29.0, local 29.1): Visible of a field control with a binary arithmetic operator (div, /, mod, *, +, a binary -; with
+//     or without parentheses, between two arithmetic terms, on literals only, + of a Text field): the page opens, the row shows
+//     and saves, nothing raises (also a division by zero), and the TestPage reads Visible Yes on a Card, whatever the value of
+//     the expression, and No in the repeater of a List page and of a ListPart on a Card. On a Card: a control directly in the
+//     content area or in a group, after OpenView, OpenEdit, OpenNew, a Trap of Page.Run and in a ModalPageHandler of
+//     Page.RunModal. The tests of these cells end in From29.
+//   - BC 27 and 28 (`#else`): every open of such a page fails as an Editable with arithmetic does (below), Visible included;
+//     a Page.RunModal fails before its handler runs, so the two RunModal cells exist on 29 only.
 //   - A unary minus (-Rec."Entry No." > 0) and a negative literal (Rec."Entry No." < -1) are no arithmetic for this rule: the
 //     expression is evaluated, like a comparison without an operator (Visible No on a Card for a false one).
 //   - A comparison without arithmetic is evaluated at the open, on an empty Rec: Yes or No by its value, on a Card and in a List
@@ -29,11 +32,12 @@
 //     The quoted expression is BC's rewrite: Rec. dropped, a page variable named p<page id>p<page id><name>, a space inside
 //     each parenthesis. Without parentheses the text ends "End of expression expected.". A unary minus and a negative literal
 //     open, and the expression is evaluated.
-//   - Visible with arithmetic does not change the triggers: OnInit, OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord, and
-//     again for GoToKey, then OnClosePage.
+//   - Visible with arithmetic does not change the triggers on BC 29: OnInit, OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord,
+//     and again for GoToKey, then OnClosePage.
+//   - The quoted text of a literal-only expression keeps its spacing on 27 and 28: '(1 + 1) = 3' at index '3'.
 //   - HideValue with arithmetic: the page opens and GoToKey runs; reading the control's Value raises the same error.
 // local object: the control expressions and the page shapes are under test.
-// BC versions: 29.1 (local); 27.5, 28.5 and 29 by the corpus CI matrix.
+// BC versions: 29.1 (local) and the corpus CI matrix: 27.5, 28.5, 29.0. Version-gated tests use `#if BC29PLUS` / `#else`.
 
 table 82000 "CEA Row"
 {
@@ -1932,12 +1936,13 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Shown: Text;
 
     [Test]
-    procedure VisibleDivZero_CardDirect_OpenView_ReadsYes()
+    procedure VisibleDivZero_CardDirect_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div Zero Direct";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -1946,16 +1951,24 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82001p82001Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleDivZero_CardDirect_OpenEdit_ReadsYesAndSaves()
+    procedure VisibleDivZero_CardDirect_OpenEdit_ReadsYesAndSavesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div Zero Direct";
         Row: Record "CEA Row";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenEdit();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -1971,8 +1984,16 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('editable', 'Yes');
         Observer.Expect('stored', 'D2/N2');
         Observer.Verify();
+#else
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82001p82001Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
+#if BC29PLUS
     [Test]
     [HandlerFunctions('DirectHandler')]
     procedure VisibleDivZero_CardDirect_RunModal_ReadsYesAndSaves()
@@ -1990,14 +2011,16 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('stored', 'D1/N2');
         Observer.Verify();
     end;
+#endif
 
     [Test]
-    procedure VisibleDivZero_CardGroup_OpenView_ReadsYes()
+    procedure VisibleDivZero_CardGroup_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div Zero";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2006,16 +2029,24 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82002p82002Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleDivZero_CardGroup_OpenEdit_ReadsYesAndSaves()
+    procedure VisibleDivZero_CardGroup_OpenEdit_ReadsYesAndSavesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div Zero";
         Row: Record "CEA Row";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenEdit();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2031,22 +2062,38 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('editable', 'Yes');
         Observer.Expect('stored', 'D2/N2');
         Observer.Verify();
+#else
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82002p82002Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleDivZero_CardGroup_OpenNew_ReadsYes()
+    procedure VisibleDivZero_CardGroup_OpenNew_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div Zero";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenNew();
         Observer.Observe('visible', Format(P.Description.Visible()));
         P.Close();
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenNew();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82002p82002Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
+#if BC29PLUS
     [Test]
     [HandlerFunctions('GroupHandler')]
     procedure VisibleDivZero_CardGroup_RunModal_ReadsYesAndSaves()
@@ -2064,15 +2111,17 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('stored', 'D1/N2');
         Observer.Verify();
     end;
+#endif
 
     [Test]
-    procedure VisibleDivZero_CardGroup_TrapPageRun_ReadsYes()
+    procedure VisibleDivZero_CardGroup_TrapPageRun_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div Zero";
         Opener: Codeunit "CEA Opener";
     begin
         Initialize();
+#if BC29PLUS
         P.Trap();
         Opener.RunGroup(1);
         Observer.Observe('value', P.Description.Value());
@@ -2081,15 +2130,24 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        P.Trap();
+        asserterror Opener.RunGroup(1);
+        Observer.ObserveError('run');
+        Observer.Expect('run|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82002p82002Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('run|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleSlashZero_Card_OpenView_ReadsYes()
+    procedure VisibleSlashZero_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Slash Zero";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2098,15 +2156,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." / p82003p82003Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleDivFalse_Card_OpenView_ReadsYes()
+    procedure VisibleDivFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2115,15 +2181,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82004p82004One ) < 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleDivTrue_Card_OpenView_ReadsYes()
+    procedure VisibleDivTrue_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div True";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2132,15 +2206,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82005p82005One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisiblePlusFalse_Card_OpenView_ReadsYes()
+    procedure VisiblePlusFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Plus False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2149,15 +2231,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." + p82006p82006One ) < 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleMinusFalse_Card_OpenView_ReadsYes()
+    procedure VisibleMinusFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Minus False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2166,15 +2256,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." - p82007p82007One ) > 100'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleTimesFalse_Card_OpenView_ReadsYes()
+    procedure VisibleTimesFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Times False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2183,15 +2281,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." * p82008p82008One ) < 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleModFalse_Card_OpenView_ReadsYes()
+    procedure VisibleModFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Mod False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2200,6 +2306,13 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." mod p82009p82009One ) > 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
@@ -2220,12 +2333,13 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
     end;
 
     [Test]
-    procedure VisibleNoParenFalse_Card_OpenView_ReadsYes()
+    procedure VisibleNoParenFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V No Paren False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2234,15 +2348,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''"Entry No." + p82011p82011One < 0'' at index ''12''. The error is: End of expression expected..');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleTwoTermsFalse_Card_OpenView_ReadsYes()
+    procedure VisibleTwoTermsFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Two Terms False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2251,15 +2373,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." + p82012p82012One ) < ( "Entry No." - p82012p82012One )'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleLiteralsFalse_Card_OpenView_ReadsYes()
+    procedure VisibleLiteralsFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Literals False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2268,15 +2398,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''(1 + 1) = 3'' at index ''3''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleTextPlusFalse_Card_OpenView_ReadsYes()
+    procedure VisibleTextPlusFalse_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Text Plus False";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2285,6 +2423,13 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( Description + ''x'' ) = '''''' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
@@ -2339,12 +2484,13 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
     end;
 
     [Test]
-    procedure VisibleMixed_Card_OpenView_PlainEvaluatedArithmeticYes()
+    procedure VisibleMixed_Card_OpenView_PlainEvaluatedArithmeticYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Mixed";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('entry-visible', Format(P."Entry No.".Visible()));
@@ -2355,15 +2501,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('description-visible', 'Yes');
         Observer.Expect('note-visible', 'No');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82018p82018One ) < 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleGroupDivZero_Card_OpenView_FieldReadsYes()
+    procedure VisibleGroupDivZero_Card_OpenView_FieldReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Group Div Zero";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2372,15 +2526,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82019p82019Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleActionPlus_Card_OpenView_ReadsYes()
+    procedure VisibleActionPlus_Card_OpenView_ReadsYesFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Action Plus";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('action-visible', Format(P.Go.Visible()));
@@ -2389,15 +2551,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('action-visible', 'Yes');
         Observer.Expect('action-enabled', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." + p82040p82040One ) < 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleDivZero_ListRepeater_OpenView_ReadsNo()
+    procedure VisibleDivZero_ListRepeater_OpenView_ReadsNoFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA L Div Zero";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2406,15 +2576,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'No');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82020p82020Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleDivTrue_ListRepeater_OpenView_ReadsNo()
+    procedure VisibleDivTrue_ListRepeater_OpenView_ReadsNoFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA L Div True";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2423,15 +2601,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'No');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82021p82021One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisiblePlusTrue_ListRepeater_OpenView_ReadsNo()
+    procedure VisiblePlusTrue_ListRepeater_OpenView_ReadsNoFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA L Plus True";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2440,6 +2626,13 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'No');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." + p82022p82022One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
@@ -2477,12 +2670,13 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
     end;
 
     [Test]
-    procedure VisibleDivZero_ListRepeater_OpenEdit_ReadsNo()
+    procedure VisibleDivZero_ListRepeater_OpenEdit_ReadsNoFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA L Div Zero";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenEdit();
         P.GoToKey(1);
         Observer.Observe('value', P.Description.Value());
@@ -2491,15 +2685,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'No');
         Observer.Verify();
+#else
+        asserterror P.OpenEdit();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82020p82020Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleMixed_ListRepeater_OpenView_PlainEvaluatedArithmeticNo()
+    procedure VisibleMixed_ListRepeater_OpenView_PlainEvaluatedArithmeticNoFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA L Mixed";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('description-visible', Format(P.Description.Visible()));
@@ -2508,15 +2710,23 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('description-visible', 'No');
         Observer.Expect('note-visible', 'Yes');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82025p82025One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
-    procedure VisibleDivTrue_ListPartOnCard_OpenView_ReadsNo()
+    procedure VisibleDivTrue_ListPartOnCard_OpenView_ReadsNoFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA LP Host";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('value', P.Lines.Description.Value());
@@ -2525,6 +2735,13 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('value', 'D1');
         Observer.Expect('visible', 'No');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82026p82026One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
@@ -2845,13 +3062,14 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
     end;
 
     [Test]
-    procedure VisibleDivZero_CardLogged_OpenView_ReadsYesTriggersAsUsual()
+    procedure VisibleDivZero_CardLogged_OpenView_ReadsYesTriggersAsUsualFrom29()
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div Logged";
         Log: Codeunit "CEA Log";
     begin
         Initialize();
+#if BC29PLUS
         P.OpenView();
         P.GoToKey(1);
         Observer.Observe('visible', Format(P.Description.Visible()));
@@ -2860,6 +3078,15 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('visible', 'Yes');
         Observer.Expect('log', 'OnInit,OnOpenPage,OnAfterGetRecord,OnAfterGetCurrRecord,OnAfterGetRecord,OnAfterGetCurrRecord,OnClosePage');
         Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82053p82053Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Expect('log', 'OnInit,OnOpenPage,OnAfterGetRecord,OnAfterGetCurrRecord');
+        Observer.Verify();
+#endif
     end;
 
     [Test]
