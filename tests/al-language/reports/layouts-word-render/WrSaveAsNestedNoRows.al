@@ -15,8 +15,8 @@
 //   Each test codeunit also saves its report with the statement form (the tests ending in _Statement): Report.SaveAs as a statement,
 //   inside asserterror for the two reports without rows (GetLastErrorText and GetLastErrorCode after it), plain for the two with rows;
 //   then the first four bytes and whether the stream is not empty.
-//   BC 28 and later: the readings of a local BC 29.0.54011.57673 (Linux, W1, en-US session). BC 27.5: an observe round, not measured
-//   yet.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings, both 27.5 legs alike, so
+//   they hold on every version with no version guard.
 // BC versions: 27, 28, 29 by CI
 report 91740 "RPT SaveNest Rows"
 {
@@ -167,7 +167,6 @@ codeunit 91744 "RPT SaveNest Rows Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveNest Rows", ReportFormat::Pdf, TempBlob);
-#if BC28PLUS
         Observer.Expect('completed', 'Yes');
         Observer.Expect('returned', 'Yes');
         Observer.Expect('err|text', '');
@@ -175,9 +174,6 @@ codeunit 91744 "RPT SaveNest Rows Tests"
         Observer.Expect('head', '37,80,68,70,');
         Observer.Expect('length > 0', 'Yes');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The statement form: Report.SaveAs as a statement.
@@ -193,13 +189,9 @@ codeunit 91744 "RPT SaveNest Rows Tests"
         Report.SaveAs(Report::"RPT SaveNest Rows", '', ReportFormat::Pdf, OutS);
         Observer.Observe('head', Helper.Head(TempBlob));
         Observer.Observe('length > 0', Format(TempBlob.Length() > 0));
-#if BC28PLUS
         Observer.Expect('head', '37,80,68,70,');
         Observer.Expect('length > 0', 'Yes');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
 
@@ -216,7 +208,6 @@ codeunit 91745 "RPT SaveNest No Rows Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveNest No Rows", ReportFormat::Pdf, TempBlob);
-#if BC28PLUS
         Observer.Expect('completed', 'Yes');
         Observer.Expect('returned', 'No');
         Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
@@ -224,9 +215,6 @@ codeunit 91745 "RPT SaveNest No Rows Tests"
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The statement form: Report.SaveAs as a statement inside asserterror.
@@ -245,15 +233,11 @@ codeunit 91745 "RPT SaveNest No Rows Tests"
         Observer.Observe('err|code', GetLastErrorCode());
         Observer.Observe('head', Helper.Head(TempBlob));
         Observer.Observe('length > 0', Format(TempBlob.Length() > 0));
-#if BC28PLUS
         Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
         Observer.Expect('err|code', 'ReportResultEmpty');
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
 
@@ -270,7 +254,6 @@ codeunit 91746 "RPT SaveNest Child Empty Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveNest Child Empty", ReportFormat::Pdf, TempBlob);
-#if BC28PLUS
         Observer.Expect('completed', 'Yes');
         Observer.Expect('returned', 'Yes');
         Observer.Expect('err|text', '');
@@ -278,9 +261,6 @@ codeunit 91746 "RPT SaveNest Child Empty Tests"
         Observer.Expect('head', '37,80,68,70,');
         Observer.Expect('length > 0', 'Yes');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The statement form: Report.SaveAs as a statement.
@@ -296,13 +276,9 @@ codeunit 91746 "RPT SaveNest Child Empty Tests"
         Report.SaveAs(Report::"RPT SaveNest Child Empty", '', ReportFormat::Pdf, OutS);
         Observer.Observe('head', Helper.Head(TempBlob));
         Observer.Observe('length > 0', Format(TempBlob.Length() > 0));
-#if BC28PLUS
         Observer.Expect('head', '37,80,68,70,');
         Observer.Expect('length > 0', 'Yes');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
 
@@ -319,7 +295,6 @@ codeunit 91747 "RPT SaveNest Three Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveNest Three No Rows", ReportFormat::Pdf, TempBlob);
-#if BC28PLUS
         Observer.Expect('completed', 'Yes');
         Observer.Expect('returned', 'No');
         Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
@@ -327,9 +302,6 @@ codeunit 91747 "RPT SaveNest Three Tests"
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The statement form: Report.SaveAs as a statement inside asserterror.
@@ -348,14 +320,10 @@ codeunit 91747 "RPT SaveNest Three Tests"
         Observer.Observe('err|code', GetLastErrorCode());
         Observer.Observe('head', Helper.Head(TempBlob));
         Observer.Observe('length > 0', Format(TempBlob.Length() > 0));
-#if BC28PLUS
         Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
         Observer.Expect('err|code', 'ReportResultEmpty');
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
