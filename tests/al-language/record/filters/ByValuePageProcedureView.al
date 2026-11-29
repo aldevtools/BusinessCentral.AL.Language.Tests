@@ -897,7 +897,12 @@ codeunit 97199 "REC BVPage Tests"
         Jnl.OpenEdit();
         Observer.Observe('journal', Log.GetSlot('journal'));
         Jnl.Close();
+#if BC28PLUS
+        Observer.Expect('journal', 'callee grp=0 key=Head No.,Line No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=3 holds=H1/10000 amount=5 note=old kind=K2 find=Yes reads=H1/10000 amount=5 note=old kind=K2 other=grp=0 -1={} 0={Kind: K1} 1={} 2={} 3={} 4={} 5={} 6={} n=2 tag=7;caller grp=0 -1={} 0={} 1={} 2={Head No.: H1} 3={} 4={} 5={} 6={} n=2');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -911,6 +916,11 @@ codeunit 97199 "REC BVPage Tests"
         Jnl.OpenEdit();
         Observer.Observe('journal', Log.GetSlot('journal'));
         Jnl.Close();
+#if BC28PLUS
+        Observer.Expect('journal', 'callee grp=0 key=Head No.,Line No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=3 holds=H1/10000 amount=5 note=old kind=K2 find=Yes reads=H1/10000 amount=5 note=old kind=K2 other=grp=0 -1={} 0={Kind: K1} 1={} 2={} 3={} 4={} 5={} 6={} n=2;caller grp=0 -1={} 0={} 1={} 2={Line No.: 10000} 3={} 4={} 5={} 6={} n=2');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
