@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); objects 68761-68764 below (self-contained)
+// Fixtures used: Probe Observer (69160); objects 68761-68769 below (self-contained)
 // Probe: al-runner issue 9715. Which object the missing-object error names as the caller ("from the object X"), for a
 // codeunit, report, page, xmlport and query id that no app declares, run from the test method itself, from a local
 // procedure of the test codeunit, from a helper codeunit, from a codeunit a helper calls (nested), and from the OnRun of
@@ -41,6 +41,16 @@ codeunit 68761 "MOC Inner"
     begin
         TempBlob.CreateOutStream(OutS);
         Query.SaveAsXml(Id, OutS);
+    end;
+
+    procedure RunMissingCodeunitViaLocal(Id: Integer)
+    begin
+        LocalRunMissingCodeunit(Id);
+    end;
+
+    local procedure LocalRunMissingCodeunit(Id: Integer)
+    begin
+        Codeunit.Run(Id);
     end;
 }
 
@@ -89,6 +99,78 @@ codeunit 68762 "MOC Outer"
     end;
 }
 
+codeunit 68765 "MOC Top"
+{
+    procedure RunMissingCodeunit(Id: Integer)
+    var
+        Outer: Codeunit "MOC Outer";
+    begin
+        Outer.RunMissingCodeunit(Id);
+    end;
+
+    procedure RunMissingReport(Id: Integer)
+    var
+        Outer: Codeunit "MOC Outer";
+    begin
+        Outer.RunMissingReport(Id);
+    end;
+}
+
+codeunit 68766 "MOC Publisher"
+{
+    procedure Raise(Id: Integer)
+    begin
+        OnMissingRun(Id);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnMissingRun(Id: Integer)
+    begin
+    end;
+}
+
+codeunit 68767 "MOC Subscriber"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"MOC Publisher", 'OnMissingRun', '', false, false)]
+    local procedure RunMissingOnEvent(Id: Integer)
+    begin
+        Codeunit.Run(Id);
+    end;
+}
+
+table 68768 "MOC Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    begin
+        Codeunit.Run(99999999);
+    end;
+}
+
+interface "MOC Missing Runner"
+{
+    procedure RunMissing(Id: Integer);
+}
+
+codeunit 68769 "MOC Impl" implements "MOC Missing Runner"
+{
+    procedure RunMissing(Id: Integer)
+    begin
+        Codeunit.Run(Id);
+    end;
+}
+
 codeunit 68763 "MOC Run Missing OnRun"
 {
     trigger OnRun()
@@ -112,6 +194,7 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Codeunit.Run(99999999);
         Observer.ObserveError('direct codeunit statement');
+        Observer.Expect('direct codeunit statement|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         Observer.Finish();
     end;
 
@@ -262,6 +345,82 @@ codeunit 68764 "MOC Missing Caller Tests"
         ClearLastError();
         asserterror Outer.SaveMissingQuery(99999999);
         Observer.ObserveError('nested query');
+        Observer.Finish();
+    end;
+
+    // ---- four deep: the test calls Top, Top calls Outer, Outer calls Inner, Inner makes the call ----
+
+    [Test]
+    procedure Deep_All()
+    var
+        Observer: Codeunit "Probe Observer";
+        Top: Codeunit "MOC Top";
+    begin
+        ClearLastError();
+        asserterror Top.RunMissingCodeunit(99999999);
+        Observer.ObserveError('deep codeunit');
+        ClearLastError();
+        asserterror Top.RunMissingReport(99999999);
+        Observer.ObserveError('deep report');
+        Observer.Finish();
+    end;
+
+    // ---- a helper codeunit's local procedure makes the call ----
+
+    [Test]
+    procedure HelperLocal_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Inner: Codeunit "MOC Inner";
+    begin
+        ClearLastError();
+        asserterror Inner.RunMissingCodeunitViaLocal(99999999);
+        Observer.ObserveError('helper local codeunit');
+        Observer.Finish();
+    end;
+
+    // ---- an event subscriber makes the call ----
+
+    [Test]
+    procedure Subscriber_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "MOC Publisher";
+    begin
+        ClearLastError();
+        asserterror Publisher.Raise(99999999);
+        Observer.ObserveError('subscriber codeunit');
+        Observer.Finish();
+    end;
+
+    // ---- a table trigger makes the call ----
+
+    [Test]
+    procedure TableTrigger_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MOC Row";
+    begin
+        ClearLastError();
+        Row.Id := 1;
+        asserterror Row.Insert(true);
+        Observer.ObserveError('table trigger codeunit');
+        Observer.Finish();
+    end;
+
+    // ---- an interface method makes the call ----
+
+    [Test]
+    procedure Interface_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Impl: Codeunit "MOC Impl";
+        Runner: Interface "MOC Missing Runner";
+    begin
+        ClearLastError();
+        Runner := Impl;
+        asserterror Runner.RunMissing(99999999);
+        Observer.ObserveError('interface codeunit');
         Observer.Finish();
     end;
 
