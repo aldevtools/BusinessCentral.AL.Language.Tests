@@ -17,7 +17,9 @@
 //   - shape 3: Row.Proc(Row) (Rec.Describe(Rec)) is called from a Worksheet page's OnAfterGetCurrRecord while Rec holds a filter in
 //     filter group 2 set by OnOpenPage: on a stored row, on a new line (DelayedInsert; the trigger's last run from New() through a
 //     SetValue), with the filter in group 0, from
-//     an OnAction trigger, through a procedure of the page, and (control) handing Rec to a codeunit procedure;
+//     an OnAction trigger, through a procedure of the page, and (control) handing Rec to a codeunit procedure; and (review of corpus
+//     pull request 1691) Rec.DescribeTwo(Rec, 7), a table procedure with a second parameter, and the group 2 filter on the second
+//     primary key field ("Line No." = 10000) with Rec.Describe(Rec);
 //   - a temporary record with an ad hoc key (SetCurrentKey on a field no key declares) handed by value to a parameter that is not
 //     declared temporary; and the same with a SetRange on the temporary record first, on the primary key's Line No. and on the
 //     ad hoc key's field Note, which no key declares (al-runner issue 9662).
@@ -27,8 +29,9 @@
 //   record that Copy()s the parameter and then SetRange(Kind, 'K1'): its filter group, filters per group and Count. The caller's
 //   readings right after the call: its filter group, filters per group and Count. Each reading is logged in a slot of the
 //   SingleInstance log (the last call wins), so a trigger that runs more than once logs its last run.
-//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings for every test, both 27.5
-//   legs alike, so they hold on every version with no version guard.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first seventeen tests: CI on 27.5 gave the same readings,
+//   both 27.5 legs alike, so they hold on every version with no version guard. The two review cells of corpus pull request 1691 are
+//   asserted for BC 28 and later; on BC 27.5 they are an observe round.
 // BC versions: 27, 28, 29 by CI
 
 table 97190 "REC BVPage Head"
@@ -73,6 +76,24 @@ table 97191 "REC BVPage Row"
     begin
         Result := Callee.DescribeCopy(Copy);
         exit(Result + ' other=' + Callee.CopyThenSetRange(Copy));
+    end;
+
+    // Rec.Proc(Rec, X): the same hand-off to a procedure with a second parameter.
+    procedure DescribeTwo(Copy: Record "REC BVPage Row"; Tag: Integer): Text
+    var
+        Callee: Codeunit "REC BVPage Callee";
+        Result: Text;
+    begin
+        Result := Callee.DescribeCopy(Copy);
+        exit(Result + ' other=' + Callee.CopyThenSetRange(Copy) + ' tag=' + Format(Tag));
+    end;
+
+    // The filter on the second primary key field instead of the first.
+    procedure SelectLine(Group: Integer)
+    begin
+        FilterGroup(Group);
+        SetRange("Line No.", 10000);
+        FilterGroup(0);
     end;
 
     procedure SelectBatch(Group: Integer)
@@ -472,10 +493,14 @@ page 97198 "REC BVPage Journal"
     var
         Log: Codeunit "REC BVPage Log";
     begin
-        Rec.SelectBatch(Log.GetGroup());
+        if Log.GetMode() = 8 then
+            Rec.SelectLine(Log.GetGroup())
+        else
+            Rec.SelectBatch(Log.GetGroup());
     end;
 
-    // Mode 0: Rec.Describe(Rec); mode 1: through a procedure of the page; mode 2 (control): a codeunit procedure.
+    // Mode 0: Rec.Describe(Rec); mode 1: through a procedure of the page; mode 2 (control): a codeunit procedure; mode 7:
+    // Rec.DescribeTwo(Rec, 7); mode 8: Rec.Describe(Rec) with the filter on "Line No." (OnOpenPage).
     trigger OnAfterGetCurrRecord()
     var
         Callee: Codeunit "REC BVPage Callee";
@@ -488,6 +513,10 @@ page 97198 "REC BVPage Journal"
                 Log.SetSlot('journal', 'callee ' + DescribeViaPage() + ';caller ' + Rec.CallerView());
             2:
                 Log.SetSlot('journal', 'callee ' + Callee.Describe(Rec) + ';caller ' + Rec.CallerView());
+            7:
+                Log.SetSlot('journal', 'callee ' + Rec.DescribeTwo(Rec, 7) + ';caller ' + Rec.CallerView());
+            8:
+                Log.SetSlot('journal', 'callee ' + Rec.Describe(Rec) + ';caller ' + Rec.CallerView());
         end;
     end;
 
@@ -853,5 +882,35 @@ codeunit 97199 "REC BVPage Tests"
         Observer.Expect('caller', 'key=Note filters={Note: a} view=VERSION(1) SORTING(Note) WHERE(Note=FILTER(a))');
         Observer.Expect('param', 'temp=No key=Head No.,Line No. filters={} view=VERSION(1) SORTING(Head No.,Line No.) order=H1/10000 H1/20000 H2/10000');
         Observer.Verify();
+    end;
+
+    // Review of corpus pull request 1691 (AL Runner pull request 9683): Rec.Proc(Rec, X) with a second parameter, and the group 2
+    // filter on the second primary key field.
+    [Test]
+    procedure ByValue_PageTrigger_RowProcRowTwoParams_Group2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Jnl: TestPage "REC BVPage Journal";
+    begin
+        Initialize();
+        Log.Arm(7, 2);
+        Jnl.OpenEdit();
+        Observer.Observe('journal', Log.GetSlot('journal'));
+        Jnl.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ByValue_PageTrigger_RowProcRow_Group2_SecondKeyField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Jnl: TestPage "REC BVPage Journal";
+    begin
+        Initialize();
+        Log.Arm(8, 2);
+        Jnl.OpenEdit();
+        Observer.Observe('journal', Log.GetSlot('journal'));
+        Jnl.Close();
+        Observer.Finish();
     end;
 }
