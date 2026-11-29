@@ -12,7 +12,7 @@
 //     a local Page variable, SetDoc(Date, Code), SetRec(Variant), Run(), caught by a TestPage Trap; no other TestPage open.
 //   Shape B (Prom): Worksheet over a temporary table, InsertAllowed = false, RefreshOnActivate = true, SourceTableView on a
 //     non-primary key, triggers OnInit, OnOpenPage (raises an integration event with three subscribers; one sets the caption
-//     text of the page's codeunit variable) and OnClosePage (calls the codeunit); expression `Mgt.GetCaption()`, a codeunit
+//     text of the page's codeunit variable and inserts one row into Rec) and OnClosePage (calls the codeunit); expression `Mgt.GetCaption()`, a codeunit
 //     with a Permissions property returning a Text variable. Opened by an action of a ListPart on a Document page the test
 //     opened with OpenView and Filter.SetFilter: a local temporary record with three SetRange filters on non-key fields,
 //     SetSource(Option), SetTableView, RunModal() as a statement; a ModalPageHandler invokes an action that inserts rows,
@@ -173,6 +173,14 @@ codeunit 82805 "DKW Sub One"
         if NewSrcType <> 1 then
             exit;
         NewMgt.SetCaption('Order ' + Entry.GetFilter("Src ID"));
+        Entry.Init();
+        Entry."Entry No." := 1;
+        Entry."Src Type" := Entry.GetRangeMin("Src Type");
+        Entry."Src ID" := Entry.GetRangeMin("Src ID");
+        Entry."Src Line" := Entry.GetRangeMin("Src Line");
+        Entry."Ship Date" := 20300102D;
+        Entry.Qty := 9;
+        Entry.Insert();
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"DKW Prom Plain", 'OnOpenPageOnSetSource', '', false, false)]
@@ -181,6 +189,14 @@ codeunit 82805 "DKW Sub One"
         if NewSrcType <> 1 then
             exit;
         NewMgt.SetCaption('Order ' + Entry.GetFilter("Src ID"));
+        Entry.Init();
+        Entry."Entry No." := 1;
+        Entry."Src Type" := Entry.GetRangeMin("Src Type");
+        Entry."Src ID" := Entry.GetRangeMin("Src ID");
+        Entry."Src Line" := Entry.GetRangeMin("Src Line");
+        Entry."Ship Date" := 20300102D;
+        Entry.Qty := 9;
+        Entry.Insert();
     end;
 }
 
@@ -231,6 +247,7 @@ page 82808 "DKW Nav Pure"
     DeleteAllowed = false;
     ModifyAllowed = false;
     SaveValues = true;
+    AdditionalSearchTerms = 'find,search';
     Caption = 'DKW Nav Pure';
     DataCaptionExpression = GetCaptionText();
     UsageCategory = None;
@@ -355,6 +372,7 @@ page 82809 "DKW Nav Plain"
     DeleteAllowed = false;
     ModifyAllowed = false;
     SaveValues = true;
+    AdditionalSearchTerms = 'find,search';
     Caption = 'DKW Nav Plain';
     UsageCategory = None;
 
@@ -495,16 +513,8 @@ page 82810 "DKW Prom Pure"
 
                 trigger OnAction()
                 begin
-                    Rec.Init();
-                    Rec."Entry No." := 1;
-                    Rec."Ship Date" := 20300102D;
-                    Rec.Qty := 4;
-                    Rec.Insert();
-                    Rec.Init();
-                    Rec."Entry No." := 2;
-                    Rec."Ship Date" := 20300101D;
-                    Rec.Qty := 5;
-                    Rec.Insert();
+                    AddRow(2, 20300103D, 4);
+                    AddRow(3, 20300101D, 5);
                     Calculated := true;
                 end;
             }
@@ -557,6 +567,18 @@ page 82810 "DKW Prom Pure"
         Log.Add('OnClosePage accepted=' + Format(Accepted) + ' calc=' + Format(Calculated));
         if not Accepted then
             Mgt.Cancel();
+    end;
+
+    local procedure AddRow(EntryNo: Integer; ShipDate: Date; NewQty: Decimal)
+    begin
+        Rec.Init();
+        Rec."Entry No." := EntryNo;
+        Rec."Src Type" := Rec.GetRangeMin("Src Type");
+        Rec."Src ID" := Rec.GetRangeMin("Src ID");
+        Rec."Src Line" := Rec.GetRangeMin("Src Line");
+        Rec."Ship Date" := ShipDate;
+        Rec.Qty := NewQty;
+        Rec.Insert();
     end;
 
     [IntegrationEvent(false, false)]
@@ -598,16 +620,8 @@ page 82811 "DKW Prom Plain"
 
                 trigger OnAction()
                 begin
-                    Rec.Init();
-                    Rec."Entry No." := 1;
-                    Rec."Ship Date" := 20300102D;
-                    Rec.Qty := 4;
-                    Rec.Insert();
-                    Rec.Init();
-                    Rec."Entry No." := 2;
-                    Rec."Ship Date" := 20300101D;
-                    Rec.Qty := 5;
-                    Rec.Insert();
+                    AddRow(2, 20300103D, 4);
+                    AddRow(3, 20300101D, 5);
                     Calculated := true;
                 end;
             }
@@ -660,6 +674,18 @@ page 82811 "DKW Prom Plain"
         Log.Add('OnClosePage accepted=' + Format(Accepted) + ' calc=' + Format(Calculated));
         if not Accepted then
             Mgt.Cancel();
+    end;
+
+    local procedure AddRow(EntryNo: Integer; ShipDate: Date; NewQty: Decimal)
+    begin
+        Rec.Init();
+        Rec."Entry No." := EntryNo;
+        Rec."Src Type" := Rec.GetRangeMin("Src Type");
+        Rec."Src ID" := Rec.GetRangeMin("Src ID");
+        Rec."Src Line" := Rec.GetRangeMin("Src Line");
+        Rec."Ship Date" := ShipDate;
+        Rec.Qty := NewQty;
+        Rec.Insert();
     end;
 
     [IntegrationEvent(false, false)]
