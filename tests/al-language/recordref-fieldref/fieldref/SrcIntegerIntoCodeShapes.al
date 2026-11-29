@@ -1,0 +1,338 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setrange-method
+//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setfilter-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own table 57410, test codeunit 57411
+// local object: the table holds Code fields of three lengths (Code[20], Code[3], Code[5]), the property under test.
+// Probe (follow-up of corpus pull request 1552, SrcSetRangeConvert.al and SrcFilterConvertKinds.al; the AL Runner assumption
+//   setrange-other-type-convert refuses these shapes): an Integer (and a BigInteger and a Decimal) into a Code field in shapes 1552
+//   does not measure. Record.SetRange and Record.SetFilter with a typed value of another type than the field do not compile
+//   (AL0193, AL compiler 18.0, as SrcSetRangeConvert.al notes for its fields), so the Record forms take the value as a Variant:
+//   - Record.SetRange(Cod, V) and Record.SetRange(Cod, V1, V2); Record.SetFilter(Cod, '%1', V), '%1..%2' with V1, V2, and '<>%1';
+//   - FieldRef.SetFilter('<>%1', I) and FieldRef.SetFilter('%1|%2', I1, I2) with typed Integers;
+//   - lengths: Code[3] with 5 (shorter), 123 (exactly 3) and 12345 (longer), and Code[5] with 12345 (exactly 5), through
+//     Record.SetRange(Field, V); Code[3] with 12345 through FieldRef.SetRange(I);
+//   - a negative Integer (-7), a BigInteger (123456789) and a Decimal with two decimals (1.25), through Record.SetRange(Cod, V) and
+//     FieldRef.SetRange(X) typed;
+//   - Record.SetRange(Cod, V) and FieldRef.SetRange(I) on a temporary record (the RecordRef through GetTable), and in filter group 1;
+//   - FieldRef.Value() of an Integer field (5) as the value, in Record.SetRange and FieldRef.SetRange.
+//   The table holds Id 1 (Cod '5', Cod3 '5', Cod5 '5'), 2 ('12', '123', '12345'), 3 ('-7'), 4 ('1.25'), 5 ('123456789') and 6
+//   ('50'). Each cell runs in a TryFunction on a fresh Record or RecordRef and records "ok: <GetFilters> | rows <ids that match>"
+//   or "E: <GetLastErrorText> | <GetLastErrorCode>". A test is named for its group.
+//   Observe round: every test ends with Observer.Finish(), which fails the test with the readings (OBSERVE:...); nothing is asserted yet.
+// BC versions: 27, 28, 29 by CI
+table 57410 "REC SetRange Int Code Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Cod; Code[20]) { }
+        field(3; Cod3; Code[3]) { }
+        field(4; Cod5; Code[5]) { }
+        field(5; Num; Integer) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+codeunit 57411 "REC SetRange Int Code Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    local procedure Seed()
+    var
+        R: Record "REC SetRange Int Code Row";
+    begin
+        R.DeleteAll();
+        Add(R, 1, '5', '5', '5');
+        Add(R, 2, '12', '123', '12345');
+        Add(R, 3, '-7', '', '');
+        Add(R, 4, '1.25', '', '');
+        Add(R, 5, '123456789', '', '');
+        Add(R, 6, '50', '', '');
+    end;
+
+    local procedure Add(var R: Record "REC SetRange Int Code Row"; Id: Integer; C: Code[20]; C3: Code[3]; C5: Code[5])
+    begin
+        R.Init();
+        R.Id := Id;
+        R.Cod := C;
+        R.Cod3 := C3;
+        R.Cod5 := C5;
+        R.Num := 5;
+        R.Insert();
+    end;
+
+    local procedure Rows(var R: Record "REC SetRange Int Code Row"): Text
+    var
+        T: Text;
+    begin
+        if R.FindSet() then
+            repeat
+                T += Format(R.Id) + ' ';
+            until R.Next() = 0;
+        exit(T.TrimEnd());
+    end;
+
+    local procedure Outcome(Ok: Boolean; var R: Record "REC SetRange Int Code Row"): Text
+    var
+        T: Text;
+    begin
+        if Ok then
+            exit('ok: ' + R.GetFilters() + ' | rows ' + Rows(R));
+        T := 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        ClearLastError();
+        exit(T);
+    end;
+
+    local procedure OutcomeRef(Ok: Boolean; var RR: RecordRef): Text
+    var
+        R: Record "REC SetRange Int Code Row";
+        T: Text;
+    begin
+        if Ok then begin
+            RR.SetTable(R);
+            exit('ok: ' + RR.GetFilters() + ' | rows ' + Rows(R));
+        end;
+        T := 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        ClearLastError();
+        exit(T);
+    end;
+
+    // Record forms: the value as a Variant V (and V2) holding an Integer, BigInteger or Decimal. With a typed value of another type
+    // than the field, Record.SetRange and Record.SetFilter do not compile (AL0193, AL compiler 18.0).
+    [TryFunction]
+    local procedure TryRec(Cell: Text; var R: Record "REC SetRange Int Code Row")
+    var
+        I: Integer;
+        B: BigInteger;
+        D: Decimal;
+        V: Variant;
+        V2: Variant;
+    begin
+        I := 5;
+        V := I;
+        I := 12;
+        V2 := I;
+        case Cell of
+            'rec_setrange_int':
+                R.SetRange(Cod, V);
+            'rec_setrange_range':
+                R.SetRange(Cod, V, V2);
+            'rec_setfilter_pct1':
+                R.SetFilter(Cod, '%1', V);
+            'rec_setfilter_range':
+                R.SetFilter(Cod, '%1..%2', V, V2);
+            'rec_setfilter_ne':
+                R.SetFilter(Cod, '<>%1', V);
+            'rec_cod3_shorter':
+                R.SetRange(Cod3, V);
+            'rec_cod3_exact':
+                begin
+                    I := 123;
+                    V := I;
+                    R.SetRange(Cod3, V);
+                end;
+            'rec_cod3_longer':
+                begin
+                    I := 12345;
+                    V := I;
+                    R.SetRange(Cod3, V);
+                end;
+            'rec_cod5_exact':
+                begin
+                    I := 12345;
+                    V := I;
+                    R.SetRange(Cod5, V);
+                end;
+            'rec_negative':
+                begin
+                    I := -7;
+                    V := I;
+                    R.SetRange(Cod, V);
+                end;
+            'rec_biginteger':
+                begin
+                    B := 123456789L;
+                    V := B;
+                    R.SetRange(Cod, V);
+                end;
+            'rec_decimal':
+                begin
+                    D := 1.25;
+                    V := D;
+                    R.SetRange(Cod, V);
+                end;
+            'rec_filtergroup1':
+                begin
+                    R.FilterGroup(1);
+                    R.SetRange(Cod, V);
+                end;
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryRef(Cell: Text; var RR: RecordRef)
+    var
+        I: Integer;
+        I2: Integer;
+        Src: RecordRef;
+    begin
+        I := 5;
+        I2 := 12;
+        case Cell of
+            'fr_setfilter_ne':
+                RR.Field(2).SetFilter('<>%1', I);
+            'fr_setfilter_or':
+                RR.Field(2).SetFilter('%1|%2', I, I2);
+            'fr_cod3_longer':
+                begin
+                    I := 12345;
+                    RR.Field(3).SetRange(I);
+                end;
+            'fr_setrange_int':
+                RR.Field(2).SetRange(I);
+            'fr_negative':
+                begin
+                    I := -7;
+                    RR.Field(2).SetRange(I);
+                end;
+            'fr_biginteger':
+                RR.Field(2).SetRange(123456789L);
+            'fr_decimal':
+                RR.Field(2).SetRange(1.25);
+            'fr_filtergroup1':
+                begin
+                    RR.FilterGroup(1);
+                    RR.Field(2).SetRange(I);
+                end;
+            'fr_value_of_integer_field':
+                begin
+                    Src.Open(Database::"REC SetRange Int Code Row");
+                    Src.FindFirst();
+                    RR.Field(2).SetRange(Src.Field(5).Value());
+                end;
+        end;
+    end;
+
+    // The value FieldRef.Value() of the Integer field Num (5) in Record.SetRange.
+    [TryFunction]
+    local procedure TryRecFieldRefValue(var R: Record "REC SetRange Int Code Row")
+    var
+        Src: RecordRef;
+    begin
+        Src.Open(Database::"REC SetRange Int Code Row");
+        Src.FindFirst();
+        R.SetRange(Cod, Src.Field(5).Value());
+    end;
+
+    local procedure RecCell(var Observer: Codeunit "Probe Observer"; Cell: Text)
+    var
+        R: Record "REC SetRange Int Code Row";
+    begin
+        ClearLastError();
+        Observer.Observe(Cell, Outcome(TryRec(Cell, R), R));
+    end;
+
+    local procedure RefCell(var Observer: Codeunit "Probe Observer"; Cell: Text)
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"REC SetRange Int Code Row");
+        ClearLastError();
+        Observer.Observe(Cell, OutcomeRef(TryRef(Cell, RR), RR));
+    end;
+
+    [Test]
+    procedure RecordForms()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        RecCell(Observer, 'rec_setrange_int');
+        RecCell(Observer, 'rec_setrange_range');
+        RecCell(Observer, 'rec_setfilter_pct1');
+        RecCell(Observer, 'rec_setfilter_range');
+        RecCell(Observer, 'rec_setfilter_ne');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldRefForms()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        RefCell(Observer, 'fr_setfilter_ne');
+        RefCell(Observer, 'fr_setfilter_or');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Lengths()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        RecCell(Observer, 'rec_cod3_shorter');
+        RecCell(Observer, 'rec_cod3_exact');
+        RecCell(Observer, 'rec_cod3_longer');
+        RefCell(Observer, 'fr_cod3_longer');
+        RecCell(Observer, 'rec_cod5_exact');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ValueKinds()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Seed();
+        RecCell(Observer, 'rec_negative');
+        RecCell(Observer, 'rec_biginteger');
+        RecCell(Observer, 'rec_decimal');
+        RefCell(Observer, 'fr_negative');
+        RefCell(Observer, 'fr_biginteger');
+        RefCell(Observer, 'fr_decimal');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TemporaryAndFilterGroup()
+    var
+        Observer: Codeunit "Probe Observer";
+        Src: Record "REC SetRange Int Code Row";
+        Temp: Record "REC SetRange Int Code Row" temporary;
+        TempRR: RecordRef;
+    begin
+        Seed();
+        if Src.FindSet() then
+            repeat
+                Temp := Src;
+                Temp.Insert();
+            until Src.Next() = 0;
+        ClearLastError();
+        Observer.Observe('temp_setrange_int', Outcome(TryRec('rec_setrange_int', Temp), Temp));
+        TempRR.GetTable(Temp);
+        ClearLastError();
+        Observer.Observe('temp_fr_setrange_int', OutcomeRef(TryRef('fr_setrange_int', TempRR), TempRR));
+        RecCell(Observer, 'rec_filtergroup1');
+        RefCell(Observer, 'fr_filtergroup1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldRefValueAsValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "REC SetRange Int Code Row";
+    begin
+        Seed();
+        ClearLastError();
+        Observer.Observe('rec_fieldref_value', Outcome(TryRecFieldRefValue(R), R));
+        RefCell(Observer, 'fr_value_of_integer_field');
+        Observer.Finish();
+    end;
+}
