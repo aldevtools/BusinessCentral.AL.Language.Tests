@@ -27,8 +27,8 @@
 //   guard: on BC 27.5 this pull request's CI observe run 46207762027 gave the same readings for them (on table 73780, before the
 //   move), both 27.5 legs alike. For the review cells, CI observe run 46209598130 gave the same readings on BC 27.5, both 27.5 legs
 //   alike, so they hold on every version with no version guard too.
-//   The review cells of AL Runner pull request 9600 are asserted for BC 28 and later with the local BC 29 readings; on BC 27.5 they
-//   are an observe round.
+//   The review cells of AL Runner pull request 9600: CI on 27.5 gave the same readings, both 27.5 legs alike, so they hold on every
+//   version with no version guard too.
 // BC versions: 27, 28, 29 by CI
 codeunit 73785 "REC SystemId Temp Null Tests"
 {
@@ -393,12 +393,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
             Observer.Observe('read', 'found: ' + Format(R.Id))
         else
             Observer.Observe('read', 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
-#if BC28PLUS
         Observer.Expect('read', 'found: 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [TryFunction]
@@ -415,12 +411,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Pg: Page "REC SystemId Temp Null Page";
     begin
         Observer.Observe('read', Pg.ReadNullSystemId());
-#if BC28PLUS
         Observer.Expect('read', 'found: 1');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // Shapes AL Runner pull request 9600 keeps on main's miss: another filter group, marks, an ad hoc key, SetAscending, RecordRef.
@@ -435,12 +427,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.FilterGroup(2);
         T.SetRange(Id, 3);
         Read(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'found: 1 C');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -453,12 +441,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Clear(T);
         T.MarkedOnly(true);
         Read(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'found: 1 C');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -473,12 +457,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.Mark(true);
         T.MarkedOnly(true);
         Read(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'found: 1 C');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -491,12 +471,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Clear(T);
         T.SetCurrentKey(Amount);
         Read(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'found: 1 C');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -509,12 +485,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Clear(T);
         T.SetAscending(Id, false);
         Read(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'found: 1 C');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -533,12 +505,8 @@ codeunit 73785 "REC SystemId Temp Null Tests"
             Observer.Observe('read', 'found: ' + Format(RR.Field(1).Value()) + ' ' + Format(RR.Field(2).Value()))
         else
             Observer.Observe('read', 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
-#if BC28PLUS
         Observer.Expect('read', 'found: 1 C');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [TryFunction]
