@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (69160); XApp A tests/al-language-xapp-a/LwXaLoginWrapper.al (tables 98900-98903, wrappers
 //   98904-98907, kept holder 98908, ask log 98909, caches 98910, 98911, 98913, loader 98912, OnAfterLogin subscribers 98915, 98916);
 //   tables 70890, 70891 and codeunits 70892-70894 of this app (below).
-// Probe (al-runner issue 9512): what the test session sees of SingleInstance caches of a dependency app that the app's login
+// Probe (al-runner issue 9699): what the test session sees of SingleInstance caches of a dependency app that the app's login
 //   subscribers fill only through the app's own wrapper of the Global Triggers events (no direct call). Cells:
 //   W1. wrapper bound automatically, setup table EMPTY: five Booleans (Checked, Activated, Loaded, MonLoaded, Disabled), the table
 //       that loaded the cache, and three temporary Records: TempMon (no filter), TempSub (Clear() then a filter on "Company Name",

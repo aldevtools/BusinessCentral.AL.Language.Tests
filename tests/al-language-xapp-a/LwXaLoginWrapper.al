@@ -2,7 +2,7 @@
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/session/session-bindsubscription-method
 // Scope: in-scope
-// Probe (al-runner issue 9512; tests: tests/al-language/events/platform-triggers/LwLoginWrapperTests.al): load-once caches in
+// Probe (al-runner issue 9699; tests: tests/al-language/events/platform-triggers/LwLoginWrapperTests.al): load-once caches in
 //   SingleInstance codeunits of a dependency app (XApp A) that two login subscribers of the same app fill NOT by calling them, but
 //   through this app's own wrappers of the Global Triggers events. Each wrapper subscribes to
 //   GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup, OnAfterOnDatabaseInsert and OnAfterOnDatabaseModify and raises its
