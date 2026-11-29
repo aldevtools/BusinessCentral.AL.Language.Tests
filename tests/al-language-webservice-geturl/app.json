@@ -1,0 +1,27 @@
+{
+  "id": "3d7c1f52-8a64-4b0e-9e1d-5c2a7f6b9e41",
+  "name": "AL Language Web Service GetUrl Probe",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Probe of GetUrl(ClientType::Current) in a web-service session (no client).",
+  "description": "Not run by ci.yml or by the Windows nightly: both run tests in a session with a client. Codeunit 97414 is published as the web service LTWSUGetUrlProbe (WebServices.xml); its Observe procedure, called as an ODataV4 unbound action, runs in a web-service session and returns every cell. The test codeunit 97416 asserts the same cells; run it through Microsoft's test runner codeunit (130454) over OData. Depends on no other app.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "dependencies": [],
+  "screenshots": [],
+  "platform": "27.0.0.0",
+  "idRanges": [
+    {
+      "from": 97410,
+      "to": 97419
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "16.0",
+  "target": "Cloud"
+}
