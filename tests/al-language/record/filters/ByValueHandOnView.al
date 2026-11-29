@@ -625,15 +625,13 @@ codeunit 89853 "BVH Hand On Tests"
         Row: Record "BVH Row";
         Line: Record "BVH Line";
         Buffer: Record "BVH Buffer";
-        Id: Integer;
     begin
+        // A filter in filter group 1 that an earlier test left is seen by this variable too (ByValueRecordView.al,
+        // ByValue_Group1Filter_OtherInstance), and DeleteAll would keep the rows it hides. So clear it first.
+        Row.FilterGroup(1);
+        Row.SetRange(Amount);
+        Row.FilterGroup(0);
         Row.DeleteAll();
-        // The group-1 filter Amount >15 of A_Validate_Proc_Group1Filter stays on every BVH Row record of the later tests (see the
-        // gs={1:...} in their Expect lines), so DeleteAll keeps row 3 (Amount 10) and its Insert below then fails with "already
-        // exists". Get and Delete by key reach the rows the filter hides.
-        for Id := 1 to 9 do
-            if Row.Get(Id) then
-                Row.Delete();
         Line.DeleteAll();
         Buffer.DeleteAll();
         AddRow(1, 'C-NAME', 0, 30, true);
@@ -937,6 +935,7 @@ codeunit 89853 "BVH Hand On Tests"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "BVH Row";
+        Fresh: Record "BVH Row";
     begin
         Seed();
         Row.FilterGroup(1);
@@ -944,6 +943,15 @@ codeunit 89853 "BVH Hand On Tests"
         Row.FilterGroup(0);
         Row.Get(1);
         ValidateRow1(Observer, Row, 1);
+        // Control: a record variable that never had a filter, read while the group-1 filter is set. If it shows the same
+        // group-1 filter, the copy's group 1 is the session-wide filter of ByValueRecordView.al, not something the copy keeps.
+        Fresh.Get(1);
+        Observer.Observe('fresh', Reader.Describe(Fresh));
+        Observer.Observe('fresh view', Fresh.GetView());
+        // Clear the session-wide filter, so no later test sees it.
+        Row.FilterGroup(1);
+        Row.SetRange(Amount);
+        Row.FilterGroup(0);
         Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
         Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
         Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={1:Amount: >15;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
