@@ -19,7 +19,7 @@
 //     startx,fwa,twa,fwa,twa,fya,fyc,err (W is marked and lifted twice by the same variable before).
 //   - A3_ThreeKey_ReleasedThenHeld: the argument is a GRV A3 record (key: Activity Type Enum, No. Code, Line No. Integer) with
 //     SetRange("Source Type", 39), SetRange("Source No.", 'S1'), SetRange("Activity Type", Put-away), called from the test.
-//     Steps startx,txb,fya,err.
+//     Steps startx,txb,fya,err. A3_ThreeKeyInvt_ReleasedThenHeld: the same with SetRange("Activity Type", "Invt. Put-away") (4).
 //   - S2_KeyFirst_AgainThenHeld / _StartAgainThenHeld: the argument is a GRV S2 record (key: No. Code, Line No. Integer) with
 //     SetRange("No.", '1'), called from the test. Steps fxa,txb,fxc,fya,err / startx,txb,fxc,fya,err.
 //   - D_NoFilter_CommitProhibited: the argument is a GRV D record without a filter, called from the test. Steps startx,fya,commit.
@@ -62,6 +62,8 @@ enum 88448 "GRV Act Type"
     value(0; " ") { }
     value(1; "Put-away") { }
     value(2; Pick) { }
+    value(3; Movement) { }
+    value(4; "Invt. Put-away") { }
 }
 
 table 88449 "GRV X"
@@ -694,7 +696,8 @@ codeunit 88466 "GRV Tests"
 
     // Every cell starts with committed rows: GRV D (Order, 1) o1, (Invoice, 1) i1, (Invoice, 2) i2, (Credit Memo, 1) c1,
     // (Return Order, 1) r1; GRV A3 (Put-away, 1, 10000, S1) caller, (Put-away, 1, 20000, S1) line2, (Pick, 1, 10000, S1) twin,
-    // (Put-away, 2, 10000, S2) other; GRV S2 (1, 10000) caller, (1, 20000) line2, (2, 10000) other; GRV Y 1 'y1'.
+    // (Put-away, 2, 10000, S2) other,
+    // (Invt. Put-away, 1, 10000, S1) invt, (Invt. Put-away, 1, 20000, S1) invt2; GRV S2 (1, 10000) caller, (1, 20000) line2, (2, 10000) other; GRV Y 1 'y1'.
     local procedure Initialize(Steps: Text; Kind: Text)
     var
         X: Record "GRV X";
@@ -722,6 +725,8 @@ codeunit 88466 "GRV Tests"
         InsertA3(A3."Activity Type"::"Put-away", '1', 20000, 'S1', 'line2');
         InsertA3(A3."Activity Type"::Pick, '1', 10000, 'S1', 'twin');
         InsertA3(A3."Activity Type"::"Put-away", '2', 10000, 'S2', 'other');
+        InsertA3(A3."Activity Type"::"Invt. Put-away", '1', 10000, 'S1', 'invt');
+        InsertA3(A3."Activity Type"::"Invt. Put-away", '1', 20000, 'S1', 'invt2');
         InsertS2('1', 10000, 'caller');
         InsertS2('1', 20000, 'line2');
         InsertS2('2', 10000, 'other');
@@ -863,6 +868,14 @@ codeunit 88466 "GRV Tests"
                     A3.FindFirst();
                     YesNo.PreviewA3(A3);
                 end;
+            'ThreeKeyInvt':
+                begin
+                    A3.SetRange("Source Type", 39);
+                    A3.SetRange("Source No.", 'S1');
+                    A3.SetRange("Activity Type", A3."Activity Type"::"Invt. Put-away");
+                    A3.FindFirst();
+                    YesNo.PreviewA3(A3);
+                end;
             'KeyFirst':
                 begin
                     S2.SetRange("No.", '1');
@@ -917,7 +930,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -932,7 +945,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -947,7 +960,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -962,7 +975,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -977,7 +990,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -992,7 +1005,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -1007,7 +1020,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -1022,7 +1035,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -1037,7 +1050,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -1052,7 +1065,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -1067,8 +1080,17 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[Activity Type: Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure A3_ThreeKeyInvt_ReleasedThenHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RecCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,fya,err');
+        Observer.Finish();
     end;
 
     [Test]
@@ -1082,7 +1104,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -1097,7 +1119,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -1112,7 +1134,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 
@@ -1127,7 +1149,7 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=Name must not be y1 in GRV Y Id=''1''.;code=NCLCSRTS:TableErrorStr;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
-        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
     end;
 }
