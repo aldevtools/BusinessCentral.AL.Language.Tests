@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-datacaptionexpression-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 82800-82815 (DKW Entry, DKW Header, DKW Line, DKW Log, DKW Mgt,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 82800-82815 (DKW Entry, DKW Src Type, DKW Header, DKW Line, DKW Log, DKW Mgt,
 //   three DKW Sub codeunits, DKW Nav Pure/Plain, DKW Prom Pure/Plain, DKW Doc, DKW Doc Lines, DKW Tests)
 // Probe: for al-runner's data caption at the open of a Worksheet (al-runner issue 9508), next to DataCaptionKeptOpen.al and
 //   DataCaptionKeptOpenTriggers.al. Two pages in the shape of two Business Central pages, each as a twin: Pure (with the
@@ -30,7 +30,7 @@ table 82800 "DKW Entry"
         field(1; "Entry No."; Integer) { }
         field(2; "Table Name"; Text[100]) { }
         field(3; "No. of Records"; Integer) { }
-        field(4; "Src Type"; Integer) { }
+        field(4; "Src Type"; Enum "DKW Src Type") { }
         field(5; "Src ID"; Code[20]) { }
         field(6; "Src Line"; Integer) { }
         field(7; "Ship Date"; Date) { }
@@ -42,6 +42,16 @@ table 82800 "DKW Entry"
         key(PK; "Entry No.") { Clustered = true; }
         key(ByDate; "Ship Date") { }
     }
+}
+
+enum 82815 "DKW Src Type"
+{
+    Extensible = false;
+
+    value(0; " ") { }
+    value(1; Sales) { }
+    value(2; Job) { }
+    value(3; Service) { }
 }
 
 table 82801 "DKW Header"
@@ -168,9 +178,9 @@ codeunit 82804 "DKW Mgt"
 codeunit 82805 "DKW Sub One"
 {
     [EventSubscriber(ObjectType::Page, Page::"DKW Prom Pure", 'OnOpenPageOnSetSource', '', false, false)]
-    local procedure PureOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Integer; var NewMgt: Codeunit "DKW Mgt")
+    local procedure PureOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Enum "DKW Src Type"; var NewMgt: Codeunit "DKW Mgt")
     begin
-        if NewSrcType <> 1 then
+        if NewSrcType <> NewSrcType::Sales then
             exit;
         NewMgt.SetCaption('Order ' + Entry.GetFilter("Src ID"));
         Entry.Init();
@@ -184,9 +194,9 @@ codeunit 82805 "DKW Sub One"
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"DKW Prom Plain", 'OnOpenPageOnSetSource', '', false, false)]
-    local procedure PlainOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Integer; var NewMgt: Codeunit "DKW Mgt")
+    local procedure PlainOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Enum "DKW Src Type"; var NewMgt: Codeunit "DKW Mgt")
     begin
-        if NewSrcType <> 1 then
+        if NewSrcType <> NewSrcType::Sales then
             exit;
         NewMgt.SetCaption('Order ' + Entry.GetFilter("Src ID"));
         Entry.Init();
@@ -203,17 +213,17 @@ codeunit 82805 "DKW Sub One"
 codeunit 82806 "DKW Sub Two"
 {
     [EventSubscriber(ObjectType::Page, Page::"DKW Prom Pure", 'OnOpenPageOnSetSource', '', false, false)]
-    local procedure PureOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Integer; var NewMgt: Codeunit "DKW Mgt")
+    local procedure PureOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Enum "DKW Src Type"; var NewMgt: Codeunit "DKW Mgt")
     begin
-        if NewSrcType <> 2 then
+        if NewSrcType <> NewSrcType::Job then
             exit;
         NewMgt.SetCaption('Job ' + Entry.GetFilter("Src ID"));
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"DKW Prom Plain", 'OnOpenPageOnSetSource', '', false, false)]
-    local procedure PlainOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Integer; var NewMgt: Codeunit "DKW Mgt")
+    local procedure PlainOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Enum "DKW Src Type"; var NewMgt: Codeunit "DKW Mgt")
     begin
-        if NewSrcType <> 2 then
+        if NewSrcType <> NewSrcType::Job then
             exit;
         NewMgt.SetCaption('Job ' + Entry.GetFilter("Src ID"));
     end;
@@ -222,17 +232,17 @@ codeunit 82806 "DKW Sub Two"
 codeunit 82807 "DKW Sub Three"
 {
     [EventSubscriber(ObjectType::Page, Page::"DKW Prom Pure", 'OnOpenPageOnSetSource', '', false, false)]
-    local procedure PureOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Integer; var NewMgt: Codeunit "DKW Mgt")
+    local procedure PureOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Enum "DKW Src Type"; var NewMgt: Codeunit "DKW Mgt")
     begin
-        if NewSrcType <> 3 then
+        if NewSrcType <> NewSrcType::Service then
             exit;
         NewMgt.SetCaption('Service ' + Entry.GetFilter("Src ID"));
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"DKW Prom Plain", 'OnOpenPageOnSetSource', '', false, false)]
-    local procedure PlainOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Integer; var NewMgt: Codeunit "DKW Mgt")
+    local procedure PlainOnOpen(var Entry: Record "DKW Entry"; var NewSrcType: Enum "DKW Src Type"; var NewMgt: Codeunit "DKW Mgt")
     begin
-        if NewSrcType <> 3 then
+        if NewSrcType <> NewSrcType::Service then
             exit;
         NewMgt.SetCaption('Service ' + Entry.GetFilter("Src ID"));
     end;
@@ -534,12 +544,12 @@ page 82810 "DKW Prom Pure"
 
     var
         Mgt: Codeunit "DKW Mgt";
-        SrcType: Integer;
+        SrcType: Enum "DKW Src Type";
         Accepted: Boolean;
         Calculated: Boolean;
         AcceptEnable: Boolean;
 
-    procedure SetSource(NewSrcType: Option " ",Sales,Job,Service)
+    procedure SetSource(NewSrcType: Enum "DKW Src Type")
     begin
         SrcType := NewSrcType;
     end;
@@ -582,7 +592,7 @@ page 82810 "DKW Prom Pure"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnOpenPageOnSetSource(var Entry: Record "DKW Entry"; var NewSrcType: Integer; var NewMgt: Codeunit "DKW Mgt")
+    local procedure OnOpenPageOnSetSource(var Entry: Record "DKW Entry"; var NewSrcType: Enum "DKW Src Type"; var NewMgt: Codeunit "DKW Mgt")
     begin
     end;
 }
@@ -641,12 +651,12 @@ page 82811 "DKW Prom Plain"
 
     var
         Mgt: Codeunit "DKW Mgt";
-        SrcType: Integer;
+        SrcType: Enum "DKW Src Type";
         Accepted: Boolean;
         Calculated: Boolean;
         AcceptEnable: Boolean;
 
-    procedure SetSource(NewSrcType: Option " ",Sales,Job,Service)
+    procedure SetSource(NewSrcType: Enum "DKW Src Type")
     begin
         SrcType := NewSrcType;
     end;
@@ -689,7 +699,7 @@ page 82811 "DKW Prom Plain"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnOpenPageOnSetSource(var Entry: Record "DKW Entry"; var NewSrcType: Integer; var NewMgt: Codeunit "DKW Mgt")
+    local procedure OnOpenPageOnSetSource(var Entry: Record "DKW Entry"; var NewSrcType: Enum "DKW Src Type"; var NewMgt: Codeunit "DKW Mgt")
     begin
     end;
 }
@@ -749,10 +759,10 @@ page 82813 "DKW Doc Lines"
                     View: Record "DKW Entry" temporary;
                     PromPage: Page "DKW Prom Pure";
                 begin
-                    View.SetRange("Src Type", 1);
+                    View.SetRange("Src Type", View."Src Type"::Sales);
                     View.SetRange("Src ID", Rec."Doc No.");
                     View.SetRange("Src Line", Rec."Line No.");
-                    PromPage.SetSource(1);
+                    PromPage.SetSource(View."Src Type"::Sales);
                     PromPage.SetTableView(View);
                     PromPage.RunModal();
                 end;
@@ -766,10 +776,10 @@ page 82813 "DKW Doc Lines"
                     View: Record "DKW Entry" temporary;
                     PromPage: Page "DKW Prom Plain";
                 begin
-                    View.SetRange("Src Type", 1);
+                    View.SetRange("Src Type", View."Src Type"::Sales);
                     View.SetRange("Src ID", Rec."Doc No.");
                     View.SetRange("Src Line", Rec."Line No.");
-                    PromPage.SetSource(1);
+                    PromPage.SetSource(View."Src Type"::Sales);
                     PromPage.SetTableView(View);
                     PromPage.RunModal();
                 end;
