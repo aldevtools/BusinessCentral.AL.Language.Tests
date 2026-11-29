@@ -5,7 +5,7 @@
 //   Style = None as literals, are what is under test
 // Fixtures used: own tables 83680 to 83682, pages 83685 to 83687, 83689, 83691, 83693, 83695, codeunits 83683 and 83684, 83688,
 //   83690, 83692, 83694, 83696, test codeunit 83697
-// Probe (al-runner issue 9627): the page of ListNewLineExtraCodeCodedRecModify.al's repro with two more field controls, Remark
+// Probe (al-runner issue 9655): the page of ListNewLineExtraCodeCodedRecModify.al's repro with two more field controls, Remark
 //   with Editable = true and Style = None, and Hint with Visible = false and Editable = true, each as a literal. Three
 //   variation pages carry one more control each, with one of the literals: Editable = true, Style = None, Visible = false. The
 //   test never reads the hidden control. Each page is opened with Page.RunModal on a record filtered to one empty group.
