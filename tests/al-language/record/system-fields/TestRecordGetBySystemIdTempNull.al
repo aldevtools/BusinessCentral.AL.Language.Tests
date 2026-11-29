@@ -393,7 +393,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
             Observer.Observe('read', 'found: ' + Format(R.Id))
         else
             Observer.Observe('read', 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [TryFunction]
@@ -410,7 +415,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Pg: Page "REC SystemId Temp Null Page";
     begin
         Observer.Observe('read', Pg.ReadNullSystemId());
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // Shapes AL Runner pull request 9600 keeps on main's miss: another filter group, marks, an ad hoc key, SetAscending, RecordRef.
@@ -425,7 +435,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.FilterGroup(2);
         T.SetRange(Id, 3);
         Read(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -438,7 +453,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Clear(T);
         T.MarkedOnly(true);
         Read(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -453,7 +473,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         T.Mark(true);
         T.MarkedOnly(true);
         Read(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -466,7 +491,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Clear(T);
         T.SetCurrentKey(Amount);
         Read(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -479,7 +509,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
         Clear(T);
         T.SetAscending(Id, false);
         Read(Observer, T);
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -498,7 +533,12 @@ codeunit 73785 "REC SystemId Temp Null Tests"
             Observer.Observe('read', 'found: ' + Format(RR.Field(1).Value()) + ' ' + Format(RR.Field(2).Value()))
         else
             Observer.Observe('read', 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+#if BC28PLUS
+        Observer.Expect('read', 'found: 1 C');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [TryFunction]
