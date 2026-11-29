@@ -31,7 +31,15 @@
 //   err = Error('inner failed'); ferr = YA.FieldError(Name). The step variables are locals of the step procedure.
 //   Each cell reads: the error the asserterror sees, the log (the inner codeunit's view of the argument, the run's return value,
 //   last error text and code, the argument's view after the run), the error of a later Commit, and the durable rows.
-// What BC did: filled in from the observation (see the Expect lines).
+// What BC did: every cell: the guarded run returns false, the error stays Dialog-coded inside the run's last error, the caller's
+//   asserterror sees END (the page cells as TestWrapped:Dialog), a later Commit in the caller works (END, Dialog), and no write of the
+//   run is durable (x=0); the argument keeps the caller's filters and FilterGroup 0 after the run.
+//   - Doc, A3, S2 cells: run=No, text 'inner failed', code Dialog; marks held at the end or lifted before do not change it.
+//   - D_NoFilter_CommitProhibited: the Commit inside the run under the caller's CommitBehavior Error ends the run with run=No,
+//     text 'Commit is prohibited in the current scope. ...', code DB:Ok.
+//   - Post_InvoiceCard_CommitThenFieldError: no CommitBehavior; the Commit inside the run works, then the FieldError ends the run
+//     with run=No, code NCLCSRTS:TableErrorStr.
+//   The log shows the work date as WORKDATE (it differs between BC builds).
 // local object: the tests must commit (a guarded Codeunit.Run commits), and the preview flow is the code under test.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -446,6 +454,8 @@ codeunit 88459 "GRV Mode"
         end;
         RecRef.FilterGroup(Original);
         Result += ' count=' + Format(RecRef.Count());
+        // The work date differs between BC builds: the log shows it as WORKDATE.
+        Result := Result.Replace(Format(WorkDate()), 'WORKDATE');
         exit(Result);
     end;
 }
@@ -902,7 +912,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'Order', 'startx,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -911,7 +927,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'Order', 'startx,fwa,twa,fwa,twa,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -920,7 +942,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'Invoice', 'startx,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -929,7 +957,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'Invoice', 'startx,fwa,twa,fwa,twa,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -938,7 +972,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'CreditMemo', 'startx,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -947,7 +987,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'CreditMemo', 'startx,fwa,twa,fwa,twa,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -956,7 +1002,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'ReturnOrder', 'startx,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -965,7 +1017,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'ReturnOrder', 'startx,fwa,twa,fwa,twa,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -974,7 +1032,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'InvoiceTpFilter', 'startx,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -983,7 +1047,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'InvoiceTpFilter', 'startx,fwa,twa,fwa,twa,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -992,7 +1062,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RecCell(Observer, 'a3', 'ThreeKey', 'startx,txb,fya,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[Activity Type: Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1001,7 +1077,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RecCell(Observer, 's2', 'KeyFirst', 'fxa,txb,fxc,fya,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1010,7 +1092,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RecCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,fya,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1019,7 +1107,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RecCell(Observer, 'dr', 'NoFilter', 'startx,fya,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1028,6 +1122,12 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'PostInvoice', 'commit,fwa,twa,fwa,ferr');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=Name must not be y1 in GRV Y Id=''1''.;code=NCLCSRTS:TableErrorStr;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=4 s2=3');
+        Observer.Verify();
     end;
 }
