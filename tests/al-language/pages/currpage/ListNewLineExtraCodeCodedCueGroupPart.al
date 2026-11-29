@@ -4,7 +4,7 @@
 //   table field's OnValidate inserts the page's new line, and whose third FactBox shows a cuegroup, are what is under test
 // Fixtures used: own tables 83720 to 83722, pages 83725 to 83727, 83729, 83731 and 83732, 83734 and 83735, codeunits 83723 and
 //   83724, 83728, 83730, 83733, 83736, test codeunit 83737
-// Probe (al-runner issue 9629): the page of ListNewLineExtraCodeCodedRecModify.al's repro whose third FactBox, the one with the
+// Probe (al-runner issue 9655): the page of ListNewLineExtraCodeCodedRecModify.al's repro whose third FactBox, the one with the
 //   page background task, also shows a cuegroup with one Integer field, Hits, which declares DrillDown = true, Style =
 //   Unfavorable and an OnDrillDown trigger. Two variations of that FactBox, each on a copy of the page: the cuegroup field with
 //   no property but ApplicationArea, and the drill-down field outside a cuegroup. The test never drills down. Each page is
