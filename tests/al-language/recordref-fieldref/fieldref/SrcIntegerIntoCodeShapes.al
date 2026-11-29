@@ -430,7 +430,15 @@ codeunit 57411 "REC SetRange Int Code Tests"
         TempRR.GetTable(Temp);
         ClearLastError();
         Observer.Observe('temp_fr_setrange_int', OutcomeRef(TryRef('fr_setrange_int', TempRR), TempRR));
+#if BC28PLUS
+        Observer.Expect('temp_setrange_int', 'ok: Cod: 5 | rows 1 7');
+        Observer.Expect('temp_setfilter_pct1', 'ok: Cod: 5 | rows 1 7');
+        Observer.Expect('temp_negative', 'ok: Cod: -7 | rows 9');
+        Observer.Expect('temp_fr_setrange_int', 'ok: Cod: 5 | rows 1 7');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -461,7 +469,17 @@ codeunit 57411 "REC SetRange Int Code Tests"
         RecCell(Observer, 'rec_setfilter_or');
         RecCell(Observer, 'rec_range_variant_fieldrefvalue');
         RecCell(Observer, 'rec_fieldref_decimal');
+#if BC28PLUS
+        Observer.Expect('rec_filtergroup2', 'ok: Cod: 5 | rows 1');
+        Observer.Expect('rec_setfilter_big', 'ok: Cod: 123456789 | rows 5');
+        Observer.Expect('rec_setfilter_big_norow', 'ok: Cod: 123456790 | rows ');
+        Observer.Expect('rec_setfilter_or', 'ok: Cod: 5|12 | rows 1 2');
+        Observer.Expect('rec_range_variant_fieldrefvalue', 'ok: Cod: 5 | rows 1');
+        Observer.Expect('rec_fieldref_decimal', 'ok: Cod: 1.25 | rows 4');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -474,7 +492,15 @@ codeunit 57411 "REC SetRange Int Code Tests"
         RecCell(Observer, 'rec_setfilter_cod3_longer');
         RecCell(Observer, 'rec_txt_setfilter_int');
         RecCell(Observer, 'rec_txt_setfilter_big');
+#if BC28PLUS
+        Observer.Expect('rec_decimal_cod3_longer', 'E: The length of the string is 4, but it must be less than or equal to 3 characters. Value: 1.25 | StringLengthExceeded');
+        Observer.Expect('rec_setfilter_cod3_longer', 'E: The length of the string is 5, but it must be less than or equal to 3 characters. Value: 12345 | StringLengthExceeded');
+        Observer.Expect('rec_txt_setfilter_int', 'ok: Txt: 5 | rows 1');
+        Observer.Expect('rec_txt_setfilter_big', 'ok: Txt: 123456789 | rows 5');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -488,7 +514,16 @@ codeunit 57411 "REC SetRange Int Code Tests"
         RefCell(Observer, 'fr_setfilter_ne_negative');
         RefCell(Observer, 'fr_setfilter_ne_variant');
         RefCell(Observer, 'fr_setfilter_cod3_longer');
+#if BC28PLUS
+        Observer.Expect('fr_setfilter_big', 'ok: Cod: 123456789 | rows 5');
+        Observer.Expect('fr_setfilter_big_norow', 'ok: Cod: 123456790 | rows ');
+        Observer.Expect('fr_setfilter_ne_negative', 'ok: Cod: <>-7 | rows 1 2 4 5 6');
+        Observer.Expect('fr_setfilter_ne_variant', 'ok: Cod: <>5 | rows 2 3 4 5 6');
+        Observer.Expect('fr_setfilter_cod3_longer', 'E: The length of the string is 5, but it must be less than or equal to 3 characters. Value: 12345 | StringLengthExceeded');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // A RecordRef opened with Open(Table, true): its own rows Id 7 ('5') and Id 8 ('6'), then FieldRef.SetRange(5).
@@ -510,7 +545,12 @@ codeunit 57411 "REC SetRange Int Code Tests"
         RR.Insert();
         ClearLastError();
         Observer.Observe('open_temp_fr_setrange_int', OutcomeRef(TryRef('fr_setrange_int', RR), RR));
+#if BC28PLUS
+        Observer.Expect('open_temp_fr_setrange_int', 'ok: Cod: 5 | rows 7');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
 
@@ -584,7 +624,16 @@ codeunit 57412 "REC SetRange Int Code FG Tests"
         R.SetRange(Cod, V);
         Observer.Observe('rec_filtergroup1', R.GetFilters() + ' | rows ' + Rows(R));
         Fresh(Observer, 'after_');
+#if BC28PLUS
+        Observer.Expect('before_fresh_record', 'rows 1 2 | filters ');
+        Observer.Expect('before_fresh_recordref', 'rows 1 2 | filters ');
+        Observer.Expect('rec_filtergroup1', 'Cod: 5 | rows 1');
+        Observer.Expect('after_fresh_record', 'rows 1 | filters ');
+        Observer.Expect('after_fresh_recordref', 'rows 1 | filters ');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -602,6 +651,15 @@ codeunit 57412 "REC SetRange Int Code FG Tests"
         RR.Field(2).SetRange(I);
         Observer.Observe('fr_filtergroup1', RR.GetFilters() + ' | rows ' + RowsRef(RR));
         Fresh(Observer, 'after_');
+#if BC28PLUS
+        Observer.Expect('before_fresh_record', 'rows 1 | filters ');
+        Observer.Expect('before_fresh_recordref', 'rows 1 | filters ');
+        Observer.Expect('fr_filtergroup1', 'Cod: 5 | rows 1');
+        Observer.Expect('after_fresh_record', 'rows 1 | filters ');
+        Observer.Expect('after_fresh_recordref', 'rows 1 | filters ');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
