@@ -1,0 +1,492 @@
+namespace ALLanguage.IsolationProbe;
+
+// Probe (observe draft): a number sequence that an earlier test of the codeunit made and committed in a stretch that mixes
+// access kinds, then a later test fails (AL Runner issue 9473). Extends SqMixedAccess.al, whose cells make the sequence
+// in the failed test itself. Shapes only; no Microsoft code. Fixtures: SqMixedAccessFixture.al.
+
+// EA: rollbacks before the insert, then an earlier test that passes makes the sequence in a mixed stretch and commits, then a later test fails.
+// EAa: fails on purpose before any sequence exists (a Record write, then Error).
+// EAb: the helper takes a number and inserts an entry, a second table and sequence (InsertEntry2), Record insert B1, a temporary Record, session builtins, a Query read, RecordRef calls, Commit(), Record insert B2 and a temporary Record; passes.
+// EAc: Record insert C1, Commit(), the helper takes the next number and inserts an entry, Record insert C2, then fails.
+// EAd: reads the sequences and the tables and asserts them.
+codeunit 79578 "LT SQM EA"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure EAa_FailsBeforeInsert()
+    begin
+        Initialize();
+        Access.InsertRow('A1');
+        Error('EAa fails on purpose');
+    end;
+
+    [Test]
+    procedure EAb_InsertsAndPasses()
+    begin
+        Initialize();
+        Seq.InsertEntry(Name(), Cell);
+        Seq.InsertEntry2(Name2(), Cell);
+        Access.InsertRow('B1');
+        Access.TempRecord();
+        Access.Builtins();
+        Access.QueryRead();
+        Access.RecordRefExtra();
+        Commit();
+        Access.InsertRow('B2');
+        Access.TempRecord();
+    end;
+
+    [Test]
+    procedure EAc_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Commit();
+        Seq.InsertEntry(Name(), Cell);
+        Access.InsertRow('C2');
+        Error('EAc fails on purpose');
+    end;
+
+    [Test]
+    procedure EAd_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | name2=' + Seq.State(Name2()) + ' | preview2=' + Seq.State(Seq.PreviewName(Name2())) + ' | entries2=' + Seq.Entries2();
+        Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    local procedure Name2(): Text
+    begin
+        exit('LTSQM2' + Cell + Token);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'EA';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// EB: an earlier test that passes makes the sequence in a mixed stretch and commits; a later test that passes rolls back twice (asserterror, guarded Codeunit.Run); then a test fails.
+// EBa: the helper takes a number and inserts an entry, Record insert B1, a temporary Record, session builtins, a Query read, RecordRef calls, Commit(); passes.
+// EBb: asserterror of a call that writes a row and ends with Error(''), Commit(), the guarded Codeunit.Run of the preview engine (no sequence, ends with Error('')), Record insert D1; passes.
+// EBc: Record insert C1, Commit(), Record insert C2, then fails.
+// EBd: reads the sequences and the tables and asserts them.
+codeunit 79579 "LT SQM EB"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        IsInitialized: Boolean;
+        Token: Text;
+        Pv: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure EBa_InsertsAndPasses()
+    begin
+        Initialize();
+        Seq.InsertEntry(Name(), Cell);
+        Access.InsertRow('B1');
+        Access.TempRecord();
+        Access.Builtins();
+        Access.QueryRead();
+        Access.RecordRefExtra();
+        Commit();
+    end;
+
+    [Test]
+    procedure EBb_RollsBackAndPasses()
+    begin
+        Initialize();
+        asserterror Access.PreviewInline('');
+        Commit();
+        Pv := Access.RunPreview('', 0);
+        Access.InsertRow('D1');
+    end;
+
+    [Test]
+    procedure EBc_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Commit();
+        Access.InsertRow('C2');
+        Error('EBc fails on purpose');
+    end;
+
+    [Test]
+    procedure EBd_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | pv=' + Pv;
+        Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'EB';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// EC: an earlier test that passes makes the sequence in a mixed stretch and commits; the next test writes a row and fails (no Commit()).
+// ECa: the helper takes a number and inserts an entry, Record insert B1, a temporary Record, session builtins, a Query read, RecordRef calls, Commit(), Record insert B2; passes.
+// ECb: Record insert C1, then fails.
+// ECc: reads the sequences and the tables and asserts them.
+codeunit 79580 "LT SQM EC"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure ECa_InsertsAndPasses()
+    begin
+        Initialize();
+        Seq.InsertEntry(Name(), Cell);
+        Access.InsertRow('B1');
+        Access.TempRecord();
+        Access.Builtins();
+        Access.QueryRead();
+        Access.RecordRefExtra();
+        Commit();
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    procedure ECb_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Error('ECb fails on purpose');
+    end;
+
+    [Test]
+    procedure ECc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'EC';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// ED: control of EC: the same, but test b passes.
+// EDa: as ECa.
+// EDb: Record insert C1; passes.
+// EDc: reads the sequences and the tables and asserts them.
+codeunit 79581 "LT SQM ED"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure EDa_InsertsAndPasses()
+    begin
+        Initialize();
+        Seq.InsertEntry(Name(), Cell);
+        Access.InsertRow('B1');
+        Access.TempRecord();
+        Access.Builtins();
+        Access.QueryRead();
+        Access.RecordRefExtra();
+        Commit();
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    procedure EDb_Passes()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+    end;
+
+    [Test]
+    procedure EDc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'ED';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// EE: an earlier test that passes makes the sequence in a mixed stretch and commits; the failed test commits, rolls back with asserterror, then fails.
+// EEa: as ECa.
+// EEb: Record insert C1, Commit(), asserterror of a call that writes a row and ends with Error(''), Record insert C2, then fails.
+// EEc: reads the sequences and the tables and asserts them.
+codeunit 79582 "LT SQM EE"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure EEa_InsertsAndPasses()
+    begin
+        Initialize();
+        Seq.InsertEntry(Name(), Cell);
+        Access.InsertRow('B1');
+        Access.TempRecord();
+        Access.Builtins();
+        Access.QueryRead();
+        Access.RecordRefExtra();
+        Commit();
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    procedure EEb_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Commit();
+        asserterror Access.PreviewInline('');
+        Access.InsertRow('C2');
+        Error('EEb fails on purpose');
+    end;
+
+    [Test]
+    procedure EEc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'EE';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// EF: an earlier test that passes makes the sequence in a mixed stretch and commits; two later tests fail.
+// EFa: as ECa.
+// EFb: Record insert C1, the helper takes the next number and inserts an entry, then fails.
+// EFc: Record insert D1, Commit(), the helper takes the next number and inserts an entry, Record insert D2, then fails.
+// EFd: reads the sequences and the tables and asserts them.
+codeunit 79583 "LT SQM EF"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQM Seq";
+        Access: Codeunit "LT SQM Access";
+        IsInitialized: Boolean;
+        Token: Text;
+        Cell: Code[10];
+
+    [Test]
+    procedure EFa_InsertsAndPasses()
+    begin
+        Initialize();
+        Seq.InsertEntry(Name(), Cell);
+        Access.InsertRow('B1');
+        Access.TempRecord();
+        Access.Builtins();
+        Access.QueryRead();
+        Access.RecordRefExtra();
+        Commit();
+        Access.InsertRow('B2');
+    end;
+
+    [Test]
+    procedure EFb_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('C1');
+        Seq.InsertEntry(Name(), Cell);
+        Error('EFb fails on purpose');
+    end;
+
+    [Test]
+    procedure EFc_FailsOnPurpose()
+    begin
+        Initialize();
+        Access.InsertRow('D1');
+        Commit();
+        Seq.InsertEntry(Name(), Cell);
+        Access.InsertRow('D2');
+        Error('EFc fails on purpose');
+    end;
+
+    [Test]
+    procedure EFd_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | preview=' + Seq.State(Seq.PreviewName(Name()));
+        Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
+        Actual += ' | name after=' + Seq.State(Name());
+        if Actual <> 'TBD' then
+            Error('OBSERVE %1: %2', Cell, Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQM' + Cell + Token);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        Cell := 'EF';
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
