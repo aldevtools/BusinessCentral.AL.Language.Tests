@@ -3540,6 +3540,17 @@ codeunit 99574 "GRA Tests"
     end;
 
     // ---- review round 1: page Rec and a Key filter with a temporary-record mark, the page view filter alone, Worksheet with one mark ----
+    // (Appended here so the lines above stay valid; the file header describes the shared shapes.)
+    //   - MarkTempX (ftmpx) with the page's Rec as the argument: GRA List Z (PageZRec), GRA Sheet Z (SheetZRec), GRA List V through
+    //     GRA Run V (PageVRec); and with the Key filter (RecZKey) before MarkYByA.
+    //   - G2 = only the Enum field set to Order in FilterGroup 2, back to group 0, no Date Filter (RecVG2 on GRA V, RecPG2 on GRA P).
+    //   - SheetZRec_StartX: the Worksheet page with one mark.
+    // What BC did (same on 27.5, 28.5 and 29.0): Fails cells return No with Dialog 'inner failed' (TestWrapped:Dialog for the
+    //   caller's END on the page cells); Ends cells raise DB:TableInConsistent naming GRA X (TestWrapped:CSide on the page cells),
+    //   also when the temporary-record mark is the only mark (PageZRec, PageVRec, SheetZRec MarkTempX_Ends) and when it comes before
+    //   MarkYByA (RecZKey). The inner codeunit sees the G2 filter in filter group 2 and nothing in group 0. A later Commit does not
+    //   raise; only the committed rows are durable. The lifted mark with the G2 filter (RecVG2_MarkRec_TrueRec_StartX) gives the same
+    //   as its control without frec,trec.
 
     // The G2 cells: the argument is the row Order '1' 'caller' of GRA V (v) or Id 1 'caller' of GRA P (p), with only the Enum field
     // set to Order in FilterGroup 2, back to group 0 (the filter a page view sets in code, nothing else). Same reads as CellVP.
@@ -3597,7 +3608,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PageCell(Observer, 'rec', 'ftmpx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id: name: df:No] g2=[ id:1..5] mo=No mark=No n=2;run=No;text=inner failed;code=Dialog;arg=caller fg=0 g0=[id: name: df:No] g2=[ id:1..5] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3606,7 +3623,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PageCell(Observer, 'rec', 'ftmpx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'TestWrapped:CSide');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id: name: df:No] g2=[ id:1..5] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3615,7 +3638,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PageVCell(Observer, 'ftmpx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'in=caller fg=0 g0=[no: df:No] g2=[Order] n=2;run=No;text=inner failed;code=Dialog;arg=caller fg=0 g0=[no: df:No] g2=[Order] n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0 v=3 p=2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3624,7 +3653,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PageVCell(Observer, 'ftmpx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'TestWrapped:CSide');
+        Observer.Expect('log', 'in=caller fg=0 g0=[no: df:No] g2=[Order] n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0 v=3 p=2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3633,7 +3668,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PageCell(Observer, 'sheet', 'ftmpx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;run=No;text=inner failed;code=Dialog;arg=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3642,7 +3683,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PageCell(Observer, 'sheet', 'ftmpx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'TestWrapped:CSide');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3651,7 +3698,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'z', 'key', 'ftmpx,fya,err', '');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id:1 name: df:No] g2=[] mo=No mark=No n=1;run=No;text=inner failed;code=Dialog;arg=caller fg=0 g0=[id:1 name: df:No] g2=[] mo=No mark=No n=1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3660,7 +3713,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'z', 'key', 'ftmpx,fya', '');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'DB:TableInConsistent');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id:1 name: df:No] g2=[] mo=No mark=No n=1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3669,7 +3728,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellG2(Observer, 'v', 'startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in=caller fg=0 g0=[no: df:No] g2=[Order] n=2;run=No;text=inner failed;code=Dialog;arg=caller fg=0 g0=[no: df:No] g2=[Order] n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0 v=3 p=2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3678,7 +3743,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellG2(Observer, 'v', 'startx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'DB:TableInConsistent');
+        Observer.Expect('log', 'in=caller fg=0 g0=[no: df:No] g2=[Order] n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0 v=3 p=2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3687,7 +3758,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellG2(Observer, 'v', 'frec,trec,startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in=caller fg=0 g0=[no: df:No] g2=[Order] n=2;run=No;text=inner failed;code=Dialog;arg=caller fg=0 g0=[no: df:No] g2=[Order] n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0 v=3 p=2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3696,7 +3773,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellG2(Observer, 'v', 'frec,trec,startx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'DB:TableInConsistent');
+        Observer.Expect('log', 'in=caller fg=0 g0=[no: df:No] g2=[Order] n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0 v=3 p=2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3705,7 +3788,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellG2(Observer, 'p', 'startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id: df:No] g2=[Order] n=1;run=No;text=inner failed;code=Dialog;arg=caller fg=0 g0=[id: df:No] g2=[Order] n=1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0 v=3 p=2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3714,7 +3803,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         CellG2(Observer, 'p', 'startx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'DB:TableInConsistent');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id: df:No] g2=[Order] n=1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0 v=3 p=2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3723,7 +3818,13 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PageCell(Observer, 'sheet', 'startx,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;run=No;text=inner failed;code=Dialog;arg=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3732,6 +3833,12 @@ codeunit 99574 "GRA Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PageCell(Observer, 'sheet', 'startx');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GRA X table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'TestWrapped:CSide');
+        Observer.Expect('log', 'in=caller fg=0 g0=[id: name: df:No] g2=[] mo=No mark=No n=2;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=[caller;other;] y=[caller;other;] z=[caller;other;] w=0');
+        Observer.Verify();
     end;
 }
