@@ -22,9 +22,8 @@
 //   FindSet then Next, FindLast, Find('<'), Find('>'), Next without FindSet, GetBySystemId (of a given SystemId) and the two
 //   RecordRef reads; and three more reads in the T1 form and in R1d: Find('=') with the key not set first (the rows inserted as
 //   T0, T5, T1, so the record holds T1 from its Insert), FindSet without Next, and a RecordRef FindSet then SetTable.
-//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first eleven tests hold on every version with no
-//   version guard: CI on 27.5 gave the same readings. The review round 2 cells are asserted for BC 28 and later; on BC 27.5 they
-//   are an observe round.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings for every test, the review
+//   round 2 cells included, both 27.5 legs alike, so they hold on every version with no version guard.
 // BC versions: 27, 28, 29 by CI
 codeunit 73786 "REC Blob Temp Read Tests"
 {
@@ -466,16 +465,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'FindMinus');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -484,16 +479,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'FindPlus');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -502,16 +493,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'FindEquals');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -520,16 +507,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'FindLess');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -538,16 +521,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'FindGreater');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -556,16 +535,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'NextWithoutFindSet');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -574,16 +549,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'RecordRefFindFirst');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -592,16 +563,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'RecordRefGet');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -610,16 +577,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'GetBySystemIdNull');
-#if BC28PLUS
         Observer.Expect('read', 'T0');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -628,7 +591,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1Cell(Observer, 'FindSetNext', false);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -639,9 +601,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('calc_ext', 'hasValue=No text=[]');
         Observer.Expect('calc_len', 'body=0 raw=0 ext=0');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -650,7 +609,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1Cell(Observer, 'FindLast', false);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -661,9 +619,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('calc_ext', 'hasValue=No text=[]');
         Observer.Expect('calc_len', 'body=0 raw=0 ext=0');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -672,7 +627,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1Cell(Observer, 'FindLess', false);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -683,9 +637,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('calc_ext', 'hasValue=No text=[]');
         Observer.Expect('calc_len', 'body=0 raw=0 ext=0');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -694,7 +645,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1Cell(Observer, 'FindGreater', false);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -705,9 +655,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('calc_ext', 'hasValue=No text=[]');
         Observer.Expect('calc_len', 'body=0 raw=0 ext=0');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -716,7 +663,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1Cell(Observer, 'NextWithoutFindSet', false);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -727,9 +673,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('calc_ext', 'hasValue=No text=[]');
         Observer.Expect('calc_len', 'body=0 raw=0 ext=0');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -738,7 +681,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1Cell(Observer, 'GetBySystemIdGiven', true);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -749,9 +691,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('calc_ext', 'hasValue=No text=[]');
         Observer.Expect('calc_len', 'body=0 raw=0 ext=0');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -760,7 +699,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1Cell(Observer, 'RecordRefFindFirst', false);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -771,9 +709,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('calc_ext', 'hasValue=No text=[]');
         Observer.Expect('calc_len', 'body=0 raw=0 ext=0');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -782,7 +717,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1Cell(Observer, 'RecordRefGet', false);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -793,9 +727,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('calc_ext', 'hasValue=No text=[]');
         Observer.Expect('calc_len', 'body=0 raw=0 ext=0');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The three more reads, in the T1 form and in R1d.
@@ -808,7 +739,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         SeedTempRowsT1Last(T);
         T.Find('=');
         RenameInsert(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -819,9 +749,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -833,7 +760,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         SeedTempRows(T, false);
         ReadBy(T, 'FindSetNoNext');
         RenameInsert(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -844,9 +770,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -858,7 +781,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         SeedTempRows(T, false);
         ReadBy(T, 'RecordRefFindSet');
         RenameInsert(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('own_body', 'hasValue=Yes text=[]');
         Observer.Expect('own_raw', 'hasValue=Yes text=[]');
@@ -869,9 +791,6 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -883,16 +802,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         SeedTempRowsT1Last(T);
         T.Find('=');
         RenameStored(Observer, T);
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -901,16 +816,12 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'FindSetNoNext');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     [Test]
@@ -919,15 +830,11 @@ codeunit 73786 "REC Blob Temp Read Tests"
         Observer: Codeunit "Probe Observer";
     begin
         R1dCell(Observer, 'RecordRefFindSet');
-#if BC28PLUS
         Observer.Expect('read', 'T1');
         Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
