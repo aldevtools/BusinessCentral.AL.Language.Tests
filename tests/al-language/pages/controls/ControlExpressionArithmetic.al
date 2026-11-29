@@ -17,8 +17,10 @@
 //     the expression, and No in the repeater of a List page and of a ListPart on a Card. On a Card: a control directly in the
 //     content area or in a group, after OpenView, OpenEdit, OpenNew, a Trap of Page.Run and in a ModalPageHandler of
 //     Page.RunModal. The tests of these cells end in From29.
-//   - BC 27 and 28 (`#else`): every open of such a page fails as an Editable with arithmetic does (below), Visible included;
-//     a Page.RunModal fails before its handler runs, so the two RunModal cells exist on 29 only.
+//   - BC 27 and 28 (`#else`): every open of such a page fails with the Expression:Parse error an Editable with arithmetic
+//     gives (below), Visible included, but earlier: after OnInit and OnOpenPage, before OnAfterGetRecord (page 82053), and
+//     also on an empty table (VisibleDivZero_CardGroupNoRow). A Page.RunModal fails before its handler runs, so the two
+//     RunModal cells exist on 29 only.
 //   - A unary minus (-Rec."Entry No." > 0) and a negative literal (Rec."Entry No." < -1) are no arithmetic for this rule: the
 //     expression is evaluated, like a comparison without an operator (Visible No on a Card for a false one).
 //   - A comparison without arithmetic is evaluated at the open, on an empty Rec: Yes or No by its value, on a Card and in a List
@@ -3084,7 +3086,7 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Observe('log', Log.Take());
         Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82053p82053Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
         Observer.Expect('open|code', 'Expression:Parse');
-        Observer.Expect('log', 'OnInit,OnOpenPage,OnAfterGetRecord,OnAfterGetCurrRecord');
+        Observer.Expect('log', 'OnInit,OnOpenPage');
         Observer.Verify();
 #endif
     end;
@@ -3131,6 +3133,31 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
         Observer.Expect('run|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82031p82031One ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
         Observer.Expect('run|code', 'Expression:Parse');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure VisibleDivZero_CardGroupNoRow_OpenView_ReadsYesFrom29()
+    var
+        Observer: Codeunit "Probe Observer";
+        P: TestPage "CEA V Div Zero";
+        Row: Record "CEA Row";
+    begin
+        Initialize();
+        Row.DeleteAll();
+        Commit();
+#if BC29PLUS
+        P.OpenView();
+        Observer.Observe('visible', Format(P.Description.Visible()));
+        P.Close();
+        Observer.Expect('visible', 'Yes');
+        Observer.Verify();
+#else
+        asserterror P.OpenView();
+        Observer.ObserveError('open');
+        Observer.Expect('open|text', 'Error compiling dynamic control expression: ''( "Entry No." div p82002p82002Zero ) >= 0'' at index ''14''. The error is: Expected the following character: ).');
+        Observer.Expect('open|code', 'Expression:Parse');
+        Observer.Verify();
+#endif
     end;
 
     [ModalPageHandler]
