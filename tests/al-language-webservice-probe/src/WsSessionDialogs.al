@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-application
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, main corpus app); own objects 97880-97883 (LT WS ...)
+// Fixtures used: LT WS Observer (codeunit 97890, WsObserver.al); own objects 97880-97883 (LT WS ...)
 // Probe (observe only): al-runner issues 8154, 8158 and 8028 (the `--no-client` option, which stands for a web-service session).
 //   What a test sees when Microsoft's test runner runs it in a web-service session, as a mutation-testing tool does: the test
 //   runner codeunit 130454 called over OData, so the session has no client. Per cell: GuiAllowed and CurrentClientType; Confirm,
@@ -83,7 +83,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure Session_GuiAllowedAndClientType()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Observer.Observe('gui allowed', Format(GuiAllowed()));
         Observer.Observe('client type', Format(CurrentClientType()));
@@ -94,7 +94,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [HandlerFunctions('OnConfirm')]
     procedure Confirm_Handler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Observer.Observe('reply', Format(Confirm('Go on?')));
@@ -105,7 +105,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure Confirm_NoHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         asserterror if Confirm('Go on?') then;
         Observer.ObserveError('confirm');
@@ -116,7 +116,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [HandlerFunctions('OnStrMenu')]
     procedure StrMenu_Handler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Observer.Observe('choice', Format(StrMenu('One,Two')));
@@ -127,7 +127,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure StrMenu_NoHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         asserterror if StrMenu('One,Two') = 1 then;
         Observer.ObserveError('strmenu');
@@ -138,7 +138,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [HandlerFunctions('OnMessage')]
     procedure Message_Handler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Message('Done.');
@@ -149,7 +149,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure Message_NoHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         asserterror Message('Done.');
         Observer.ObserveError('message');
@@ -160,7 +160,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [HandlerFunctions('OnHyperlink')]
     procedure Hyperlink_Handler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Hyperlink('https://example.com');
@@ -171,7 +171,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure Hyperlink_NoHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         asserterror Hyperlink('https://example.com');
         Observer.ObserveError('hyperlink');
@@ -182,7 +182,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [HandlerFunctions('OnSend')]
     procedure Notification_Handler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         N: Notification;
     begin
         Seen := '';
@@ -195,7 +195,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure Notification_NoHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         N: Notification;
     begin
         N.Message := 'note';
@@ -206,7 +206,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure PageRun_ById()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         asserterror Page.Run(Page::"LT WS Card");
         Observer.ObserveError('page run');
@@ -218,7 +218,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure Dialog_OpenUpdateClose()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         D: Dialog;
     begin
         D.Open('working #1######');
@@ -231,7 +231,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure ReportRun_NoHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Report.Run(Report::"LT WS Report");
         Observer.Observe('run', 'returned');
@@ -244,7 +244,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [HandlerFunctions('OnRequest')]
     procedure ReportRun_RequestPageHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Report.Run(Report::"LT WS Report");
@@ -256,7 +256,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [HandlerFunctions('OnReport')]
     procedure ReportRun_ReportHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Report.Run(Report::"LT WS Report");
@@ -267,7 +267,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure ReportRunRequestPage_NoHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         asserterror if Report.RunRequestPage(Report::"LT WS Report") = '' then;
         Observer.ObserveError('run request page');
@@ -278,7 +278,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [HandlerFunctions('OnRequest')]
     procedure ReportRunRequestPage_Handler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         asserterror if Report.RunRequestPage(Report::"LT WS Report") = '' then;
@@ -290,7 +290,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure TestPage_OpenView()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         P: TestPage "LT WS Card";
     begin
         asserterror P.OpenView();
@@ -301,7 +301,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure Session_Read()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         S: Record Session;
     begin
         asserterror if S.IsEmpty() then;
@@ -314,7 +314,7 @@ codeunit 97883 "LT WS Session Dialogs"
     [Test]
     procedure ActiveSession_Read()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         A: Record "Active Session";
     begin
         A.SetRange("Session ID", SessionId());

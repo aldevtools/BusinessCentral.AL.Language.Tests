@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-application
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, main corpus app); own objects 97880-97882 (WsSessionDialogs.al), 97884-97889 and
+// Fixtures used: LT WS Observer (codeunit 97890, WsObserver.al); own objects 97880-97882 (WsSessionDialogs.al), 97884-97889 and
 //   97893-97898 (LT WS ...)
 // Probe (observe only): the neighbors of the cells in WsSessionDialogs.al, for the `--no-client` option of al-runner (al-runner
 //   issues 8154, 8158 and 8028; review round 1 of al-runner PR 8163). Run in the same web-service session as WsSessionDialogs.al:
@@ -209,7 +209,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [Test]
     procedure Login_ClientTypes()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         LoginLog: Codeunit "LT WS Login Log";
     begin
         // Empty when BC raised no OnCompanyOpenCompleted and ran no OnRun in this session.
@@ -222,7 +222,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [HandlerFunctions('OnConfirm,OnMessage')]
     procedure Dialogs_InCodeunitRun()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT WS Dialog Runner")));
@@ -234,7 +234,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [HandlerFunctions('OnConfirm,OnMessage')]
     procedure Dialogs_InTryFunction()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Observer.Observe('try', Format(TryDialogs()));
@@ -246,7 +246,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [HandlerFunctions('OnConfirm,OnMessage')]
     procedure Dialogs_InSubscriber()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         Publisher: Codeunit "LT WS Publisher";
     begin
         Seen := '';
@@ -258,7 +258,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [Test]
     procedure MessageUnhandled_InCodeunitRun()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT WS Message Runner")));
         Observer.Observe('last error', GetLastErrorText());
@@ -268,7 +268,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [Test]
     procedure MessageUnhandled_InTryFunction()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Observer.Observe('try', Format(TryMessage()));
         Observer.Observe('last error', GetLastErrorText());
@@ -279,7 +279,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [HandlerFunctions('OnRequest')]
     procedure ReportRunModal_RequestPageHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Report.RunModal(Report::"LT WS Report");
@@ -291,7 +291,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [HandlerFunctions('OnReport')]
     procedure ReportRunModal_ReportHandler()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         Seen := '';
         Report.RunModal(Report::"LT WS Report");
@@ -302,7 +302,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [Test]
     procedure ReportRun_InWriteTransaction()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         Row: Record "LT WS Row";
     begin
         Row."No." := 'RUN';
@@ -315,7 +315,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [Test]
     procedure ReportRunModal_InWriteTransaction()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
         Row: Record "LT WS Row";
     begin
         Row."No." := 'MODAL';
@@ -328,7 +328,7 @@ codeunit 97898 "LT WS Session Neighbors"
     [Test]
     procedure ReportNeighbors_Run()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "LT WS Observer";
     begin
         asserterror RunAndFail(Report::"LT WS Report SaveValues");
         Observer.ObserveError('save values');
