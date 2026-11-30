@@ -18,11 +18,12 @@
 //       nested collecting procedures: the generic text, CR LF, 'Correlation ID: ' and the id. The end of the collecting procedure
 //       (and of the outer nested one, with the inner id) raises it with a backslash, code Dialog.
 //     - GetLastErrorText(true) after the end of a collecting procedure that holds the collected error (one procedure, the outer
-//       nested one, and one that holds what TestField collected) is 'Message not shown because the NavBaseException constructor
+//       nested one, one that holds what TestField collected, and both ends of the ErrorInfo GetCollectedErrors returned) is 'Message not shown because the NavBaseException constructor
 //       was used without privacy classification', not the personal data removed text a direct raise gives.
 //     - an ErrorInfo GetCollectedErrors returned, collected again: the same Message (same id); given to TestField("Text Field",
-//       EI) in a collecting procedure: that Message collected unchanged, and the end raises its id; made not collectible and
-//       raised: the backslash text with a NEW id.
+//       EI) in a collecting procedure: that Message collected unchanged, and the end raises its id; collected again by a
+//       collecting procedure that ends with it: the backslash text with the same id; made not collectible and raised: the
+//       backslash text with a NEW id.
 //     - TestField("Text Field", EI) and TestField("Text Field", 'x', EI) on a row whose Text Field is empty, in a collecting
 //       procedure: 1 collected error with the CR LF text; the end of the procedure raises the backslash text with the same id.
 //   - No property set (NoProperty_Fresh_EveryPath): the same on every path, the three GetLastErrorText(true) readings included.
@@ -323,7 +324,9 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Observe('collected again', Format(Count) + ' | ' + Format(Recollected.Message = Collected.Message));
         asserterror TestFieldCollect(Recollected, false, Count, Msg);
         Observer.Observe('testfield returned', Format(Count) + ' | ' + Format(Msg = Collected.Message));
-        Observer.Observe('testfield returned end id = collected id', Format(IdOf(GetLastErrorText()) = IdOf(Collected.Message)));
+        Observer.Observe('testfield returned end', Format(IdOf(GetLastErrorText()) = IdOf(Collected.Message)) + ' | ' + Shape(GetLastErrorText(true)));
+        asserterror CollectAndLeave(Recollected);
+        Observer.Observe('collected again leave', Shape(GetLastErrorText()) + ' | ' + Format(IdOf(GetLastErrorText()) = IdOf(Collected.Message)) + ' | ' + Shape(GetLastErrorText(true)));
         Collected.Collectible(false);
         asserterror Error(Collected);
         Observer.Observe('raised again', Shape(GetLastErrorText()));
@@ -367,7 +370,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -399,7 +403,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -431,7 +436,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -463,7 +469,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -495,7 +502,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -527,7 +535,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -559,7 +568,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -591,7 +601,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -623,7 +634,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -655,7 +667,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -687,7 +700,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -719,7 +733,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
@@ -906,7 +921,8 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Expect('nested end true', '[no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('collected again', '1 | Yes');
         Observer.Expect('testfield returned', '1 | Yes');
-        Observer.Expect('testfield returned end id = collected id', 'Yes');
+        Observer.Expect('testfield returned end', 'Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Yes | [no id] Message not shown because the NavBaseException constructor was used without privacy classification');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again id = collected id', 'No');
         Observer.Expect('testfield', '1 | An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');

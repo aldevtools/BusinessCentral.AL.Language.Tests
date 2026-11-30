@@ -10,11 +10,12 @@
 // (SystemMetadata and Verbose also by assignment). Ids are written as h, as in ErrorInfoInternalText.al.
 //   - After asserterror Error(EI), after a [TryFunction] that returns false, after Codeunit.Run of an instance that returns false,
 //     after a non-collectible one raised while the collecting scope holds a collected Client error, after the end of a collecting
-//     procedure that holds it, after an ErrorInfo that GetCollectedErrors returned raised again not collectible, and after the end
-//     of a collecting procedure that holds what TestField("Text Field", EI) collected: the object's Message is the generic text,
-//     CR LF, 'Correlation ID: ' and the id of GetLastErrorText() (36 characters, lower case, NO braces); after TestField it is
-//     also the id of the collected Message; raised again, it is a new id, not the collected one. ToString() starts with the class
-//     name, ': ' and that Message.
+//     procedure that holds it, after the end of one that holds what TestField("Text Field", EI) collected, and for an ErrorInfo
+//     that GetCollectedErrors returned: after the end of a collecting procedure that holds what TestField collected with it, after
+//     the end of one that collected it again, and raised again not collectible: the object's Message is the generic text, CR LF,
+//     'Correlation ID: ' and the id of GetLastErrorText() (36 characters, lower case, NO braces); after TestField and for the
+//     returned ErrorInfo it is also the id of the collected Message; raised again, it is a new id, not the collected one.
+//     ToString() starts with the class name, ': ' and that Message.
 //   - After asserterror: the class is Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException, InnerException is null,
 //     GetBaseException() is the same class with the same Message.
 // BC versions: 29.1 locally; the CI run of the pull request that adds this file gives 27.5, 28.5 and 29.0.
@@ -233,14 +234,15 @@ codeunit 95312 "LT EIP Last Error Object"
 
     // The object after an Internal ErrorInfo of Kind on each path: raised not collectible (asserterror, TryFunction, Codeunit.Run,
     // while the collecting scope holds a Client error), the end of a collecting procedure that holds it, an ErrorInfo that
-    // GetCollectedErrors returned raised again not collectible, and the end of a collecting procedure that holds what TestField
-    // collected.
+    // GetCollectedErrors returned (given to TestField, collected again, and raised again not collectible), and the end of a
+    // collecting procedure that holds what TestField collected.
     local procedure ObservePaths(var Observer: Codeunit "Probe Observer"; Kind: Integer)
     var
         Raiser: Codeunit "LT EIT Raiser";
         Collected: ErrorInfo;
         Count: Integer;
         Msg: Text;
+        First: Text;
     begin
         asserterror Error(Build(Kind, false));
         DescribeClass(Observer);
@@ -258,6 +260,10 @@ codeunit 95312 "LT EIP Last Error Object"
         DescribeAt(Observer, 'leave', '');
         CollectOne(Build(Kind, true), Collected, Count);
         Msg := Collected.Message;
+        asserterror TestFieldCollect(Collected, First);
+        DescribeAt(Observer, 'testfield returned', Msg);
+        asserterror CollectAndLeave(Collected);
+        DescribeAt(Observer, 'collected again leave', Msg);
         Collected.Collectible(false);
         asserterror Error(Collected);
         DescribeAt(Observer, 'raised again', '');
@@ -292,6 +298,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -328,6 +340,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -364,6 +382,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -400,6 +424,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -436,6 +466,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -472,6 +508,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -508,6 +550,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -544,6 +592,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -580,6 +634,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -616,6 +676,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -652,6 +718,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
@@ -688,6 +760,12 @@ codeunit 95312 "LT EIP Last Error Object"
         Observer.Expect('leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('leave ids', 'Yes | Yes');
         Observer.Expect('leave tostring', 'Yes');
+        Observer.Expect('testfield returned', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('testfield returned ids', 'Yes | Yes');
+        Observer.Expect('testfield returned tostring', 'Yes');
+        Observer.Expect('collected again leave', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
+        Observer.Expect('collected again leave ids', 'Yes | Yes');
+        Observer.Expect('collected again leave tostring', 'Yes');
         Observer.Expect('raised again', 'An error has occurred. If the error persists, please contact your system administrator.\r\nCorrelation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh');
         Observer.Expect('raised again ids', 'Yes | Yes');
         Observer.Expect('raised again tostring', 'Yes');
