@@ -31,6 +31,8 @@ ALLOWED = {
     # G1sInstallSessionTests.al)
     'tests/al-language-xapp-a codeunit 98472',  # "LT G1S XA Install"
     'tests/al-language-xapp-b codeunit 98475',  # "LT G1S XB Install"
+    # al-runner issue 9817: "LT G1S Main Install" also calls "LT NRS Facts".StoreAll('company') (NavAppResourceListJson.al): NavApp resource
+    # reads in TryFunctions that write nothing, the only write is `if Insert() then;` into the DataPerCompany = false table 78030.
     'tests/al-language codeunit 98482',  # "LT G1S Main Install"
     # al-runner issue 7348: writes inside TryFunctions whose result is used, in install code, with DisableWriteInsideTryFunctions=false. Only the
     # CI job "BC TryWrites" publishes this app. Every write outside the TryFunctions is `if Insert() then;` or `if Modify() then;` into DataPerCompany =
