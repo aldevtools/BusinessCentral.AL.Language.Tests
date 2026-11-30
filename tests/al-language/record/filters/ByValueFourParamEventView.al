@@ -281,7 +281,7 @@ codeunit 82005 "BTC Four Param Event Tests"
         Observer.Expect('line', 'temp=No grp=0 n=6 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.)');
         Observer.Expect('head', 'temp=No grp=0 n=2 key=No. asc=Yes no=B1 kind=H view=VERSION(1) SORTING(No.)');
         Observer.Expect('ref line', 'no=82001 temp=No f={} n=6 keyidx=1 field2=30000 rid=BTC Line: B1,30000 view=VERSION(1) SORTING(Doc No.,Line No.)');
-        Observer.Expect('ref head', 'no=82000 temp=No f={} n=2 keyidx=1 field2=H rid=BTC Head: B1 view=VERSION(1) SORTING(No.)');
+        Observer.Expect('ref head', 'no=82006 temp=No f={} n=2 keyidx=1 field2=H rid=BTC Head: B1 view=VERSION(1) SORTING(No.)');
         Observer.Expect('var line', 'O1/30000 4');
         Observer.Expect('caller', 'temp=No g0={Doc No.: B1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(B1),Kind=FILTER(K1))');
         Observer.Verify();
@@ -317,7 +317,7 @@ codeunit 82005 "BTC Four Param Event Tests"
         Observer.Expect('line', 'temp=No grp=0 n=6 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.)');
         Observer.Expect('head', 'temp=No grp=0 n=2 key=No. asc=Yes no=B1 kind=H view=VERSION(1) SORTING(No.)');
         Observer.Expect('ref line', 'no=82001 temp=No f={} n=6 keyidx=1 field2=30000 rid=BTC Line: B1,30000 view=VERSION(1) SORTING(Doc No.,Line No.)');
-        Observer.Expect('ref head', 'no=82000 temp=No f={} n=2 keyidx=1 field2=H rid=BTC Head: B1 view=VERSION(1) SORTING(No.)');
+        Observer.Expect('ref head', 'no=82006 temp=No f={} n=2 keyidx=1 field2=H rid=BTC Head: B1 view=VERSION(1) SORTING(No.)');
         Observer.Expect('var line', 'O1/30000 4');
         Observer.Expect('caller', 'temp=No g0={Doc No.: B1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(B1),Kind=FILTER(K1))');
         Observer.Verify();
