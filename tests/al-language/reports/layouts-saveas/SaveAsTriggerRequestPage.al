@@ -35,8 +35,8 @@
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session) and on the corpus CI (27.5, 28.5 and 29.0, both legs each,
 //   for the SetupPrinters readings and for the OnPostReport control, which read 'true' on every leg). CI on 27.5 gave the same
 //   readings for every test, so they hold on every version with no version guard.
-//   Review cells of AL Runner pull request 9711 (observe rounds on every version, red on purpose until CI has measured them, because
-//   the local BC 29 raises no SetupPrinters): kind 6 with the request page handler raising Error('H1') (kind 7) or pressing Cancel
+//   Review cells of AL Runner pull request 9711 (measured by the corpus CI on 27.5, 28.5 and 29.0, both legs each, all alike; the
+//   local BC 29 raises no SetupPrinters, so they assert the CI readings): kind 6 with the request page handler raising Error('H1') (kind 7) or pressing Cancel
 //   (kind 8), through the six call forms (SaveAsReqPage_OnPreReport_StaticSetupPrintersErrorHandlerError_SixCallForms,
 //   SaveAsReqPage_OnPreReport_StaticSetupPrintersErrorCancel_SixCallForms) and from the test itself through the TryFunction
 //   (SaveAsReqPage_StaticTopLevel_SetupPrintersErrorHandlerError, SaveAsReqPage_StaticTopLevel_SetupPrintersErrorCancel); and the
@@ -586,7 +586,15 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 1, 7);
-        Observer.Finish();
+        Observer.Expect('Pdf stmt', 'raised Dialog/H1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/H1');
+        Observer.Expect('Word stmt', 'raised Dialog/H1');
+        Observer.Expect('Word bool', 'false, last=Dialog/H1');
+        Observer.Expect('Xml stmt', 'raised Dialog/H1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/H1');
+        Observer.Expect('handler calls', '6');
+        Observer.Expect('setupprinters calls in static', '6');
+        Observer.Verify();
     end;
 
     [Test]
@@ -596,7 +604,15 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell6(Observer, 1, 8);
-        Observer.Finish();
+        Observer.Expect('Pdf stmt', 'raised TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('Pdf bool', 'false, last=TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('Word stmt', 'raised TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('Word bool', 'false, last=TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('Xml stmt', 'raised TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('Xml bool', 'false, last=TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('handler calls', '6');
+        Observer.Expect('setupprinters calls in static', '6');
+        Observer.Verify();
     end;
 
     // The control of kind 6 from the test itself, with the handler raising Error('H1') (kind 7) or pressing Cancel (kind 8), through
@@ -608,7 +624,10 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         TopLevelTry(Observer, 7);
-        Observer.Finish();
+        Observer.Expect('top level', 'raised Dialog/H1');
+        Observer.Expect('handler calls', '1');
+        Observer.Expect('setupprinters calls in static', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -618,7 +637,10 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Observer: Codeunit "Probe Observer";
     begin
         TopLevelTry(Observer, 8);
-        Observer.Finish();
+        Observer.Expect('top level', 'raised TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('handler calls', '1');
+        Observer.Expect('setupprinters calls in static', '1');
+        Observer.Verify();
     end;
 
     // The control of kind 6 from the test itself, caught by asserterror instead of a TryFunction.
@@ -638,7 +660,10 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Mode.Set(0, 0);
         Observer.Observe('handler calls', Format(Mode.TakeHandlerCalls()));
         Observer.Observe('setupprinters calls in static', Format(Mode.TakePrinterCalls()));
-        Observer.Finish();
+        Observer.Expect('top level', 'raised TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('handler calls', '1');
+        Observer.Expect('setupprinters calls in static', '1');
+        Observer.Verify();
     end;
 
     // The control of kind 6 from the test itself, run inside Codeunit.Run of codeunit 77426.
@@ -660,7 +685,10 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         Mode.Set(0, 0);
         Observer.Observe('handler calls', Format(Mode.TakeHandlerCalls()));
         Observer.Observe('setupprinters calls in static', Format(Mode.TakePrinterCalls()));
-        Observer.Finish();
+        Observer.Expect('top level', 'raised TestWrapped/One or more errors occurred while closing the page.\\P1');
+        Observer.Expect('handler calls', '1');
+        Observer.Expect('setupprinters calls in static', '1');
+        Observer.Verify();
     end;
 
     local procedure TopLevelTry(var Observer: Codeunit "Probe Observer"; Kind: Integer)
