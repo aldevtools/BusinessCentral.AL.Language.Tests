@@ -149,6 +149,7 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
     // no field: an Integer key onto the (Integer, Code[20]) and the (Code[20], Integer) target, plain and with NotBlank = true;
     // an Integer key onto "RFN Target Key Five" (key Integer on field 5) as the control; and a Code[20] key onto both targets.
     // Tables 75937-75943 at the end of this file. Same reading as above: '<RelationTableNo>/<RelationFieldNo>' of field 1.
+    // Measured on a local BC 29.0.54011.57673; asserted for BC 28 and later, and BC 27.5 observes them until CI has measured it.
     local procedure KeyFieldRow(TableNo: Integer): Text
     var
         FieldRec: Record Field;
@@ -163,7 +164,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('integer key field to (integer, code[20])', KeyFieldRow(Database::"MD RelFieldNo IntPK IntCode"));
+#if BC28PLUS
+        Observer.Expect('integer key field to (integer, code[20])', '75927/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -172,7 +178,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('integer key field to (code[20], integer)', KeyFieldRow(Database::"MD RelFieldNo IntPK CodeInt"));
+#if BC28PLUS
+        Observer.Expect('integer key field to (code[20], integer)', '75928/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -181,7 +192,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('integer key field, NotBlank, to (integer, code[20])', KeyFieldRow(Database::"MD RelFieldNo IntPK IntCode NB"));
+#if BC28PLUS
+        Observer.Expect('integer key field, NotBlank, to (integer, code[20])', '75927/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -190,7 +206,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('integer key field, NotBlank, to (code[20], integer)', KeyFieldRow(Database::"MD RelFieldNo IntPK CodeInt NB"));
+#if BC28PLUS
+        Observer.Expect('integer key field, NotBlank, to (code[20], integer)', '75928/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -199,7 +220,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('integer key field to (integer) on field 5, control', KeyFieldRow(Database::"MD RelFieldNo IntPK KeyFive"));
+#if BC28PLUS
+        Observer.Expect('integer key field to (integer) on field 5, control', '75921/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -208,7 +234,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[20] key field to (integer, code[20])', KeyFieldRow(Database::"MD RelFieldNo CodePK IntCode"));
+#if BC28PLUS
+        Observer.Expect('code[20] key field to (integer, code[20])', '75927/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -217,7 +248,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[20] key field to (code[20], integer)', KeyFieldRow(Database::"MD RelFieldNo CodePK CodeInt"));
+#if BC28PLUS
+        Observer.Expect('code[20] key field to (code[20], integer)', '75928/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
 
