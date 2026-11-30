@@ -170,6 +170,27 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure OriginalHandedBackThenAliasGetTable()
+    var
+        Row: Record "Probe Ref Row";
+        Original: RecordRef;
+        Alias: RecordRef;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Row.Id := 1;
+        Original.GetTable(Row);
+        Alias := Original;
+        Touch(Original);
+        Row.Id := 1;
+        Row.Category := 7;
+        Alias.GetTable(Row);
+        Observer.Observe('original.category', Format(Original.Field(2).Value));
+        Observer.Observe('alias.category', Format(Alias.Field(2).Value));
+        Observer.Finish();
+    end;
+
     local procedure OuterVar(var Ref: RecordRef)
     begin
         Touch(Ref);
