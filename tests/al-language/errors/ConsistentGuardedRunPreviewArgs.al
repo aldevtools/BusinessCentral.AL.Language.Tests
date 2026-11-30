@@ -26,6 +26,10 @@
 //   - A3_ThreeKey_ReleasedThenHeld: the argument is a GRV A3 record (key: Activity Type Enum, No. Code, Line No. Integer) with
 //     SetRange("Source Type", 39), SetRange("Source No.", 'S1'), SetRange("Activity Type", Put-away), called from the test.
 //     Steps startx,txb,fya,err. A3_ThreeKeyInvt_ReleasedThenHeld: the same with SetRange("Activity Type", "Invt. Put-away") (4).
+//     The inventory pick cells (the shape of Microsoft's inventory pick posting preview of a sales order) add the rows of
+//     InsertPickRows and use the same steps: A3_ThreeKeyInvtPick_ReleasedThenHeld = SetRange("Source Type", 37) (Sales Line),
+//     SetRange("Source No.", 'S1'), SetRange("Activity Type", "Invt. Pick") (5); its neighbors _ThreeKeyInvtPickPurch_ (39 with
+//     5), _ThreeKeyInvtSales_ (37 with Invt. Put-away, 4) and _ThreeKeyPickSales_ (37 with Pick, 2).
 //   - S2_KeyFirst_AgainThenHeld / _StartAgainThenHeld: the argument is a GRV S2 record (key: No. Code, Line No. Integer) with
 //     SetRange("No.", '1'), called from the test. Steps fxa,txb,fxc,fya,err / startx,txb,fxc,fya,err.
 //   - D_NoFilter_CommitProhibited: the argument is a GRV D record without a filter, called from the test. Steps startx,fya,commit.
@@ -79,13 +83,15 @@
 //     assignments, a record assignment (from VA, or from another GRV U variable), no Modify; Meta = SetLoadFields, ReadIsolation,
 //     Get, IsTemporary, RecordId, FieldCaption, TableCaption, FieldName, FieldNo, SetRange, GetFilter, GetFilters, CopyFilters,
 //     Ascending, ReadPermission, Get, Mark, MarkedOnly, Count, ClearMarks, CalcSums, Clear. FieldError cells (A3Invt and S2 only)
-//     end with Get and FieldError on the variable instead of err. None = the path's control.
+//     end with Get and FieldError on the variable instead of err. None = the path's control. Path A3InvtPick = every A3Invt cell
+//     with the inventory pick argument of A3_ThreeKeyInvtPick_ReleasedThenHeld (same steps).
 //   Each cell reads: the error the asserterror sees, the log (the inner codeunit's view of the argument, the run's return value,
 //   last error text and code, the argument's view after the run), the error of a later Commit, and the durable rows.
 // What BC did: every cell: the guarded run returns false, the error stays Dialog-coded inside the run's last error, the caller's
 //   asserterror sees END (the page cells as TestWrapped:Dialog), a later Commit in the caller works (END, Dialog), and no write of the
 //   run is durable (x=0); the argument keeps the caller's filters and FilterGroup 0 after the run.
-//   - Doc, A3 (Put-away and Invt. Put-away), S2 cells: run=No, text 'inner failed', code Dialog; marks held at the end or
+//   - Doc, A3 (Put-away, Invt. Put-away, and the inventory pick cells: Invt. Pick of a Sales Line (37) or of 39, Invt. Put-away
+//     and Pick of 37), S2 cells: run=No, text 'inner failed', code Dialog; marks held at the end or
 //     lifted before do not change it, also when two different variables of GRV W (two locals, two holder instances,
 //     interleaved, on two different rows) set and lift the marks.
 //   - D_NoFilter_CommitProhibited: the Commit inside the run under the caller's CommitBehavior Error ends the run with run=No,
@@ -105,7 +111,7 @@
 //     durable in both paths (also under the preview's CommitBehavior Error): Write 12:kb, 13:ka; Bulk 22:bb, 32:ba; RecRef row 1
 //     named rra; Validate without Modify writes nothing.
 //   - OVP cells: the record methods on the other variables change nothing about the run's end, in every category, relation and
-//     table, on all three paths (each cell gives its path's None control; only the trigger log lines differ): A3Invt and S2:
+//     table, on all four paths (each cell gives its path's None control; only the trigger log lines differ): A3Invt, A3InvtPick and S2:
 //     run=No, text 'inner failed', code Dialog; NoFilter: run=No, the Commit-prohibited text, code DB:Ok; FieldError cells:
 //     run=No, "Name must not be v1 in GRV V Id='1'." / u1 in GRV U, code NCLCSRTS:TableErrorStr. Nothing is durable (v=1:v1:
 //     u=1:u1:), and a later Commit in the caller works.
@@ -2406,7 +2412,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,fya,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2415,7 +2427,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PickCell(Observer, 'ThreeKeyInvtPickPurch', 'startx,txb,fya,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=1 name=pick39;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=1 name=pick39;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2424,7 +2442,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PickCell(Observer, 'ThreeKeyInvtSales', 'startx,txb,fya,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=1 name=invt37;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=1 name=invt37;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2433,7 +2457,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         PickCell(Observer, 'ThreeKeyPickSales', 'startx,txb,fya,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=1 name=pick37;arg fg=0 g0=[Activity Type: Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=1 name=pick37;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8089,7 +8119,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-read-v-b,txb,mva,o-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8098,7 +8135,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-filter-v-b,txb,mva,o-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8107,7 +8151,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-write-v-b,txb,mva,o-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8116,7 +8167,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-writetrig-v-b,txb,mva,o-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8125,7 +8183,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-bulk-v-b,txb,mva,o-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8134,7 +8199,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-bulktrig-v-b,txb,mva,o-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8143,7 +8215,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-validate-v-b,txb,mva,o-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnValidate;V.OnValidate;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8152,7 +8231,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-testfield-v-b,txb,mva,o-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8161,7 +8247,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-locktable-v-b,txb,mva,o-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8170,7 +8263,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-copy-v-b,txb,mva,o-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8179,7 +8279,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-recref-v-b,txb,mva,o-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8188,7 +8295,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-assign-v-b,txb,mva,o-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8197,7 +8311,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-meta-v-b,txb,mva,o-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8206,7 +8327,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,ofe-v');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8215,7 +8343,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-read-u-b,txb,mva,o-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8224,7 +8359,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-filter-u-b,txb,mva,o-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8233,7 +8375,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-write-u-b,txb,mva,o-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8242,7 +8391,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-writetrig-u-b,txb,mva,o-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8251,7 +8407,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-bulk-u-b,txb,mva,o-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8260,7 +8423,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-bulktrig-u-b,txb,mva,o-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8269,7 +8439,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-validate-u-b,txb,mva,o-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnValidate;U.OnValidate;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8278,7 +8455,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-testfield-u-b,txb,mva,o-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8287,7 +8471,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-locktable-u-b,txb,mva,o-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8296,7 +8487,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-copy-u-b,txb,mva,o-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8305,7 +8503,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-recref-u-b,txb,mva,o-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8314,7 +8519,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-assign-u-b,txb,mva,o-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8323,7 +8535,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,o-meta-u-b,txb,mva,o-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8332,7 +8551,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,ofe-u');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8341,7 +8567,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-read-v-b,txb,mva,g-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8350,7 +8583,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-filter-v-b,txb,mva,g-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8359,7 +8599,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-write-v-b,txb,mva,g-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8368,7 +8615,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-writetrig-v-b,txb,mva,g-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8377,7 +8631,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-bulk-v-b,txb,mva,g-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8386,7 +8647,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-bulktrig-v-b,txb,mva,g-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8395,7 +8663,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-validate-v-b,txb,mva,g-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnValidate;V.OnValidate;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8404,7 +8679,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-testfield-v-b,txb,mva,g-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8413,7 +8695,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-locktable-v-b,txb,mva,g-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8422,7 +8711,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-copy-v-b,txb,mva,g-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8431,7 +8727,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-recref-v-b,txb,mva,g-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8440,7 +8743,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-assign-v-b,txb,mva,g-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8449,7 +8759,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-meta-v-b,txb,mva,g-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8458,7 +8775,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,g-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8467,7 +8791,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-read-u-b,txb,mva,g-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8476,7 +8807,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-filter-u-b,txb,mva,g-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8485,7 +8823,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-write-u-b,txb,mva,g-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8494,7 +8839,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-writetrig-u-b,txb,mva,g-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8503,7 +8855,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-bulk-u-b,txb,mva,g-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8512,7 +8871,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-bulktrig-u-b,txb,mva,g-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8521,7 +8887,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-validate-u-b,txb,mva,g-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnValidate;U.OnValidate;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8530,7 +8903,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-testfield-u-b,txb,mva,g-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8539,7 +8919,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-locktable-u-b,txb,mva,g-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8548,7 +8935,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-copy-u-b,txb,mva,g-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8557,7 +8951,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-recref-u-b,txb,mva,g-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8566,7 +8967,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-assign-u-b,txb,mva,g-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8575,7 +8983,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,g-meta-u-b,txb,mva,g-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8584,7 +8999,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,g-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8593,7 +9015,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-read-v-b,txb,mva,h-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8602,7 +9031,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-filter-v-b,txb,mva,h-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8611,7 +9047,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-write-v-b,txb,mva,h-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8620,7 +9063,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-writetrig-v-b,txb,mva,h-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8629,7 +9079,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-bulk-v-b,txb,mva,h-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8638,7 +9095,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-bulktrig-v-b,txb,mva,h-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8647,7 +9111,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-validate-v-b,txb,mva,h-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnValidate;V.OnValidate;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8656,7 +9127,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-testfield-v-b,txb,mva,h-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8665,7 +9143,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-locktable-v-b,txb,mva,h-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8674,7 +9159,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-copy-v-b,txb,mva,h-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8683,7 +9175,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-recref-v-b,txb,mva,h-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8692,7 +9191,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-assign-v-b,txb,mva,h-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8701,7 +9207,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-meta-v-b,txb,mva,h-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8710,7 +9223,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,h-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8719,7 +9239,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-read-u-b,txb,mva,h-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8728,7 +9255,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-filter-u-b,txb,mva,h-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8737,7 +9271,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-write-u-b,txb,mva,h-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8746,7 +9287,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-writetrig-u-b,txb,mva,h-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8755,7 +9303,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-bulk-u-b,txb,mva,h-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8764,7 +9319,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-bulktrig-u-b,txb,mva,h-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8773,7 +9335,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-validate-u-b,txb,mva,h-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnValidate;U.OnValidate;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8782,7 +9351,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-testfield-u-b,txb,mva,h-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8791,7 +9367,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-locktable-u-b,txb,mva,h-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8800,7 +9383,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-copy-u-b,txb,mva,h-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8809,7 +9399,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-recref-u-b,txb,mva,h-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8818,7 +9415,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-assign-u-b,txb,mva,h-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8827,7 +9431,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,h-meta-u-b,txb,mva,h-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8836,7 +9447,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,h-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8845,7 +9463,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-read-v-b,txb,mva,t-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8854,7 +9479,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-filter-v-b,txb,mva,t-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8863,7 +9495,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-write-v-b,txb,mva,t-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8872,7 +9511,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-writetrig-v-b,txb,mva,t-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8881,7 +9527,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-bulk-v-b,txb,mva,t-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8890,7 +9543,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-bulktrig-v-b,txb,mva,t-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8899,7 +9559,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-validate-v-b,txb,mva,t-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;V.OnValidate;V.OnValidate;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8908,7 +9575,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-testfield-v-b,txb,mva,t-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8917,7 +9591,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-locktable-v-b,txb,mva,t-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8926,7 +9607,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-copy-v-b,txb,mva,t-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8935,7 +9623,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-recref-v-b,txb,mva,t-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8944,7 +9639,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-assign-v-b,txb,mva,t-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8953,7 +9655,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-meta-v-b,txb,mva,t-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8962,7 +9671,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,t-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8971,7 +9687,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-read-u-b,txb,mva,t-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8980,7 +9703,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-filter-u-b,txb,mva,t-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8989,7 +9719,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-write-u-b,txb,mva,t-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8998,7 +9735,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-writetrig-u-b,txb,mva,t-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9007,7 +9751,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-bulk-u-b,txb,mva,t-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9016,7 +9767,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-bulktrig-u-b,txb,mva,t-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9025,7 +9783,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-validate-u-b,txb,mva,t-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;U.OnValidate;U.OnValidate;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9034,7 +9799,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-testfield-u-b,txb,mva,t-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9043,7 +9815,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-locktable-u-b,txb,mva,t-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9052,7 +9831,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-copy-u-b,txb,mva,t-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9061,7 +9847,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-recref-u-b,txb,mva,t-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9070,7 +9863,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-assign-u-b,txb,mva,t-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9079,7 +9879,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,t-meta-u-b,txb,mva,t-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9088,7 +9895,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,t-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9097,7 +9911,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPPickCell(Observer, 'ThreeKeyInvtPick', 'startx,txb,mva,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;arg fg=0 g0=[Activity Type: Invt. Pick, Source Type: 37, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=pick;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=11 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
