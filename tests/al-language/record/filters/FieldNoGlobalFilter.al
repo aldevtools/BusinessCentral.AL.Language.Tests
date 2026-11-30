@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-fieldno-method
 // Scope: in-scope
-// Fixtures used: Library Assert; own objects 97911-97916 (REC FNG Row 1 to 5, REC FNG Metadata)
+// Fixtures used: Assert (60021), ALTFixtureCleanup (60019); own objects 97911-97916 (REC FNG Row 1 to 5, REC FNG Metadata)
 // Probe: from an al-runner report: FieldNo of a record while another variable of the same table holds a filter in filter group 1
 //   (the global group). The runner refused FieldNo there; the question is whether BC's answer depends on the group at all.
 // Area: Record.FieldNo(Field) on a table whose filter group 1 another variable set.
@@ -99,7 +99,8 @@ codeunit 97916 "REC FNG Metadata"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
+        Cleanup: Codeunit ALTFixtureCleanup;
 
     local procedure FieldNoOfQty(var Row: Record "REC FNG Row 4"): Integer
     begin
@@ -114,6 +115,7 @@ codeunit 97916 "REC FNG Metadata"
         Row4: Record "REC FNG Row 4";
         Row5: Record "REC FNG Row 5";
     begin
+        Cleanup.Initialize();
         Row1.DeleteAll();
         Row2.DeleteAll();
         Row3.DeleteAll();
