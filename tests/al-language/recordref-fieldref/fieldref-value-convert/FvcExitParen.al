@@ -5,24 +5,26 @@
 //   Code[3], Text, Text[3], Text[30] or Integer, for a FieldRef on a field of each kind: Integer (5), BigInteger (5000000000),
 //   Decimal (1.5, 1234.5, -1234.5, 1234567.89), Enum member without and with a Caption, Option without and with an
 //   OptionCaption, Boolean (true), Date (2026-01-15), Duration (1500 ms), Code[20] ('FY-1'), Code[10] ('AB-10'), Text[30]
-//   ('Mixed Case' and '123'), and the timestamp field 0 of an inserted row. Neighbour of the unparenthesized exit cells in
-//   FvcTimestampField.al (codeunits 73499 and 73611) and FvcExitValueMore.al (codeunit 73381).
+//   ('Mixed Case' and '123'), Guid ({1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D}), and the timestamp field 0 of an inserted row.
+//   Neighbour of the unparenthesized exit cells in FvcTimestampField.al (codeunits 73499 and 73611) and FvcExitValueMore.al (codeunit 73381).
 //   Each cell runs in a TryFunction and records "ok: <result>" or "E: <GetLastErrorText> | <GetLastErrorCode>". A test is
 //   Paren_<Field> and reads the six returns. The timestamp changes from run to run: its cells record whether the result equals
 //   Format(FR.Value()), and an error text with the value replaced by <v> and its length by <n>.
 //   Measured on local BC on Linux service tiers 27.5, 28.5 and 29.0 (W1, en-US session) on 2026-11-30, each the same leg as
 //   corpus CI (compiler, runtime and preprocessor symbols of ci.yml); the values are those readings, turned into Expect and
-//   Verify by convert.py verbatim. All three versions gave the same readings. This pull request's CI checks them again.
+//   Verify by convert.py verbatim (the Guid cell in a second run on the same day, which also passed the other 18 tests
+//   in this asserting form on all three versions). All three versions gave the same readings. This pull request's CI checks them again.
 //   Facts: the parentheses change nothing. Every Code and Text cell gives the same result as the unparenthesized exit in
 //   FvcTimestampField.al and FvcExitValueMore.al: the value's formatted text, upper-cased for Code (5, 5000000000, 1.5,
 //   1,234.5 with the thousands separator, the Enum's name or Caption, the Option's member or OptionCaption, Yes, 01/15/26,
 //   1 second 500 milliseconds, the Code or Text as stored); a text longer than the return fails with 'The length of the
 //   string is <n>, but it must be less than or equal to <m> characters. Value: <text>' (StringLengthExceeded), also the
-//   Duration into Code[20] (25 characters). Field 0 gives the same text as Format of its value into Code[20], Text, Text[30]
+//   Duration into Code[20] (25 characters). A Guid gives its 38-character text with braces ({1B2C3D4E-...}) into Text and
+//   fails into Code[20], Code[3], Text[3] and Text[30] (no unparenthesized Guid cell exists to compare). Field 0 gives the same text as Format of its value into Code[20], Text, Text[30]
 //   and Integer. Into an Integer return: Integer, Enum and Option give the ordinal, Boolean 1, Duration its milliseconds
 //   (1500); a BigInteger above the Integer range and every Decimal (also 1.5) fail with 'Overflow under conversion of ...
 //   to System.Int32.' (ConversionCast); Date, Code and Text (also the digits '123') fail with 'Unable to convert from
-//   Microsoft.Dynamics.Nav.Runtime.Nav<Type> to System.Int32.' (Conversion).
+//   Microsoft.Dynamics.Nav.Runtime.Nav<Type> to System.Int32.' (Conversion), and so does a Guid (NavGuid).
 // BC versions: 27, 28, 29 (local, same readings on each)
 enum 74090 "LT FXP Kind"
 {
@@ -55,6 +57,7 @@ table 74090 "LT FXP Row"
         field(16; Code10F; Code[10]) { }
         field(17; TextF; Text[30]) { }
         field(18; DigitsF; Text[30]) { }
+        field(19; GuidF; Guid) { }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
@@ -135,6 +138,7 @@ codeunit 74090 "LT FXP Probe"
         Row.Code10F := 'AB-10';
         Row.TextF := 'Mixed Case';
         Row.DigitsF := '123';
+        Row.GuidF := '{1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D}';
         Row.Insert();
     end;
 
@@ -515,6 +519,24 @@ codeunit 74091 "LT FXP Paren Tests"
         Observer.Expect('text3', 'ok: 123');
         Observer.Expect('text30', 'ok: 123');
         Observer.Expect('int', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavText to System.Int32. | Conversion');
+        Observer.Verify();
+    end;
+
+    // exit((FR.Value())) of a Guid {1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D}.
+    [Test]
+    procedure Paren_Guid()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT FXP Probe";
+    begin
+        Probe.Seed();
+        Probe.Cells(Observer, 19);
+        Observer.Expect('code20', 'E: The length of the string is 38, but it must be less than or equal to 20 characters. Value: {1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D} | StringLengthExceeded');
+        Observer.Expect('code3', 'E: The length of the string is 38, but it must be less than or equal to 3 characters. Value: {1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D} | StringLengthExceeded');
+        Observer.Expect('text', 'ok: {1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D}');
+        Observer.Expect('text3', 'E: The length of the string is 38, but it must be less than or equal to 3 characters. Value: {1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D} | StringLengthExceeded');
+        Observer.Expect('text30', 'E: The length of the string is 38, but it must be less than or equal to 30 characters. Value: {1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D} | StringLengthExceeded');
+        Observer.Expect('int', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavGuid to System.Int32. | Conversion');
         Observer.Verify();
     end;
 
