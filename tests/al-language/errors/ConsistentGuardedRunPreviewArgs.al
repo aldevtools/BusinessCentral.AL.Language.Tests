@@ -271,6 +271,105 @@ table 88454 "GRV S2"
     }
 }
 
+// The marked table of the other-variable cells (the steps mva, mvc, lva mark and lift it). Its triggers and the OnValidate of Name
+// log that they ran.
+table 88478 "GRV V"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30])
+        {
+            trigger OnValidate()
+            var
+                Mode: Codeunit "GRV Mode";
+            begin
+                Upper := UpperCase(Name);
+                Mode.Log('V.OnValidate');
+            end;
+        }
+        field(3; Upper; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+        key(NameKey; Name) { }
+    }
+
+    trigger OnInsert()
+    var
+        Mode: Codeunit "GRV Mode";
+    begin
+        Mode.Log('V.OnInsert');
+    end;
+
+    trigger OnModify()
+    var
+        Mode: Codeunit "GRV Mode";
+    begin
+        Mode.Log('V.OnModify');
+    end;
+
+    trigger OnDelete()
+    var
+        Mode: Codeunit "GRV Mode";
+    begin
+        Mode.Log('V.OnDelete');
+    end;
+}
+
+// The table no step marks in the other-variable cells; the same fields and triggers as GRV V.
+table 88479 "GRV U"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30])
+        {
+            trigger OnValidate()
+            var
+                Mode: Codeunit "GRV Mode";
+            begin
+                Upper := UpperCase(Name);
+                Mode.Log('U.OnValidate');
+            end;
+        }
+        field(3; Upper; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+        key(NameKey; Name) { }
+    }
+
+    trigger OnInsert()
+    var
+        Mode: Codeunit "GRV Mode";
+    begin
+        Mode.Log('U.OnInsert');
+    end;
+
+    trigger OnModify()
+    var
+        Mode: Codeunit "GRV Mode";
+    begin
+        Mode.Log('U.OnModify');
+    end;
+
+    trigger OnDelete()
+    var
+        Mode: Codeunit "GRV Mode";
+    begin
+        Mode.Log('U.OnDelete');
+    end;
+}
+
 page 88455 "GRV Order Card"
 {
     PageType = Document;
@@ -571,6 +670,12 @@ codeunit 88460 "GRV Steps"
         WB: Record "GRV W";
         HA: Codeunit "GRV W Holder";
         HB: Codeunit "GRV W Holder";
+        VA: Record "GRV V";
+        VC: Record "GRV V";
+        VZ: Record "GRV V";
+        UZ: Record "GRV U";
+        UZ2: Record "GRV U";
+        OV: Codeunit "GRV OV Steps";
         Step: Text;
     begin
         foreach Step in Mode.GetSteps().Split(',') do
@@ -616,6 +721,14 @@ codeunit 88460 "GRV Steps"
                         YA.Get(1);
                         YA.FieldError(Name);
                     end;
+                'mva':
+                    VA.Consistent(false);
+                'mvc':
+                    VC.Consistent(false);
+                'lva':
+                    VA.Consistent(true);
+                else
+                    OV.DoStep(Step, VA, VZ, UZ, UZ2);
             end;
     end;
 
@@ -1149,6 +1262,219 @@ codeunit 88475 "GRV Post YesNo"
     local procedure Code(var D: Record "GRV D")
     begin
         Codeunit.Run(Codeunit::"GRV Inner Post", D);
+    end;
+}
+
+// The steps of the other-variable cells (see the header): every record variable is a local of "GRV Steps".DoSteps passed by var;
+// o-<category>-<v|u>-<b|a> runs one category of record methods on VZ (GRV V, the marked table) or UZ (GRV U, never marked);
+// ofe-v / ofe-u end the run with a FieldError on VZ / UZ.
+codeunit 88480 "GRV OV Steps"
+{
+    procedure DoStep(Step: Text; var VA: Record "GRV V"; var VZ: Record "GRV V"; var UZ: Record "GRV U"; var UZ2: Record "GRV U")
+    var
+        Parts: List of [Text];
+    begin
+        case Step of
+            'ofe-v':
+                begin
+                    VZ.Get(1);
+                    VZ.FieldError(Name);
+                end;
+            'ofe-u':
+                begin
+                    UZ.Get(1);
+                    UZ.FieldError(Name);
+                end;
+            else begin
+                Parts := Step.Split('-');
+                if Parts.Get(3) = 'v' then
+                    OpV(Parts.Get(2), Parts.Get(4), VZ, VA, UZ)
+                else
+                    OpU(Parts.Get(2), Parts.Get(4), UZ, UZ2, VA);
+            end;
+        end;
+    end;
+
+    // One category of record methods on R (a variable of GRV V that never calls Consistent); Pos b = between the marks (row ids 2,
+    // 12, 21, 22), a = after the last Consistent call (row ids 3, 13, 31, 32).
+    local procedure OpV(Cat: Text; Pos: Text; var R: Record "GRV V"; var CopyFrom: Record "GRV V"; var TransferFrom: Record "GRV U")
+    var
+        RecRef: RecordRef;
+        K: Integer;
+        N: Integer;
+    begin
+        K := 2;
+        if Pos = 'a' then
+            K := 3;
+        case Cat of
+            'read':
+                begin
+                    R.Get(1);
+                    R.FindFirst();
+                    R.FindLast();
+                    R.Find('-');
+                    if R.FindSet() then
+                        repeat
+                            N += 1;
+                        until R.Next() = 0;
+                    if R.IsEmpty() then
+                        N += 100;
+                    N += R.Count();
+                end;
+            'filter':
+                begin
+                    R.SetRange(Id, 1);
+                    R.SetFilter(Name, '<>%1', '');
+                    R.SetCurrentKey(Name);
+                    R.FilterGroup(2);
+                    R.SetRange(Id, 1, 5);
+                    R.FilterGroup(0);
+                    R.Reset();
+                end;
+            'write', 'writetrig':
+                begin
+                    R.Init();
+                    R.Id := K;
+                    R.Name := 'n' + Pos;
+                    R.Insert(Cat = 'writetrig');
+                    R.Name := 'm' + Pos;
+                    R.Modify(Cat = 'writetrig');
+                    R.Delete(Cat = 'writetrig');
+                    R.Init();
+                    R.Id := 10 + K;
+                    R.Name := 'k' + Pos;
+                    R.Insert(Cat = 'writetrig');
+                end;
+            'bulk', 'bulktrig':
+                begin
+                    R.Init();
+                    R.Id := 10 * K + 1;
+                    R.Insert();
+                    R.Id := 10 * K + 2;
+                    R.Insert();
+                    R.SetRange(Id, 10 * K + 1, 10 * K + 2);
+                    R.ModifyAll(Name, 'b' + Pos, Cat = 'bulktrig');
+                    R.SetRange(Id, 10 * K + 1);
+                    R.DeleteAll(Cat = 'bulktrig');
+                    R.Reset();
+                end;
+            'validate':
+                begin
+                    R.Get(1);
+                    R.Validate(Name, 'val' + Pos);
+                end;
+            'testfield':
+                begin
+                    R.Get(1);
+                    R.TestField(Name, 'v1');
+                    R.TestField(Id);
+                end;
+            'locktable':
+                R.LockTable();
+            'copy':
+                begin
+                    R.Copy(CopyFrom);
+                    R.TransferFields(TransferFrom);
+                end;
+            'recref':
+                begin
+                    R.Get(1);
+                    RecRef.GetTable(R);
+                    RecRef.Field(2).Value := 'rr' + Pos;
+                    RecRef.Modify();
+                end;
+        end;
+    end;
+
+    // One category of record methods on R (a variable of GRV U that never calls Consistent); Pos b = between the marks (row ids 2,
+    // 12, 21, 22), a = after the last Consistent call (row ids 3, 13, 31, 32).
+    local procedure OpU(Cat: Text; Pos: Text; var R: Record "GRV U"; var CopyFrom: Record "GRV U"; var TransferFrom: Record "GRV V")
+    var
+        RecRef: RecordRef;
+        K: Integer;
+        N: Integer;
+    begin
+        K := 2;
+        if Pos = 'a' then
+            K := 3;
+        case Cat of
+            'read':
+                begin
+                    R.Get(1);
+                    R.FindFirst();
+                    R.FindLast();
+                    R.Find('-');
+                    if R.FindSet() then
+                        repeat
+                            N += 1;
+                        until R.Next() = 0;
+                    if R.IsEmpty() then
+                        N += 100;
+                    N += R.Count();
+                end;
+            'filter':
+                begin
+                    R.SetRange(Id, 1);
+                    R.SetFilter(Name, '<>%1', '');
+                    R.SetCurrentKey(Name);
+                    R.FilterGroup(2);
+                    R.SetRange(Id, 1, 5);
+                    R.FilterGroup(0);
+                    R.Reset();
+                end;
+            'write', 'writetrig':
+                begin
+                    R.Init();
+                    R.Id := K;
+                    R.Name := 'n' + Pos;
+                    R.Insert(Cat = 'writetrig');
+                    R.Name := 'm' + Pos;
+                    R.Modify(Cat = 'writetrig');
+                    R.Delete(Cat = 'writetrig');
+                    R.Init();
+                    R.Id := 10 + K;
+                    R.Name := 'k' + Pos;
+                    R.Insert(Cat = 'writetrig');
+                end;
+            'bulk', 'bulktrig':
+                begin
+                    R.Init();
+                    R.Id := 10 * K + 1;
+                    R.Insert();
+                    R.Id := 10 * K + 2;
+                    R.Insert();
+                    R.SetRange(Id, 10 * K + 1, 10 * K + 2);
+                    R.ModifyAll(Name, 'b' + Pos, Cat = 'bulktrig');
+                    R.SetRange(Id, 10 * K + 1);
+                    R.DeleteAll(Cat = 'bulktrig');
+                    R.Reset();
+                end;
+            'validate':
+                begin
+                    R.Get(1);
+                    R.Validate(Name, 'val' + Pos);
+                end;
+            'testfield':
+                begin
+                    R.Get(1);
+                    R.TestField(Name, 'u1');
+                    R.TestField(Id);
+                end;
+            'locktable':
+                R.LockTable();
+            'copy':
+                begin
+                    R.Copy(CopyFrom);
+                    R.TransferFields(TransferFrom);
+                end;
+            'recref':
+                begin
+                    R.Get(1);
+                    RecRef.GetTable(R);
+                    RecRef.Field(2).Value := 'rr' + Pos;
+                    RecRef.Modify();
+                end;
+        end;
     end;
 }
 
@@ -2247,5 +2573,1789 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Verify();
+    end;
+
+    // The other-variable cells: GRV V and GRV U start with the committed row 1 (v1 / u1), unmarked; then the cell's Initialize.
+    local procedure OVInitialize(Steps: Text)
+    var
+        V: Record "GRV V";
+        U: Record "GRV U";
+    begin
+        V.Consistent(true);
+        U.Consistent(true);
+        V.DeleteAll();
+        U.DeleteAll();
+        V.Init();
+        V.Id := 1;
+        V.Name := 'v1';
+        V.Insert();
+        U.Init();
+        U.Id := 1;
+        U.Name := 'u1';
+        U.Insert();
+        Initialize(Steps, 'd');
+    end;
+
+    // The durable rows of GRV V and GRV U: the ids and names in key order.
+    local procedure OVDurable(): Text
+    var
+        V: Record "GRV V";
+        U: Record "GRV U";
+        Result: Text;
+    begin
+        asserterror Error('unrelated');
+        ClearLastError();
+        Result := 'v=';
+        if V.FindSet() then
+            repeat
+                Result += Format(V.Id) + ':' + V.Name + ':' + V.Upper + ' ';
+            until V.Next() = 0;
+        Result += 'u=';
+        if U.FindSet() then
+            repeat
+                Result += Format(U.Id) + ':' + U.Name + ':' + U.Upper + ' ';
+            until U.Next() = 0;
+        exit(Result);
+    end;
+
+    // Shape Order = the Order card's Preview action (the preview path), PostInvoice = the Invoice card's Post action.
+    local procedure OVCell(var Observer: Codeunit "Probe Observer"; Shape: Text; Steps: Text)
+    begin
+        OVInitialize(Steps);
+        asserterror DocThenEnd(Shape);
+        Observer.ObserveError('run end');
+        Observer.Observe('log', Mode.GetLog());
+        asserterror CommitThenEnd();
+        Observer.ObserveError('commit');
+        Observer.Observe('durable rows', DurableRows());
+        Observer.Observe('durable vu', OVDurable());
+    end;
+
+    [Test]
+    procedure OV_Preview_Read_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-read-v-b,mvc,o-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Read_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-read-v-b,lva,o-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Read_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-read-v-b,mvc,o-read-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Read_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-read-v-b,lva,o-read-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Filter_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-filter-v-b,mvc,o-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Filter_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-filter-v-b,lva,o-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Filter_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-filter-v-b,mvc,o-filter-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Filter_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-filter-v-b,lva,o-filter-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Write_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-write-v-b,mvc,o-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Write_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-write-v-b,lva,o-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Write_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-write-v-b,mvc,o-write-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Write_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-write-v-b,lva,o-write-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_WriteTrig_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-writetrig-v-b,mvc,o-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_WriteTrig_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-writetrig-v-b,lva,o-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_WriteTrig_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-writetrig-v-b,mvc,o-writetrig-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_WriteTrig_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-writetrig-v-b,lva,o-writetrig-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Bulk_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-bulk-v-b,mvc,o-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Bulk_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-bulk-v-b,lva,o-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Bulk_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-bulk-v-b,mvc,o-bulk-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Bulk_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-bulk-v-b,lva,o-bulk-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_BulkTrig_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-bulktrig-v-b,mvc,o-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_BulkTrig_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-bulktrig-v-b,lva,o-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_BulkTrig_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-bulktrig-v-b,mvc,o-bulktrig-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_BulkTrig_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-bulktrig-v-b,lva,o-bulktrig-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Validate_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-validate-v-b,mvc,o-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Validate_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-validate-v-b,lva,o-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Validate_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-validate-v-b,mvc,o-validate-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Validate_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-validate-v-b,lva,o-validate-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_TestField_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-testfield-v-b,mvc,o-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_TestField_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-testfield-v-b,lva,o-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_TestField_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-testfield-v-b,mvc,o-testfield-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_TestField_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-testfield-v-b,lva,o-testfield-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_LockTable_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-locktable-v-b,mvc,o-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_LockTable_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-locktable-v-b,lva,o-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_LockTable_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-locktable-v-b,mvc,o-locktable-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_LockTable_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-locktable-v-b,lva,o-locktable-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Copy_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-copy-v-b,mvc,o-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Copy_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-copy-v-b,lva,o-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Copy_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-copy-v-b,mvc,o-copy-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Copy_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-copy-v-b,lva,o-copy-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_RecRef_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-recref-v-b,mvc,o-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_RecRef_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-recref-v-b,lva,o-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_RecRef_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-recref-v-b,mvc,o-recref-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_RecRef_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-recref-v-b,lva,o-recref-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_FieldError_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,mvc,ofe-v');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_FieldError_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,lva,ofe-v');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Read_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-read-u-b,mvc,o-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Read_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-read-u-b,lva,o-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Read_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-read-u-b,mvc,o-read-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Read_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-read-u-b,lva,o-read-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Filter_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-filter-u-b,mvc,o-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Filter_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-filter-u-b,lva,o-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Filter_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-filter-u-b,mvc,o-filter-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Filter_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-filter-u-b,lva,o-filter-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Write_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-write-u-b,mvc,o-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Write_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-write-u-b,lva,o-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Write_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-write-u-b,mvc,o-write-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Write_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-write-u-b,lva,o-write-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_WriteTrig_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-writetrig-u-b,mvc,o-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_WriteTrig_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-writetrig-u-b,lva,o-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_WriteTrig_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-writetrig-u-b,mvc,o-writetrig-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_WriteTrig_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-writetrig-u-b,lva,o-writetrig-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Bulk_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-bulk-u-b,mvc,o-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Bulk_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-bulk-u-b,lva,o-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Bulk_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-bulk-u-b,mvc,o-bulk-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Bulk_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-bulk-u-b,lva,o-bulk-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_BulkTrig_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-bulktrig-u-b,mvc,o-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_BulkTrig_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-bulktrig-u-b,lva,o-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_BulkTrig_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-bulktrig-u-b,mvc,o-bulktrig-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_BulkTrig_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-bulktrig-u-b,lva,o-bulktrig-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Validate_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-validate-u-b,mvc,o-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Validate_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-validate-u-b,lva,o-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Validate_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-validate-u-b,mvc,o-validate-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Validate_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-validate-u-b,lva,o-validate-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_TestField_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-testfield-u-b,mvc,o-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_TestField_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-testfield-u-b,lva,o-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_TestField_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-testfield-u-b,mvc,o-testfield-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_TestField_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-testfield-u-b,lva,o-testfield-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_LockTable_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-locktable-u-b,mvc,o-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_LockTable_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-locktable-u-b,lva,o-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_LockTable_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-locktable-u-b,mvc,o-locktable-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_LockTable_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-locktable-u-b,lva,o-locktable-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Copy_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-copy-u-b,mvc,o-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Copy_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-copy-u-b,lva,o-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Copy_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-copy-u-b,mvc,o-copy-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_Copy_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-copy-u-b,lva,o-copy-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_RecRef_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-recref-u-b,mvc,o-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_RecRef_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,o-recref-u-b,lva,o-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_RecRef_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-recref-u-b,mvc,o-recref-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_RecRef_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,o-recref-u-b,lva,o-recref-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_FieldError_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,mvc,ofe-u');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_FieldError_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,lva,ofe-u');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_None_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,mvc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_None_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'startx,mva,lva,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_None_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,mvc');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Preview_None_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'Order', 'mva,lva');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Read_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-read-v-b,mvc,o-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Read_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-read-v-b,lva,o-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Read_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-read-v-b,mvc,o-read-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Read_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-read-v-b,lva,o-read-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Filter_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-filter-v-b,mvc,o-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Filter_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-filter-v-b,lva,o-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Filter_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-filter-v-b,mvc,o-filter-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Filter_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-filter-v-b,lva,o-filter-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Write_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-write-v-b,mvc,o-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Write_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-write-v-b,lva,o-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Write_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-write-v-b,mvc,o-write-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Write_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-write-v-b,lva,o-write-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_WriteTrig_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-writetrig-v-b,mvc,o-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_WriteTrig_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-writetrig-v-b,lva,o-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_WriteTrig_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-writetrig-v-b,mvc,o-writetrig-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_WriteTrig_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-writetrig-v-b,lva,o-writetrig-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Bulk_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulk-v-b,mvc,o-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Bulk_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulk-v-b,lva,o-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Bulk_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulk-v-b,mvc,o-bulk-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Bulk_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulk-v-b,lva,o-bulk-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_BulkTrig_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulktrig-v-b,mvc,o-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_BulkTrig_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulktrig-v-b,lva,o-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_BulkTrig_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulktrig-v-b,mvc,o-bulktrig-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_BulkTrig_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulktrig-v-b,lva,o-bulktrig-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Validate_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-validate-v-b,mvc,o-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Validate_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-validate-v-b,lva,o-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Validate_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-validate-v-b,mvc,o-validate-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Validate_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-validate-v-b,lva,o-validate-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_TestField_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-testfield-v-b,mvc,o-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_TestField_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-testfield-v-b,lva,o-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_TestField_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-testfield-v-b,mvc,o-testfield-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_TestField_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-testfield-v-b,lva,o-testfield-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_LockTable_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-locktable-v-b,mvc,o-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_LockTable_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-locktable-v-b,lva,o-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_LockTable_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-locktable-v-b,mvc,o-locktable-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_LockTable_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-locktable-v-b,lva,o-locktable-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Copy_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-copy-v-b,mvc,o-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Copy_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-copy-v-b,lva,o-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Copy_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-copy-v-b,mvc,o-copy-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Copy_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-copy-v-b,lva,o-copy-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_RecRef_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-recref-v-b,mvc,o-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_RecRef_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-recref-v-b,lva,o-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_RecRef_Marked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-recref-v-b,mvc,o-recref-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_RecRef_Marked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-recref-v-b,lva,o-recref-v-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_FieldError_Marked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,mvc,ofe-v');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_FieldError_Marked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,lva,ofe-v');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Read_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-read-u-b,mvc,o-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Read_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-read-u-b,lva,o-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Read_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-read-u-b,mvc,o-read-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Read_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-read-u-b,lva,o-read-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Filter_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-filter-u-b,mvc,o-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Filter_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-filter-u-b,lva,o-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Filter_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-filter-u-b,mvc,o-filter-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Filter_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-filter-u-b,lva,o-filter-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Write_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-write-u-b,mvc,o-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Write_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-write-u-b,lva,o-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Write_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-write-u-b,mvc,o-write-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Write_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-write-u-b,lva,o-write-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_WriteTrig_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-writetrig-u-b,mvc,o-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_WriteTrig_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-writetrig-u-b,lva,o-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_WriteTrig_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-writetrig-u-b,mvc,o-writetrig-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_WriteTrig_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-writetrig-u-b,lva,o-writetrig-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Bulk_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulk-u-b,mvc,o-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Bulk_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulk-u-b,lva,o-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Bulk_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulk-u-b,mvc,o-bulk-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Bulk_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulk-u-b,lva,o-bulk-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_BulkTrig_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulktrig-u-b,mvc,o-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_BulkTrig_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulktrig-u-b,lva,o-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_BulkTrig_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulktrig-u-b,mvc,o-bulktrig-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_BulkTrig_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-bulktrig-u-b,lva,o-bulktrig-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Validate_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-validate-u-b,mvc,o-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Validate_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-validate-u-b,lva,o-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Validate_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-validate-u-b,mvc,o-validate-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Validate_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-validate-u-b,lva,o-validate-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_TestField_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-testfield-u-b,mvc,o-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_TestField_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-testfield-u-b,lva,o-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_TestField_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-testfield-u-b,mvc,o-testfield-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_TestField_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-testfield-u-b,lva,o-testfield-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_LockTable_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-locktable-u-b,mvc,o-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_LockTable_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-locktable-u-b,lva,o-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_LockTable_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-locktable-u-b,mvc,o-locktable-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_LockTable_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-locktable-u-b,lva,o-locktable-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Copy_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-copy-u-b,mvc,o-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Copy_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-copy-u-b,lva,o-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Copy_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-copy-u-b,mvc,o-copy-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_Copy_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-copy-u-b,lva,o-copy-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_RecRef_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-recref-u-b,mvc,o-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_RecRef_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-recref-u-b,lva,o-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_RecRef_Unmarked_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-recref-u-b,mvc,o-recref-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_RecRef_Unmarked_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,o-recref-u-b,lva,o-recref-u-a');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_FieldError_Unmarked_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,mvc,ofe-u');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_FieldError_Unmarked_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,lva,ofe-u');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_None_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,mvc,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_None_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,lva,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_None_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,mvc');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OV_Post_None_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVCell(Observer, 'PostInvoice', 'commit,mva,lva');
+        Observer.Finish();
     end;
 }
