@@ -19,6 +19,13 @@ namespace ALLanguage.IsolationProbe;
 //   P9_NeitherCalled: no Message (which handlers BC lists, in which order);
 //   P9_Confirm_YesFirst, P9_Confirm_NoFirst: one Confirm, the list in both orders;
 //   P9_OneHandler_Control: one handler, one Message (the test passes).
+//   Review cells of corpus pull request 1710 (MsgH3 adds 100 and logs 'H3:<text>;'):
+//   P9_NeitherCalled_H2First: no Message, the list 'MsgH2,MsgH1' (list order or declaration order in the "not executed" text);
+//   P9_TwoConfirms_NoFirst: two Confirms, 'CfmNo,CfmYes';
+//   P9_MixedKinds_NoneRaised: 'MsgH1,CfmYes', neither a Message nor a Confirm;
+//   P9_MessageThenError: one Message, then Error('boom') (the test's own error against the unused handler);
+//   P9_ThreeHandlers_OneMessage: 'MsgH1,MsgH2,MsgH3', one Message;
+//   P9_MixedKinds_OneOfEach: 'MsgH2,CfmYes,MsgH1', one Message and one Confirm.
 // The 4 "ends clean" cells of the draft (an unused second handler, both orders; neither called; a Confirm pair) are these same
 // tests: in this model every cell ends clean, so the one-Message cells are the unused-handler cells.
 codeunit 79420 "LT RP P9 Two Handlers"
@@ -103,6 +110,52 @@ codeunit 79420 "LT RP P9 Two Handlers"
         Note('P9_OneHandler_Control', Messages(1));
     end;
 
+    [Test]
+    [HandlerFunctions('MsgH2,MsgH1')]
+    procedure P9_NeitherCalled_H2First()
+    begin
+        Note('P9_NeitherCalled_H2First', Messages(0));
+    end;
+
+    [Test]
+    [HandlerFunctions('CfmNo,CfmYes')]
+    procedure P9_TwoConfirms_NoFirst()
+    begin
+        Note('P9_TwoConfirms_NoFirst', 'reply=' + Format(Confirm('q1')) + ',' + Format(Confirm('q2')));
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgH1,CfmYes')]
+    procedure P9_MixedKinds_NoneRaised()
+    begin
+        Note('P9_MixedKinds_NoneRaised', Messages(0));
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgH1,MsgH2')]
+    procedure P9_MessageThenError()
+    begin
+        Note('P9_MessageThenError', Messages(1));
+        Error('boom');
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgH1,MsgH2,MsgH3')]
+    procedure P9_ThreeHandlers_OneMessage()
+    begin
+        Note('P9_ThreeHandlers_OneMessage', Messages(1));
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgH2,CfmYes,MsgH1')]
+    procedure P9_MixedKinds_OneOfEach()
+    var
+        Reading: Text;
+    begin
+        Reading := Messages(1);
+        Note('P9_MixedKinds_OneOfEach', Reading + ' reply=' + Format(Confirm('q1')));
+    end;
+
     [MessageHandler]
     procedure MsgH1(Msg: Text[1024])
     begin
@@ -115,6 +168,13 @@ codeunit 79420 "LT RP P9 Two Handlers"
     begin
         Hits += 10;
         Seen += 'H2:' + Msg + ';';
+    end;
+
+    [MessageHandler]
+    procedure MsgH3(Msg: Text[1024])
+    begin
+        Hits += 100;
+        Seen += 'H3:' + Msg + ';';
     end;
 
     [ConfirmHandler]
@@ -200,6 +260,42 @@ codeunit 79421 "LT RP Reader P9"
     procedure Read_P9_OneHandler_Control()
     begin
         Expect('P9 OneHandler Control', 'seq=[B ; X read ; A Yes] read=[hits=1 seen=H1:m1;] err=[]', Cell('P9_OneHandler_Control'));
+    end;
+
+    [Test]
+    procedure Read_P9_NeitherCalled_H2First()
+    begin
+        Expect('P9 NeitherCalled H2First', 'seq=[B ; X read ; A No] read=[hits=0 seen=] err=[The following UI handlers were not executed: MsgH2,MsgH1]', Cell('P9_NeitherCalled_H2First'));
+    end;
+
+    [Test]
+    procedure Read_P9_TwoConfirms_NoFirst()
+    begin
+        Expect('P9 TwoConfirms NoFirst', 'seq=[B ; X read ; A No] read=[reply=No,No] err=[The following UI handlers were not executed: CfmYes]', Cell('P9_TwoConfirms_NoFirst'));
+    end;
+
+    [Test]
+    procedure Read_P9_MixedKinds_NoneRaised()
+    begin
+        Expect('P9 MixedKinds NoneRaised', 'seq=[B ; X read ; A No] read=[hits=0 seen=] err=[The following UI handlers were not executed: MsgH1,CfmYes]', Cell('P9_MixedKinds_NoneRaised'));
+    end;
+
+    [Test]
+    procedure Read_P9_MessageThenError()
+    begin
+        Expect('P9 MessageThenError', 'seq=[B ; X read ; A No] read=[hits=1 seen=H1:m1;] err=[boom]', Cell('P9_MessageThenError'));
+    end;
+
+    [Test]
+    procedure Read_P9_ThreeHandlers_OneMessage()
+    begin
+        Expect('P9 ThreeHandlers OneMessage', 'seq=[B ; X read ; A No] read=[hits=1 seen=H1:m1;] err=[The following UI handlers were not executed: MsgH2,MsgH3]', Cell('P9_ThreeHandlers_OneMessage'));
+    end;
+
+    [Test]
+    procedure Read_P9_MixedKinds_OneOfEach()
+    begin
+        Expect('P9 MixedKinds OneOfEach', 'seq=[B ; X read ; A No] read=[hits=10 seen=H2:m1; reply=Yes] err=[The following UI handlers were not executed: MsgH1]', Cell('P9_MixedKinds_OneOfEach'));
     end;
 
     local procedure Runner(): Integer
