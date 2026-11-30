@@ -6,8 +6,9 @@
 // Probe (al-runner issues 6924 and 9817): what NavApp.ListResources, GetResourceAsJson, GetResourceAsText and GetResource return for the
 //   running app's own resources, in a test session and in the app's install code (OnInstallAppPerCompany).
 //   - ListResources returns names relative to the resource folder, with the subfolder path and '/' (nrs/sub/d.yaml). The filter is matched
-//     case-sensitively against that full name; '*' also matches '/', '?' is not a wildcard, a backslash does not match '/'. No filter, '' and
-//     '*' give the same list in the same order.
+//     case-sensitively against that full name; '*' also matches '/', '?' is not a wildcard, a backslash does not match '/', the folder
+//     prefix of the resource folder (session/res) is not part of the name. A filter without a wildcard and without the subfolder
+//     ('a.yaml') still finds 'nrs/a.yaml'. No filter, '' and '*' give the same list in the same order.
 //   - The ORDER of the list is not stable: a standalone measurement gave two different orders for the same app in two service tier runs.
 //     Within one session a filtered list keeps the order of the full list. So the tests assert membership (in the fixed order of
 //     "LT NRS Facts".Mine), the count, and the relations, never the order.
@@ -15,6 +16,8 @@
 //     unchanged, a duplicate key keeps its first position with the last value. A JSON array, a scalar, a file with a UTF-8 byte order mark
 //     (also with TextEncoding::UTF8) and a YAML file raise 'The data does not represent a valid JSON token.' (InvalidJsonData).
 //   - The install code sees the same values as the test session; NavApp.IsInstalling is true there.
+// Measured first with a standalone app (same files at the top of its resource folder) on BC 29.0, then with this case on BC 29.0
+//   (local BC on Linux); the CI run of the pull request confirms 27, 28 and 29.
 // local object: ids 78030 - 78032 and the prefix "LT NRS" are free in the whole tree and on the open corpus branches.
 // BC versions: 27 - 29
 
@@ -364,7 +367,10 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveKind(Observer, 'list1');
-        Observer.Finish();
+        Observer.Expect('list()', 'mine=[nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(empty)', 'mine=[nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(*)', 'mine=[nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -373,7 +379,13 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveKind(Observer, 'list2');
-        Observer.Finish();
+        Observer.Expect('list(*.yaml)', 'count=4 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/sub/d.yaml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(*.YAML)', 'count=1 others=0 [nrs/Upper.YAML]');
+        Observer.Expect('list(*yaml)', 'count=4 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/sub/d.yaml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(*.xml)', 'count=2 others=0 [nrs/c.xml][nrs/sub/e.xml]');
+        Observer.Expect('list(*/*.yaml)', 'count=4 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/sub/d.yaml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(*.xyz)', 'count=0 others=0 ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -382,7 +394,21 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveKind(Observer, 'list3');
-        Observer.Finish();
+        Observer.Expect('list(nrs/*)', 'count=13 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(nrs/*.json)', 'count=6 others=0 [nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json]');
+        Observer.Expect('list(nrs/sub/*)', 'count=3 others=0 [nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(nrs/sub/*.yaml)', 'count=2 others=0 [nrs/sub/d.yaml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(nrs/sub/deep/*)', 'count=1 others=0 [nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(nrs*)', 'count=13 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(NRS/*)', 'count=0 others=0 ');
+        Observer.Expect('list(nrs\*)', 'count=0 others=0 ');
+        Observer.Expect('list(nrs/a.yaml)', 'count=1 others=0 [nrs/a.yaml]');
+        Observer.Expect('list(nrs/A.yaml)', 'count=0 others=0 ');
+        Observer.Expect('list(nrs/?.yaml)', 'count=0 others=0 ');
+        Observer.Expect('list(nrs/a.yam?)', 'count=0 others=0 ');
+        Observer.Expect('list(a.yaml)', 'count=1 others=0 [nrs/a.yaml]');
+        Observer.Expect('list(session/res/nrs/*)', 'count=0 others=0 ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -391,7 +417,12 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveKind(Observer, 'order');
-        Observer.Finish();
+        Observer.Expect('order(empty)', 'same list, same order');
+        Observer.Expect('order(*)', 'same list, same order');
+        Observer.Expect('order(*.yaml)', 'subsequence of ListResources()');
+        Observer.Expect('order(nrs/*)', 'subsequence of ListResources()');
+        Observer.Expect('order(nrs/sub/*)', 'subsequence of ListResources()');
+        Observer.Verify();
     end;
 
     [Test]
@@ -401,7 +432,17 @@ codeunit 78032 "LT NRS Resource Tests"
     begin
         ObserveKind(Observer, 'json');
         ObserveKind(Observer, 'numbers');
-        Observer.Finish();
+        Observer.Expect('json(nrs/obj.json)', 'ok keys=11 {"name":"x","n":1,"dec":1.5,"exp":1000.0,"big":123456789012345,"huge":12345678901234567890,"t":true,"f":false,"nul":null,"arr":[1,"two",{"k":3}],"nested":{"z":1,"a":2}}');
+        Observer.Expect('json(nrs/dup.json)', 'ok keys=3 {"k":2,"b":0,"a":0}');
+        Observer.Expect('json(nrs/emptyobj.json)', 'ok keys=0 {}');
+        Observer.Expect('json(nrs/bom.json)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/bom.json,utf8)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/arr.json)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/scalar.json)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/a.yaml)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/sub/deep/f.yaml)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('numbers(nrs/obj.json)', 'dec=1.5;exp=1000;big=123456789012345;n=1;nul.IsNull=Yes;t=Yes;nested.IsObject=Yes;arr.Count=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -412,7 +453,13 @@ codeunit 78032 "LT NRS Resource Tests"
         ObserveKind(Observer, 'text');
         ObserveKind(Observer, 'stream');
         ObserveKind(Observer, 'isinstalling');
-        Observer.Finish();
+        Observer.Expect('text(nrs/obj.json)', 'ok len=165 first=123 rest="name":"x","n":1,"dec":1.5,"exp":1e3,"big":123456789012345,"huge":12345678901234567890,"t":true,"f":false,"nul":null,"arr":[1,"two",{"k":3}],"nested":{"z":1,"a":2}}');
+        Observer.Expect('text(nrs/arr.json)', 'ok len=13 first=91 rest=1,2,{"a":1}]');
+        Observer.Expect('text(nrs/bom.json,utf8)', 'ok len=10 first=65279 rest={"x":"ä"}');
+        Observer.Expect('stream(nrs/obj.json)', 'ok {"name":"x","n":1,"dec":1.5,"exp":1e3,"big":123456789012345,"huge":12345678901234567890,"t":true,"f":false,"nul":null,"arr":[1,"two",{"k":3}],"nested":{"z":1,"a":2}}|');
+        Observer.Expect('stream(nrs/sub/d.yaml)', 'ok d: 1|');
+        Observer.Expect('isinstalling', 'No');
+        Observer.Verify();
     end;
 
     // What OnInstallAppPerCompany stored (first company), fact by fact.
@@ -422,7 +469,10 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveInstalled(Observer, 'list1');
-        Observer.Finish();
+        Observer.Expect('list()', 'mine=[nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(empty)', 'mine=[nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(*)', 'mine=[nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -431,7 +481,13 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveInstalled(Observer, 'list2');
-        Observer.Finish();
+        Observer.Expect('list(*.yaml)', 'count=4 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/sub/d.yaml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(*.YAML)', 'count=1 others=0 [nrs/Upper.YAML]');
+        Observer.Expect('list(*yaml)', 'count=4 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/sub/d.yaml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(*.xml)', 'count=2 others=0 [nrs/c.xml][nrs/sub/e.xml]');
+        Observer.Expect('list(*/*.yaml)', 'count=4 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/sub/d.yaml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(*.xyz)', 'count=0 others=0 ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -440,7 +496,21 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveInstalled(Observer, 'list3');
-        Observer.Finish();
+        Observer.Expect('list(nrs/*)', 'count=13 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(nrs/*.json)', 'count=6 others=0 [nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json]');
+        Observer.Expect('list(nrs/sub/*)', 'count=3 others=0 [nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(nrs/sub/*.yaml)', 'count=2 others=0 [nrs/sub/d.yaml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(nrs/sub/deep/*)', 'count=1 others=0 [nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(nrs*)', 'count=13 others=0 [nrs/a.yaml][nrs/b.yaml][nrs/Upper.YAML][nrs/c.xml][nrs/obj.json][nrs/dup.json][nrs/emptyobj.json][nrs/bom.json][nrs/arr.json][nrs/scalar.json][nrs/sub/d.yaml][nrs/sub/e.xml][nrs/sub/deep/f.yaml]');
+        Observer.Expect('list(NRS/*)', 'count=0 others=0 ');
+        Observer.Expect('list(nrs\*)', 'count=0 others=0 ');
+        Observer.Expect('list(nrs/a.yaml)', 'count=1 others=0 [nrs/a.yaml]');
+        Observer.Expect('list(nrs/A.yaml)', 'count=0 others=0 ');
+        Observer.Expect('list(nrs/?.yaml)', 'count=0 others=0 ');
+        Observer.Expect('list(nrs/a.yam?)', 'count=0 others=0 ');
+        Observer.Expect('list(a.yaml)', 'count=1 others=0 [nrs/a.yaml]');
+        Observer.Expect('list(session/res/nrs/*)', 'count=0 others=0 ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -449,7 +519,12 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveInstalled(Observer, 'order');
-        Observer.Finish();
+        Observer.Expect('order(empty)', 'same list, same order');
+        Observer.Expect('order(*)', 'same list, same order');
+        Observer.Expect('order(*.yaml)', 'subsequence of ListResources()');
+        Observer.Expect('order(nrs/*)', 'subsequence of ListResources()');
+        Observer.Expect('order(nrs/sub/*)', 'subsequence of ListResources()');
+        Observer.Verify();
     end;
 
     [Test]
@@ -459,7 +534,17 @@ codeunit 78032 "LT NRS Resource Tests"
     begin
         ObserveInstalled(Observer, 'json');
         ObserveInstalled(Observer, 'numbers');
-        Observer.Finish();
+        Observer.Expect('json(nrs/obj.json)', 'ok keys=11 {"name":"x","n":1,"dec":1.5,"exp":1000.0,"big":123456789012345,"huge":12345678901234567890,"t":true,"f":false,"nul":null,"arr":[1,"two",{"k":3}],"nested":{"z":1,"a":2}}');
+        Observer.Expect('json(nrs/dup.json)', 'ok keys=3 {"k":2,"b":0,"a":0}');
+        Observer.Expect('json(nrs/emptyobj.json)', 'ok keys=0 {}');
+        Observer.Expect('json(nrs/bom.json)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/bom.json,utf8)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/arr.json)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/scalar.json)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/a.yaml)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('json(nrs/sub/deep/f.yaml)', 'error InvalidJsonData: The data does not represent a valid JSON token.');
+        Observer.Expect('numbers(nrs/obj.json)', 'dec=1.5;exp=1000;big=123456789012345;n=1;nul.IsNull=Yes;t=Yes;nested.IsObject=Yes;arr.Count=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -470,7 +555,13 @@ codeunit 78032 "LT NRS Resource Tests"
         ObserveInstalled(Observer, 'text');
         ObserveInstalled(Observer, 'stream');
         ObserveInstalled(Observer, 'isinstalling');
-        Observer.Finish();
+        Observer.Expect('text(nrs/obj.json)', 'ok len=165 first=123 rest="name":"x","n":1,"dec":1.5,"exp":1e3,"big":123456789012345,"huge":12345678901234567890,"t":true,"f":false,"nul":null,"arr":[1,"two",{"k":3}],"nested":{"z":1,"a":2}}');
+        Observer.Expect('text(nrs/arr.json)', 'ok len=13 first=91 rest=1,2,{"a":1}]');
+        Observer.Expect('text(nrs/bom.json,utf8)', 'ok len=10 first=65279 rest={"x":"ä"}');
+        Observer.Expect('stream(nrs/obj.json)', 'ok {"name":"x","n":1,"dec":1.5,"exp":1e3,"big":123456789012345,"huge":12345678901234567890,"t":true,"f":false,"nul":null,"arr":[1,"two",{"k":3}],"nested":{"z":1,"a":2}}|');
+        Observer.Expect('stream(nrs/sub/d.yaml)', 'ok d: 1|');
+        Observer.Expect('isinstalling', 'Yes');
+        Observer.Verify();
     end;
 
     // The relation: which facts of the install code differ from the test session.
@@ -492,7 +583,9 @@ codeunit 78032 "LT NRS Resource Tests"
                     Differ += '[' + Name + ']';
         Observer.Observe('facts without an install row', Format(Missing));
         Observer.Observe('facts that differ', Differ);
-        Observer.Finish();
+        Observer.Expect('facts without an install row', '0');
+        Observer.Expect('facts that differ', '[isinstalling]');
+        Observer.Verify();
     end;
 
     // 'list1': no filter, '' and '*'; 'list2': the other filters that start with '*'; 'list3': the filters with a path.
