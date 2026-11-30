@@ -1,32 +1,33 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-application
 // Scope: in-scope
 // Fixtures used: LT WS Observer (codeunit 97890, WsObserver.al); own objects 97880-97883 (LT WS ...)
-// Probe (observe only): al-runner issues 8154, 8158 and 8028 (the `--no-client` option, which stands for a web-service session).
-//   What a test sees when Microsoft's test runner runs it in a web-service session, as a mutation-testing tool does: the test
-//   runner codeunit 130454 called over OData, so the session has no client. Per cell: GuiAllowed and CurrentClientType; Confirm,
-//   StrMenu, Message, Hyperlink and Notification.Send with their handler bound (`handler` is the handler's log) and without
-//   (the error text and code); Page.Run and Page.RunModal of a page id; Dialog.Open, Update and Close; Report.Run and
-//   Report.RunModal of a processing-only report with an empty request page, without a handler, with a RequestPageHandler and with
-//   a ReportHandler; Report.RunRequestPage with and without a handler; a TestPage OpenView; a read of the Session table and of
-//   the Active Session table.
-// How to run: publish this app next to the main corpus app, then call codeunit 130454 over OData for the test codeunit range
-//   97880..97899. ci.yml and the Windows nightly cannot run it: they run every test in a session with a client (TestRunnerHub,
-//   or page 130455 through Run-TestsInBcContainer), and a test cannot start a web-service session
-//   (pages/background-tasks/BjNoClientDialogs.al:7-8). So the expected values are not filled in yet: each test ends with
-//   Finish, and its failure message carries what BC did.
-// Some cells show only in the runner's result row, not in the observations: a test whose bound handler never runs fails with
-//   "The following UI handlers were not executed: <handler>" (ReportRun_RequestPageHandler when BC skips the request page,
-//   ReportRunRequestPage_Handler when the call fails first).
-// Measured by the reporter of al-runner issue 8154 on BC 28.4 W1 (2026-11-15), the same calls in tests of their own:
-//   GuiAllowed false and CurrentClientType ODataV4 (al-runner issue 8028, a July measurement); the bound handlers are called;
-//   an unhandled Message or Hyperlink fails with "Unhandled UI: Message <text>" / "Unhandled UI: Hyperlink <url>"; Report.Run
-//   and Report.RunModal skip the request page (a bound RequestPageHandler ends in "not executed"); a ReportHandler is called;
-//   Report.RunRequestPage fails; a TestPage open fails (NotSupportedException); a Session read fails ("The Active Session does
-//   not exist", with and without the Read grant). Not measured yet: Confirm, StrMenu and Notification.Send without a handler,
-//   Page.Run and Page.RunModal of a page id, Dialog.Open, the Active Session read.
+// Probe: al-runner issues 8154, 8158 and 8028 (the `--no-client` option, which stands for a web-service session).
+//   What a test sees when Microsoft's test runner runs it in a web-service session, as a mutation-testing tool does: codeunit
+//   130450 / 130454 run inside an ODataV4 unbound action (tests/al-language-webservice-runner), so the session has no client.
+//   Measured on BC 27.5, 28.5 and 29.0 on Linux (local stacks of the CI legs), the same on all three:
+//   - GuiAllowed is false, CurrentClientType is ODataV4.
+//   - Confirm, StrMenu, Message, Hyperlink and Notification.Send call their bound handler. Without one, Confirm, StrMenu,
+//     Message and Hyperlink fail with "Unhandled UI: <kind> <text>" (code MissingUIHandler), and asserterror catches it;
+//     Notification.Send returns true.
+//   - Page.Run and Page.RunModal of a page id fail with "Unhandled UI: Page <id>" / "Unhandled UI: ModalPage <id>".
+//   - Dialog.Open, Update and Close return.
+//   - Report.Run and Report.RunModal of a processing-only report with a request page return without a handler (BC skips
+//     the request page); a bound ReportHandler is called.
+//   - Report.RunRequestPage fails with "The report request page cannot be used in background or server sessions."
+//     (code ReportRequestPageScope).
+//   - A read of the Session table fails with "The Active Session does not exist." (DB:RecordNotFound); the Active Session
+//     table has no row for SessionId().
+// Measured, not asserted here (a passing test cannot hold them):
+//   - A bound RequestPageHandler is never called by Report.Run, Report.RunModal or Report.RunRequestPage: the test fails
+//     with "The following UI handlers were not executed: OnRequest" (a text of the test host, rule 2 of the writer guide).
+//   - TestPage.OpenView ends the test with "Unexpected CLR exception thrown.: System.NotSupportedException: Specified method
+//     is not supported."; neither asserterror nor a TryFunction catches it.
+// How to run: the job "BC WebService" of ci.yml (.github/scripts/run-webservice-tests.sh). The main legs and the Windows nightly
+//   cannot run it: they run every test in a session with a client, and a test cannot start a web-service session
+//   (pages/background-tasks/BjNoClientDialogs.al:7-8).
 // The report is the reporter's report 51440 of al-runner issue 8028 member for member (ProcessingOnly = true, one data item with
 //   nothing in it, an empty Content area, nothing else). Neighbors of these cells: WsSessionNeighbors.al.
-// BC versions: 27, 28, 29 (to run)
+// BC versions: 27, 28, 29
 
 table 97880 "LT WS Row"
 {
@@ -87,7 +88,9 @@ codeunit 97883 "LT WS Session Dialogs"
     begin
         Observer.Observe('gui allowed', Format(GuiAllowed()));
         Observer.Observe('client type', Format(CurrentClientType()));
-        Observer.Finish();
+        Observer.Expect('gui allowed', 'No');
+        Observer.Expect('client type', 'ODataV4');
+        Observer.Verify();
     end;
 
     [Test]
@@ -99,7 +102,9 @@ codeunit 97883 "LT WS Session Dialogs"
         Seen := '';
         Observer.Observe('reply', Format(Confirm('Go on?')));
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('reply', 'Yes');
+        Observer.Expect('handler', 'confirm:Go on?');
+        Observer.Verify();
     end;
 
     [Test]
@@ -109,7 +114,9 @@ codeunit 97883 "LT WS Session Dialogs"
     begin
         asserterror if Confirm('Go on?') then;
         Observer.ObserveError('confirm');
-        Observer.Finish();
+        Observer.Expect('confirm|text', 'Unhandled UI: Confirm Go on?');
+        Observer.Expect('confirm|code', 'MissingUIHandler');
+        Observer.Verify();
     end;
 
     [Test]
@@ -121,7 +128,9 @@ codeunit 97883 "LT WS Session Dialogs"
         Seen := '';
         Observer.Observe('choice', Format(StrMenu('One,Two')));
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('choice', '1');
+        Observer.Expect('handler', 'strmenu:One,Two');
+        Observer.Verify();
     end;
 
     [Test]
@@ -131,7 +140,9 @@ codeunit 97883 "LT WS Session Dialogs"
     begin
         asserterror if StrMenu('One,Two') = 1 then;
         Observer.ObserveError('strmenu');
-        Observer.Finish();
+        Observer.Expect('strmenu|text', 'Unhandled UI: StrMenu One,Two');
+        Observer.Expect('strmenu|code', 'MissingUIHandler');
+        Observer.Verify();
     end;
 
     [Test]
@@ -143,7 +154,8 @@ codeunit 97883 "LT WS Session Dialogs"
         Seen := '';
         Message('Done.');
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('handler', 'message:Done.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -153,7 +165,9 @@ codeunit 97883 "LT WS Session Dialogs"
     begin
         asserterror Message('Done.');
         Observer.ObserveError('message');
-        Observer.Finish();
+        Observer.Expect('message|text', 'Unhandled UI: Message Done.');
+        Observer.Expect('message|code', 'MissingUIHandler');
+        Observer.Verify();
     end;
 
     [Test]
@@ -165,7 +179,8 @@ codeunit 97883 "LT WS Session Dialogs"
         Seen := '';
         Hyperlink('https://example.com');
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('handler', 'hyperlink:https://example.com');
+        Observer.Verify();
     end;
 
     [Test]
@@ -175,7 +190,9 @@ codeunit 97883 "LT WS Session Dialogs"
     begin
         asserterror Hyperlink('https://example.com');
         Observer.ObserveError('hyperlink');
-        Observer.Finish();
+        Observer.Expect('hyperlink|text', 'Unhandled UI: Hyperlink https://example.com');
+        Observer.Expect('hyperlink|code', 'MissingUIHandler');
+        Observer.Verify();
     end;
 
     [Test]
@@ -189,7 +206,9 @@ codeunit 97883 "LT WS Session Dialogs"
         N.Message := 'note';
         Observer.Observe('sent', Format(N.Send()));
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('sent', 'Yes');
+        Observer.Expect('handler', 'notification:note');
+        Observer.Verify();
     end;
 
     [Test]
@@ -200,7 +219,8 @@ codeunit 97883 "LT WS Session Dialogs"
     begin
         N.Message := 'note';
         Observer.Observe('sent', Format(N.Send()));
-        Observer.Finish();
+        Observer.Expect('sent', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -212,7 +232,11 @@ codeunit 97883 "LT WS Session Dialogs"
         Observer.ObserveError('page run');
         asserterror Page.RunModal(Page::"LT WS Card");
         Observer.ObserveError('page run modal');
-        Observer.Finish();
+        Observer.Expect('page run|text', 'Unhandled UI: Page 97881');
+        Observer.Expect('page run|code', 'MissingUIHandler');
+        Observer.Expect('page run modal|text', 'Unhandled UI: ModalPage 97881');
+        Observer.Expect('page run modal|code', 'MissingUIHandler');
+        Observer.Verify();
     end;
 
     [Test]
@@ -225,7 +249,8 @@ codeunit 97883 "LT WS Session Dialogs"
         D.Update(1, 5);
         D.Close();
         Observer.Observe('dialog', 'returned');
-        Observer.Finish();
+        Observer.Expect('dialog', 'returned');
+        Observer.Verify();
     end;
 
     [Test]
@@ -237,19 +262,9 @@ codeunit 97883 "LT WS Session Dialogs"
         Observer.Observe('run', 'returned');
         Report.RunModal(Report::"LT WS Report");
         Observer.Observe('run modal', 'returned');
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('OnRequest')]
-    procedure ReportRun_RequestPageHandler()
-    var
-        Observer: Codeunit "LT WS Observer";
-    begin
-        Seen := '';
-        Report.Run(Report::"LT WS Report");
-        Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('run', 'returned');
+        Observer.Expect('run modal', 'returned');
+        Observer.Verify();
     end;
 
     [Test]
@@ -261,7 +276,8 @@ codeunit 97883 "LT WS Session Dialogs"
         Seen := '';
         Report.Run(Report::"LT WS Report");
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('handler', 'report');
+        Observer.Verify();
     end;
 
     [Test]
@@ -271,31 +287,9 @@ codeunit 97883 "LT WS Session Dialogs"
     begin
         asserterror if Report.RunRequestPage(Report::"LT WS Report") = '' then;
         Observer.ObserveError('run request page');
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('OnRequest')]
-    procedure ReportRunRequestPage_Handler()
-    var
-        Observer: Codeunit "LT WS Observer";
-    begin
-        Seen := '';
-        asserterror if Report.RunRequestPage(Report::"LT WS Report") = '' then;
-        Observer.ObserveError('run request page');
-        Observer.Observe('handler', Seen);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure TestPage_OpenView()
-    var
-        Observer: Codeunit "LT WS Observer";
-        P: TestPage "LT WS Card";
-    begin
-        asserterror P.OpenView();
-        Observer.ObserveError('open view');
-        Observer.Finish();
+        Observer.Expect('run request page|text', 'The report request page cannot be used in background or server sessions.');
+        Observer.Expect('run request page|code', 'ReportRequestPageScope');
+        Observer.Verify();
     end;
 
     [Test]
@@ -308,7 +302,11 @@ codeunit 97883 "LT WS Session Dialogs"
         Observer.ObserveError('is empty');
         asserterror S.FindFirst();
         Observer.ObserveError('find first');
-        Observer.Finish();
+        Observer.Expect('is empty|text', 'The Active Session does not exist. Identification fields and values: Server Instance ID=''n'',Session ID=''n''');
+        Observer.Expect('is empty|code', 'DB:RecordNotFound');
+        Observer.Expect('find first|text', 'The Active Session does not exist. Identification fields and values: Server Instance ID=''n'',Session ID=''n''');
+        Observer.Expect('find first|code', 'DB:RecordNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +317,8 @@ codeunit 97883 "LT WS Session Dialogs"
     begin
         A.SetRange("Session ID", SessionId());
         Observer.Observe('own row', Format(not A.IsEmpty()));
-        Observer.Finish();
+        Observer.Expect('own row', 'No');
+        Observer.Verify();
     end;
 
     [ConfirmHandler]
@@ -352,13 +351,6 @@ codeunit 97883 "LT WS Session Dialogs"
     procedure OnSend(var N: Notification): Boolean
     begin
         Seen += 'notification:' + N.Message;
-    end;
-
-    [RequestPageHandler]
-    procedure OnRequest(var R: TestRequestPage "LT WS Report")
-    begin
-        Seen += 'request page';
-        R.OK().Invoke();
     end;
 
     [ReportHandler]

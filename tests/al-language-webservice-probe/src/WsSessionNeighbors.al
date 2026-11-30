@@ -2,21 +2,21 @@
 // Scope: in-scope
 // Fixtures used: LT WS Observer (codeunit 97890, WsObserver.al); own objects 97880-97882 (WsSessionDialogs.al), 97884-97889 and
 //   97893-97898 (LT WS ...)
-// Probe (observe only): the neighbors of the cells in WsSessionDialogs.al, for the `--no-client` option of al-runner (al-runner
-//   issues 8154, 8158 and 8028; review round 1 of al-runner PR 8163). Run in the same web-service session as WsSessionDialogs.al:
-//   codeunit 130454 called over OData. Per cell:
-//   - CurrentClientType, DefaultClientType and GuiAllowed in an OnCompanyOpenCompleted subscriber (login code, before the first
-//     test) and in the test codeunit's OnRun, logged in a SingleInstance codeunit; whether the login events are raised at all;
-//     DefaultClientType in a test method;
-//   - Confirm and Message with their handler bound, called inside Codeunit.Run, a TryFunction and an event subscriber; a Message
-//     that no handler takes inside `if Codeunit.Run` and a TryFunction;
-//   - Report.RunModal of the measured report with a RequestPageHandler and with a ReportHandler;
-//   - Report.Run and Report.RunModal of the measured report after an Insert (a write transaction is open);
-//   - Report.Run of reports that differ from the measured one (report 97882) in one fact: SaveValues on the request page, a column,
-//     UseTemporary on the data item, Caption and SourceTable on the request page, a global variable and a procedure.
-// How to run: as WsSessionDialogs.al (test codeunit range 97880..97899). Each test ends with Finish, and its failure message
-//   carries what BC did. ci.yml and the Windows nightly cannot run it (a test cannot start a web-service session).
-// BC versions: 27, 28, 29 (to run)
+// Probe: the neighbors of the cells in WsSessionDialogs.al, for the `--no-client` option of al-runner (al-runner issues 8154,
+//   8158 and 8028; review round 1 of al-runner PR 8163), run in the same web-service session. Measured on BC 27.5, 28.5 and
+//   29.0 on Linux, the same on all three:
+//   - OnCompanyOpenCompleted is raised in the web-service session and sees GuiAllowed false, CurrentClientType ODataV4 and
+//     DefaultClientType Windows; the test codeunit's OnRun sees the same; DefaultClientType in a test method is Windows.
+//   - Confirm and Message call their bound handlers inside Codeunit.Run, a TryFunction and an event subscriber.
+//   - A Message that no handler takes makes `Codeunit.Run` and a TryFunction return false, with "Unhandled UI: Message <text>"
+//     as the last error.
+//   - Report.RunModal of the measured report calls a bound ReportHandler.
+//   - Report.Run and Report.RunModal after an Insert (a write transaction is open) fail with "An error occurred and the
+//     transaction is stopped. Contact your administrator or partner for further assistance." (code DB:Ok).
+//   - Report.Run of reports that differ from report 97882 in one fact (SaveValues, a column, UseTemporary, request page
+//     Caption and SourceTable, a global variable and a procedure) returns.
+// How to run: as WsSessionDialogs.al (job "BC WebService" of ci.yml).
+// BC versions: 27, 28, 29
 
 report 97884 "LT WS Report SaveValues"
 {
@@ -212,10 +212,15 @@ codeunit 97898 "LT WS Session Neighbors"
         Observer: Codeunit "LT WS Observer";
         LoginLog: Codeunit "LT WS Login Log";
     begin
-        // Empty when BC raised no OnCompanyOpenCompleted and ran no OnRun in this session.
-        Observer.Observe('log', LoginLog.Get());
+        // The first entry of each kind (empty when BC raised no OnCompanyOpenCompleted or ran no OnRun in this session). How often
+        // OnRun ran depends on the test runner (finding the test methods runs the codeunit too), so only the first entry counts.
+        Observer.Observe('login', FirstEntry(LoginLog.Get(), 'login '));
+        Observer.Observe('onrun', FirstEntry(LoginLog.Get(), 'onrun '));
         Observer.Observe('default client type', Format(DefaultClientType()));
-        Observer.Finish();
+        Observer.Expect('login', 'login gui=No ct=ODataV4 default=Windows');
+        Observer.Expect('onrun', 'onrun gui=No ct=ODataV4 default=Windows');
+        Observer.Expect('default client type', 'Windows');
+        Observer.Verify();
     end;
 
     [Test]
@@ -227,7 +232,9 @@ codeunit 97898 "LT WS Session Neighbors"
         Seen := '';
         Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT WS Dialog Runner")));
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('run', 'Yes');
+        Observer.Expect('handler', 'confirm:In Codeunit.Run?;message:In Codeunit.Run.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -239,7 +246,9 @@ codeunit 97898 "LT WS Session Neighbors"
         Seen := '';
         Observer.Observe('try', Format(TryDialogs()));
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('try', 'Yes');
+        Observer.Expect('handler', 'confirm:In a TryFunction?;message:In a TryFunction.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -252,7 +261,8 @@ codeunit 97898 "LT WS Session Neighbors"
         Seen := '';
         Publisher.Raise();
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('handler', 'confirm:In a subscriber?;message:In a subscriber.;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -262,7 +272,9 @@ codeunit 97898 "LT WS Session Neighbors"
     begin
         Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT WS Message Runner")));
         Observer.Observe('last error', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('run', 'No');
+        Observer.Expect('last error', 'Unhandled UI: Message Unhandled in Codeunit.Run.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -272,19 +284,9 @@ codeunit 97898 "LT WS Session Neighbors"
     begin
         Observer.Observe('try', Format(TryMessage()));
         Observer.Observe('last error', GetLastErrorText());
-        Observer.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('OnRequest')]
-    procedure ReportRunModal_RequestPageHandler()
-    var
-        Observer: Codeunit "LT WS Observer";
-    begin
-        Seen := '';
-        Report.RunModal(Report::"LT WS Report");
-        Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('try', 'No');
+        Observer.Expect('last error', 'Unhandled UI: Message Unhandled in a TryFunction.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -296,7 +298,8 @@ codeunit 97898 "LT WS Session Neighbors"
         Seen := '';
         Report.RunModal(Report::"LT WS Report");
         Observer.Observe('handler', Seen);
-        Observer.Finish();
+        Observer.Expect('handler', 'report;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -309,7 +312,9 @@ codeunit 97898 "LT WS Session Neighbors"
         Row.Insert();
         asserterror RunAndFail(Report::"LT WS Report");
         Observer.ObserveError('run');
-        Observer.Finish();
+        Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -322,7 +327,9 @@ codeunit 97898 "LT WS Session Neighbors"
         Row.Insert();
         asserterror RunModalAndFail(Report::"LT WS Report");
         Observer.ObserveError('run modal');
-        Observer.Finish();
+        Observer.Expect('run modal|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('run modal|code', 'DB:Ok');
+        Observer.Verify();
     end;
 
     [Test]
@@ -340,7 +347,27 @@ codeunit 97898 "LT WS Session Neighbors"
         Observer.ObserveError('page props');
         asserterror RunAndFail(Report::"LT WS Report Global");
         Observer.ObserveError('global');
-        Observer.Finish();
+        Observer.Expect('save values|text', 'returned');
+        Observer.Expect('save values|code', 'Dialog');
+        Observer.Expect('column|text', 'returned');
+        Observer.Expect('column|code', 'Dialog');
+        Observer.Expect('temp item|text', 'returned');
+        Observer.Expect('temp item|code', 'Dialog');
+        Observer.Expect('page props|text', 'returned');
+        Observer.Expect('page props|code', 'Dialog');
+        Observer.Expect('global|text', 'returned');
+        Observer.Expect('global|code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    local procedure FirstEntry(Log: Text; Prefix: Text): Text
+    var
+        Entry: Text;
+    begin
+        foreach Entry in Log.Split(';') do
+            if Entry.StartsWith(Prefix) then
+                exit(Entry);
+        exit('');
     end;
 
     // Runs report `Id`, then raises a marker error: the observed error is BC's when the run failed, `returned` when it returned.
@@ -380,13 +407,6 @@ codeunit 97898 "LT WS Session Neighbors"
     procedure OnMessage(Msg: Text[1024])
     begin
         Seen += 'message:' + Msg + ';';
-    end;
-
-    [RequestPageHandler]
-    procedure OnRequest(var R: TestRequestPage "LT WS Report")
-    begin
-        Seen += 'request page;';
-        R.OK().Invoke();
     end;
 
     [ReportHandler]

@@ -11,7 +11,8 @@
 # bc-test-from-source.yml do each step.
 #
 # Environment (required): BCL (bc-linux checkout at the commit bc-leg.yml pins), BC_VERSION, BC_ARTIFACT_URL,
-#   RUNTIME_VERSION, PREPROCESSOR_SYMBOLS, AL_TOOL_VERSION, WS_TEST_APPS (one line per test app: "<dir> <codeunit filter>"),
+#   RUNTIME_VERSION, PREPROCESSOR_SYMBOLS, AL_TOOL_VERSION, WS_TEST_APPS (one line per test app: "<dir> <codeunit filter>",
+#   for example "tests/al-language-webservice-probe 97880..97899"; RunTests keeps the codeunits with Subtype = Test),
 #   JUNIT_OUT (file to write).
 # Optional: WORK (scratch folder, default ./ws-work), BC_ARTIFACTS_DIR (artifact cache, default $WORK/artifacts),
 #   BC_RUNNER_IMAGE, BC_SQL_IMAGE, COMPOSE_PROJECT_NAME, the port variables of bc-linux's docker-compose.yml
@@ -32,8 +33,13 @@ T0=$(date +%s)
 step() { echo "WS-STEP $1 $2 $(( $(date +%s) - T0 ))s"; }
 fail() { step "$1" "$2"; exit "$2"; }
 
+# A listed test app that this commit does not have is left out (the list in ci.yml may name an app of an open pull request).
+APPS=""
 DIRS=("$RUNNER_APP")
-while read -r d _; do [ -n "$d" ] && DIRS+=("$d"); done <<< "$WS_TEST_APPS"
+while read -r d f; do
+  [ -n "$d" ] || continue
+  if [ -f "$ROOT/$d/app.json" ]; then DIRS+=("$d"); APPS+="$d $f"$'\n'; else echo "skip: $d is not in this commit"; fi
+done <<< "$WS_TEST_APPS"
 
 # 1. artifacts (cached; a partial download starts over) and images
 if [ ! -f "$BC_ARTIFACTS_DIR/.complete" ]; then
@@ -115,7 +121,7 @@ while read -r d filter; do
     echo "RunTests for $d, attempt $i: $(head -c 400 "$out")"; sleep 20
   done
   echo "$d $out" >> "$WORK/runtests.list"
-done <<< "$WS_TEST_APPS"
+done <<< "$APPS"
 step runtests 0
 
 # 7. JUnit (classname "Codeunit <id>", as bc-linux writes it) and the result
@@ -141,7 +147,7 @@ for line in open(sys.argv[1]):
         if t['result'] != 'Success':
             failed += 1
             f = ET.SubElement(c, 'failure', message=t['error'][:2000])
-            f.text = '%s: %s' % (t['result'], t['error'])
+            f.set('type', t['result']); f.text = t['error']
             print('FAIL %s %s %s: %s' % (cu, t['method'], t['result'], t['error'][:300]))
     for s in suites.values():
         cases = s.findall('testcase')
