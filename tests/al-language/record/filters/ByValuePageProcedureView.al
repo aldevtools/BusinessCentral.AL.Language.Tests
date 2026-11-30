@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-passing-parameters
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 97190..97199 (REC BVPage Head, REC BVPage Row, REC BVPage Log,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 97400..97409 (REC BVPage Head, REC BVPage Row, REC BVPage Log,
 //   REC BVPage Callee, REC BVPage Head Card, REC BVPage Row Card Part, REC BVPage Row List Part, REC BVPage Row List,
 //   REC BVPage Journal, REC BVPage Tests)
 // local object: the pages (a CardPart and a ListPart linked by SubPageLink, a List, a Worksheet with a filter group 2 filter set in
@@ -35,7 +35,7 @@
 //   BC 27.5 it is an observe round.
 // BC versions: 27, 28, 29 by CI
 
-table 97190 "REC BVPage Head"
+table 97400 "REC BVPage Head"
 {
     DataClassification = SystemMetadata;
 
@@ -50,7 +50,7 @@ table 97190 "REC BVPage Head"
     }
 }
 
-table 97191 "REC BVPage Row"
+table 97401 "REC BVPage Row"
 {
     DataClassification = SystemMetadata;
 
@@ -123,7 +123,7 @@ table 97191 "REC BVPage Row"
 }
 
 // The readings of the triggers, by slot; the last call wins. Mode and Group steer the pages' triggers.
-codeunit 97192 "REC BVPage Log"
+codeunit 97402 "REC BVPage Log"
 {
     SingleInstance = true;
 
@@ -185,7 +185,7 @@ codeunit 97192 "REC BVPage Log"
     end;
 }
 
-codeunit 97193 "REC BVPage Callee"
+codeunit 97403 "REC BVPage Callee"
 {
     procedure Describe(R: Record "REC BVPage Row"): Text
     begin
@@ -290,7 +290,7 @@ codeunit 97193 "REC BVPage Callee"
     end;
 }
 
-page 97194 "REC BVPage Head Card"
+page 97404 "REC BVPage Head Card"
 {
     PageType = Document;
     SourceTable = "REC BVPage Head";
@@ -316,7 +316,7 @@ page 97194 "REC BVPage Head Card"
     }
 }
 
-page 97195 "REC BVPage Row Card Part"
+page 97405 "REC BVPage Row Card Part"
 {
     PageType = CardPart;
     SourceTable = "REC BVPage Row";
@@ -377,7 +377,7 @@ page 97195 "REC BVPage Row Card Part"
     end;
 }
 
-page 97196 "REC BVPage Row List Part"
+page 97406 "REC BVPage Row List Part"
 {
     PageType = ListPart;
     SourceTable = "REC BVPage Row";
@@ -415,7 +415,7 @@ page 97196 "REC BVPage Row List Part"
     end;
 }
 
-page 97197 "REC BVPage Row List"
+page 97407 "REC BVPage Row List"
 {
     PageType = List;
     SourceTable = "REC BVPage Row";
@@ -450,7 +450,7 @@ page 97197 "REC BVPage Row List"
     end;
 }
 
-page 97198 "REC BVPage Journal"
+page 97408 "REC BVPage Journal"
 {
     PageType = Worksheet;
     SourceTable = "REC BVPage Row";
@@ -527,7 +527,7 @@ page 97198 "REC BVPage Journal"
     end;
 }
 
-codeunit 97199 "REC BVPage Tests"
+codeunit 97409 "REC BVPage Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
