@@ -10,8 +10,10 @@
 //   by SetTableView. The subscriber hands its copy by var to a procedure of the sender report, which calls SetRecFilter and hands
 //   the record to SetTableView of a second report and runs it. The shape of Base Application's report 5708 "Create Warehouse
 //   Shipment" with codeunit 5995's subscriber. ByValueSubscriberView.al measured a report publisher raised from OnPreDataItem,
-//   with no current row and no DataItemTableView. Cells:
-//   - the sender shape with a SetTableView filter (the issue's shape), and without it;
+//   with no current row and no DataItemTableView. Already measured by corpus pull request 1604 (ByValueHandOnView.al, group B), not
+//   repeated here: the sender shape with a SetTableView filter in group 0 (the issue's shape), and with a filter in group 2 and a key.
+//   Cells here (the neighbors that file leaves out):
+//   - the sender shape without a SetTableView filter;
 //   - an event without IncludeSender whose subscriber hands its copy by var to a codeunit procedure that does the same;
 //   - the subscriber calls SetRecFilter on its copy itself;
 //   - (control) a report without DataItemTableView that raises the same kind of event from OnAfterGetRecord.
@@ -299,28 +301,6 @@ codeunit 81998 "BTB Report Event Tests"
         Observer.Observe('sender after setrecfilter', Log.Take('sender after setrecfilter'));
         Observer.Observe('target', Log.Take('target'));
         Observer.Observe('sub after', Log.Take('sub after'));
-    end;
-
-    [Test]
-    procedure Sender_TableViewFilter_SetRecFilterSetTableView()
-    var
-        R: Record "BTB Row";
-        Source: Report "BTB Source Report";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup('sender');
-        R.SetFilter(Id, '>=3');
-        Source.SetTableView(R);
-        Source.UseRequestPage(false);
-        Source.RunModal();
-        ObserveAll(Observer);
-        Observer.Expect('item', 'temp=No g0={Id: >=3} g2={Status: Released} grp=0 n=3 key=Kind,Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Kind,Id) WHERE(Id=FILTER(>=3))');
-        Observer.Expect('sub', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
-        Observer.Expect('sender before', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
-        Observer.Expect('sender after setrecfilter', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
-        Observer.Expect('target', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=0 kind= status=Open name= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
-        Observer.Expect('sub after', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
-        Observer.Verify();
     end;
 
     [Test]

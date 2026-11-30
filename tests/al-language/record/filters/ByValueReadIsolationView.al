@@ -9,9 +9,10 @@
 //   Base Application's codeunit 23 "Item Jnl.-Post Batch": the caller's record did Copy(Rec), SetAutoCalcFields(), ReadIsolation
 //   (UpdLock) and two group 0 SetRange, then hands it to its own local ItemJnlPostSumLine by value; the copy reaches
 //   RecordRef.GetTable through table 83's IncludeSender event and a Variant. The pinned by-value cells all use a caller with the
-//   default isolation. Cells:
+//   default isolation. Corpus pull request 1604 (ByValueHandOnView.al, group D) measures the caller as a GLOBAL record of the
+//   codeunit (UpdLock, ReadCommitted, none, SetAutoCalcFields(Total)). Cells here, each with the caller a LOCAL record:
 //   - UpdLock after Copy and SetAutoCalcFields() with two group 0 filters, to the codeunit's own local procedure (the issue's
-//     shape); the same with no filters; the same to a procedure of another codeunit;
+//     shape with a local record); the same with no filters; the same to a procedure of another codeunit;
 //   - ReadCommitted, RepeatableRead and ReadUncommitted in place of UpdLock (two filters, own local procedure);
 //   - LockTable in place of ReadIsolation;
 //   - UpdLock set by the test on its own record, handed straight to the codeunit procedure (no Copy).

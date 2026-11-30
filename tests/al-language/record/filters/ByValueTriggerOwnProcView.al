@@ -5,14 +5,13 @@
 // Probe (al-runner issue 8973, group A): a table trigger calls a procedure of its own table and hands Rec by value, while the
 //   caller's Rec holds a view in filter group 0. The shape of Base Application's table 7501 "Item Attribute Value": the
 //   OnValidate of Value calls its own CheckValueUniqueness(Rec, Value) after the caller set a SetRange and read with FindFirst.
-//   ByValueRecordViewListPart.al measured Rec.Proc(Rec) from an OnValidate with a filter in group 4 only; ByValueRecordView.al
-//   measured Rec.CountSameStatus(Rec) called from a codeunit. Cells (one fact apart from the issue's shape each):
-//   - OnValidate calls CheckUnique(Rec, Value) (no receiver, a second Text parameter): a group 0 filter on a non-key field
-//     after FindFirst (the issue's shape), a group 0 filter on the primary key, no filter after Get (control), a declared
-//     secondary key read descending with two group 0 filters, a filter in group 2, the second row of a FindSet loop, a marked
-//     row with MarkedOnly;
-//   - OnValidate calls Rec.CheckOne(Rec) (the receiver form, one parameter) with a group 0 filter;
-//   - OnModify and OnInsert call CheckUnique(Rec, Value) with a group 0 filter (Modify(true), Insert(true));
+//   Already measured by corpus pull request 1604 (ByValueHandOnView.al, group A), not repeated here: the issue's shape (a group 0
+//   filter on a non-key field after FindFirst) and the views none, secondary key descending, groups 1 to 7, caller standing in a
+//   group, SetLoadFields, marks and a rich view, from OnValidate, OnInsert, OnModify and a procedure, as Proc(Rec) and Rec.Proc(Rec).
+//   Cells here (the neighbors that file leaves out):
+//   - OnValidate calls CheckUnique(Rec, Value) (no receiver, a second Text parameter) with a group 0 filter on the primary key
+//     after FindFirst;
+//   - the same with a group 0 filter on a non-key field, on the second row of a FindSet loop;
 //   - the OnValidate of a table extension field calls a local procedure of the extension with Rec, group 0 filter.
 //   The callee reads (callee) its filter group, the filters of groups -1 to 6, Count, key, order, ReadIsolation, MarkedOnly,
 //   the fields and GetView; then (own) it sets its own filters (the uniqueness check: same Kind, other Id, same Value) and
@@ -21,10 +20,9 @@
 // Facts (observed on a local BC 29.0 W1 Linux container; 27.5 and 28.5 by the local observe runs and the corpus CI):
 //   - in every cell the callee's by-value copy has the view of a fresh record: no filter in groups -1 to 6, filter group 0, the
 //     primary key, ascending, ReadIsolation Default, MarkedOnly No, Count of the whole table; it holds the caller's field values as
-//     validated or assigned (not yet stored) and the current row (the second row of a FindSet loop, the row inserted by Insert);
-//   - the callee's own filters stay on the copy; the trigger's Rec and the caller keep their filters, filter group, key, order and
-//     marks (MarkedOnly makes GetFilters show 'Marked: Yes' in every group of the caller);
-//   - the same for no receiver and the receiver form, OnValidate, OnModify, OnInsert and a table extension field's OnValidate.
+//     validated (not yet stored) and the current row (the second row of the FindSet loop);
+//   - the callee's own filters stay on the copy; the trigger's Rec and the caller keep their filters, filter group and key;
+//   - the same in a table extension field's OnValidate calling a local procedure of the extension.
 // BC versions: 27.5, 28.5, 29.0
 table 81980 "BTA Row"
 {
@@ -216,24 +214,6 @@ codeunit 81983 "BTA Trigger Tests"
     end;
 
     [Test]
-    procedure Validate_Group0NonKeyFilter_FindFirst()
-    var
-        R: Record "BTA Row";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup();
-        R.SetRange(Kind, 'K1');
-        R.FindFirst();
-        R.Validate(Value, 'x');
-        ObserveAll(Observer, R);
-        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1),Value=FILTER(x))');
-        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
-        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Validate_Group0PrimaryKeyFilter()
     var
         R: Record "BTA Row";
@@ -248,64 +228,6 @@ codeunit 81983 "BTA Trigger Tests"
         Observer.Expect('own', 'temp=No g0={Id: <>2, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>2),Kind=FILTER(K1),Value=FILTER(x))');
         Observer.Expect('trigger after', 'temp=No g0={Id: 2} grp=0 n=1 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(2))');
         Observer.Expect('caller', 'temp=No g0={Id: 2} grp=0 n=1 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(2))');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Validate_NoFilter_Get()
-    var
-        R: Record "BTA Row";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup();
-        R.Get(2);
-        R.Validate(Value, 'x');
-        ObserveAll(Observer, R);
-        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('own', 'temp=No g0={Id: <>2, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>2),Kind=FILTER(K1),Value=FILTER(x))');
-        Observer.Expect('trigger after', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('caller', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Validate_SecondaryKeyDescTwoFilters()
-    var
-        R: Record "BTA Row";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup();
-        R.SetCurrentKey(Kind, Id);
-        R.Ascending(false);
-        R.SetRange(Kind, 'K1');
-        R.SetFilter(Amount, '>0');
-        R.FindFirst();
-        R.Validate(Value, 'x');
-        ObserveAll(Observer, R);
-        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=3 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('own', 'temp=No g0={Id: <>3, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=3 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>3),Kind=FILTER(K1),Value=FILTER(x))');
-        Observer.Expect('trigger after', 'temp=No g0={Kind: K1, Amount: >0} grp=0 n=2 key=Kind,Id asc=No iso=Default mo=No id=3 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Kind,Id) ORDER(Descending) WHERE(Kind=FILTER(K1),Amount=FILTER(>0))');
-        Observer.Expect('caller', 'temp=No g0={Kind: K1, Amount: >0} grp=0 n=2 key=Kind,Id asc=No iso=Default mo=No id=3 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Kind,Id) ORDER(Descending) WHERE(Kind=FILTER(K1),Amount=FILTER(>0))');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Validate_Group2Filter()
-    var
-        R: Record "BTA Row";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup();
-        R.FilterGroup(2);
-        R.SetRange(Kind, 'K1');
-        R.FilterGroup(0);
-        R.FindFirst();
-        R.Validate(Value, 'x');
-        ObserveAll(Observer, R);
-        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1),Value=FILTER(x))');
-        Observer.Expect('trigger after', 'temp=No g2={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('caller', 'temp=No g2={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
         Observer.Verify();
     end;
 
@@ -325,86 +247,6 @@ codeunit 81983 "BTA Trigger Tests"
         Observer.Expect('own', 'temp=No g0={Id: <>2, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>2),Kind=FILTER(K1),Value=FILTER(x))');
         Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
         Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Validate_MarkedOnly()
-    var
-        R: Record "BTA Row";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup();
-        R.Get(3);
-        R.Mark(true);
-        R.Get(1);
-        R.Mark(true);
-        R.MarkedOnly(true);
-        R.FindFirst();
-        R.Validate(Value, 'x');
-        ObserveAll(Observer, R);
-        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1),Value=FILTER(x))');
-        Observer.Expect('trigger after', 'temp=No g-1={Marked: Yes} g0={Marked: Yes} g1={Marked: Yes} g2={Marked: Yes} g3={Marked: Yes} g4={Marked: Yes} g5={Marked: Yes} g6={Marked: Yes} grp=0 n=2 key=Id asc=Yes iso=Default mo=Yes id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('caller', 'temp=No g-1={Marked: Yes} g0={Marked: Yes} g1={Marked: Yes} g2={Marked: Yes} g3={Marked: Yes} g4={Marked: Yes} g5={Marked: Yes} g6={Marked: Yes} grp=0 n=2 key=Id asc=Yes iso=Default mo=Yes id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ValidateReceiverForm_Group0Filter()
-    var
-        R: Record "BTA Row";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup();
-        R.SetRange(Kind, 'K1');
-        R.FindFirst();
-        R.Validate(Note, 'n');
-        ObserveAll(Observer, R);
-        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note=n ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note=n ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1))');
-        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note=n ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
-        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note=n ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ModifyTrigger_Group0Filter()
-    var
-        R: Record "BTA Row";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup();
-        R.SetRange(Kind, 'K1');
-        R.FindFirst();
-        R.Value := 'y';
-        R.Modify(true);
-        ObserveAll(Observer, R);
-        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=y note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1, Value: y} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=y note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1),Value=FILTER(y))');
-        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=y note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
-        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=y note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure InsertTrigger_Group0Filter()
-    var
-        R: Record "BTA Row";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Setup();
-        R.SetRange(Kind, 'K1');
-        R.Init();
-        R.Id := 9;
-        R.Kind := 'K1';
-        R.Value := 'z';
-        R.Insert(true);
-        ObserveAll(Observer, R);
-        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=9 kind=K1 value=z note= ext= view=VERSION(1) SORTING(Id)');
-        Observer.Expect('own', 'temp=No g0={Id: <>9, Kind: K1, Value: z} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=9 kind=K1 value=z note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>9),Kind=FILTER(K1),Value=FILTER(z))');
-        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=9 kind=K1 value=z note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
-        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=9 kind=K1 value=z note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
         Observer.Verify();
     end;
 
