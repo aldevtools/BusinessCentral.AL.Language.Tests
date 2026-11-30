@@ -7,5 +7,11 @@
       <ObjectID>97414</ObjectID>
       <Published>true</Published>
     </TenantWebService>
+    <TenantWebService>
+      <ObjectType>Page</ObjectType>
+      <ServiceName>LTWSUPublishedCard</ServiceName>
+      <ObjectID>97401</ObjectID>
+      <Published>true</Published>
+    </TenantWebService>
   </TenantWebServiceCollection>
 </ExportedData>

@@ -66,8 +66,19 @@ codeunit 97414 "LT WSU GetUrl Probe"
     procedure Observe(): Text
     var
         Cells: Codeunit "LT WSU GetUrl Cells";
+        More: Codeunit "LT WSU GetUrl More";
     begin
-        exit(Cells.All());
+        More.InsertServiceRow();
+        exit(Cells.All() + More.All());
+    end;
+
+    /// Runs the test codeunit 97416 under the TestRunner codeunit 97403 inside this web-service call; one line per test.
+    procedure RunTests(): Text
+    var
+        Store: Codeunit "LT WSU Store";
+    begin
+        Codeunit.Run(Codeunit::"LT WSU Test Runner");
+        exit(Store.Tests());
     end;
 }
 
@@ -171,6 +182,24 @@ codeunit 97417 "LT WSU GetUrl Cells"
         exit(Cell('page_recordref', GetUrl(ClientType::Current, CompanyName(), ObjectType::Page, Page::"LT WSU Card", Ref),
             GetUrl(ClientType::ODataV4, CompanyName(), ObjectType::Page, Page::"LT WSU Card", Ref),
             GetUrl(ClientType::Web, CompanyName(), ObjectType::Page, Page::"LT WSU Card", Ref)));
+    end;
+
+    procedure PageRecordAt(Name: Text; PageId: Integer; var Row: Record "LT WSU Row"; PassUseFilters: Boolean; UseFilters: Boolean): Text
+    begin
+        if PassUseFilters then
+            exit(Cell(Name, GetUrl(ClientType::Current, CompanyName(), ObjectType::Page, PageId, Row, UseFilters),
+                GetUrl(ClientType::ODataV4, CompanyName(), ObjectType::Page, PageId, Row, UseFilters),
+                GetUrl(ClientType::Web, CompanyName(), ObjectType::Page, PageId, Row, UseFilters)));
+        exit(Cell(Name, GetUrl(ClientType::Current, CompanyName(), ObjectType::Page, PageId, Row),
+            GetUrl(ClientType::ODataV4, CompanyName(), ObjectType::Page, PageId, Row),
+            GetUrl(ClientType::Web, CompanyName(), ObjectType::Page, PageId, Row)));
+    end;
+
+    procedure PageRecordRefAt(Name: Text; PageId: Integer; var Ref: RecordRef; UseFilters: Boolean): Text
+    begin
+        exit(Cell(Name, GetUrl(ClientType::Current, CompanyName(), ObjectType::Page, PageId, Ref, UseFilters),
+            GetUrl(ClientType::ODataV4, CompanyName(), ObjectType::Page, PageId, Ref, UseFilters),
+            GetUrl(ClientType::Web, CompanyName(), ObjectType::Page, PageId, Ref, UseFilters)));
     end;
 
     local procedure Cell(Name: Text; Current: Text; ODataV4: Text; Web: Text): Text

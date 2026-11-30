@@ -55,6 +55,16 @@ codeunit 97416 "LT WSU GetUrl Tests"
         Expect(NoWeb(Cells.EmptyCompanyPage()), 'empty_company_page=|');
     end;
 
+    [Test]
+    procedure WSU_Observe_InTestMethod()
+    var
+        Store: Codeunit "LT WSU Store";
+    begin
+        Store.Note('testmethod_clienttype=' + Format(CurrentClientType()));
+        Store.Note(Cells.Plain());
+        Store.Note(Cells.Company('testmethod_company', CompanyName()));
+    end;
+
     /// The cell without its Web part, which holds the server's own web address.
     local procedure NoWeb(Cell: Text): Text
     begin
