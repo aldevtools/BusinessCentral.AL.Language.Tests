@@ -267,6 +267,7 @@ codeunit 77423 "RPT SaveAsReqPage Tests"
         BooleanForm(Observer, Site, Kind, ReportFormat::Xml, 'Xml');
         Observer.Observe('handler calls', Format(Mode.TakeHandlerCalls()));
         Observer.Observe('setupprinters calls in static', Format(Mode.TakePrinterCalls()));
+        Mode.Set(0, 0);
     end;
 
     local procedure Statement(var Observer: Codeunit "Probe Observer"; Site: Integer; Kind: Integer; Fmt: ReportFormat; Name: Text)
