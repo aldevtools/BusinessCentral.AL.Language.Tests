@@ -196,14 +196,14 @@ jobs:
             python3 .github/scripts/check-cross-pr-object-ids.py
 
   coverage-facts:
-    # No asserted fact may disappear from the corpus without a line in tests/rename-map.tsv. A fact is what a [Test]
+    # No asserted fact or case key may disappear from the corpus without a line in tests/rename-map.tsv. A fact is what a [Test]
     # asserts (kind, expected value, API members of the checked expression, #if context) or an @expect line of a
     # must-not-compile case; see .github/scripts/facts.py. Moving files and renaming locals keep every fact, so the
-    # restructure PRs pass; removing or merging a test needs a rename-map line to a test that holds its facts, and an
-    # intended change of an expected value needs a line in tests/facts-changes.tsv.
+    # restructure PRs pass; renaming, renumbering, removing or merging a test needs a rename-map line to a test that holds its
+    # facts, and an intended change of an expected value needs a line in tests/facts-changes.tsv. The rename map is
+    # append-only and in the format al-runtime-rs reads (facts.py map).
     # Base = the merge base of the PR with its base branch. No BC container: about one minute.
-    # Advisory during the corpus restructure (owner, 2026-11-03): not a required check of the master ruleset.
-    # It becomes a required check after the restructure ends.
+    # A required check of the master ruleset (owner, 2026-11-28).
     name: Coverage facts must not shrink
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -225,6 +225,8 @@ jobs:
           python3 .github/scripts/facts.py extract "$RUNNER_TEMP/base" "$RUNNER_TEMP/facts-base.tsv"
           python3 .github/scripts/facts.py extract . "$RUNNER_TEMP/facts-head.tsv"
           python3 .github/scripts/facts.py diff "$RUNNER_TEMP/facts-base.tsv" "$RUNNER_TEMP/facts-head.tsv" tests/rename-map.tsv tests/facts-changes.tsv
+      - name: The rename map is append-only and readable by al-runtime-rs
+        run: python3 .github/scripts/facts.py map "$RUNNER_TEMP/base/tests/rename-map.tsv" tests/rename-map.tsv
 
   prepare:
     # Gated on object-ids so a duplicate/out-of-range id never spends the BC matrix.
@@ -363,6 +365,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
       test_app_dirs:        "tests/al-language"
       # The quoted range after || is this job's full range. Every job's full range is 50000..99999, every id a test app
       # can use, so a new id block never needs an edit here (the runner reads the Subtype = Test codeunits of the test
@@ -463,6 +467,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-onprem"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-onprem'] || '50000..99999' }}
@@ -509,6 +515,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-onprem-dotnet"
       assembly_probing_paths: |
@@ -586,6 +594,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-testlibraries"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-testlibraries'] || '81550..81649' }}
@@ -639,6 +649,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-trywrite-allowed"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-trywrite-allowed'] || '81700..81749' }}

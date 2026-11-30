@@ -14,6 +14,12 @@ import sys
 from pathlib import Path
 
 ALLOWED = {
+    # Issue 8954: local DotNet builders only in a write-free TryFunction; observation uses Get/Insert/Modify(false).
+    'tests/al-language-onprem-dotnet codeunit 99452',
+    # Workbook pipeline in a TryFunction: temporary Excel rows only, no persistent writes inside it;
+    # both source-file paths are cleaned by SaveToStream(true); errors become observation rows.
+    # First empty-database publish is the disposable native BC CI batch, not a customer environment.
+    'tests/al-language-onprem-dotnet codeunit 99462',
     # al-runner issue 8071: filter group 1 across install sessions; each install code logs what it sees and writes only `if Insert() then;` into
     # DataPerCompany = false tables (rows and log), and one DataPerCompany = true table (98485) from OnInstallAppPerCompany, where a company is set;
     # FilterGroup, SetFilter, SetRange and Count do not raise. (G1sXaInstall.al, G1sXbInstall.al,
@@ -51,12 +57,20 @@ ALLOWED = {
     'tests/al-language-xapp-a codeunit 97998',  # "LT PkgParts Install Co"
     # al-runner issue 7169: reads "Published As" in TryFunctions, writes only `if Insert() then;` into a DataPerCompany = false log. (R7169XaInstallPublishedAs.al)
     'tests/al-language-xapp-a codeunit 96081',  # "LT R7169 XA Install"
+    # al-runner issue 9123: CanCreateTask in install code, then CreateTask (in a TryFunction that writes nothing) or Codeunit.Run of a codeunit that
+    # writes only `if Insert() then;`; the log is written only with `if Insert() then;` into a DataPerCompany = false table. (IcXaInstallCanCreateTask.al)
+    'tests/al-language-xapp-a codeunit 98497',  # "LT IC XA Install"
     'tests/al-language-xapp-d codeunit 61190',  # "LT Y8 XD Install"
     'tests/al-language-xapp-d codeunit 61365',  # "LT Y64 XD Install"
     'tests/al-language-xapp-d codeunit 61394',  # "LT Y79 XD Install"
     'tests/al-language-xapp-b codeunit 61186',  # "LT Y8 XB Install"
     'tests/al-language-xapp-b codeunit 61356',  # "LT Y64 XB Install"
     'tests/al-language-xapp-b codeunit 61384',  # "LT Y79 XB Install"
+    # al-runner issues 8954 and 6924: what AllObj shows during another app's install; reads run in TryFunctions, the only write is
+    # `if Insert() then;` into a DataPerCompany = false log. (AllObjInstallXa.al, AllObjInstallXb.al, AllObjInstallXd.al)
+    'tests/al-language-xapp-a codeunit 94694',  # "INS AllObj Inst XA Install"
+    'tests/al-language-xapp-b codeunit 61385',  # "INS AllObj Inst XB Install"
+    'tests/al-language-xapp-d codeunit 61395',  # "INS AllObj Inst XD Install"
     # (ALTInstallProbe.al)
     'tests/al-language codeunit 60838',  # "ALT Install Probe"
     'tests/al-language codeunit 50302',  # "LT UR Install Low"
