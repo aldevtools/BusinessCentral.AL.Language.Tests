@@ -417,4 +417,67 @@ codeunit 97234 "REC BVX Tests"
         Observer.Expect('caller after', 'grp=2 key=Id asc=Yes -1={} 0={} 1={} 2={Grp: A} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
         Observer.Verify();
     end;
+
+    // Review cell of corpus pull request 1707: the caller view with the ad hoc key SetCurrentKey(Grp), Ascending(false) and
+    // SetRange(Grp, 'A'), after Get(1), so the readings tell a key and an order that are reset from ones that are carried over.
+    // Shape 0: shape A from the test codeunit; 1: shape A from the plain codeunit; 2: shape B by name; 3: shape B as Rec.SeesCopy(Rec).
+    local procedure KeyViewCell(var Observer: Codeunit "Probe Observer"; Shape: Integer)
+    var
+        Row: Record "REC BVX Row";
+        Other: Record "REC BVX Row";
+        Caller: Codeunit "REC BVX Plain Caller";
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetCurrentKey(Grp);
+        Row.Ascending(false);
+        Row.SetRange(Grp, 'A');
+        case Shape of
+            0:
+                Observer.Observe('callee', Other.SeesCopy(Row));
+            1:
+                Observer.Observe('callee', Caller.OtherProcRow(Row));
+            2:
+                Observer.Observe('callee', Row.HandSelfByName());
+            3:
+                Observer.Observe('callee', Row.HandSelfRecDot());
+        end;
+        Observer.Observe('caller after', Callee.Describe(Row));
+    end;
+
+    [Test]
+    procedure ByValue_OtherProcRow_KeyDescending()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        KeyViewCell(Observer, 0);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ByValue_OtherProcRow_FromPlainCodeunit_KeyDescending()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        KeyViewCell(Observer, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ByValue_TableProcHandsRecByName_KeyDescending()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        KeyViewCell(Observer, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ByValue_TableProcHandsRecDot_KeyDescending()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        KeyViewCell(Observer, 3);
+        Observer.Finish();
+    end;
 }
