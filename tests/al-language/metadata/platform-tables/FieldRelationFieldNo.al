@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-tables
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 75920-75922, 75924, 75926-75929, enum 75923, table extension
-//                75925, codeunit 75931; Base Application table Item (field "Item Category Code") and the platform table User
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 75920-75922, 75924, 75926-75929, 75932-75934, enum 75923,
+//                table extension 75925, codeunit 75931; Base Application table Item (field "Item Category Code") and the platform table User
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (Windows); every literal asserted below is what those tiers produced.
 //        Other builds are checked by the corpus CI matrix. Asked by al-runner issue 8249.
 // Facts:
@@ -17,6 +17,11 @@
 //  - FieldRef.Relation() and Record.Relation() give the target table with or without a named field; for a conditional relation the
 //    table of the branch the current record matches. FieldRef.Relation() is 0 for a field without a relation and for a conditional
 //    relation no branch matches; Record.Relation() raises there ("No relationship has been associated with the field ...").
+//  - Follow-up (AL Runner issue 8592; the five tests at the end of codeunit 75930, tables 75932-75934): a related Code[20] field
+//    that is the first field of its table's (Code[20], Integer) primary key, the same with NotBlank = true, the Integer second
+//    field of that key onto a target keyed by one Integer field, a field that is its table's whole primary key, and a control
+//    outside the key. Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session); CI on 27.5 gave the same readings, so they
+//    hold on every version with no version guard.
 // BC versions: 27.5, 28.5, 29.0
 
 table 75920 "RFN Target One"
@@ -473,6 +478,58 @@ codeunit 75930 "RFN Relation Field No Tests"
         IntCode.DeleteAll();
         CodeInt.DeleteAll();
     end;
+
+    // Review follow-up of corpus pull request 1546 (AL Runner issue 8592): a related field that is the FIRST field of a
+    // (Code[20], Integer) primary key, its neighbors, and a control. Tables 75932-75934 at the end of this file.
+    [Test]
+    procedure FieldTable_NoField_SourceFirstOfCodeIntegerKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('code to (code), first of own key (code, integer)', FieldRow(Database::"MD RelFieldNo CodeInt Src", 1));
+        Observer.Expect('code to (code), first of own key (code, integer)', '75920/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldTable_NoField_SourceFirstOfCodeIntegerKeyNotBlank()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('code to (code), first of own key (code, integer), NotBlank', FieldRow(Database::"MD RelFieldNo CodeInt NB Src", 1));
+        Observer.Expect('code to (code), first of own key (code, integer), NotBlank', '75920/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldTable_NoField_SourceSecondOfCodeIntegerKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('integer to (integer), second of own key (code, integer)', FieldRow(Database::"MD RelFieldNo CodeInt Src", 2));
+        Observer.Expect('integer to (integer), second of own key (code, integer)', '75921/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldTable_NoField_SourceIsWholeCodeKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('code to (code), own key (code) alone', FieldRow(Database::"MD RelFieldNo Code Src", 1));
+        Observer.Expect('code to (code), own key (code) alone', '75920/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldTable_NoField_CodeIntegerKeyedControlOutsideKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('code to (code), outside own key (code, integer)', FieldRow(Database::"MD RelFieldNo CodeInt Src", 10));
+        Observer.Expect('code to (code), outside own key (code, integer)', '75920/0');
+        Observer.Verify();
+    end;
 }
 
 codeunit 75931 "RFN Relation Reader"
@@ -587,5 +644,58 @@ table 75929 "RFN Source Keyed"
     keys
     {
         key(PK; Id, KeyCode) { Clustered = true; }
+    }
+}
+
+// Follow-up of corpus pull request 1546 (AL Runner issue 8592). Every relation names no field.
+// local object: the primary key (Code[20], Integer) and the related field's place in it are the property under test.
+table 75932 "MD RelFieldNo CodeInt Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyCode; Code[20]) { TableRelation = "RFN Target One"; }
+        field(2; KeyLine; Integer) { TableRelation = "RFN Target Key Five"; }
+        field(10; ControlNoField; Code[20]) { TableRelation = "RFN Target One"; }
+    }
+
+    keys
+    {
+        key(PK; KeyCode, KeyLine) { Clustered = true; }
+    }
+}
+
+// local object: the same shape as table 75932 with NotBlank = true on the related key field, the property under test.
+table 75933 "MD RelFieldNo CodeInt NB Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyCode; Code[20]) { NotBlank = true; TableRelation = "RFN Target One"; }
+        field(2; KeyLine; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; KeyCode, KeyLine) { Clustered = true; }
+    }
+}
+
+// local object: a primary key of the related Code[20] field alone, the property under test.
+table 75934 "MD RelFieldNo Code Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyCode; Code[20]) { TableRelation = "RFN Target One"; }
+        field(2; Info; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; KeyCode) { Clustered = true; }
     }
 }

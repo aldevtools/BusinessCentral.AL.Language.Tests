@@ -1,0 +1,2 @@
+# The rename map is append-only and parallel pull requests add lines to it: merge it as the union of both sides.
+tests/rename-map.tsv merge=union
