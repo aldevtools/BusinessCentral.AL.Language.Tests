@@ -85,21 +85,10 @@ report 97191 "TxA Refresh Report"
     end;
 }
 
-// The steps of Library - Manufacturing.RefreshProdOrder, around report 97191.
+// The steps of Library - Manufacturing.RefreshProdOrder, around report 97191, in the procedure the test calls.
 codeunit 97192 "TxA Library"
 {
     procedure RefreshRow(var TxARow: Record "TxA Row")
-    begin
-        RunSteps(TxARow, false);
-    end;
-
-    // The same steps, with an error after the run, before the second Commit.
-    procedure RefreshRowThenError(var TxARow: Record "TxA Row")
-    begin
-        RunSteps(TxARow, true);
-    end;
-
-    local procedure RunSteps(var TxARow: Record "TxA Row"; ErrorAfterRun: Boolean)
     var
         TmpTxARow: Record "TxA Row";
         TxARefreshReport: Report "TxA Refresh Report";
@@ -121,11 +110,35 @@ codeunit 97192 "TxA Library"
         TxARefreshReport.SetTableView(TmpTxARow);
         TxARefreshReport.UseRequestPage := false;
         TxARefreshReport.RunModal();
-        if ErrorAfterRun then
-            Error('txa error after the run');
 
         Commit();
         CurrentTransactionType(TempTransactionType);
+    end;
+
+    // The same steps, with an error after the run, before the second Commit.
+    procedure RefreshRowThenError(var TxARow: Record "TxA Row")
+    var
+        TmpTxARow: Record "TxA Row";
+        TxARefreshReport: Report "TxA Refresh Report";
+        TempTransactionType: TransactionType;
+        Direction: Option Forward,Backward;
+    begin
+        Commit();
+        TempTransactionType := CurrentTransactionType;
+        CurrentTransactionType(TransactionType::Update);
+
+        Direction := Direction::Forward;
+        if TxARow.HasFilter then
+            TmpTxARow.CopyFilters(TxARow)
+        else begin
+            TxARow.Get(TxARow."Entry No.");
+            TmpTxARow.SetRange("Entry No.", TxARow."Entry No.");
+        end;
+        TxARefreshReport.InitializeRequest(Direction);
+        TxARefreshReport.SetTableView(TmpTxARow);
+        TxARefreshReport.UseRequestPage := false;
+        TxARefreshReport.RunModal();
+        Error('txa error after the run (before the second Commit and the set back to %1)', TempTransactionType);
     end;
 }
 
