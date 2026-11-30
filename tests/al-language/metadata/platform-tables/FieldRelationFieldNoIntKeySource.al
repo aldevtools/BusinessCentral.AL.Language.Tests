@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); the target tables of FieldRelationFieldNo.al: 75920 "RFN Target One" (key Code[20]),
 //   75927 "RFN Target Int Code" (key Integer, Code[20]) and 75928 "RFN Target Code Int" (key Code[20], Integer); own objects 75935
-//   (MD RelFieldNo IntKey Src) and 75936 (MD RelFieldNo IntKey Tests)
+//   (MD RelFieldNo IntKey Src), 75936 (MD RelFieldNo IntKey Tests) and, at the end, the key-field tables 75937-75943
 // Probe (AL Runner issue 8592, a follow-up of corpus pull requests 1546 and 1688): Field.RelationTableNo and RelationFieldNo, read
 //   as in FieldRelationFieldNo.al ('<RelationTableNo>/<RelationFieldNo>' from the Field table), of fields whose SOURCE table is
 //   keyed by one Integer field. FieldRelationFieldNo.al measures the mixed-type targets only from a source keyed by (Integer,
@@ -144,4 +144,198 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer.Expect('code[10] to (code[20], integer)', '75928/0');
         Observer.Verify();
     end;
+
+    // Review of corpus pull request 1745: the related field IS its table's only key field (field 1), with a relation that names
+    // no field: an Integer key onto the (Integer, Code[20]) and the (Code[20], Integer) target, plain and with NotBlank = true;
+    // an Integer key onto "RFN Target Key Five" (key Integer on field 5) as the control; and a Code[20] key onto both targets.
+    // Tables 75937-75943 at the end of this file. Same reading as above: '<RelationTableNo>/<RelationFieldNo>' of field 1.
+    local procedure KeyFieldRow(TableNo: Integer): Text
+    var
+        FieldRec: Record Field;
+    begin
+        FieldRec.Get(TableNo, 1);
+        exit(Format(FieldRec.RelationTableNo) + '/' + Format(FieldRec.RelationFieldNo));
+    end;
+
+    [Test]
+    procedure FieldTable_KeyField_Integer_NoField_ToIntegerCodeKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('integer key field to (integer, code[20])', KeyFieldRow(Database::"MD RelFieldNo IntPK IntCode"));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldTable_KeyField_Integer_NoField_ToCodeIntegerKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('integer key field to (code[20], integer)', KeyFieldRow(Database::"MD RelFieldNo IntPK CodeInt"));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldTable_KeyField_IntegerNotBlank_NoField_ToIntegerCodeKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('integer key field, NotBlank, to (integer, code[20])', KeyFieldRow(Database::"MD RelFieldNo IntPK IntCode NB"));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldTable_KeyField_IntegerNotBlank_NoField_ToCodeIntegerKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('integer key field, NotBlank, to (code[20], integer)', KeyFieldRow(Database::"MD RelFieldNo IntPK CodeInt NB"));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldTable_KeyField_Integer_NoField_ControlKeyFive()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('integer key field to (integer) on field 5, control', KeyFieldRow(Database::"MD RelFieldNo IntPK KeyFive"));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldTable_KeyField_Code_NoField_ToIntegerCodeKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('code[20] key field to (integer, code[20])', KeyFieldRow(Database::"MD RelFieldNo CodePK IntCode"));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldTable_KeyField_Code_NoField_ToCodeIntegerKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('code[20] key field to (code[20], integer)', KeyFieldRow(Database::"MD RelFieldNo CodePK CodeInt"));
+        Observer.Finish();
+    end;
+}
+
+// local object: its only key field (field 1, Integer) is the related field under test.
+table 75937 "MD RelFieldNo IntPK IntCode"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyField; Integer) { TableRelation = "RFN Target Int Code"; }
+        field(2; Info; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; KeyField) { Clustered = true; }
+    }
+}
+
+// local object: its only key field (field 1, Integer) is the related field under test.
+table 75938 "MD RelFieldNo IntPK CodeInt"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyField; Integer) { TableRelation = "RFN Target Code Int"; }
+        field(2; Info; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; KeyField) { Clustered = true; }
+    }
+}
+
+// local object: its only key field (field 1, Integer) is the related field under test, with NotBlank = true.
+table 75939 "MD RelFieldNo IntPK IntCode NB"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyField; Integer) { NotBlank = true; TableRelation = "RFN Target Int Code"; }
+        field(2; Info; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; KeyField) { Clustered = true; }
+    }
+}
+
+// local object: its only key field (field 1, Integer) is the related field under test, with NotBlank = true.
+table 75940 "MD RelFieldNo IntPK CodeInt NB"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyField; Integer) { NotBlank = true; TableRelation = "RFN Target Code Int"; }
+        field(2; Info; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; KeyField) { Clustered = true; }
+    }
+}
+
+// local object: its only key field (field 1, Integer) is the related field under test.
+table 75941 "MD RelFieldNo IntPK KeyFive"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyField; Integer) { TableRelation = "RFN Target Key Five"; }
+        field(2; Info; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; KeyField) { Clustered = true; }
+    }
+}
+
+// local object: its only key field (field 1, Code[20]) is the related field under test.
+table 75942 "MD RelFieldNo CodePK IntCode"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyField; Code[20]) { TableRelation = "RFN Target Int Code"; }
+        field(2; Info; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; KeyField) { Clustered = true; }
+    }
+}
+
+// local object: its only key field (field 1, Code[20]) is the related field under test.
+table 75943 "MD RelFieldNo CodePK CodeInt"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KeyField; Code[20]) { TableRelation = "RFN Target Code Int"; }
+        field(2; Info; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; KeyField) { Clustered = true; }
+    }
 }
