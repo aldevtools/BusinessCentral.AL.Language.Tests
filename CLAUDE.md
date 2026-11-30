@@ -219,16 +219,19 @@ The full text is in CONTRIBUTING.md, "Standing rules for new tests". In short:
    later restructure pull request; until then search the corpus by hand). On a
    hit, cite the existing test and write nothing.
 5. **Extend at the end.** Add `[Test]` procedures to the topic's existing
-   codeunit (claims as today), at the end of the codeunit. Never insert lines
-   above existing code in a line-sensitive file (listed in the area README).
-6. **Keys never change.** Never renumber a codeunit or rename a `[Test]`
-   procedure or a must-not-compile case. Moving files is fine. Removing or
-   merging a test needs a `tests/rename-map.tsv` line and a green
-   `Coverage facts must not shrink` check. A corrected expected value (real
-   BC does something else) needs a `tests/facts-changes.tsv` line (key, old
-   fact, new fact, reason). Both files are append-only; the owner reviews
-   them per pull request. The check is advisory during the restructure and
-   becomes required after it.
+   codeunit (claims as today), at the end of the codeunit. In a line-sensitive
+   file (listed in the area README; its tests assert line numbers or call
+   stacks that BC reports) never add or remove lines above existing code.
+6. **Keys change only with a rename-map line.** A key is
+   `<codeunit id>/<test name>` (or the must-not-compile case file name); the
+   app folder and the codeunit name are not part of it. Moving files and
+   renaming a codeunit need no line. Renaming a `[Test]` or a must-not-compile
+   case, renumbering a codeunit (one line per test), and removing or merging
+   a test need a `tests/rename-map.tsv` line in the same pull request and a
+   green required `Coverage facts must not shrink` check. A corrected
+   expected value (real BC does something else) needs a
+   `tests/facts-changes.tsv` line (key, old fact, new fact, reason). Both
+   files are append-only; the owner reviews them per pull request.
 7. **Names.** New objects: `<area code> <topic> <role>` (for example
    `REC SetFilter Row`), unique. Existing names stay. Id blocks stay per writer.
 8. **README.** A new topic, shared fixture or must-not-compile case updates
