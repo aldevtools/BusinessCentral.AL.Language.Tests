@@ -10,6 +10,12 @@
 //   install it ran in. B sets the OnDatabaseInsert flag and adds a bit to the trigger mask (16 for table 61370, 32 for 61371); D only notes what it is given.
 // The corpus CI installs A, D, B; other hosts install B before D. So the facts are asserted as relations to the install sequence the Y8 log records
 //   (a subscriber runs during an install exactly when its app was installed first or is the installing app itself).
+// AllObjInstall_* (al-runner issues 8954 and 6924, fixture tests/al-language-xapp-a/AllObjInstallXa.al): what the install code of A, B and D
+//   sees of the three apps in NAV App Installed App, NavApp.GetModuleInfo, AllObj and AllObjWithCaption. The installing app is not yet in
+//   NAV App Installed App, but GetModuleInfo finds it and both tables already hold its objects with its own package id. An app installed
+//   before it is in all four, one installed after it in none. The row counts per package during the install equal the counts of the test
+//   session. Per app the per-company trigger runs once per company, then the per-database trigger; the installs do not interleave. Asserted
+//   as relations to the install order, so they hold for any order of B and D (CI installs A, D, B; other hosts B before D).
 // BC versions: 27 - 29
 codeunit 94170 "LT Y79 Install Unrelated"
 {
@@ -555,6 +561,327 @@ codeunit 94170 "LT Y79 Install Unrelated"
         Row.Delete(true);
         Stage[4] := Clean();
         Verdicts(Observer, 61370, 1, '16', Stage);
+        Observer.Verify();
+    end;
+
+    // AllObj during another app's install (al-runner issues 8954 and 6924): the notes of fixture A's hub 94693 (tests/al-language-xapp-a/AllObjInstallXa.al).
+    // A package id is shown as the app it belongs to now (pkg A, pkg B, pkg D), 'pkg other' for any other package.
+    local procedure AoPkgName(Value: Text): Text
+    var
+        Info: ModuleInfo;
+    begin
+        NavApp.GetModuleInfo('cd6a4292-f27b-4af9-89bc-15a5956f5c71', Info);
+        if Value = Format(Info.PackageId) then
+            exit('pkg A');
+        NavApp.GetModuleInfo('c87ced6d-11a6-4ad2-87c7-ac10083d0a2f', Info);
+        if Value = Format(Info.PackageId) then
+            exit('pkg B');
+        NavApp.GetModuleInfo('e92be076-de11-44ed-895e-17031341df29', Info);
+        if Value = Format(Info.PackageId) then
+            exit('pkg D');
+        exit('pkg other');
+    end;
+
+    local procedure AoShow(Value: Text): Text
+    begin
+        if Value.StartsWith('Yes|') then
+            exit('Yes ' + AoPkgName(CopyStr(Value, 5)));
+        exit(Value);
+    end;
+
+    local procedure AoDump(App: Text; Phase: Text): Text
+    var
+        Row: Record "INS AllObj Inst Log";
+        Seen: Dictionary of [Text, Text];
+        Prefix: Text;
+        Tag: Text;
+        Value: Text;
+        Result: Text;
+        Differs: Text;
+    begin
+        Prefix := App + '|' + Phase + '|';
+        if Row.FindSet() then
+            repeat
+                if Row.Tag.StartsWith(Prefix) then begin
+                    Tag := CopyStr(Row.Tag, StrLen(Prefix) + 1);
+                    Value := Row.Value;
+                    if Tag.StartsWith('pkg|') then begin
+                        Tag := 'count ' + AoPkgName(CopyStr(Tag, 5));
+                    end else
+                        Value := AoShow(Value);
+                    if Seen.ContainsKey(Tag) then begin
+                        if Seen.Get(Tag) <> Value then
+                            Differs += Tag + ';';
+                    end else begin
+                        Seen.Add(Tag, Value);
+                        Result += Tag + '=' + Value + '; ';
+                    end;
+                end;
+            until Row.Next() = 0;
+        exit(Result + ' DIFFERS:' + Differs);
+    end;
+
+    // The Seq of the first note of the install of App, 0 when there is none.
+    local procedure AoFirst(App: Text): Integer
+    var
+        Row: Record "INS AllObj Inst Log";
+    begin
+        if Row.FindSet() then
+            repeat
+                if Row.Tag.StartsWith(App + '|') then
+                    exit(Row.Seq);
+            until Row.Next() = 0;
+        exit(0);
+    end;
+
+    // Other was installed before Installing (its notes start earlier).
+    local procedure AoBefore(Other: Text; Installing: Text): Boolean
+    begin
+        exit((AoFirst(Other) > 0) and (AoFirst(Other) < AoFirst(Installing)));
+    end;
+
+    // The phases of App's install triggers in note order ('co,co,db,'), from the start notes.
+    local procedure AoPhases(App: Text): Text
+    var
+        Row: Record "INS AllObj Inst Log";
+        Result: Text;
+    begin
+        if Row.FindSet() then
+            repeat
+                if Row.Tag.StartsWith(App + '|') and Row.Tag.EndsWith('|start') then
+                    Result += CopyStr(Row.Tag, StrLen(App) + 2, StrLen(Row.Tag) - StrLen(App) - 7) + ',';
+            until Row.Next() = 0;
+        exit(Result);
+    end;
+
+    // The apps of the start notes with repeats in a row collapsed ('A,D,B,'): each app once when the installs do not interleave.
+    local procedure AoBlocks(): Text
+    var
+        Row: Record "INS AllObj Inst Log";
+        Last: Text;
+        App: Text;
+        Result: Text;
+    begin
+        if Row.FindSet() then
+            repeat
+                if Row.Tag.EndsWith('|start') then begin
+                    App := CopyStr(Row.Tag, 1, Row.Tag.IndexOf('|') - 1);
+                    if App <> Last then
+                        Result += App + ',';
+                    Last := App;
+                end;
+            until Row.Next() = 0;
+        exit(Result);
+    end;
+
+    // The value of the first note App|Phase|Tag as AoDump shows it; '<none>' when there is none.
+    local procedure AoValue(App: Text; Phase: Text; Tag: Text): Text
+    var
+        Row: Record "INS AllObj Inst Log";
+        Full: Text;
+    begin
+        Full := App + '|' + Phase + '|' + Tag;
+        if Row.FindSet() then
+            repeat
+                if Row.Tag = Full then
+                    exit(AoShow(Row.Value));
+            until Row.Next() = 0;
+        exit('<none>');
+    end;
+
+    // The count note of the package of app Other during the install App|Phase; '<none>' when there is none.
+    local procedure AoCount(App: Text; Phase: Text; Other: Text): Text
+    var
+        Row: Record "INS AllObj Inst Log";
+        Prefix: Text;
+    begin
+        Prefix := App + '|' + Phase + '|pkg|';
+        if Row.FindSet() then
+            repeat
+                if Row.Tag.StartsWith(Prefix) then
+                    if AoPkgName(CopyStr(Row.Tag, StrLen(Prefix) + 1)) = 'pkg ' + Other then
+                        exit(Row.Value);
+            until Row.Next() = 0;
+        exit('<none>');
+    end;
+
+    local procedure AoAppId(App: Text): Text
+    begin
+        case App of
+            'A':
+                exit('cd6a4292-f27b-4af9-89bc-15a5956f5c71');
+            'B':
+                exit('c87ced6d-11a6-4ad2-87c7-ac10083d0a2f');
+        end;
+        exit('e92be076-de11-44ed-895e-17031341df29');
+    end;
+
+    // The AllObj and AllObjWithCaption counts of App's package in this test session, in the form of the count notes.
+    local procedure AoSessionCount(App: Text): Text
+    var
+        Obj: Record AllObj;
+        Cap: Record AllObjWithCaption;
+        Info: ModuleInfo;
+    begin
+        NavApp.GetModuleInfo(AoAppId(App), Info);
+        Obj.SetRange("App Package ID", Info.PackageId);
+        Cap.SetRange("App Package ID", Info.PackageId);
+        exit('allobj=' + Format(Obj.Count()) + ';caption=' + Format(Cap.Count()));
+    end;
+
+    local procedure AoRows(): List of [Text]
+    var
+        Result: List of [Text];
+    begin
+        Result.Add('allobj table');
+        Result.Add('allobj tabledata');
+        Result.Add('allobj codeunit');
+        Result.Add('caption table');
+        Result.Add('caption tabledata');
+        Result.Add('caption codeunit');
+        exit(Result);
+    end;
+
+    // What the install code of App (per database or per company) saw of A, B and D. Measured on the corpus CI legs 27.5, 28.5 and 29.0
+    // (observe run 46119481570; the same on all three): the installing app itself is not yet in NAV App Installed App, GetModuleInfo finds
+    // it, and AllObj and AllObjWithCaption already have its table, table data and install codeunit, with its own package id. An app installed
+    // before it is in NAV App Installed App, found by GetModuleInfo and in both tables with its package id. An app installed after it is in
+    // none of them. The rows counted for a package during the install equal the rows counted in the test session, the same for AllObj and
+    // AllObjWithCaption. All notes of one tag agree (DIFFERS empty), so the second company's install saw the same as the first.
+    local procedure AoCheck(App: Text; Phase: Text)
+    var
+        Observer: Codeunit "Probe Observer";
+        Other: Text;
+        RowName: Text;
+        Present: Boolean;
+        Dump: Text;
+    begin
+        Observer.Observe('install notes', Format(AoFirst(App) > 0));
+        Observer.Expect('install notes', 'Yes');
+        foreach Other in Installs() do begin
+            if Other = App then begin
+                Observer.Observe(Other + ' (installing) installed', AoValue(App, Phase, Other + '|installed'));
+                Observer.Expect(Other + ' (installing) installed', 'No');
+                Observer.Observe(Other + ' (installing) moduleinfo', AoValue(App, Phase, Other + '|moduleinfo'));
+                Observer.Expect(Other + ' (installing) moduleinfo', 'Yes');
+                foreach RowName in AoRows() do begin
+                    Observer.Observe(Other + ' (installing) ' + RowName, AoValue(App, Phase, Other + '|' + RowName));
+                    Observer.Expect(Other + ' (installing) ' + RowName, 'Yes pkg ' + Other);
+                end;
+                Observer.Observe(Other + ' (installing) count', AoCount(App, Phase, Other));
+                Observer.Expect(Other + ' (installing) count', AoSessionCount(Other));
+            end else begin
+                Present := AoBefore(Other, App);
+                Observer.Observe(Other + ' installed', AoValue(App, Phase, Other + '|installed'));
+                Observer.Expect(Other + ' installed', Format(Present));
+                Observer.Observe(Other + ' moduleinfo', AoValue(App, Phase, Other + '|moduleinfo'));
+                Observer.Expect(Other + ' moduleinfo', Format(Present));
+                foreach RowName in AoRows() do begin
+                    Observer.Observe(Other + ' ' + RowName, AoValue(App, Phase, Other + '|' + RowName));
+                    if Present then
+                        Observer.Expect(Other + ' ' + RowName, 'Yes pkg ' + Other)
+                    else
+                        Observer.Expect(Other + ' ' + RowName, 'No');
+                end;
+                Observer.Observe(Other + ' count', AoCount(App, Phase, Other));
+                if Present then
+                    Observer.Expect(Other + ' count', AoSessionCount(Other))
+                else
+                    Observer.Expect(Other + ' count', '<none>');
+            end;
+        end;
+        Dump := AoDump(App, Phase);
+        Observer.Observe('differs', CopyStr(Dump, Dump.IndexOf(' DIFFERS:') + StrLen(' DIFFERS:')));
+        Observer.Expect('differs', '');
+        Observer.Verify();
+    end;
+
+    // The install order the notes give: the installs of A, B and D do not interleave, and each app's per-company trigger ran once per
+    // company before its per-database trigger (observe run 46119481570, 27.5, 28.5 and 29.0: 'co,co,db,' with two companies). CI installs
+    // A, D, B; the cells above take the order from the notes, so another order (other hosts install B before D) keeps them valid.
+    [Test]
+    procedure AllObjInstall_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+        Company: Record Company;
+        App: Text;
+        Expected: Text;
+        i: Integer;
+    begin
+        for i := 1 to Company.Count() do
+            Expected += 'co,';
+        Expected += 'db,';
+        Observer.Observe('blocks', Format(StrLen(AoBlocks())));
+        Observer.Expect('blocks', '6');
+        foreach App in Installs() do begin
+            Observer.Observe(App + ' once in blocks', Format(AoBlocks().Contains(App + ',')));
+            Observer.Expect(App + ' once in blocks', 'Yes');
+            Observer.Observe(App + ' phases', AoPhases(App));
+            Observer.Expect(App + ' phases', Expected);
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AllObjInstall_A_db()
+    begin
+        AoCheck('A', 'db');
+    end;
+
+    [Test]
+    procedure AllObjInstall_A_co()
+    begin
+        AoCheck('A', 'co');
+    end;
+
+    [Test]
+    procedure AllObjInstall_B_db()
+    begin
+        AoCheck('B', 'db');
+    end;
+
+    [Test]
+    procedure AllObjInstall_B_co()
+    begin
+        AoCheck('B', 'co');
+    end;
+
+    [Test]
+    procedure AllObjInstall_D_db()
+    begin
+        AoCheck('D', 'db');
+    end;
+
+    [Test]
+    procedure AllObjInstall_D_co()
+    begin
+        AoCheck('D', 'co');
+    end;
+
+    // The test session sees the tables of A, B and D in AllObj (and D's in AllObjWithCaption), and the same count of rows per package in
+    // both tables (observe run 46119481570, 27.5, 28.5 and 29.0).
+    [Test]
+    procedure AllObjInstall_TestSession()
+    var
+        Observer: Codeunit "Probe Observer";
+        Obj: Record AllObj;
+        Cap: Record AllObjWithCaption;
+        App: Text;
+        Counts: Text;
+    begin
+        Observer.Observe('A table', Format(Obj.Get(Obj."Object Type"::Table, 94697)));
+        Observer.Observe('B table', Format(Obj.Get(Obj."Object Type"::Table, 61386)));
+        Observer.Observe('D table', Format(Obj.Get(Obj."Object Type"::Table, 61396)));
+        Observer.Observe('D table with caption', Format(Cap.Get(Cap."Object Type"::Table, 61396)));
+        Observer.Expect('A table', 'Yes');
+        Observer.Expect('B table', 'Yes');
+        Observer.Expect('D table', 'Yes');
+        Observer.Expect('D table with caption', 'Yes');
+        foreach App in Installs() do begin
+            Counts := AoSessionCount(App);
+            Observer.Observe(App + ' allobj count = caption count', Format(Counts.Split(';').Get(1).Substring(8) = Counts.Split(';').Get(2).Substring(9)));
+            Observer.Expect(App + ' allobj count = caption count', 'Yes');
+        end;
         Observer.Verify();
     end;
 }
