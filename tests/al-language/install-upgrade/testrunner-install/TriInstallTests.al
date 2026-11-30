@@ -68,11 +68,20 @@ codeunit 76561 "LT TRI Install Tests"
     end;
 
     [Test]
-    procedure InstallPerCompany_RunnerBeforeTrueOnlyOnRun_Trace()
+    procedure InstallPerCompany_RunnerBeforeTrueOnlyCodeunit_Trace()
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C2B');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure InstallPerCompany_RunnerBeforeFalseForMethods_Trace()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, ThisCompany(), 'C2C');
         Observer.Finish();
     end;
 
@@ -104,6 +113,15 @@ codeunit 76561 "LT TRI Install Tests"
     end;
 
     [Test]
+    procedure InstallPerCompany_TestCodeunitWithoutRunnerUnguarded_Trace()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, ThisCompany(), 'C5W');
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure InstallPerCompany_GuardedRunnerAfterInsert_Trace()
     var
         Observer: Codeunit "Probe Observer";
@@ -113,11 +131,29 @@ codeunit 76561 "LT TRI Install Tests"
     end;
 
     [Test]
+    procedure InstallPerCompany_GuardedRunnerAfterCommit_Trace()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, ThisCompany(), 'C6B');
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure InstallPerCompany_RunnerGuardedSubjectFails_Trace()
     var
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCell(Observer, ThisCompany(), 'C7');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure InstallPerCompany_RunnerGuardedSubjectFailsUnguarded_Trace()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, ThisCompany(), 'C7W');
         Observer.Finish();
     end;
 

@@ -7,8 +7,9 @@
 // local object: the cells run at install time, so the facts are written by install code and read later by a test.
 // Install code must never fail (check-install-triggers.py lists "LT TRI Install"). `if Codeunit.Run` cannot guard a cell in install code:
 //   it raises 'An error occurred and the transaction is stopped.' even after a Commit() (metadata/CmInstallLeads.al pins the same text).
-//   So the cells that can raise (C5, C6, C7) run inside a TryFunction and write nothing there; the other cells run unguarded, as the
-//   reporter's install code does, and were seen not to raise on BC 27.5, 28.5 and 29.0. Every write is `if Insert() then;` into a
+//   So the cells C5, C6, C6B and C7 run inside a TryFunction and write nothing there (C6 and C6B raise; C5 and C7 were seen not to
+//   raise, and C5W and C7W repeat them unguarded with writes); the other cells run unguarded, as the reporter's install code does, and
+//   were seen not to raise on BC 27.5, 28.5 and 29.0. Every write is `if Insert() then;` into a
 //   DataPerCompany = false table.
 // The subject test codeunits do nothing unless the SingleInstance "LT TRI Context" is active, and only "LT TRI Install" activates it.
 //   So in a normal test run they pass and write nothing; the message handler test calls Message so its handler runs.
@@ -64,7 +65,8 @@ codeunit 76552 "LT TRI Context"
         NoWrites: Boolean;
         Lines: Text;
 
-    // BeforeMode: 0 = OnBeforeTestRun returns true, 1 = false for every call, 2 = true only for the OnRun call (FunctionName '').
+    // BeforeMode: 0 = OnBeforeTestRun returns true, 1 = false for every call, 2 = true only for FunctionName '' (the codeunit),
+    // 3 = true for '' and 'OnRun', false for the test methods.
     // RunMode: 0 = runner OnRun runs "LT TRI Subject", 1 = the same as Ok := Codeunit.Run(..), 2 = runs "LT TRI Subject Msg".
     procedure Start(Cell: Code[10]; Company: Text[30]; NewBeforeMode: Integer; NewRunMode: Integer; NewFailOn: Boolean)
     begin
@@ -76,6 +78,7 @@ codeunit 76552 "LT TRI Context"
         FailOn := NewFailOn;
         NoWrites := false;
         Lines := '';
+        ClearLastError();
     end;
 
     // The cells that run inside a TryFunction write nothing: the server refuses writes inside a TryFunction.
@@ -280,6 +283,8 @@ codeunit 76556 "LT TRI Runner Body"
                 Result := false;
             2:
                 Result := FunctionName = '';
+            3:
+                Result := FunctionName in ['', 'OnRun'];
         end;
         Context.Add(StrSubstNo('before %1 %2 [%3] -> %4', CodeunitId, CodeunitName, FunctionName, Result));
         Hook.WriteEffect('b:' + FunctionName);
@@ -379,6 +384,10 @@ codeunit 76560 "LT TRI Install"
         Codeunit.Run(Codeunit::"LT TRI Runner");
         Store('unguarded');
 
+        Context.Start('C2C', Company, 3, 0, false);
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+        Store('unguarded');
+
         Context.Start('C4', Company, 0, 0, true);
         Codeunit.Run(Codeunit::"LT TRI Runner");
         Store('unguarded');
@@ -392,9 +401,23 @@ codeunit 76560 "LT TRI Install"
         Context.SetNoWrites();
         Store(Format(TryIfRunRunner()));
 
+        Context.Start('C5W', Company, 0, 0, true);
+        Codeunit.Run(Codeunit::"LT TRI Subject");
+        Store('unguarded');
+
+        Context.Start('C6B', Company, 0, 0, false);
+        Commit();
+        Context.SetNoWrites();
+        Store(Format(TryIfRunRunner()));
+
         Context.Start('C7', Company, 0, 1, true);
         Context.SetNoWrites();
         Store(Format(TryRunRunner()));
+
+        Context.Start('C7W', Company, 0, 1, true);
+        Commit();
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+        Store('unguarded');
 
         Context.Start('C8', Company, 0, 2, false);
         Codeunit.Run(Codeunit::"LT TRI Runner");
