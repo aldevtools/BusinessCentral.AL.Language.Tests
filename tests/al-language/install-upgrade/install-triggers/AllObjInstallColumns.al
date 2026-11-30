@@ -13,6 +13,12 @@
 //     and OnInstallAppPerDatabase. The tables of an app installed later have no row (Get finds nothing, as AllObjInstall_* of
 //     Y79InstallUnrelated.al pin). The values are the same in each company's run of OnInstallAppPerCompany.
 //   - Test session values (AllObjColumns_Session_*): see the Expect lines.
+//   - al-runner issue 6924 (AllObjColumns_<app>_<phase>_Codeunit, AllObjColumns_Session_<app>_Codeunit): lookup FlowFields into the Codeunit
+//     rows of AllObjWithCaption ("Object Caption", "Object Name"; table 94698 of fixture A) with CalcFields in install code give the test
+//     session's values for the installing app's own install codeunit, for A's (a dependency) and for the other app without a dependency path
+//     when it was installed earlier. For an app installed later both FlowFields are empty. Measured first with a standalone app set on a local
+//     BC 29.0 in both install orders of B and D, where every AllObj and AllObjWithCaption row of every object type of the apps (Get,
+//     SetRange+FindFirst, lookup and exist FlowFields, TableRelation Validate) read as in the test session, except rows of an app installed later.
 // The install order is read from the hub's notes (the first note of each app), so the cells hold for any order of B and D (CI installs A, D, B).
 // BC versions: 27 - 29
 codeunit 94706 "LT AllObj Install Columns"
@@ -493,7 +499,7 @@ codeunit 94706 "LT AllObj Install Columns"
             if Visible(Labels.Get(I), App) then
                 Observer.Expect(Labels.Get(I) + ' codeunit', Hub.CuDescribe(Ids.Get(I)))
             else
-                Observer.Expect(Labels.Get(I) + ' codeunit', 'NOT MEASURED YET');
+                Observer.Expect(Labels.Get(I) + ' codeunit', 'caption=;name=');
         end;
         Observer.Observe('a company differs', Format(Differs));
         Observer.Expect('a company differs', 'No');
@@ -552,7 +558,8 @@ codeunit 94706 "LT AllObj Install Columns"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('codeunit', SessionCu('A'));
-        Observer.Finish();
+        Observer.Expect('codeunit', 'caption=INS AllObj Inst XA Install;name=INS AllObj Inst XA Install');
+        Observer.Verify();
     end;
 
     [Test]
@@ -561,7 +568,8 @@ codeunit 94706 "LT AllObj Install Columns"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('codeunit', SessionCu('B'));
-        Observer.Finish();
+        Observer.Expect('codeunit', 'caption=INS AllObj Inst XB Install;name=INS AllObj Inst XB Install');
+        Observer.Verify();
     end;
 
     [Test]
@@ -570,6 +578,7 @@ codeunit 94706 "LT AllObj Install Columns"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('codeunit', SessionCu('D'));
-        Observer.Finish();
+        Observer.Expect('codeunit', 'caption=INS AllObj Inst XD Install;name=INS AllObj Inst XD Install');
+        Observer.Verify();
     end;
 }
