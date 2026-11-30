@@ -377,6 +377,11 @@ def diff(base, head, ren=None, chg=None, out=print):
     return 1 if (lost_cases or lost_facts or bad_targets or renamed) else 0
 
 
+def codeunit_id(cid):
+    """Whether cid is a codeunit id as al-runtime-rs reads it (rename_map.rs `codeunit_id`): ASCII digits, below 2**32."""
+    return cid.isdigit() and cid.isascii() and int(cid) < 2**32
+
+
 def map_key(text):
     """(kind, None) for a key as al-runtime-rs reads it (rename_map.rs `key`; kind 'mnc' or 'test'), or a codeunit-name key
     (kind 'name'), else (None, why not)."""
@@ -384,13 +389,13 @@ def map_key(text):
         return 'mnc', None
     if text.startswith(NAME):
         cid, _, name = text[len(NAME):].partition('/')
-        if not cid.isdigit() or not cid.isascii():
+        if not codeunit_id(cid):
             return None, f'{cid!r} is not a codeunit id'
         return ('name', None) if name else (None, 'no codeunit name')
     parts = text.split('/', 2)
     if len(parts) < 3:
         return None, 'not <app folder>/<codeunit id>/<test name>'
-    if not parts[1].isdigit() or not parts[1].isascii():
+    if not codeunit_id(parts[1]):
         return None, f'{parts[1]!r} is not a codeunit id'
     if not parts[2]:
         return None, 'no test name'
