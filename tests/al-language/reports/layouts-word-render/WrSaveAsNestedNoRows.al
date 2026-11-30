@@ -21,7 +21,7 @@
 //   of the empty view.
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings, both 27.5 legs alike, so
 //   they hold on every version with no version guard.
-//   The review cells are asserted for BC 28 and later; on BC 27.5 they are an observe round.
+//   For the review cells, too, CI on 27.5 gave the same readings.
 // BC versions: 27, 28, 29 by CI
 report 91740 "RPT SaveNest Rows"
 {
@@ -471,7 +471,6 @@ codeunit 91824 "RPT SaveNest View Empty Tests"
     begin
         ViewRows.Observe(Observer);
         Helper.Save(Observer, Report::"RPT SaveNest View Empty", ReportFormat::Pdf, TempBlob);
-#if BC28PLUS
         Observer.Expect('integer rows for 1&2', '0');
         Observer.Expect('integer rows for Number = 0', '1');
         Observer.Expect('completed', 'Yes');
@@ -481,9 +480,6 @@ codeunit 91824 "RPT SaveNest View Empty Tests"
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The statement form: Report.SaveAs as a statement inside asserterror.
@@ -504,7 +500,6 @@ codeunit 91824 "RPT SaveNest View Empty Tests"
         Observer.Observe('err|code', GetLastErrorCode());
         Observer.Observe('head', Helper.Head(TempBlob));
         Observer.Observe('length > 0', Format(TempBlob.Length() > 0));
-#if BC28PLUS
         Observer.Expect('integer rows for 1&2', '0');
         Observer.Expect('integer rows for Number = 0', '1');
         Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
@@ -512,9 +507,6 @@ codeunit 91824 "RPT SaveNest View Empty Tests"
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
 
@@ -533,7 +525,6 @@ codeunit 91826 "RPT SaveNest Three View Tests"
     begin
         ViewRows.Observe(Observer);
         Helper.Save(Observer, Report::"RPT SaveNest Three View Empty", ReportFormat::Pdf, TempBlob);
-#if BC28PLUS
         Observer.Expect('integer rows for 1&2', '0');
         Observer.Expect('integer rows for Number = 0', '1');
         Observer.Expect('completed', 'Yes');
@@ -543,9 +534,6 @@ codeunit 91826 "RPT SaveNest Three View Tests"
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The statement form: Report.SaveAs as a statement inside asserterror.
@@ -566,7 +554,6 @@ codeunit 91826 "RPT SaveNest Three View Tests"
         Observer.Observe('err|code', GetLastErrorCode());
         Observer.Observe('head', Helper.Head(TempBlob));
         Observer.Observe('length > 0', Format(TempBlob.Length() > 0));
-#if BC28PLUS
         Observer.Expect('integer rows for 1&2', '0');
         Observer.Expect('integer rows for Number = 0', '1');
         Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
@@ -574,9 +561,6 @@ codeunit 91826 "RPT SaveNest Three View Tests"
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
 
@@ -595,7 +579,6 @@ codeunit 91825 "RPT SaveNest Table Empty Tests"
     begin
         EmptyParent.DeleteAll();
         Helper.Save(Observer, Report::"RPT SaveNest Table Empty", ReportFormat::Pdf, TempBlob);
-#if BC28PLUS
         Observer.Expect('completed', 'Yes');
         Observer.Expect('returned', 'No');
         Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
@@ -603,9 +586,6 @@ codeunit 91825 "RPT SaveNest Table Empty Tests"
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 
     // The statement form: Report.SaveAs as a statement inside asserterror.
@@ -626,14 +606,10 @@ codeunit 91825 "RPT SaveNest Table Empty Tests"
         Observer.Observe('err|code', GetLastErrorCode());
         Observer.Observe('head', Helper.Head(TempBlob));
         Observer.Observe('length > 0', Format(TempBlob.Length() > 0));
-#if BC28PLUS
         Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
         Observer.Expect('err|code', 'ReportResultEmpty');
         Observer.Expect('head', 'empty');
         Observer.Expect('length > 0', 'No');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
