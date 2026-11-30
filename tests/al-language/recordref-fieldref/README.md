@@ -5,7 +5,7 @@ RecordRef, FieldRef and KeyRef.
 ## Topics
 
 - (area folder itself): 32 AL files that are about the area as a whole or were not given a topic yet.
-- `fieldref/`: FieldRef (38 AL files).
+- `fieldref/`: FieldRef (54 AL files).
 - `recordref/`: RecordRef and KeyRef (59 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
