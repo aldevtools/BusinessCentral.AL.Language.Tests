@@ -9,6 +9,8 @@
 // the test session and compares.
 // Install code must never fail (check-install-triggers.py): every read runs in a TryFunction that writes nothing, and the only write is
 // `if Insert() then;` into the DataPerCompany = false table 96291.
+// Probe also calls Unmeasured (the reads the first probe does not make; test "LT CMFK Unmeasured Tests" 75665,
+// tests/al-language/install-upgrade/install-triggers/CmFkInstallUnmeasured.al). Its notes start with 'u' and never with 'error'.
 // local object: the test asserts which CodeUnit Metadata and Feature Key rows an install session reads.
 
 table 96291 "LT CMFK Log"
@@ -148,6 +150,7 @@ codeunit 96292 "LT CMFK Hub"
         PerApp();
         Installed();
         FeatureKeys();
+        Unmeasured();
     end;
 
     local procedure Note(Item: Text; Value: Text)
@@ -346,6 +349,248 @@ codeunit 96292 "LT CMFK Hub"
             repeat
                 Keys.Add(FeatureKey.ID, Format(FeatureKey.Enabled));
             until FeatureKey.Next() = 0;
+    end;
+    // Reads the probe above does not make (al-runner issue 6924, second probe: tests/al-language/install-upgrade/install-triggers/
+    // CmFkInstallUnmeasured.al). Items start with 'u'; a read that raises notes 'raised <code>' (never 'error', so the error count
+    // of CmFkInstallTests.al stays about its own reads).
+    // The CodeUnit Metadata columns the first probe does not read, by field number: 4 SingleInstance, 7 InherentPermissions,
+    // 8 InherentEntitlements, 9 TestType, 10 RequiredTestIsolation, 11 "AL Namespace".
+    procedure UFields(): List of [Integer]
+    var
+        Result: List of [Integer];
+    begin
+        Result.Add(4);
+        Result.Add(7);
+        Result.Add(8);
+        Result.Add(9);
+        Result.Add(10);
+        Result.Add(11);
+        exit(Result);
+    end;
+
+    // The codeunits whose unmeasured columns the probe reads: A's hub, B's and D's test codeunits (96296, 96306) and install
+    // codeunits, and the test codeunit of the main app Z.
+    procedure UTargets(): List of [Integer]
+    var
+        Result: List of [Integer];
+    begin
+        Result.Add(96292);
+        Result.Add(96296);
+        Result.Add(96298);
+        Result.Add(96306);
+        Result.Add(96307);
+        Result.Add(75664);
+        exit(Result);
+    end;
+
+    procedure UOwner(Id: Integer): Text
+    begin
+        case Id of
+            96292:
+                exit('A');
+            96296, 96298:
+                exit('B');
+            96306, 96307:
+                exit('D');
+            75664:
+                exit('Z');
+        end;
+    end;
+
+    procedure UTargetFilter(): Text
+    begin
+        exit('96292|96296|96298|96306|96307|75664');
+    end;
+
+    procedure UFilterCount(): Integer
+    begin
+        exit(9);
+    end;
+
+    local procedure Unmeasured()
+    var
+        Id: Integer;
+        I: Integer;
+        Value: Text;
+        Letter: Text;
+        Keys: Dictionary of [Text, Text];
+    begin
+        foreach Id in UTargets() do
+            if TryUColumns(Id, Value) then
+                Note('ucol:' + Format(Id), Value)
+            else
+                Note('ucol:' + Format(Id), 'raised ' + GetLastErrorCode());
+        for I := 1 to UFilterCount() do
+            if TryUFilter(I, Value) then
+                Note('uflt:' + Format(I), Value)
+            else
+                Note('uflt:' + Format(I), 'raised ' + GetLastErrorCode());
+        foreach Letter in 'A,B,D'.Split(',') do
+            if TryUByApp(Letter, Value) then
+                Note('uext:' + Letter, Value)
+            else
+                Note('uext:' + Letter, 'raised ' + GetLastErrorCode());
+        if TryUSystem(Value) then
+            Note('usys', Value)
+        else
+            Note('usys', 'raised ' + GetLastErrorCode());
+        if TryUFeatureColumns(Keys) then begin
+            foreach Value in Keys.Keys() do
+                Note('uxk:' + Value, Keys.Get(Value));
+        end else
+            Note('uxk', 'raised ' + GetLastErrorCode());
+        if TryUFeatureFilters(Value) then
+            Note('uxf', Value)
+        else
+            Note('uxf', 'raised ' + GetLastErrorCode());
+    end;
+
+    // Value: 'no row', or the unmeasured columns joined by '|', each read by field number.
+    [TryFunction]
+    local procedure TryUColumns(Id: Integer; var Value: Text)
+    var
+        Ref: RecordRef;
+        FieldNo: Integer;
+    begin
+        Value := '';
+        Ref.Open(Database::"CodeUnit Metadata");
+        Ref.Field(1).SetRange(Id);
+        if not Ref.FindFirst() then begin
+            Value := 'no row';
+            exit;
+        end;
+        foreach FieldNo in UFields() do
+            Value += Format(Ref.Field(FieldNo).Value) + '|';
+    end;
+
+    // Value: the ids (ascending, joined by ',') of the target codeunits that a read with filter Which keeps.
+    // 1 SubType Test (the shape of "Test Suite Mgt." SelectTestMethodsByRange), 2 SubType Test, TestType IntegrationTest and
+    // RequiredTestIsolation Function (its overload with test categorization), 3 TestType UnitTest, 4 RequiredTestIsolation Codeunit,
+    // 5 SingleInstance Yes, 6 "AL Namespace" not blank, 7 InherentPermissions not blank, 8 InherentEntitlements not blank,
+    // 9 TestType None.
+    [TryFunction]
+    local procedure TryUFilter(Which: Integer; var Value: Text)
+    var
+        Ref: RecordRef;
+    begin
+        Value := '';
+        Ref.Open(Database::"CodeUnit Metadata");
+        Ref.Field(1).SetFilter(UTargetFilter());
+        case Which of
+            1:
+                Ref.Field(5).SetFilter('Test');
+            2:
+                begin
+                    Ref.Field(5).SetFilter('Test');
+                    Ref.Field(9).SetFilter('IntegrationTest');
+                    Ref.Field(10).SetFilter('Function');
+                end;
+            3:
+                Ref.Field(9).SetFilter('UnitTest');
+            4:
+                Ref.Field(10).SetFilter('Codeunit');
+            5:
+                Ref.Field(4).SetFilter('Yes');
+            6:
+                Ref.Field(11).SetFilter('<>''''');
+            7:
+                Ref.Field(7).SetFilter('<>''''');
+            8:
+                Ref.Field(8).SetFilter('<>''''');
+            9:
+                Ref.Field(9).SetFilter('None');
+        end;
+        if Ref.FindSet() then
+            repeat
+                if Value <> '' then
+                    Value += ',';
+                Value += Format(Ref.Field(1).Value);
+            until Ref.Next() = 0;
+    end;
+
+    // Value: the number of test codeunits of the app (the shape of "Test Suite Mgt." SelectTestMethodsByExtension).
+    [TryFunction]
+    local procedure TryUByApp(Letter: Text; var Value: Text)
+    var
+        Meta: Record "CodeUnit Metadata";
+        AppId: Guid;
+    begin
+        Evaluate(AppId, AppIdText(Letter));
+        Meta.SetRange("App ID", AppId);
+        Meta.SetRange(SubType, Meta.SubType::Test);
+        Value := Format(Meta.Count(), 0, 9);
+    end;
+
+    // Value: the rows of the platform's System app (blank App ID): their count, the sum of their ids, the number of them a Get
+    // finds, the lowest id and its name.
+    [TryFunction]
+    local procedure TryUSystem(var Value: Text)
+    var
+        Meta: Record "CodeUnit Metadata";
+        Other: Record "CodeUnit Metadata";
+        Blank: Guid;
+        IdSum: BigInteger;
+        Gets: Integer;
+        First: Text;
+    begin
+        Meta.SetRange("App ID", Blank);
+        if Meta.FindSet() then
+            repeat
+                IdSum += Meta.ID;
+                if Other.Get(Meta.ID) then
+                    Gets += 1;
+                if First = '' then
+                    First := Format(Meta.ID, 0, 9) + ':' + Meta.Name;
+            until Meta.Next() = 0;
+        Value := Format(Meta.Count(), 0, 9) + '|' + Format(IdSum, 0, 9) + '|' + Format(Gets, 0, 9) + '|' + First;
+    end;
+
+    // Per Feature Key row (noted by the caller, outside the TryFunction): the columns the first probe does not read, as length '#' text (first 200 characters).
+    [TryFunction]
+    local procedure TryUFeatureColumns(var Keys: Dictionary of [Text, Text])
+    var
+        FeatureKey: Record "Feature Key";
+        Value: Text;
+    begin
+        Clear(Keys);
+        if FeatureKey.FindSet() then
+            repeat
+                Value := FeatureKey.Description + '|' + FeatureKey."Learn More Link" + '|' + Format(FeatureKey."Mandatory By") + '|' +
+                    Format(FeatureKey."Can Try") + '|' + Format(FeatureKey."Is One Way") + '|' + Format(FeatureKey."Data Update Required") +
+                    '|' + Format(FeatureKey."Mandatory By Version") + '|' + FeatureKey."Description In English";
+                Keys.Add(FeatureKey.ID, Format(StrLen(Value)) + '#' + CopyStr(Value, 1, 200));
+            until FeatureKey.Next() = 0;
+    end;
+
+    // Value: the Feature Key row count under a filter on each column the first probe does not read.
+    [TryFunction]
+    local procedure TryUFeatureFilters(var Value: Text)
+    var
+        FeatureKey: Record "Feature Key";
+    begin
+        FeatureKey.SetRange("Can Try", true);
+        Value := Format(FeatureKey.Count(), 0, 9);
+        FeatureKey.Reset();
+        FeatureKey.SetRange("Is One Way", true);
+        Value += '|' + Format(FeatureKey.Count(), 0, 9);
+        FeatureKey.Reset();
+        FeatureKey.SetRange("Data Update Required", true);
+        Value += '|' + Format(FeatureKey.Count(), 0, 9);
+        FeatureKey.Reset();
+        FeatureKey.SetFilter("Mandatory By", '<>%1', '');
+        Value += '|' + Format(FeatureKey.Count(), 0, 9);
+        FeatureKey.Reset();
+        FeatureKey.SetFilter(Description, '<>%1', '');
+        Value += '|' + Format(FeatureKey.Count(), 0, 9);
+        FeatureKey.Reset();
+        FeatureKey.SetFilter("Learn More Link", '<>%1', '');
+        Value += '|' + Format(FeatureKey.Count(), 0, 9);
+        FeatureKey.Reset();
+        FeatureKey.SetFilter("Mandatory By Version", '<>%1', '');
+        Value += '|' + Format(FeatureKey.Count(), 0, 9);
+        FeatureKey.Reset();
+        FeatureKey.SetFilter("Description In English", '<>%1', '');
+        Value += '|' + Format(FeatureKey.Count(), 0, 9);
     end;
 }
 
