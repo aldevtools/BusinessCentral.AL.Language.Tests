@@ -275,9 +275,8 @@ codeunit 94706 "LT AllObj Install Columns"
         exit(CopyStr(Value, 1, Start - 1) + CopyStr(Rest, Rest.IndexOf(';')));
     end;
 
-    local procedure SessionValues(Target: Text)
+    local procedure SessionValues(var Observer: Codeunit "Probe Observer"; Target: Text)
     var
-        Observer: Codeunit "Probe Observer";
         Hub: Codeunit "INS AllObj Inst Hub";
         Labels: List of [Text];
         Ids: List of [Integer];
@@ -298,54 +297,157 @@ codeunit 94706 "LT AllObj Install Columns"
         Cap.Get(Cap."Object Type"::Table, Id);
         Observer.Observe('AllObjWithCaption Name', Cap.Name);
 #endif
-        Observer.Finish();
     end;
 
     [Test]
     procedure AllObjColumns_Session_A()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SessionValues('A');
+        SessionValues(Observer, 'A');
+        Observer.Expect('ao0', 'name=INS AllObj Inst XA Row;ns=;pkg=pkg A;rt=pkg A;findfirst=Yes;count=1');
+        Observer.Expect('ao1', 'name=INS AllObj Inst XA Row;ns=;pkg=pkg A;rt=pkg A;findfirst=Yes;count=1');
+        Observer.Expect('ac0', 'name=INS AllObj Inst XA Row;caption=INS AllObj Inst XA Row;subtype=Normal;ns=');
+        Observer.Expect('ac1', 'name=INS AllObj Inst XA Row;caption=INS AllObj Inst XA Row;subtype=Normal;ns=');
+        Observer.Expect('ai0', 'pkg=pkg A;rt=pkg A;app=app A;findfirst=Yes;count=1');
+        Observer.Expect('ai1', 'pkg=pkg A;rt=pkg A;app=app A;findfirst=Yes;count=1');
+#if BC29PLUS
+        Observer.Expect('AllObj Name', 'INS AllObj Inst XA Row');
+        Observer.Expect('AllObjWithCaption Name', 'INS AllObj Inst XA Row');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure AllObjColumns_Session_B()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SessionValues('B');
+        SessionValues(Observer, 'B');
+        Observer.Expect('ao0', 'name=INS AllObj Inst XB Row;ns=;pkg=pkg B;rt=pkg B;findfirst=Yes;count=1');
+        Observer.Expect('ao1', 'name=INS AllObj Inst XB Row;ns=;pkg=pkg B;rt=pkg B;findfirst=Yes;count=1');
+        Observer.Expect('ac0', 'name=INS AllObj Inst XB Row;caption=INS AllObj Inst XB Row;subtype=Normal;ns=');
+        Observer.Expect('ac1', 'name=INS AllObj Inst XB Row;caption=INS AllObj Inst XB Row;subtype=Normal;ns=');
+        Observer.Expect('ai0', 'pkg=pkg B;rt=pkg B;app=app B;findfirst=Yes;count=1');
+        Observer.Expect('ai1', 'pkg=pkg B;rt=pkg B;app=app B;findfirst=Yes;count=1');
+#if BC29PLUS
+        Observer.Expect('AllObj Name', 'INS AllObj Inst XB Row');
+        Observer.Expect('AllObjWithCaption Name', 'INS AllObj Inst XB Row');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure AllObjColumns_Session_D()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SessionValues('D');
+        SessionValues(Observer, 'D');
+        Observer.Expect('ao0', 'name=INS AllObj Inst XD Row;ns=;pkg=pkg D;rt=pkg D;findfirst=Yes;count=1');
+        Observer.Expect('ao1', 'name=INS AllObj Inst XD Row;ns=;pkg=pkg D;rt=pkg D;findfirst=Yes;count=1');
+        Observer.Expect('ac0', 'name=INS AllObj Inst XD Row;caption=INS AllObj Inst XD Row;subtype=Normal;ns=');
+        Observer.Expect('ac1', 'name=INS AllObj Inst XD Row;caption=INS AllObj Inst XD Row;subtype=Normal;ns=');
+        Observer.Expect('ai0', 'pkg=pkg D;rt=pkg D;app=app D;findfirst=Yes;count=1');
+        Observer.Expect('ai1', 'pkg=pkg D;rt=pkg D;app=app D;findfirst=Yes;count=1');
+#if BC29PLUS
+        Observer.Expect('AllObj Name', 'INS AllObj Inst XD Row');
+        Observer.Expect('AllObjWithCaption Name', 'INS AllObj Inst XD Row');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure AllObjColumns_Session_Bns()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SessionValues('Bns');
+        SessionValues(Observer, 'Bns');
+        Observer.Expect('ao0', 'name=INS AllObj Inst XB Ns Row;ns=ALLanguage.Probe.AllObjInstallB;pkg=pkg B;rt=pkg B;findfirst=Yes;count=1');
+        Observer.Expect('ao1', 'name=INS AllObj Inst XB Ns Row;ns=ALLanguage.Probe.AllObjInstallB;pkg=pkg B;rt=pkg B;findfirst=Yes;count=1');
+        Observer.Expect('ac0', 'name=INS AllObj Inst XB Ns Row;caption=INS AllObj Inst XB Ns Row;subtype=Normal;ns=ALLanguage.Probe.AllObjInstallB');
+        Observer.Expect('ac1', 'name=INS AllObj Inst XB Ns Row;caption=INS AllObj Inst XB Ns Row;subtype=Normal;ns=ALLanguage.Probe.AllObjInstallB');
+        Observer.Expect('ai0', 'pkg=pkg B;rt=pkg B;app=app B;findfirst=Yes;count=1');
+        Observer.Expect('ai1', 'pkg=pkg B;rt=pkg B;app=app B;findfirst=Yes;count=1');
+#if BC29PLUS
+        Observer.Expect('AllObj Name', 'INS AllObj Inst XB Ns Row');
+        Observer.Expect('AllObjWithCaption Name', 'INS AllObj Inst XB Ns Row');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure AllObjColumns_Session_Dns()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SessionValues('Dns');
+        SessionValues(Observer, 'Dns');
+        Observer.Expect('ao0', 'name=INS AllObj Inst XD Ns Row;ns=ALLanguage.Probe.AllObjInstallD;pkg=pkg D;rt=pkg D;findfirst=Yes;count=1');
+        Observer.Expect('ao1', 'name=INS AllObj Inst XD Ns Row;ns=ALLanguage.Probe.AllObjInstallD;pkg=pkg D;rt=pkg D;findfirst=Yes;count=1');
+        Observer.Expect('ac0', 'name=INS AllObj Inst XD Ns Row;caption=INS AllObj Inst XD Ns Row;subtype=Normal;ns=ALLanguage.Probe.AllObjInstallD');
+        Observer.Expect('ac1', 'name=INS AllObj Inst XD Ns Row;caption=INS AllObj Inst XD Ns Row;subtype=Normal;ns=ALLanguage.Probe.AllObjInstallD');
+        Observer.Expect('ai0', 'pkg=pkg D;rt=pkg D;app=app D;findfirst=Yes;count=1');
+        Observer.Expect('ai1', 'pkg=pkg D;rt=pkg D;app=app D;findfirst=Yes;count=1');
+#if BC29PLUS
+        Observer.Expect('AllObj Name', 'INS AllObj Inst XD Ns Row');
+        Observer.Expect('AllObjWithCaption Name', 'INS AllObj Inst XD Ns Row');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure AllObjColumns_Session_AllObj()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SessionValues('AllObj');
+        SessionValues(Observer, 'AllObj');
+        Observer.Expect('ao0', 'name=AllObj;ns=System.Reflection;pkg=pkg platform;rt=empty;findfirst=Yes;count=1');
+        Observer.Expect('ao1', 'name=AllObj;ns=System.Reflection;pkg=pkg platform;rt=empty;findfirst=Yes;count=1');
+        Observer.Expect('ac0', 'name=AllObj;caption=AllObj;subtype=Normal;ns=System.Reflection');
+        Observer.Expect('ac1', 'name=AllObj;caption=AllObj;subtype=Normal;ns=System.Reflection');
+        Observer.Expect('ai0', 'pkg=pkg platform;rt=empty;app=empty;findfirst=Yes;count=1');
+        Observer.Expect('ai1', 'pkg=pkg platform;rt=empty;app=empty;findfirst=Yes;count=1');
+#if BC29PLUS
+        Observer.Expect('AllObj Name', 'AllObj');
+        Observer.Expect('AllObjWithCaption Name', 'AllObj');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure AllObjColumns_Session_Company()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SessionValues('Company');
+        SessionValues(Observer, 'Company');
+        Observer.Expect('ao0', 'name=Company;ns=System.Environment;pkg=pkg platform;rt=empty;findfirst=Yes;count=1');
+        Observer.Expect('ao1', 'name=Company;ns=System.Environment;pkg=pkg platform;rt=empty;findfirst=Yes;count=1');
+        Observer.Expect('ac0', 'name=Company;caption=Company;subtype=Normal;ns=System.Environment');
+        Observer.Expect('ac1', 'name=Company;caption=Company;subtype=Normal;ns=System.Environment');
+        Observer.Expect('ai0', 'pkg=pkg platform;rt=empty;app=empty;findfirst=Yes;count=1');
+        Observer.Expect('ai1', 'pkg=pkg platform;rt=empty;app=empty;findfirst=Yes;count=1');
+#if BC29PLUS
+        Observer.Expect('AllObj Name', 'Company');
+        Observer.Expect('AllObjWithCaption Name', 'Company');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure AllObjColumns_Session_Contact()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SessionValues('Contact');
+        SessionValues(Observer, 'Contact');
+        Observer.Expect('ao0', 'name=Contact;ns=Microsoft.CRM.Contact;pkg=pkg Base;rt=other guid;findfirst=Yes;count=1');
+        Observer.Expect('ao1', 'name=Contact;ns=Microsoft.CRM.Contact;pkg=pkg Base;rt=other guid;findfirst=Yes;count=1');
+        Observer.Expect('ac0', 'name=Contact;caption=Contact;subtype=Normal;ns=Microsoft.CRM.Contact');
+        Observer.Expect('ac1', 'name=Contact;caption=Contact;subtype=Normal;ns=Microsoft.CRM.Contact');
+        Observer.Expect('ai0', 'pkg=pkg Base;rt=other guid;app=app Base;findfirst=Yes;count=1');
+        Observer.Expect('ai1', 'pkg=pkg Base;rt=other guid;app=app Base;findfirst=Yes;count=1');
+#if BC29PLUS
+        Observer.Expect('AllObj Name', 'Contact');
+        Observer.Expect('AllObjWithCaption Name', 'Contact');
+#endif
+        Observer.Verify();
     end;
 }
