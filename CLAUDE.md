@@ -224,16 +224,18 @@ The full text is in CONTRIBUTING.md, "Standing rules for new tests". In short:
    stacks that BC reports) never add or remove lines above existing code.
 6. **Keys change only with a rename-map line.** A key is
    `<codeunit id>/<test name>` (or the must-not-compile case file name); the
-   app folder and the codeunit name are not part of it. Moving files and
-   renaming a codeunit need no line. Renaming a `[Test]` or a must-not-compile
-   case, renumbering a codeunit (one line per test), and removing or merging
-   a test need a `tests/rename-map.tsv` line in the same pull request and a
+   app folder is not part of it. Moving files needs no line. Renaming a
+   `[Test]` or a must-not-compile case, renumbering a codeunit (one line per
+   test), removing or merging a test, and changing a codeunit's name
+   (`codeunit-name/<id>/<old name>` to `codeunit-name/<id>/<new name>`) need
+   a `tests/rename-map.tsv` line in the same pull request and a
    green required `Coverage facts must not shrink` check. A corrected
    expected value (real BC does something else) needs a
    `tests/facts-changes.tsv` line (key, old fact, new fact, reason). Both
    files are append-only; the owner reviews them per pull request.
 7. **Names.** New objects: `<area code> <topic> <role>` (for example
-   `REC SetFilter Row`), unique. Existing names stay. Id blocks stay per writer.
+   `REC SetFilter Row`), unique. A codeunit name changes only with a
+   rename-map line (rule 6). Id blocks stay per writer.
 8. **README.** A new topic, shared fixture or must-not-compile case updates
    the area README; a new must-not-compile case also adds its line to
    `tests/must-not-compile/areas.tsv`.

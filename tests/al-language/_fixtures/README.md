@@ -246,7 +246,7 @@ has an event subscriber, sits in a namespace, or when one test codeunit would ne
 2. Add `[Test]` procedures at the end of the existing codeunit of the topic. Make a new codeunit only for a new topic.
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
-5. Renaming a test or renumbering a codeunit needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
+5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
 - `TblLexicalOwner.al`: extension-side lexical binding fixture over the dedicated `TBL Lexical Owner Base` dependency table; reset by `ALTFixtureCleanup.Initialize()`.
 - `PagTriggerCloseParts.al`: temporary parent/part lifecycle observation fixtures; the dedicated log is used by the existing parts-after-close topic codeunit. Bootstrap observations are unqualified until complete native capture and stable assertions.

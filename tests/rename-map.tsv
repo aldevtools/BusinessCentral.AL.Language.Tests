@@ -2,6 +2,7 @@
 # One line per test or must-not-compile case that was renamed, renumbered, removed or merged: old_key<TAB>new_key.
 # A key is written <app folder>/<codeunit id>/<test name> (for example al-language/60192/Format_Zero), or mnc/<case file stem>.
 # The app folder is not compared: a move to another app needs no line.
+# A codeunit whose name changes: codeunit-name/<id>/<old name><TAB>codeunit-name/<id>/<new name>.
 # The old test's asserted facts must be held by its new key (.github/scripts/facts.py diff checks this in CI).
 # Several lines with the same old_key: the facts must be held by the union of the new keys.
 # Never edit or remove a line: the runner and later bumps read the whole file.

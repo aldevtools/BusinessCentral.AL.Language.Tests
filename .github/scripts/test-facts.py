@@ -85,7 +85,9 @@ with tempfile.TemporaryDirectory() as t:
     base = str(t / 'base.tsv')
     facts.extract(base_dir, base)
     rows = [l.split('\t') for l in Path(base).read_text().splitlines()[1:]]
-    keys = {r[0] for r in rows}
+    keys = {r[0] for r in rows if r[2] != 'name'}
+    expect([r for r in rows if r[2] == 'name'] == [['codeunit-name/50100', 'tests/al-language/types/TFormat.al', 'name', 'T Format', '', '']],
+           'the codeunit name is a row: %r' % [r for r in rows if r[2] == 'name'])
     expect(keys == {'al-language/50100/Format_Zero', 'al-language/50100/Format_Zero_Integer', 'al-language/50100/Through_Helper',
                     'al-language/50100/Runs_Only', 'mnc/0001-x'}, 'keys: %r' % keys)
     by = {(r[0], r[2]): r for r in rows}
@@ -216,6 +218,34 @@ with tempfile.TemporaryDirectory() as t:
     rc, out = run_diff(base, head, str(ren))
     expect(rc == 1 and any(l.startswith('LOST FACT  al-language/50100/Format_Zero ') for l in out), 'a repeated map line does not double a fact: %r' % out)
 
+    # a codeunit name is cited by al-runtime-rs: a changed name needs a codeunit-name map line (owner, 2026-11-28)
+    HELPER = 'codeunit 50200 "T Helper"\n{\n    procedure Run()\n    begin\n    end;\n}\n'
+    repo(base_dir, {'tests/al-language/types/TFormat.al': CU, 'tests/al-language/types/THelper.al': HELPER})
+    facts.extract(base_dir, base)
+    def renamed(cu_name, helper_name):
+        repo(head_dir, {'tests/al-language/format/TFormat.al': CU.replace('"T Format"', cu_name),
+                        'tests/al-language/types/THelper.al': HELPER.replace('"T Helper"', helper_name)})
+        facts.extract(head_dir, head)
+    renamed('"T Format Zero"', '"T Helper"')
+    rc, out = run_diff(base, head)
+    expect(rc == 1 and any(l.startswith('CODEUNIT RENAMED  50100 "T Format" -> "T Format Zero"') for l in out)
+           and any(l.startswith('map line: codeunit-name/50100/T Format\tcodeunit-name/50100/T Format Zero') for l in out),
+           'a test codeunit renamed without a map line: %r' % out)
+    ren.write_text('codeunit-name/50100/T Format\tcodeunit-name/50100/T Format Zero\n')
+    rc, out = run_diff(base, head, str(ren))
+    expect(rc == 0, 'a codeunit rename with its map line: %r' % out)
+    renamed('"T Format"', 'THelperRenamed')
+    rc, out = run_diff(base, head, str(ren))
+    expect(rc == 1 and any(l.startswith('CODEUNIT RENAMED  50200 "T Helper" -> "THelperRenamed"') for l in out),
+           'a codeunit without tests renamed without a map line: %r' % out)
+    renamed('"t format"', '"T HELPER"')
+    rc, out = run_diff(base, head)
+    expect(rc == 0, 'AL compares names without case: a case change needs no line: %r' % out)
+    ren.write_text('codeunit-name/50100/T Format\tcodeunit-name/50100/T Other\n')
+    renamed('"T Format Zero"', '"T Helper"')
+    rc, out = run_diff(base, head, str(ren))
+    expect(rc == 1 and any(l.startswith('CODEUNIT RENAMED  50100 ') for l in out), 'a map line to another name: %r' % out)
+
     # the rename map: append-only, and every line in the format al-runtime-rs reads (rename_map.rs)
     def map_check(b, h):
         if b is not None:
@@ -227,14 +257,17 @@ with tempfile.TemporaryDirectory() as t:
     hdr = '# comment\nold_key\tnew_key\n'
     a = 'al-language/50100/A\tal-language/50100/B\n'
     b = 'mnc/0001-x\tmnc/0002-y\n'
-    rc, out = map_check(hdr + a, hdr.replace('comment', 'new comment') + a + b + a)
+    c = 'codeunit-name/50100/T Format\tcodeunit-name/50100/T Format Zero\n'
+    rc, out = map_check(hdr + a, hdr.replace('comment', 'new comment') + a + b + a + c)
     expect(rc == 0, 'appended lines, a repeated line and an edited comment pass: %r' % out)
     rc, out = map_check(hdr + a + b, hdr + b)
     expect(rc == 1 and any(l.startswith('MAP LINE REMOVED') for l in out), 'a removed map line: %r' % out)
     rc, out = map_check(hdr + a, hdr + a.replace('/B', '/C'))
     expect(rc == 1 and any(l.startswith('MAP LINE REMOVED') for l in out), 'an edited map line: %r' % out)
     for bad in ('50100/A\tal-language/50100/B\n', 'al-language/x/A\tal-language/50100/B\n', 'al-language/50100/\tal-language/50100/B\n',
-                'al-language/50100/A\tmnc/0001-x\n', 'al-language/50100/A\n'):
+                'al-language/50100/A\tmnc/0001-x\n', 'al-language/50100/A\n', 'codeunit-name/x/T\tcodeunit-name/50100/U\n',
+                'codeunit-name/50100/\tcodeunit-name/50100/U\n', 'codeunit-name/50100/T\tal-language/50100/U\n',
+                'codeunit-name/50100/T\tcodeunit-name/50101/U\n'):
         rc, out = map_check(hdr, hdr + bad)
         expect(rc == 1 and any(l.startswith('BAD MAP LINE') for l in out), 'malformed line %r: %r' % (bad, out))
     rc, out = map_check(None, hdr + a)
