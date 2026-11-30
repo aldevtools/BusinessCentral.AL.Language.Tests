@@ -6,7 +6,7 @@
 // chain, an assigned alias of the caller's RecordRef (GetTableUpdatesAnAssignedAliasOfTheSameTable in
 // TestRecordRefGetTableAlias.al measures the alias without a `var` call), and a RecordRef the callee assigned to the `var`
 // parameter. Each cell has a control without the `var` call that differs in that one fact.
-// BC versions: 27.5+
+// BC versions: 27.5+ (observed on local BC 27.5, 28.5 and 29.0: every cell the same)
 
 codeunit 51886 "REC RecRef VarWriteBack Tests"
 {
@@ -32,7 +32,11 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         Observer.Observe('caller.category', Format(Ref.Field(2).Value));
         Observer.Observe('caller.filters', Ref.GetFilters());
         Observer.Observe('caller.count', Format(Ref.Count()));
-        Observer.Finish();
+        Observer.Expect('caller.id', '1');
+        Observer.Expect('caller.category', '7');
+        Observer.Expect('caller.filters', 'Id: 2');
+        Observer.Expect('caller.count', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -51,7 +55,10 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         Observer.Observe('caller.id', Format(Ref.Field(1).Value));
         Observer.Observe('caller.category', Format(Ref.Field(2).Value));
         Observer.Observe('caller.filters', Ref.GetFilters());
-        Observer.Finish();
+        Observer.Expect('caller.id', '1');
+        Observer.Expect('caller.category', '7');
+        Observer.Expect('caller.filters', 'Id: 2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -72,7 +79,9 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         UnbindSubscription(Handler);
         Observer.Observe('caller.category', Format(Ref.Field(2).Value));
         Observer.Observe('alias.category', Format(Alias.Field(2).Value));
-        Observer.Finish();
+        Observer.Expect('caller.category', '7');
+        Observer.Expect('alias.category', '7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -91,7 +100,9 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         Ref.GetTable(Row);
         Observer.Observe('caller.category', Format(Ref.Field(2).Value));
         Observer.Observe('alias.category', Format(Alias.Field(2).Value));
-        Observer.Finish();
+        Observer.Expect('caller.category', '7');
+        Observer.Expect('alias.category', '7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -109,7 +120,9 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         GetTableAfterInnerCall(Alias);
         Observer.Observe('original.category', Format(Original.Field(2).Value));
         Observer.Observe('alias.category', Format(Alias.Field(2).Value));
-        Observer.Finish();
+        Observer.Expect('original.category', '7');
+        Observer.Expect('alias.category', '7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -127,7 +140,9 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         GetTableDirect(Alias);
         Observer.Observe('original.category', Format(Original.Field(2).Value));
         Observer.Observe('alias.category', Format(Alias.Field(2).Value));
-        Observer.Finish();
+        Observer.Expect('original.category', '7');
+        Observer.Expect('alias.category', '7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -146,7 +161,9 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         Ref.GetTable(Row);
         Observer.Observe('other.category', Format(Other.Field(2).Value));
         Observer.Observe('ref.category', Format(Ref.Field(2).Value));
-        Observer.Finish();
+        Observer.Expect('other.category', '7');
+        Observer.Expect('ref.category', '7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -167,7 +184,9 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         UnbindSubscription(Handler);
         Observer.Observe('original.category', Format(Original.Field(2).Value));
         Observer.Observe('alias.category', Format(Alias.Field(2).Value));
-        Observer.Finish();
+        Observer.Expect('original.category', '7');
+        Observer.Expect('alias.category', '7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -188,7 +207,9 @@ codeunit 51886 "REC RecRef VarWriteBack Tests"
         Alias.GetTable(Row);
         Observer.Observe('original.category', Format(Original.Field(2).Value));
         Observer.Observe('alias.category', Format(Alias.Field(2).Value));
-        Observer.Finish();
+        Observer.Expect('original.category', '7');
+        Observer.Expect('alias.category', '7');
+        Observer.Verify();
     end;
 
     local procedure OuterVar(var Ref: RecordRef)
