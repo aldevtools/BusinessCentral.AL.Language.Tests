@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-gettable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 82000..82005 (BTC Head, BTC Line, BTC Publisher, BTC Subscriber,
-//   BTC Log, BTC Four Param Event Tests)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 82001..82006 (BTC Line, BTC Publisher, BTC Subscriber, BTC Log,
+//   BTC Four Param Event Tests, BTC Head)
 // local object: the four-parameter integration event, the loop record handed to it and the subscriber's RecordRef are what is
 //   under test.
 // Probe (al-runner issue 8973, group C): an IntegrationEvent(false, false) with four parameters (a var Record, then three Records by
@@ -27,7 +27,7 @@
 //   - the same through a Variant, with a subscriber that takes only the line, and with a header read by Get under a filter; the
 //     publisher's loop record keeps its view.
 // BC versions: 27.5, 28.5, 29.0
-table 82000 "BTC Head"
+table 82006 "BTC Head"
 {
     DataClassification = SystemMetadata;
 
