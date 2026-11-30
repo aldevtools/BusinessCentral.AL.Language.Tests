@@ -116,6 +116,26 @@ table 76665 "RVC Second"
     }
 }
 
+// local object: the Inserts that cell K runs through Codeunit.Run.
+codeunit 76668 "RVC Insert Three"
+{
+    trigger OnRun()
+    var
+        Row: Record "RVC Row";
+        Counter: Record "RVC Counter";
+        I: Integer;
+    begin
+        for I := 1 to 3 do begin
+            Row.Init();
+            Row.Id := I;
+            Row.Insert();
+            Counter.Get(1);
+            Counter.Last += 1;
+            Counter.Modify();
+        end;
+    end;
+}
+
 // local object: the shared steps of the commit send tests.
 codeunit 76666 "RVC Steps"
 {
@@ -299,6 +319,8 @@ codeunit 76666 "RVC Steps"
         Observer.Observe('buffer1/first', Rel(I1.SystemRowVersion, First));
         Observer.Observe('buffer2/second', Rel(I2.SystemRowVersion, Second));
         Observer.Observe('buffer3/third', Rel(I3.SystemRowVersion, Third));
+        Observer.Observe('buffer1/third', Rel(I1.SystemRowVersion, Third));
+        Observer.Observe('buffer2/third', Rel(I2.SystemRowVersion, Third));
     end;
 
     local procedure IdsOf(var Row: Record "RVC Row"): Text
@@ -378,9 +400,9 @@ codeunit 76666 "RVC Steps"
         end;
     end;
 
-    // Cell E: Rows rows of "RVC Stamp Row" (a counter Modify after each), Other 1 inserted and modified, the send (Commit() or the
-    // re-read itself), then a re-read of each row through Get or RecordRef.
-    procedure Stamp(var Observer: Codeunit "Probe Observer"; DoCommit: Boolean; Rows: Integer; Read: Text)
+    // Cell E: Rows rows of "RVC Stamp Row" (a counter Modify after each), Other 1 inserted and modified, the send (Send 'commit': Commit();
+    // 'modifyown': a Modify of the last inserted row through its Insert buffer; 'read': the re-read itself), then a re-read of each row through Get or RecordRef.
+    procedure Stamp(var Observer: Codeunit "Probe Observer"; Send: Text; Rows: Integer; Read: Text)
     var
         S: Record "RVC Stamp Row";
         Other: Record "RVC Other";
@@ -401,8 +423,15 @@ codeunit 76666 "RVC Steps"
         Other.Insert();
         Other.Name := 'changed';
         Other.Modify();
-        if DoCommit then
-            Commit();
+        case Send of
+            'commit':
+                Commit();
+            'modifyown':
+                begin
+                    S.Name := 'changed';
+                    S.Modify();
+                end;
+        end;
         for I := 1 to Rows do
             if Read = 'get' then begin
                 S.Get(I);
@@ -526,6 +555,169 @@ codeunit 76666 "RVC Steps"
             Observer.Observe('row2/second1', Rel(R2, S1));
             Observer.Observe('row2-second1', Diff(R2, S1));
         end;
+    end;
+
+    // Cells H to J (send shapes of AL Runner issue 8993's remaining tests): rows 1, 2, 3 inserted in that order, a counter Modify after
+    // each; then Pre (an unmeasured read of the table before the send: 'none', 'count', 'isempty', 'findset' without reading
+    // SystemRowVersion, 'findsetrv' reading it for each row), then one more counter Modify (the marker), then Send ('commit': Commit();
+    // 'modifyown': a Modify of row 1 through its Insert buffer; 'modifycommitted': a Modify of committed row 50 of the same table, read
+    // before the Inserts), then a Get of each row. counter is the marker's version.
+    procedure SendShape(var Observer: Codeunit "Probe Observer"; Pre: Text; Send: Text)
+    var
+        I1: Record "RVC Row";
+        I2: Record "RVC Row";
+        I3: Record "RVC Row";
+        Seed: Record "RVC Row";
+        G: Record "RVC Row";
+        F: Record "RVC Row";
+        R: array[3] of BigInteger;
+        FromFindSet: array[3] of BigInteger;
+        CounterRv: BigInteger;
+        AfterSend: BigInteger;
+        I: Integer;
+    begin
+        Clean();
+        Seed.Id := 50;
+        Seed.Insert();
+        Commit();
+        Seed.Get(50);
+        InsertRow(I1, 1);
+        InsertRow(I2, 2);
+        InsertRow(I3, 3);
+        F.SetRange(Id, 1, 3);
+        case Pre of
+            'count':
+                Observer.Observe('pre/count', Format(F.Count()));
+            'isempty':
+                Observer.Observe('pre/isempty', Format(F.IsEmpty()));
+            'findset':
+                begin
+                    F.FindSet();
+                    repeat
+                        I += 1;
+                    until F.Next() = 0;
+                    Observer.Observe('pre/rows', Format(I));
+                end;
+            'findsetrv':
+                begin
+                    F.FindSet();
+                    repeat
+                        FromFindSet[F.Id] := F.SystemRowVersion;
+                    until F.Next() = 0;
+                end;
+        end;
+        NextCode();
+        case Send of
+            'commit':
+                Commit();
+            'modifyown':
+                begin
+                    I1.Name := 'changed';
+                    I1.Modify();
+                end;
+            'modifycommitted':
+                begin
+                    Seed.Name := 'changed';
+                    Seed.Modify();
+                end;
+        end;
+        AfterSend := LastUsedRowVersion();
+        for I := 1 to 3 do begin
+            G.Get(I);
+            R[I] := G.SystemRowVersion;
+        end;
+        CounterRv := CounterVersion();
+        Observer.Observe('row1/counter', Rel(R[1], CounterRv));
+        Observer.Observe('row1-counter', Diff(R[1], CounterRv));
+        Observer.Observe('row2/counter', Rel(R[2], CounterRv));
+        Observer.Observe('row2-counter', Diff(R[2], CounterRv));
+        Observer.Observe('row3/counter', Rel(R[3], CounterRv));
+        Observer.Observe('row3-counter', Diff(R[3], CounterRv));
+        Observer.Observe('row2/row1', Rel(R[2], R[1]));
+        Observer.Observe('row2-row1', Diff(R[2], R[1]));
+        Observer.Observe('row3/row2', Rel(R[3], R[2]));
+        Observer.Observe('row3-row2', Diff(R[3], R[2]));
+        Observer.Observe('aftersend/row3', Rel(AfterSend, R[3]));
+        Observer.Observe('aftersend-row3', Diff(AfterSend, R[3]));
+        if Send = 'modifycommitted' then begin
+            G.Get(50);
+            Observer.Observe('seed/row3', Rel(G.SystemRowVersion, R[3]));
+            Observer.Observe('seed-row3', Diff(G.SystemRowVersion, R[3]));
+        end;
+        if Pre = 'findsetrv' then
+            for I := 1 to 3 do begin
+                Observer.Observe(StrSubstNo('findset%1/0', I), Rel(FromFindSet[I], 0));
+                Observer.Observe(StrSubstNo('findset%1/row%1', I), Rel(FromFindSet[I], R[I]));
+                Observer.Observe(StrSubstNo('findset%1/counter', I), Rel(FromFindSet[I], CounterRv));
+            end;
+    end;
+
+    // Cell K: the Inserts of "RVC Insert Three" (rows 1, 2, 3, a counter Modify after each) run by Codeunit.Run; Checked: the return
+    // value is used (the run commits at its end), else a plain Codeunit.Run. Then one more counter Modify (the marker), then a Get of
+    // each row. counter is the marker's version.
+    procedure RunShape(var Observer: Codeunit "Probe Observer"; Checked: Boolean)
+    var
+        G: Record "RVC Row";
+        R: array[3] of BigInteger;
+        CounterRv: BigInteger;
+        AfterRun: BigInteger;
+        I: Integer;
+    begin
+        Clean();
+        if Checked then
+            Observer.Observe('run', Format(Codeunit.Run(Codeunit::"RVC Insert Three")))
+        else
+            Codeunit.Run(Codeunit::"RVC Insert Three");
+        AfterRun := LastUsedRowVersion();
+        NextCode();
+        for I := 1 to 3 do begin
+            G.Get(I);
+            R[I] := G.SystemRowVersion;
+        end;
+        CounterRv := CounterVersion();
+        Observer.Observe('row1/counter', Rel(R[1], CounterRv));
+        Observer.Observe('row1-counter', Diff(R[1], CounterRv));
+        Observer.Observe('row2-row1', Diff(R[2], R[1]));
+        Observer.Observe('row3-row2', Diff(R[3], R[2]));
+        Observer.Observe('afterrun/row3', Rel(AfterRun, R[3]));
+        Observer.Observe('afterrun-row3', Diff(AfterRun, R[3]));
+    end;
+
+    // The first test of "RVC Test Boundary": rows 1, 2, 3 (a counter Modify after each), then one more counter Modify (the marker).
+    // No read of "RVC Row" and no Commit(): the end of the test is the send.
+    procedure InsertThreeThenMarker()
+    var
+        I1: Record "RVC Row";
+        I2: Record "RVC Row";
+        I3: Record "RVC Row";
+    begin
+        Clean();
+        InsertRow(I1, 1);
+        InsertRow(I2, 2);
+        InsertRow(I3, 3);
+        NextCode();
+    end;
+
+    // The second test of "RVC Test Boundary": reads what the first test left.
+    procedure ReadAfterTestBoundary(var Observer: Codeunit "Probe Observer")
+    var
+        G: Record "RVC Row";
+        R: array[3] of BigInteger;
+        CounterRv: BigInteger;
+        I: Integer;
+        Found: Text;
+    begin
+        for I := 1 to 3 do
+            if G.Get(I) then begin
+                R[I] := G.SystemRowVersion;
+                Found += Format(I) + ',';
+            end;
+        Observer.Observe('found', Found);
+        CounterRv := CounterVersion();
+        Observer.Observe('row1/counter', Rel(R[1], CounterRv));
+        Observer.Observe('row2/row1', Rel(R[2], R[1]));
+        Observer.Observe('row3/row2', Rel(R[3], R[2]));
+        Clean();
     end;
 }
 
@@ -798,7 +990,7 @@ codeunit 76667 "RVC Commit Send"
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Stamp(Observer, true, 1, 'get');
+            Steps.Stamp(Observer, 'commit', 1, 'get');
             Observer.Finish();
             if TryVerify(Observer) then
                 exit;
@@ -817,7 +1009,7 @@ codeunit 76667 "RVC Commit Send"
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Stamp(Observer, true, 1, 'recref');
+            Steps.Stamp(Observer, 'commit', 1, 'recref');
             Observer.Finish();
             if TryVerify(Observer) then
                 exit;
@@ -836,7 +1028,7 @@ codeunit 76667 "RVC Commit Send"
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Stamp(Observer, false, 1, 'get');
+            Steps.Stamp(Observer, 'read', 1, 'get');
             Observer.Finish();
             if TryVerify(Observer) then
                 exit;
@@ -855,7 +1047,7 @@ codeunit 76667 "RVC Commit Send"
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Stamp(Observer, true, 2, 'get');
+            Steps.Stamp(Observer, 'commit', 2, 'get');
             Observer.Finish();
             if TryVerify(Observer) then
                 exit;
@@ -874,7 +1066,7 @@ codeunit 76667 "RVC Commit Send"
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Stamp(Observer, true, 2, 'recref');
+            Steps.Stamp(Observer, 'commit', 2, 'recref');
             Observer.Finish();
             if TryVerify(Observer) then
                 exit;
@@ -1032,5 +1224,279 @@ codeunit 76667 "RVC Commit Send"
                 exit;
         end;
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyOwnSend_Stamp_TwoRowsGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.Stamp(Observer, 'modifyown', 2, 'get');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyOwnSend_Stamp_TwoRowsRecRef()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.Stamp(Observer, 'modifyown', 2, 'recref');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyOwnSend_ThreeRows_NoPreRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'none', 'modifyown');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyCommittedSend_ThreeRows_NoPreRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'none', 'modifycommitted');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CommitSend_ThreeRows_NoPreRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'none', 'commit');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CommitSend_ThreeRows_CountFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'count', 'commit');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CommitSend_ThreeRows_IsEmptyFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'isempty', 'commit');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CommitSend_ThreeRows_FindSetFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'findset', 'commit');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CommitSend_ThreeRows_FindSetRowVersionFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'findsetrv', 'commit');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyOwnSend_ThreeRows_CountFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'count', 'modifyown');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyOwnSend_ThreeRows_FindSetFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.SendShape(Observer, 'findset', 'modifyown');
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CodeunitRunSend_ThreeRows_Checked()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.RunShape(Observer, true);
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CodeunitRunSend_ThreeRows_Plain()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.RunShape(Observer, false);
+            Observer.Finish();
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+}
+
+// Cell L: the end of a test as the send. The test runner commits each test's writes at its end (rows persist between the tests of
+// one codeunit), so the first test leaves rows 1, 2, 3 unsent and uncommitted until it ends, and the second test reads them. The
+// tests run in declaration order. Relations only, no retry: the values come from the first test.
+codeunit 76669 "RVC Test Boundary"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure TestBoundarySend_1_InsertThree()
+    var
+        Steps: Codeunit "RVC Steps";
+    begin
+        Steps.InsertThreeThenMarker();
+    end;
+
+    [Test]
+    procedure TestBoundarySend_2_ReadThree()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+    begin
+        Steps.ReadAfterTestBoundary(Observer);
+        Observer.Finish();
     end;
 }
