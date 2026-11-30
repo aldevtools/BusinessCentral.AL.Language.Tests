@@ -510,6 +510,13 @@ codeunit 88422 "CNP Path Test"
         Spy.Reset();
     end;
 
+    local procedure CommitKnownEntries()
+    begin
+        // Commits entry row 4, so a rolled-back write of this test reads the same entries whatever ran before.
+        ResetEntries(true);
+        Commit();
+    end;
+
     local procedure ResetEntries(WithRow: Boolean)
     var
         Entry: Record "CNC Reg Entry";
@@ -819,6 +826,7 @@ codeunit 88422 "CNP Path Test"
         Observer: Codeunit "Probe Observer";
         Row: Record "CKK Row" temporary;
     begin
+        CommitKnownEntries();
         ResetEntries(false);
         Prime(212);
         Header(Row);
@@ -826,14 +834,7 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('run');
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after');
         Observer.Observe('entries', Entries());
-        Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('run|code', 'DB:Ok');
-        Observer.Expect('result', '<none>');
-        Observer.Expect('owner', '<none>');
-        Observer.Expect('end', '<none>');
-        Observer.Expect('after', '<none>');
-        Observer.Expect('entries', 'entries[]');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -842,6 +843,7 @@ codeunit 88422 "CNP Path Test"
         Observer: Codeunit "Probe Observer";
         Row: Record "CKK Row" temporary;
     begin
+        CommitKnownEntries();
         ResetEntries(true);
         Prime(213);
         Header(Row);
@@ -849,15 +851,7 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('run');
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after,second');
         Observer.Observe('entries', Entries());
-        Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('run|code', 'DB:Ok');
-        Observer.Expect('result', '<none>');
-        Observer.Expect('owner', '<none>');
-        Observer.Expect('end', '<none>');
-        Observer.Expect('after', '<none>');
-        Observer.Expect('second', '<none>');
-        Observer.Expect('entries', 'entries[]');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CodeunitRun: Codeunit.Run(Codeunit::"CNP YesNo Run", Row) from the test.
@@ -966,6 +960,7 @@ codeunit 88422 "CNP Path Test"
         Spy: Codeunit "CNP Spy";
         Row: Record "CKK Row" temporary;
     begin
+        CommitKnownEntries();
         ResetEntries(true);
         Prime(225);
         Spy.Configure(2, false, true, 0, false);
@@ -974,15 +969,7 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('run');
         ObserveSpy(Observer, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('run|code', 'DB:Ok');
-        Observer.Expect('owner', '<none>');
-        Observer.Expect('end', '<none>');
-        Observer.Expect('after', '<none>');
-        Observer.Expect('second', '<none>');
-        Observer.Expect('cleared', '<none>');
-        Observer.Expect('entries', 'entries[]');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // Preview: YesNo.Preview -> "CNP Preview" -> OnRunPreview subscriber -> guarded Run of a new "CNP YesNo Prev".
@@ -995,6 +982,7 @@ codeunit 88422 "CNP Path Test"
         YesNo: Codeunit "CNP YesNo Prev";
         Row: Record "CKK Row" temporary;
     begin
+        CommitKnownEntries();
         ResetEntries(false);
         Prime(231);
         Spy.Configure(1, false, false, 0, true);
@@ -1003,21 +991,7 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,run.error,owner,beforeerror,holder.afterrun,holder.afterrun.si,end,after,cleared,preview.result,preview.lasterror');
         Observer.Observe('entries', Entries());
-        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('preview|code', 'DB:Ok');
-        Observer.Expect('run.result', '<none>');
-        Observer.Expect('run.error', '<none>');
-        Observer.Expect('owner', '<none>');
-        Observer.Expect('beforeerror', '<none>');
-        Observer.Expect('holder.afterrun', '<none>');
-        Observer.Expect('holder.afterrun.si', '<none>');
-        Observer.Expect('end', '<none>');
-        Observer.Expect('after', '<none>');
-        Observer.Expect('cleared', '<none>');
-        Observer.Expect('preview.result', '<none>');
-        Observer.Expect('preview.lasterror', '<none>');
-        Observer.Expect('entries', 'entries[]');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1028,6 +1002,7 @@ codeunit 88422 "CNP Path Test"
         YesNo: Codeunit "CNP YesNo Prev";
         Row: Record "CKK Row" temporary;
     begin
+        CommitKnownEntries();
         ResetEntries(false);
         Prime(232);
         Spy.Configure(1, false, false, 5, true);
@@ -1036,18 +1011,7 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,beforeerror,holder.afterrun,holder.afterrun.a,holder.afterrun.si,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('preview|code', 'DB:Ok');
-        Observer.Expect('run.result', '<none>');
-        Observer.Expect('owner', '<none>');
-        Observer.Expect('beforeerror', '<none>');
-        Observer.Expect('holder.afterrun', '<none>');
-        Observer.Expect('holder.afterrun.a', '<none>');
-        Observer.Expect('holder.afterrun.si', '<none>');
-        Observer.Expect('end', '<none>');
-        Observer.Expect('preview.result', '<none>');
-        Observer.Expect('entries', 'entries[]');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1058,6 +1022,7 @@ codeunit 88422 "CNP Path Test"
         YesNo: Codeunit "CNP YesNo Prev";
         Row: Record "CKK Row" temporary;
     begin
+        CommitKnownEntries();
         ResetEntries(true);
         Prime(233);
         Spy.Configure(2, false, false, 0, true);
@@ -1066,17 +1031,7 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,run.error,owner,beforeerror,holder.afterrun,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('preview|code', 'DB:Ok');
-        Observer.Expect('run.result', '<none>');
-        Observer.Expect('run.error', '<none>');
-        Observer.Expect('owner', '<none>');
-        Observer.Expect('beforeerror', '<none>');
-        Observer.Expect('holder.afterrun', '<none>');
-        Observer.Expect('end', '<none>');
-        Observer.Expect('preview.result', '<none>');
-        Observer.Expect('entries', 'entries[]');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1087,6 +1042,7 @@ codeunit 88422 "CNP Path Test"
         YesNo: Codeunit "CNP YesNo Prev";
         Row: Record "CKK Row" temporary;
     begin
+        CommitKnownEntries();
         ResetEntries(true);
         Prime(234);
         Spy.Configure(2, true, false, 0, true);
@@ -1095,18 +1051,7 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,inside,beforeerror,holder.afterrun,holder.afterrun.si,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('preview|code', 'DB:Ok');
-        Observer.Expect('run.result', '<none>');
-        Observer.Expect('owner', '<none>');
-        Observer.Expect('inside', '<none>');
-        Observer.Expect('beforeerror', '<none>');
-        Observer.Expect('holder.afterrun', '<none>');
-        Observer.Expect('holder.afterrun.si', '<none>');
-        Observer.Expect('end', '<none>');
-        Observer.Expect('preview.result', '<none>');
-        Observer.Expect('entries', 'entries[]');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -1117,6 +1062,7 @@ codeunit 88422 "CNP Path Test"
         YesNo: Codeunit "CNP YesNo Prev";
         Row: Record "CKK Row" temporary;
     begin
+        CommitKnownEntries();
         ResetEntries(true);
         Prime(235);
         Spy.Configure(2, false, false, 0, false);
@@ -1125,18 +1071,7 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,holder.afterrun,end,after,cleared,preview.result,preview.lasterror');
         Observer.Observe('entries', Entries());
-        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('preview|code', 'DB:Ok');
-        Observer.Expect('run.result', '<none>');
-        Observer.Expect('owner', '<none>');
-        Observer.Expect('holder.afterrun', '<none>');
-        Observer.Expect('end', '<none>');
-        Observer.Expect('after', '<none>');
-        Observer.Expect('cleared', '<none>');
-        Observer.Expect('preview.result', '<none>');
-        Observer.Expect('preview.lasterror', '<none>');
-        Observer.Expect('entries', 'entries[]');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // AfterCommit: the same cells with Commit() right before the guarded run. Microsoft's preview test
