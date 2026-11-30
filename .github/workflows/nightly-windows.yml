@@ -1101,7 +1101,7 @@ jobs:
         run: |
           python .github/scripts/isolation-probe-results.py \
             --title "Two handlers of one kind in one [HandlerFunctions] list (al-runner #9712)" \
-            --note "Not part of the headline above. Each test of LT RP Reader P9 (79421) states what the probe runner recorded for a cell of LT RP P9 Two Handlers (79420): the trigger sequence, the reading the test body logged, and the GetLastErrorText OnAfterTestRun saw. The cells fail on purpose with 'The following UI handlers were not executed', except P9_OneHandler_Control." \
+            --note "Not part of the headline above. Each test of LT RP Reader P9 (79421) states what the probe runner recorded for a cell of LT RP P9 Two Handlers (79420): the trigger sequence, the reading the test body logged, and the GetLastErrorText OnAfterTestRun saw. The cells fail on purpose with 'The following UI handlers were not executed', except P9_OneHandler_Control, which passes, and P9_MessageThenError, which fails with its own error 'boom'." \
             --fixture tests/al-language-isolation-probe/src/RpP9TwoHandlers.al \
             --run "TestIsolation = Codeunit (runner 61330)=xunit-two-handlers-codeunit.xml" \
             --run "TestIsolation = Function (runner 61331)=xunit-two-handlers-function.xml" \
