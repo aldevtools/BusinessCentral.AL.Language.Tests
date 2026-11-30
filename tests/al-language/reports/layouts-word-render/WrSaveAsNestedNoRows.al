@@ -21,7 +21,7 @@
 //   of the empty view.
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings, both 27.5 legs alike, so
 //   they hold on every version with no version guard.
-//   For the review cells, too, CI on 27.5 gave the same readings.
+//   For the review cells, too, CI on 27.5 gave the same readings. Second review round: see the comment above report 91748.
 // BC versions: 27, 28, 29 by CI
 report 91740 "RPT SaveNest Rows"
 {
