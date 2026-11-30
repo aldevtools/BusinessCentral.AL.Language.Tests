@@ -2,9 +2,11 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-commitbehavior-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 88447-88467 (GRV Kind, GRV Act Type, GRV X, GRV Y, GRV W, GRV D,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 88447-88477 (GRV Kind, GRV Act Type, GRV X, GRV Y, GRV W, GRV D,
 //   GRV A3, GRV S2, GRV Order Card, GRV Invoice Card, GRV Credit Memo Card, GRV Return Order Card, GRV Mode, GRV Steps, GRV Inner D,
-//   GRV Inner A3, GRV Inner S2, GRV Preview, GRV YesNo, GRV Tests, GRV W Holder)
+//   GRV Inner A3, GRV Inner S2, GRV Preview, GRV YesNo, GRV Tests, GRV W Holder, GRV Seq Mgt, GRV Preview Handler, GRV GL Post,
+//   GRV To GL, GRV Item Post, GRV Post Invoice, GRV Inner Post, GRV Post YesNo, GRV Inv Posting, GRV E) and the interface
+//   "GRV Invoice Posting"
 // Probe: from al-runner issue 9469 (guarded Codeunit.Run with Consistent(false), follow-up of ConsistentGuardedRunRecTwoKey.al and
 //   ConsistentGuardedRunPageConst.al). The posting preview flow: a page action or the test calls a "Yes/No" codeunit's Preview(Rec),
 //   which binds itself and calls Preview(Subscriber, RecVar) of a preview codeunit; its [CommitBehavior(CommitBehavior::Error)]
@@ -33,6 +35,20 @@
 //     ThenFieldError: commit,commit,fwa,twa,fwa,ferr; Post_InvoiceCard_CommitAfterLiftThenFieldError: commit,fwa,twa,commit,fwa,ferr.
 //     The same three with the end mark set by another variable than the lifted one: ...OtherVariable (fwb instead of the last fwa)
 //     and ...OtherHolder (hfa,hta lift, hfb marks at the end).
+//   - Doc_<Page>_DeepHolders / _DeepHoldersFirst (kind 'dd'; the call structure of Microsoft's purchase posting preview): the
+//     subscriber runs GRV Inner Post guarded. Steps: seqactive = the SingleInstance GRV Seq Mgt state is active from an earlier
+//     preview; seqstart = its preview start (lifts an active state with Consistent(true), then inserts and marks Consistent(false) on
+//     a local of the SingleInstance codeunit); pcloc = a local GRV Preview Handler instance marks GRV Y; item = GRV Item Post inserts
+//     GRV E with Insert(true), so the bound GRV Preview Handler instance marks GRV Y again; deferred = holder A (the global GRV W of the
+//     GRV GL Post held by GRV To GL held by GRV Item Post) marks, inserts, marks, then lifts, inserts, lifts; blf/bl = holder B (the
+//     global GRV GL Post of GRV Inner Post, passed by var through the interface held in a global) marks twice / lifts twice.
+//     DeepHolders = seqactive,seqstart,pcloc,item,deferred,blf,bl,err (Order, Invoice, CreditMemo, ReturnOrder, InvoiceTpFilter);
+//     DeepHoldersFirst = the same without seqactive (Invoice, InvoiceTpFilter); InvoiceTpFilter only: _DeepHoldersBMarkedTwice
+//     (blf twice) and _DeepStartThenError (seqstart,err). Order, CreditMemo, ReturnOrder and InvoiceTpFilter also get the
+//     _AgainLiftedTwoHoldersInterleaved and _AgainLiftedTwoVarsTwoRows cells of the Invoice page.
+//   - Post_InvoiceCard_DeepHoldersCommitsThenFieldError: the Invoice card's PostDeep action: Commit, then the guarded run of
+//     GRV Post YesNo through a codeunit id in a variable, which runs GRV Inner Post unguarded. Steps seqstop,commit,commit,
+//     deferred,blf,ferr.
 //   Steps: startx = insert a row into GRV X and Consistent(false) on that local variable (gone when the step returns);
 //   fxa/fxc/fya/fyc/fwa/fwb = Consistent(false) on the variable XA/XC/YA/YC/WA/WB; txb/twa/twb = Consistent(true) on XB/WA/WB;
 //   hfa/hfb = Consistent(false) and hta/htb = Consistent(true) on the global W of the holder instance HA/HB; iwa1/iwb2 = insert
@@ -51,6 +67,9 @@
 //   - Post_InvoiceCard_CommitThenFieldError: no CommitBehavior; the Commit inside the run works, then the FieldError ends the run
 //     with run=No, code NCLCSRTS:TableErrorStr. The same with two Commits before the marks (TwoCommits) and with the second Commit
 //     after the lift (CommitAfterLift), and in all three when the end mark comes from another variable than the lifted one.
+//   - The deep cells give the same result: run=No, text 'inner failed', code Dialog for every Doc deep cell (also the seqactive
+//     variant, holder B marked twice, and the start-then-error cell); no row of GRV E is durable (e=0). The deep Post cell gives
+//     run=No with text "Name must not be y1 in GRV Y Id='1'." and code NCLCSRTS:TableErrorStr after its two Commits.
 //   The log shows the work date as WORKDATE (it differs between BC builds).
 // local object: the tests must commit (a guarded Codeunit.Run commits), and the preview flow is the code under test.
 // BC versions: 27.5, 28.5, 29.0
@@ -1956,7 +1975,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'Order', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1965,7 +1991,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'Invoice', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1974,7 +2007,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'CreditMemo', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1983,7 +2023,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'ReturnOrder', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1992,7 +2039,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'InvoiceTpFilter', 'seqactive,seqstart,pcloc,item,deferred,blf,bl,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2001,7 +2055,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'Invoice', 'seqstart,pcloc,item,deferred,blf,bl,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2010,7 +2071,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'InvoiceTpFilter', 'seqstart,pcloc,item,deferred,blf,bl,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2019,7 +2087,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'InvoiceTpFilter', 'seqstart,pcloc,item,deferred,blf,blf,bl,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2028,7 +2103,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'InvoiceTpFilter', 'seqstart,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2037,7 +2119,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         DeepCell(Observer, 'PostDeepInvoice', 'seqstop,commit,commit,deferred,blf,ferr');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;run=No;text=Name must not be y1 in GRV Y Id=''1''.;code=NCLCSRTS:TableErrorStr;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=2 name=i1;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable e', 'e=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2046,7 +2135,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'Order', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2055,7 +2150,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'Order', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Order] g4=[] g6=[] count=1 name=o1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2064,7 +2165,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'CreditMemo', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2073,7 +2180,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'CreditMemo', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Credit Memo] g4=[] g6=[] count=1 name=c1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2082,7 +2195,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'ReturnOrder', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2091,7 +2210,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'ReturnOrder', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Return Order] g4=[] g6=[] count=1 name=r1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2100,7 +2225,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'InvoiceTpFilter', 'startx,hfa,hfb,hta,htb,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2109,6 +2240,12 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 'd', 'InvoiceTpFilter', 'startx,iwa1,iwb2,fwa,twa,fwb,twb,fya,fyc,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;arg fg=0 g0=[No.: 1, Date Filter: ''''..WORKDATE] g1=[] g2=[Doc Kind: Invoice] g4=[] g6=[] count=1 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Verify();
     end;
 }
