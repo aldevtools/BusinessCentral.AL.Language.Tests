@@ -3,7 +3,7 @@
 // Scope: in-scope
 // local object: an Update report run without its request page inside an asserterror, after the session's type is set to Update,
 //   is what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 97190, report 97191, codeunit 97192, test codeunit 97193
+// Fixtures used: Probe Observer (codeunit 69160); own table 97186, report 97187, codeunit 97188, test codeunit 97189
 // Probe (al-runner issue 8976): the sibling of "TxU Update Report Tx" (record/TxTypeUpdateReport.al), whose no-world cells run the
 //   report outside an asserterror. Here the test method calls the steps of Library - Manufacturing.RefreshProdOrder inside an
 //   asserterror (Commit, CurrentTransactionType(Update), RunModal of a TransactionType = Update report without its request page),
@@ -16,11 +16,11 @@
 //   Each of these runs with the filter path (the caller filters the record) and with the Get path of the library.
 //   Measured: no world in every cell. The trapped error rolls back the report's Modify, keeps the row the first Commit
 //   committed, and the session's type after the asserterror is Update (the library's set back did not run). Observed on local
-//   bc-linux legs of BC 29.0 and 28.5 (the CI setup); BC 27.5 is left to CI.
+//   bc-linux legs of BC 29.0, 28.5 and 27.5 (the CI setup).
 //   The session's type carries into the next test method, so every test ends with Commit() and
 //   CurrentTransactionType(TransactionType::UpdateNoLocks).
 // BC versions: 27, 28, 29
-table 97190 "TxA Row"
+table 97186 "TxA Row"
 {
     DataClassification = SystemMetadata;
 
@@ -39,7 +39,7 @@ table 97190 "TxA Row"
 
 // Shaped like report 99001025 "Refresh Production Order": a request page, TransactionType = Update, and a data item the caller
 // filters with SetTableView, whose rows the report modifies. A row with Fail set fails a TestField after the Modify.
-report 97191 "TxA Refresh Report"
+report 97187 "TxA Refresh Report"
 {
     ProcessingOnly = true;
     TransactionType = Update;
@@ -88,8 +88,8 @@ report 97191 "TxA Refresh Report"
     end;
 }
 
-// The steps of Library - Manufacturing.RefreshProdOrder, around report 97191, in the procedure the test calls.
-codeunit 97192 "TxA Library"
+// The steps of Library - Manufacturing.RefreshProdOrder, around report 97187, in the procedure the test calls.
+codeunit 97188 "TxA Library"
 {
     procedure RefreshRow(var TxARow: Record "TxA Row")
     var
@@ -147,7 +147,7 @@ codeunit 97192 "TxA Library"
 
 // The tests are declaration-ordered and share a codeunit. TxA00 deletes this codeunit's rows, without an attribute, so the platform
 // commits the deletes at the test boundary: the tests below commit rows on purpose.
-codeunit 97193 "TxA Update Report AssertError"
+codeunit 97189 "TxA Update Report AssertError"
 {
     Subtype = Test;
     TestPermissions = Disabled;
