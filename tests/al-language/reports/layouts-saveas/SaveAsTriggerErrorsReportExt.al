@@ -1,9 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 77380 ("SAE Blob") of SaveAsTriggerErrors.al; own objects 77440..77449
+// Fixtures used: Probe Observer (codeunit 69160); table 77380 ("SAE Blob") of SaveAsTriggerErrors.al; own objects 77440..77457
 //   (SRX Mode, SRX Rdlc Rpt, SRX Rdlc Ext, SRX Word Rpt, SRX Word Ext, SRX Statement, SRX Cells, SRX SaveAs Report Ext Tests,
-//   SRX No Layout Rpt, SRX No Layout Ext)
+//   SRX No Layout Rpt, SRX No Layout Ext; for the column-only cells SRX Rdlc Col Rpt, SRX Rdlc Col Ext, SRX Word Col Rpt,
+//   SRX Word Col Ext, SRX Col Ext Tests, SRX Col Statement, SRX Col Cells; SRX No Layout Base Tests)
 // singleinstance-shared-on-purpose: "SRX Mode" carries the report, error site, format and call form from the cells into the
 //   report and extension triggers.
 // Probe (al-runner issue 8486): an error raised inside Report.SaveAs of a report with a layout AND a reportextension that has an
@@ -16,6 +17,18 @@
 //   al-runner issue's repro does, Ok := Rep.SaveAs('', ReportFormat::Pdf, OutS) on the RDLC report, with the error at site 1 and 5.
 //   SaveAsTriggerErrors.al measures only the static form, and only extensions without a trigger; TestReportExtensionTriggers.al
 //   measures the extension's OnPreReport error only for a report without a layout, as the Xml statement under asserterror.
+//   Column-only extensions (objects 77450..77456, at the end of this file): an RDLC and a Word report whose reportextension only
+//   adds a column, Error('E1') in the base OnPreReport, through the variable form in the six calls and as the assigned call.
+//   No layout, base OnPreReport (site 1): "SRX No Layout Base Tests" (77457), static and variable, at the end of this file.
+//   Both OnPreReports: no cell here raises in both. TestReportExtensionTriggers.al pins their order: the base report's
+//   OnPreReport runs first, then the extension's, on Report.Run (:244-250) and on Report.SaveAs as Xml (:283-294).
+// Facts (BC 29, and CI on 27.5):
+//   - The static and the variable form read the same in every cell. SaveAs never swallows the error: the statement raises it and
+//     the Boolean form answers false with its code and text (Dialog/E1 from the base, Dialog/E5 from the extension), in Pdf,
+//     Word and Xml, for RDLC and Word, with an extension that has a trigger and with one that only adds a column.
+//   - The extension's own OnPreReport error reads the same on Word as on RDLC.
+//   - No layout: Pdf and Word answer ReportNoLayout before any trigger runs; Xml reaches the trigger.
+//   - The controls save a non-empty file in every format and form (the RDLC control from the corpus CI).
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session); CI on 27.5 gave the same readings, both 27.5 legs alike. The
 //   two RDLC control tests (SaveAs_RdlcExt_Control_Static_SixCallForms, SaveAs_RdlcExt_Control_Variable_SixCallForms) assert the
 //   corpus CI readings, the same on 27.5, 28.5 and 29.0, both legs each: the local BC 29 cannot render RDLC. Every test holds on every
@@ -926,5 +939,31 @@ codeunit 77454 "SRX Col Ext Tests"
         Observer.Observe('Pdf assigned', 'ok=' + Format(Ok) + ', last=' + GetLastErrorCode() + '/' + GetLastErrorText());
         Observer.Expect('Pdf assigned', 'ok=No, last=Dialog/E1');
         Observer.Verify();
+    end;
+}
+
+// No layout, the base report's OnPreReport raises (site 1): the cell report 77448's base trigger is there for.
+codeunit 77457 "SRX No Layout Base Tests"
+{
+    Subtype = Test;
+
+    [Test]
+    procedure SaveAs_NoLayoutExt_BaseOnPreReport_Static_SixCallForms()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SRX Cells";
+    begin
+        Cells.Cell(Observer, Report::"SRX No Layout Rpt", 1, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_NoLayoutExt_BaseOnPreReport_Variable_SixCallForms()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SRX Cells";
+    begin
+        Cells.Cell(Observer, Report::"SRX No Layout Rpt", 1, true);
+        Observer.Finish();
     end;
 }
