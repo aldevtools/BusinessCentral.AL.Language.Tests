@@ -5,9 +5,11 @@
 //   codeunit (Subtype = Test). The install codeunit "LT TRI Install" runs one cell after the other and stores what each cell saw in
 //   "LT TRI Trace". The tests read those rows in the test session.
 // local object: the cells run at install time, so the facts are written by install code and read later by a test.
-// Install code must never fail (check-install-triggers.py lists "LT TRI Install"): every cell that can raise runs behind
-//   `if Codeunit.Run(...)` after a Commit(); the cells without an outer guard were seen not to raise on BC 27.5, 28.5 and 29.0.
-//   Every write is `if Insert() then;` into a DataPerCompany = false table.
+// Install code must never fail (check-install-triggers.py lists "LT TRI Install"). `if Codeunit.Run` cannot guard a cell in install code:
+//   it raises 'An error occurred and the transaction is stopped.' even after a Commit() (metadata/CmInstallLeads.al pins the same text).
+//   So the cells that can raise (C5, C6, C7) run inside a TryFunction and write nothing there; the other cells run unguarded, as the
+//   reporter's install code does, and were seen not to raise on BC 27.5, 28.5 and 29.0. Every write is `if Insert() then;` into a
+//   DataPerCompany = false table.
 // The subject test codeunits do nothing unless the SingleInstance "LT TRI Context" is active, and only "LT TRI Install" activates it.
 //   So in a normal test run they pass and write nothing; the message handler test calls Message so its handler runs.
 // singleinstance-shared-on-purpose: "LT TRI Context" is the trace of one install session; the two subject test codeunits only read
@@ -59,6 +61,7 @@ codeunit 76552 "LT TRI Context"
         BeforeMode: Integer;
         RunMode: Integer;
         FailOn: Boolean;
+        NoWrites: Boolean;
         Lines: Text;
 
     // BeforeMode: 0 = OnBeforeTestRun returns true, 1 = false for every call, 2 = true only for the OnRun call (FunctionName '').
@@ -71,7 +74,19 @@ codeunit 76552 "LT TRI Context"
         BeforeMode := NewBeforeMode;
         RunMode := NewRunMode;
         FailOn := NewFailOn;
+        NoWrites := false;
         Lines := '';
+    end;
+
+    // The cells that run inside a TryFunction write nothing: the server refuses writes inside a TryFunction.
+    procedure SetNoWrites()
+    begin
+        NoWrites := true;
+    end;
+
+    procedure GetNoWrites(): Boolean
+    begin
+        exit(NoWrites);
     end;
 
     procedure Stop()
@@ -156,6 +171,10 @@ codeunit 76553 "LT TRI Hook"
         Context: Codeunit "LT TRI Context";
         Effect: Record "LT TRI Effect";
     begin
+        if Context.GetNoWrites() then begin
+            Context.Add('no write ' + Name);
+            exit;
+        end;
         Effect.Init();
         Effect.Company := Context.Company();
         Effect.Cell := Context.Cell();
@@ -332,80 +351,104 @@ codeunit 76558 "LT TRI Runner Isol"
     end;
 }
 
-// The outer guard of the cells that can raise: install code runs it with `if Codeunit.Run(..)` after a Commit().
-codeunit 76559 "LT TRI Cell Run"
-{
-    trigger OnRun()
-    var
-        Context: Codeunit "LT TRI Context";
-        Hook: Codeunit "LT TRI Hook";
-    begin
-        case Context.Cell() of
-            'C5':
-                Codeunit.Run(Codeunit::"LT TRI Subject");
-            'C6':
-                begin
-                    Hook.WriteEffect('pre-insert');
-                    if Codeunit.Run(Codeunit::"LT TRI Runner") then
-                        Context.Add('inner run true')
-                    else
-                        Context.Add('inner run false err=' + GetLastErrorText());
-                end;
-            'C10', 'C10F':
-                Codeunit.Run(Codeunit::"LT TRI Runner Isol");
-            else
-                Codeunit.Run(Codeunit::"LT TRI Runner");
-        end;
-        Context.Add('cell run end');
-    end;
-}
-
 codeunit 76560 "LT TRI Install"
 {
     Subtype = Install;
 
     trigger OnInstallAppPerCompany()
     var
+        Context: Codeunit "LT TRI Context";
+        Hook: Codeunit "LT TRI Hook";
         Company: Text[30];
     begin
         Company := CopyStr(CompanyName(), 1, 30);
-        Guarded('C1', Company, 0, 0, false);
-        Guarded('C2', Company, 1, 0, false);
-        Guarded('C2B', Company, 2, 0, false);
-        Guarded('C4', Company, 0, 0, true);
-        Guarded('C5', Company, 0, 0, true);
-        Guarded('C6', Company, 0, 0, false);
-        Guarded('C7', Company, 0, 1, true);
-        Guarded('C8', Company, 0, 2, false);
-        Guarded('C10', Company, 0, 0, false);
-        Guarded('C10F', Company, 0, 0, true);
+        Commit();
+        Context.Start('C0', Company, 0, 0, false);
+        Context.Add('in write transaction after Commit=' + Format(Database.IsInWriteTransaction()));
+        Store('not run');
+
+        Context.Start('C1', Company, 0, 0, false);
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+        Store('unguarded');
+
+        Context.Start('C2', Company, 1, 0, false);
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+        Store('unguarded');
+
+        Context.Start('C2B', Company, 2, 0, false);
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+        Store('unguarded');
+
+        Context.Start('C4', Company, 0, 0, true);
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+        Store('unguarded');
+
+        Context.Start('C5', Company, 0, 0, true);
+        Context.SetNoWrites();
+        Store(Format(TryRunSubject()));
+
+        Context.Start('C6', Company, 0, 0, false);
+        Hook.WriteEffect('pre-insert');
+        Context.SetNoWrites();
+        Store(Format(TryIfRunRunner()));
+
+        Context.Start('C7', Company, 0, 1, true);
+        Context.SetNoWrites();
+        Store(Format(TryRunRunner()));
+
+        Context.Start('C8', Company, 0, 2, false);
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+        Store('unguarded');
+
+        Context.Start('C10', Company, 0, 0, false);
+        Codeunit.Run(Codeunit::"LT TRI Runner Isol");
+        Store('unguarded');
+
+        Context.Start('C10F', Company, 0, 0, true);
+        Codeunit.Run(Codeunit::"LT TRI Runner Isol");
+        Store('unguarded');
     end;
 
     trigger OnInstallAppPerDatabase()
-    begin
-        Guarded('C3', '#DB', 0, 0, false);
-    end;
-
-    local procedure Guarded(Cell: Code[10]; Company: Text[30]; BeforeMode: Integer; RunMode: Integer; FailOn: Boolean)
     var
         Context: Codeunit "LT TRI Context";
-        Ok: Boolean;
     begin
-        Commit();
-        Context.Start(Cell, Company, BeforeMode, RunMode, FailOn);
-        ClearLastError();
-        Ok := Codeunit.Run(Codeunit::"LT TRI Cell Run");
-        Context.Add('install after run');
-        Store(Format(Ok), GetLastErrorText(), GetLastErrorCode());
+        Context.Start('C3', '#DB', 0, 0, false);
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+        Store('unguarded');
     end;
 
-    local procedure Store(RunOk: Text; ErrorText: Text; ErrorCode: Text)
+    [TryFunction]
+    local procedure TryRunSubject()
+    begin
+        Codeunit.Run(Codeunit::"LT TRI Subject");
+    end;
+
+    [TryFunction]
+    local procedure TryIfRunRunner()
+    var
+        Context: Codeunit "LT TRI Context";
+    begin
+        if Codeunit.Run(Codeunit::"LT TRI Runner") then
+            Context.Add('inner run true')
+        else
+            Context.Add('inner run false err=' + GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure TryRunRunner()
+    begin
+        Codeunit.Run(Codeunit::"LT TRI Runner");
+    end;
+
+    local procedure Store(RunOk: Text)
     var
         Context: Codeunit "LT TRI Context";
         Trace: Record "LT TRI Trace";
         Effect: Record "LT TRI Effect";
         Effects: Text;
     begin
+        Context.Add('install after run');
         Context.Stop();
         Effect.SetRange(Company, Context.Company());
         Effect.SetRange(Cell, Context.Cell());
@@ -418,9 +461,10 @@ codeunit 76560 "LT TRI Install"
         Trace.Cell := Context.Cell();
         Trace.Trace := CopyStr(Context.Joined(), 1, MaxStrLen(Trace.Trace));
         Trace."Run Ok" := CopyStr(RunOk, 1, MaxStrLen(Trace."Run Ok"));
-        Trace."Error Text" := CopyStr(ErrorText, 1, MaxStrLen(Trace."Error Text"));
-        Trace."Error Code" := CopyStr(ErrorCode, 1, MaxStrLen(Trace."Error Code"));
+        Trace."Error Text" := CopyStr(GetLastErrorText(), 1, MaxStrLen(Trace."Error Text"));
+        Trace."Error Code" := CopyStr(GetLastErrorCode(), 1, MaxStrLen(Trace."Error Code"));
         Trace.Effects := CopyStr(Effects, 1, MaxStrLen(Trace.Effects));
         if Trace.Insert() then;
+        ClearLastError();
     end;
 }

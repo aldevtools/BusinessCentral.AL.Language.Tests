@@ -41,6 +41,15 @@ codeunit 76561 "LT TRI Install Tests"
     end;
 
     [Test]
+    procedure InstallPerCompany_CommitThenWriteTransaction_Trace()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCell(Observer, ThisCompany(), 'C0');
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure InstallPerCompany_RunnerBeforeTrue_Trace()
     var
         Observer: Codeunit "Probe Observer";
