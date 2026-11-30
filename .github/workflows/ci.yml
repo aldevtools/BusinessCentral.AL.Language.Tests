@@ -363,6 +363,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
       test_app_dirs:        "tests/al-language"
       # The quoted range after || is this job's full range. Every job's full range is 50000..99999, every id a test app
       # can use, so a new id block never needs an edit here (the runner reads the Subtype = Test codeunits of the test
@@ -455,7 +457,7 @@ jobs:
       # published for al-language-onprem's dependency on the shared Assert fixture to
       # resolve. Its own tests are not run in this job - the test job above owns them.
       # G, H, J and K (app logos of other JPEG sizes, read only by session-system/UsAppLogoJpegSizes.al of this app) are
-      # published only in this job, after E: nothing depends on them and no other job reads them.
+      # published only in this job, after E and before M and F: nothing depends on them and no other job reads them.
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-a
@@ -469,6 +471,8 @@ jobs:
         tests/al-language-xapp-h
         tests/al-language-xapp-j
         tests/al-language-xapp-k
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-onprem"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-onprem'] || '50000..99999' }}
@@ -515,6 +519,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-onprem-dotnet"
       assembly_probing_paths: |
@@ -592,6 +598,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-testlibraries"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-testlibraries'] || '81550..81649' }}
@@ -645,6 +653,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-trywrite-allowed"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-trywrite-allowed'] || '81700..81749' }}
