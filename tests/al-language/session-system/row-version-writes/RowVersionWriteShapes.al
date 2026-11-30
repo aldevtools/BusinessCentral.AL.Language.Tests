@@ -29,7 +29,9 @@
 // stays at its start value and below LastUsedRowVersion() + 1 in every shape. After every shape the next Insert gets LastUsedRowVersion() + 1.
 // LastUsedRowVersion() is database wide, and corpus CI runs the whole app, so other sessions can write between two reads. Such a write only
 // raises the value. Each test therefore runs its body up to four times and passes on the first attempt whose observations all match; a
-// difference that is the same on every attempt still fails (the pattern of PlTRowVersionValue.al, corpus issue 1063).
+// difference that is the same on every attempt still fails (the pattern of PlTRowVersionValue.al, corpus issue 1063). Four retries were not
+// enough on a busy BC 28.5 job (corpus issue 1684), so the cells that compare the value with the row written last assert only what holds
+// with or without a foreign write: last/row 'same or greater', row2/last 'same or less'. The equal readings above are what quiet runs gave.
 // BC versions: 27+
 
 table 76640 "RVS Row"
@@ -81,6 +83,23 @@ codeunit 76642 "RVS Steps"
         exit('less');
     end;
 
+    // LastUsedRowVersion() against the SystemRowVersion of a row this session wrote, and the reverse (RelAtMost). The value is
+    // database-wide: a write of another session between the write and the read raises it, so a measured 'same' can read 'greater'
+    // (or 'less' in the reverse) on a busy database (corpus issue 1684). Only the relation that holds either way is asserted.
+    procedure RelAtLeast(Last: BigInteger; RowVersion: BigInteger): Text
+    begin
+        if Last >= RowVersion then
+            exit('same or greater');
+        exit('less');
+    end;
+
+    procedure RelAtMost(RowVersion: BigInteger; Last: BigInteger): Text
+    begin
+        if RowVersion <= Last then
+            exit('same or less');
+        exit('greater');
+    end;
+
     // Empties both tables, seeds Seed committed rows 1..Seed in "RVS Row", commits, then reads the start values.
     procedure Start(Seed: Integer)
     var
@@ -110,7 +129,7 @@ codeunit 76642 "RVS Steps"
         MinActive := MinimumActiveRowVersion();
         Observer.Observe(Tag + ' last/prev', Rel(Last, Prev));
         if RowVersion <> 0 then
-            Observer.Observe(Tag + ' last/row', Rel(Last, RowVersion));
+            Observer.Observe(Tag + ' last/row', RelAtLeast(Last, RowVersion));
         Observer.Observe(Tag + ' min/min0', Rel(MinActive, Min0));
         Observer.Observe(Tag + ' min/last1', Rel(MinActive, Last + 1));
         Prev := Last;
@@ -169,11 +188,11 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Next(Observer, 'after');
         Observer.Expect('modify row/ins', 'greater');
         Observer.Expect('modify last/prev', 'greater');
-        Observer.Expect('modify last/row', 'same');
+        Observer.Expect('modify last/row', 'same or greater');
         Observer.Expect('modify min/min0', 'same');
         Observer.Expect('modify min/last1', 'less');
         Observer.Expect('get last/prev', 'same');
-        Observer.Expect('get last/row', 'same');
+        Observer.Expect('get last/row', 'same or greater');
         Observer.Expect('get min/min0', 'same');
         Observer.Expect('get min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -214,11 +233,11 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Snap(Observer, 'checked2', Row.SystemRowVersion);
         Steps.Next(Observer, 'after');
         Observer.Expect('checked1 last/prev', 'greater');
-        Observer.Expect('checked1 last/row', 'same');
+        Observer.Expect('checked1 last/row', 'same or greater');
         Observer.Expect('checked1 min/min0', 'same');
         Observer.Expect('checked1 min/last1', 'less');
         Observer.Expect('checked2 last/prev', 'greater');
-        Observer.Expect('checked2 last/row', 'same');
+        Observer.Expect('checked2 last/row', 'same or greater');
         Observer.Expect('checked2 min/min0', 'same');
         Observer.Expect('checked2 min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -257,7 +276,7 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Snap(Observer, 'getmodify', Row.SystemRowVersion);
         Steps.Next(Observer, 'after');
         Observer.Expect('getmodify last/prev', 'greater');
-        Observer.Expect('getmodify last/row', 'same');
+        Observer.Expect('getmodify last/row', 'same or greater');
         Observer.Expect('getmodify min/min0', 'same');
         Observer.Expect('getmodify min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -301,11 +320,11 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Next(Observer, 'after');
         Observer.Expect('modify row/before', 'greater');
         Observer.Expect('modify last/prev', 'greater');
-        Observer.Expect('modify last/row', 'same');
+        Observer.Expect('modify last/row', 'same or greater');
         Observer.Expect('modify min/min0', 'same');
         Observer.Expect('modify min/last1', 'less');
         Observer.Expect('modify2 last/prev', 'greater');
-        Observer.Expect('modify2 last/row', 'same');
+        Observer.Expect('modify2 last/row', 'same or greater');
         Observer.Expect('modify2 min/min0', 'same');
         Observer.Expect('modify2 min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -451,7 +470,7 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Snap(Observer, 'deleteall', Ins);
         Steps.Next(Observer, 'after');
         Observer.Expect('deleteall last/prev', 'greater');
-        Observer.Expect('deleteall last/row', 'same');
+        Observer.Expect('deleteall last/row', 'same or greater');
         Observer.Expect('deleteall min/min0', 'same');
         Observer.Expect('deleteall min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -491,7 +510,7 @@ codeunit 76643 "RVS Write Shapes"
         Observer.Observe('count', Format(Row.Count()));
         Steps.Next(Observer, 'after');
         Observer.Expect('deleteall last/prev', 'greater');
-        Observer.Expect('deleteall last/row', 'same');
+        Observer.Expect('deleteall last/row', 'same or greater');
         Observer.Expect('deleteall min/min0', 'same');
         Observer.Expect('deleteall min/last1', 'less');
         Observer.Expect('count', '1');
@@ -529,7 +548,7 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Snap(Observer, 'deleteall', Ins);
         Steps.Next(Observer, 'after');
         Observer.Expect('deleteall last/prev', 'greater');
-        Observer.Expect('deleteall last/row', 'same');
+        Observer.Expect('deleteall last/row', 'same or greater');
         Observer.Expect('deleteall min/min0', 'same');
         Observer.Expect('deleteall min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -565,8 +584,8 @@ codeunit 76643 "RVS Write Shapes"
         Row.Truncate();
         Steps.Snap(Observer, 'truncate', Ins);
         Steps.Next(Observer, 'after');
-        // 'truncate last/row' is observed, not asserted: BC on Windows (27.5, 29.0) gives greater, BC on Linux in corpus CI gives same on
-        // 27.5, 28.5 and 29.0. Linux suspect, see https://github.com/aldevtools/MsDyn365Bc.On.Linux/issues/243
+        // 'truncate last/row' is observed, not asserted: BC on Windows (27.5, 29.0) gave greater, BC on Linux in corpus CI gave same on
+        // 27.5, 28.5 and 29.0 (read with the exact relation, before issue 1684). Linux suspect, see https://github.com/aldevtools/MsDyn365Bc.On.Linux/issues/243
         Observer.Ignore('truncate last/row');
         Observer.Expect('truncate last/prev', 'greater');
         Observer.Expect('truncate min/min0', 'same');
@@ -607,7 +626,7 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Snap(Observer, 'delete', Ins);
         Steps.Next(Observer, 'after');
         Observer.Expect('delete last/prev', 'greater');
-        Observer.Expect('delete last/row', 'same');
+        Observer.Expect('delete last/row', 'same or greater');
         Observer.Expect('delete min/min0', 'same');
         Observer.Expect('delete min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -648,7 +667,7 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Next(Observer, 'after');
         Observer.Expect('rename row/ins', 'greater');
         Observer.Expect('rename last/prev', 'greater');
-        Observer.Expect('rename last/row', 'same');
+        Observer.Expect('rename last/row', 'same or greater');
         Observer.Expect('rename min/min0', 'same');
         Observer.Expect('rename min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -685,20 +704,22 @@ codeunit 76643 "RVS Write Shapes"
         Steps.InsertRow(1);
         Ins := Steps.InsertRow(2);
         Row.ModifyAll(Name, 'x');
-        Steps.Snap(Observer, 'modifyall', Ins);
+        Steps.Snap(Observer, 'modifyall', 0);
         Last := LastUsedRowVersion();
+        // Exact on purpose: ModifyAll gives the rows new versions above Ins, and a write of another session only raises Last further.
+        Observer.Observe('modifyall last/row', Steps.Rel(Last, Ins));
         Row.Get(2);
         Version2 := Row.SystemRowVersion;
-        Observer.Observe('modifyall row2/last', Steps.Rel(Version2, Last));
+        Observer.Observe('modifyall row2/last', Steps.RelAtMost(Version2, Last));
         Row.Get(1);
         Observer.Observe('modifyall row1/last', Steps.Rel(Row.SystemRowVersion, Last));
         Observer.Observe('modifyall row1/row2', Steps.Rel(Row.SystemRowVersion, Version2));
         Steps.Next(Observer, 'after');
         Observer.Expect('modifyall last/prev', 'greater');
-        Observer.Expect('modifyall last/row', 'greater');
         Observer.Expect('modifyall min/min0', 'same');
         Observer.Expect('modifyall min/last1', 'less');
-        Observer.Expect('modifyall row2/last', 'same');
+        Observer.Expect('modifyall last/row', 'greater');
+        Observer.Expect('modifyall row2/last', 'same or less');
         Observer.Expect('modifyall row1/last', 'less');
         Observer.Expect('modifyall row1/row2', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -744,16 +765,16 @@ codeunit 76643 "RVS Write Shapes"
         Steps.Snap(Observer, 'modify2', Other.SystemRowVersion);
         Steps.Next(Observer, 'after');
         Observer.Expect('insert2 last/prev', 'greater');
-        Observer.Expect('insert2 last/row', 'same');
+        Observer.Expect('insert2 last/row', 'same or greater');
         Observer.Expect('insert2 min/min0', 'same');
         Observer.Expect('insert2 min/last1', 'less');
         Observer.Expect('insert2 other/row', 'less');
         Observer.Expect('modify1 last/prev', 'greater');
-        Observer.Expect('modify1 last/row', 'same');
+        Observer.Expect('modify1 last/row', 'same or greater');
         Observer.Expect('modify1 min/min0', 'same');
         Observer.Expect('modify1 min/last1', 'less');
         Observer.Expect('modify2 last/prev', 'greater');
-        Observer.Expect('modify2 last/row', 'same');
+        Observer.Expect('modify2 last/row', 'same or greater');
         Observer.Expect('modify2 min/min0', 'same');
         Observer.Expect('modify2 min/last1', 'less');
         Observer.Expect('after next/last1', 'same');
@@ -812,11 +833,11 @@ codeunit 76643 "RVS Write Shapes"
         Observer.Expect('watermark min/min0', 'same');
         Observer.Expect('watermark min/last1', 'less');
         Observer.Expect('checked last/prev', 'greater');
-        Observer.Expect('checked last/row', 'same');
+        Observer.Expect('checked last/row', 'same or greater');
         Observer.Expect('checked min/min0', 'same');
         Observer.Expect('checked min/last1', 'less');
         Observer.Expect('modify last/prev', 'greater');
-        Observer.Expect('modify last/row', 'same');
+        Observer.Expect('modify last/row', 'same or greater');
         Observer.Expect('modify min/min0', 'same');
         Observer.Expect('modify min/last1', 'less');
     end;

@@ -14,6 +14,11 @@ import sys
 from pathlib import Path
 
 ALLOWED = {
+    # corpus issue 1614: makes six number sequences only when NumberSequence.Exists says they are missing; no table
+    # writes. (SeqNextHubFunction.al) Named exception, approved by the owner on 2026-11-29: a sequence that exists before
+    # the test runner's Function isolation starts can only come from install code; made in OnRun, a test rollback on
+    # BC 28.5 sometimes removed it. Any further install codeunit needs its own owner decision.
+    'tests/al-language codeunit 73339',  # "LT SQH Install"
     # Issue 8954: local DotNet builders only in a write-free TryFunction; observation uses Get/Insert/Modify(false).
     'tests/al-language-onprem-dotnet codeunit 99452',
     # Workbook pipeline in a TryFunction: temporary Excel rows only, no persistent writes inside it;
@@ -71,6 +76,11 @@ ALLOWED = {
     'tests/al-language-xapp-a codeunit 96293',  # "LT CMFK XA Install"
     'tests/al-language-xapp-b codeunit 96298',  # "LT CMFK XB Install"
     'tests/al-language-xapp-d codeunit 96307',  # "LT CMFK XD Install"
+    # al-runner issues 8954 and 6924: what AllObj shows during another app's install; reads run in TryFunctions, the only write is
+    # `if Insert() then;` into a DataPerCompany = false log. (AllObjInstallXa.al, AllObjInstallXb.al, AllObjInstallXd.al)
+    'tests/al-language-xapp-a codeunit 94694',  # "INS AllObj Inst XA Install"
+    'tests/al-language-xapp-b codeunit 61385',  # "INS AllObj Inst XB Install"
+    'tests/al-language-xapp-d codeunit 61395',  # "INS AllObj Inst XD Install"
     # (ALTInstallProbe.al)
     'tests/al-language codeunit 60838',  # "ALT Install Probe"
     'tests/al-language codeunit 50302',  # "LT UR Install Low"
