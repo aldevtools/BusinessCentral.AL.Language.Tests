@@ -21,8 +21,8 @@
 //     pull request 1691) Rec.DescribeTwo(Rec, 7), a table procedure with a second parameter, and the group 2 filter on the second
 //     primary key field ("Line No." = 10000) with Rec.Describe(Rec);
 //   - a temporary record with an ad hoc key (SetCurrentKey on a field no key declares) handed by value to a parameter that is not
-//     declared temporary; and the same with a SetRange on the temporary record first, on the primary key's Line No. and on the
-//     ad hoc key's field Note, which no key declares (al-runner issue 9662).
+//     declared temporary; and the same with a SetRange on the temporary record first, on the primary key's Line No., on its Head
+//     No. (the review of AL Runner pull request 9683) and on the ad hoc key's field Note, which no key declares (al-runner issue 9662).
 //   Readings in the callee, as in ByValueRecordViewListPart.al: its filter group, key and order, its filters per filter group (-1 to
 //   6), Count, the fields it holds, Find() and the fields it reads then. Shape 1 adds seq: SetCurrentKey on the primary key,
 //   SetRange("Line No.", 20000), FindFirst, Mark(true), SetRange("Line No."), MarkedOnly(true), Count. Shape 3 adds other: a local
@@ -31,7 +31,8 @@
 //   SingleInstance log (the last call wins), so a trigger that runs more than once logs its last run.
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first seventeen tests: CI on 27.5 gave the same readings,
 //   both 27.5 legs alike, so they hold on every version with no version guard. The two review cells of corpus pull request 1691: CI
-//   on 27.5 gave the same readings too.
+//   on 27.5 gave the same readings too. ByValue_TemporaryAdHocKeyHeadNoFilter_ToStoredParameter is asserted for BC 28 and later; on
+//   BC 27.5 it is an observe round.
 // BC versions: 27, 28, 29 by CI
 
 table 97190 "REC BVPage Head"
@@ -914,5 +915,26 @@ codeunit 97199 "REC BVPage Tests"
         Jnl.Close();
         Observer.Expect('journal', 'callee grp=0 key=Head No.,Line No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=3 holds=H1/10000 amount=5 note=old kind=K2 find=Yes reads=H1/10000 amount=5 note=old kind=K2 other=grp=0 -1={} 0={Kind: K1} 1={} 2={} 3={} 4={} 5={} 6={} n=2;caller grp=0 -1={} 0={} 1={} 2={Line No.: 10000} 3={} 4={} 5={} 6={} n=2');
         Observer.Verify();
+    end;
+
+    // As ByValue_TemporaryAdHocKeyFiltered_ToStoredParameter, with the filter on the first primary key field instead:
+    // SetRange("Head No.", 'T'), the value every temporary row holds (review of AL Runner pull request 9683).
+    [Test]
+    procedure ByValue_TemporaryAdHocKeyHeadNoFilter_ToStoredParameter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Callee: Codeunit "REC BVPage Callee";
+        Temp: Record "REC BVPage Row" temporary;
+    begin
+        Initialize();
+        AddTemp(Temp, 1, 'c');
+        AddTemp(Temp, 2, 'a');
+        AddTemp(Temp, 3, 'b');
+        Temp.SetCurrentKey(Note);
+        Temp.SetRange("Head No.", 'T');
+        Temp.FindFirst();
+        Observer.Observe('caller', 'key=' + Temp.CurrentKey() + ' filters={' + Temp.GetFilters() + '} view=' + Temp.GetView());
+        Observer.Observe('param', Callee.AdHocFiltered(Temp));
+        Observer.Finish();
     end;
 }
