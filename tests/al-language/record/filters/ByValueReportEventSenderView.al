@@ -19,6 +19,14 @@
 //   record in the sender's procedure), target (the second report's data item in its OnPreDataItem: filters, Count, key), and sub
 //   after (the subscriber's copy after the call). Each reading: filter group, filters of groups -1 to 6, Count, key, order,
 //   the fields, GetView. The source report breaks after its first row.
+// Facts (observed on a local BC 29.0 W1 Linux container; 27.5 and 28.5 by the local observe runs and the corpus CI):
+//   - the data item holds the DataItemTableView key (Kind,Id), its where filter in filter group 2 and the SetTableView filter in
+//     group 0;
+//   - the subscriber's by-value copy has the view of a fresh record (no filter in groups -1 to 6, filter group 0, the primary key,
+//     ascending, Count of the whole table) and the current row's fields, with and without IncludeSender and DataItemTableView;
+//   - handed on by var, the sender report's procedure (or a codeunit procedure) sees that same fresh view; SetRecFilter puts the
+//     current row's primary key filter in group 0 (Count 1); the second report's data item gets that filter from SetTableView;
+//   - the subscriber's copy keeps the SetRecFilter filter after the call (the var hand-on changed it).
 // BC versions: 27.5, 28.5, 29.0
 table 81990 "BTB Row"
 {
@@ -306,7 +314,13 @@ codeunit 81998 "BTB Report Event Tests"
         Source.UseRequestPage(false);
         Source.RunModal();
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('item', 'temp=No g0={Id: >=3} g2={Status: Released} grp=0 n=3 key=Kind,Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Kind,Id) WHERE(Id=FILTER(>=3))');
+        Observer.Expect('sub', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender before', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender after setrecfilter', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Expect('target', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=0 kind= status=Open name= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Expect('sub after', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +333,13 @@ codeunit 81998 "BTB Report Event Tests"
         Source.UseRequestPage(false);
         Source.RunModal();
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('item', 'temp=No g2={Status: Released} grp=0 n=4 key=Kind,Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Kind,Id)');
+        Observer.Expect('sub', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender before', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender after setrecfilter', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Expect('target', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=0 kind= status=Open name= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Expect('sub after', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -335,7 +355,13 @@ codeunit 81998 "BTB Report Event Tests"
         Source.UseRequestPage(false);
         Source.RunModal();
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('item', 'temp=No g0={Id: >=3} g2={Status: Released} grp=0 n=3 key=Kind,Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Kind,Id) WHERE(Id=FILTER(>=3))');
+        Observer.Expect('sub', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender before', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender after setrecfilter', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Expect('target', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=0 kind= status=Open name= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Expect('sub after', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -351,7 +377,13 @@ codeunit 81998 "BTB Report Event Tests"
         Source.UseRequestPage(false);
         Source.RunModal();
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('item', 'temp=No g0={Id: >=3} g2={Status: Released} grp=0 n=3 key=Kind,Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Kind,Id) WHERE(Id=FILTER(>=3))');
+        Observer.Expect('sub', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender before', '(not called)');
+        Observer.Expect('sender after setrecfilter', '(not called)');
+        Observer.Expect('target', '(not called)');
+        Observer.Expect('sub after', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -367,6 +399,12 @@ codeunit 81998 "BTB Report Event Tests"
         Plain.UseRequestPage(false);
         Plain.RunModal();
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('item', 'temp=No g0={Id: >=3} grp=0 n=3 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(>=3))');
+        Observer.Expect('sub', 'temp=No grp=0 n=5 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender before', '(not called)');
+        Observer.Expect('sender after setrecfilter', '(not called)');
+        Observer.Expect('target', '(not called)');
+        Observer.Expect('sub after', 'temp=No g0={Id: 3} grp=0 n=1 key=Id asc=Yes id=3 kind=K1 status=Released name=three view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(3))');
+        Observer.Verify();
     end;
 }

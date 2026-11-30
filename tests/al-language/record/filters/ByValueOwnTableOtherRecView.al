@@ -18,6 +18,12 @@
 //   - a table extension procedure handing its local record to a local procedure of the extension.
 //   The callee reads (callee) its filter group, the filters of groups -1 to 6, Count, key, order, the fields and GetView; then (own)
 //   sets its own filter on Doc No. and reads FindLast; the caller's record after the call (caller after).
+// Facts (observed on a local BC 29.0 W1 Linux container; 27.5 and 28.5 by the local observe runs and the corpus CI):
+//   - the callee's by-value copy has the view of a fresh record (no filter in groups -1 to 6, filter group 0, the primary key,
+//     ascending, Count of the whole table) and the field values set by Init and the assignments (Line No. 0), or the FindSet row;
+//   - its own filter and FindLast give the last line of the document; the caller keeps its filters, filter group, key and order;
+//   - the same with no receiver and the receiver form, from a procedure and from OnInsert, a local and a global record, and in a
+//     table extension.
 // BC versions: 27.5, 28.5, 29.0
 table 82020 "BTE Code"
 {
@@ -265,7 +271,10 @@ codeunit 82024 "BTE Other Record Tests"
         Setup(C);
         C.ApplyLines('plain');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No g0={Doc No.: D1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1),Kind=FILTER(K1)) next=40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -277,7 +286,10 @@ codeunit 82024 "BTE Other Record Tests"
         Setup(C);
         C.ApplyLines('none');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.) next=40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -289,7 +301,10 @@ codeunit 82024 "BTE Other Record Tests"
         Setup(C);
         C.ApplyLines('keydesc');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Kind,Line No. asc=No row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Kind,Line No.) ORDER(Descending) WHERE(Doc No.=FILTER(D1)) next=40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -301,7 +316,10 @@ codeunit 82024 "BTE Other Record Tests"
         Setup(C);
         C.ApplyLines('group2');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No g2={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.) next=40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -313,7 +331,10 @@ codeunit 82024 "BTE Other Record Tests"
         Setup(C);
         C.ApplyLines('receiver');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No g0={Doc No.: D1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1),Kind=FILTER(K1)) next=40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -326,7 +347,10 @@ codeunit 82024 "BTE Other Record Tests"
         C."Code" := 'S2';
         C.Insert(true);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No g0={Doc No.: D1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1),Kind=FILTER(K1)) next=40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -338,7 +362,10 @@ codeunit 82024 "BTE Other Record Tests"
         Setup(C);
         C.ApplyLines('global');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No g0={Doc No.: D1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1),Kind=FILTER(K1)) next=40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -350,7 +377,10 @@ codeunit 82024 "BTE Other Record Tests"
         Setup(C);
         C.ApplyLines('findset');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/10000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No g0={Doc No.: D1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=D1/10000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1),Kind=FILTER(K1)) next=40000');
+        Observer.Verify();
     end;
 
     [Test]
@@ -362,6 +392,9 @@ codeunit 82024 "BTE Other Record Tests"
         Setup(C);
         C.ExtApplyLines();
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('own', 'temp=No g0={Doc No.: D1} grp=0 n=3 key=Doc No.,Line No. asc=Yes row=D1/30000 kind=K1 descr=old view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1))');
+        Observer.Expect('caller after', 'temp=No g0={Doc No.: D1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=D1/0 kind=K1 descr=new view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(D1),Kind=FILTER(K1)) next=40000');
+        Observer.Verify();
     end;
 }

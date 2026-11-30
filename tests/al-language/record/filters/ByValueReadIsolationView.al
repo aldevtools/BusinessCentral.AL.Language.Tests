@@ -20,6 +20,14 @@
 //   in a Variant, then RecordRef.GetTable: ReadIsolation, GetFilters, Count, GetView, RecordId), sender ref (the copy's table
 //   procedure raises an IntegrationEvent(true, false); the subscriber's var Sender in a Variant, then RecordRef.GetTable), and
 //   caller after (the caller's record after the call).
+// Facts (observed on a local BC 29.0 W1 Linux container; 27.5 and 28.5 by the local observe runs and the corpus CI):
+//   - the by-value copy's ReadIsolation is Default whatever the caller set (UpdLock, ReadCommitted, RepeatableRead,
+//     ReadUncommitted, or LockTable, after which the caller's own ReadIsolation reads Default too);
+//   - the copy has the view of a fresh record (no filter in groups -1 to 6, filter group 0, the primary key, ascending, Count of the
+//     whole table) and the caller's current row; the same after a hand-on by var;
+//   - RecordRef.GetTable of the copy through a Variant, and of the var Sender of the copy's IncludeSender table event: ReadIsolation
+//     Default, no filters, Count of the whole table, the row's RecordId;
+//   - the caller keeps its ReadIsolation and filters after the call; the same into another codeunit and straight from the test.
 // BC versions: 27.5, 28.5, 29.0
 table 82010 "BTD Line"
 {
@@ -244,7 +252,13 @@ codeunit 82015 "BTD Read Isolation Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunCell(Observer, 'UpdLock', true, false);
-        Observer.Finish();
+        Observer.Expect('caller', 'iso=UpdLock temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Expect('copy', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('by var', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'iso=UpdLock temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -253,7 +267,13 @@ codeunit 82015 "BTD Read Isolation Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunCell(Observer, 'UpdLock', false, false);
-        Observer.Finish();
+        Observer.Expect('caller', 'iso=UpdLock temp=No grp=0 n=4 key=Id asc=Yes id=1 batch=B2 kind=K1 qty=1 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('copy', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=1 batch=B2 kind=K1 qty=1 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('by var', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=1 batch=B2 kind=K1 qty=1 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('ref', 'iso=Default f={} n=4 rid=BTD Line: 1 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'iso=Default f={} n=4 rid=BTD Line: 1 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'iso=UpdLock temp=No grp=0 n=4 key=Id asc=Yes id=1 batch=B2 kind=K1 qty=1 view=VERSION(1) SORTING(Id)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -262,7 +282,13 @@ codeunit 82015 "BTD Read Isolation Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunCell(Observer, 'UpdLock', true, true);
-        Observer.Finish();
+        Observer.Expect('caller', 'iso=UpdLock temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Expect('copy', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('by var', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'iso=UpdLock temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -271,7 +297,13 @@ codeunit 82015 "BTD Read Isolation Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunCell(Observer, 'ReadCommitted', true, false);
-        Observer.Finish();
+        Observer.Expect('caller', 'iso=ReadCommitted temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Expect('copy', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('by var', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'iso=ReadCommitted temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -280,7 +312,13 @@ codeunit 82015 "BTD Read Isolation Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunCell(Observer, 'RepeatableRead', true, false);
-        Observer.Finish();
+        Observer.Expect('caller', 'iso=RepeatableRead temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Expect('copy', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('by var', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'iso=RepeatableRead temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -289,7 +327,13 @@ codeunit 82015 "BTD Read Isolation Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunCell(Observer, 'ReadUncommitted', true, false);
-        Observer.Finish();
+        Observer.Expect('caller', 'iso=ReadUncommitted temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Expect('copy', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('by var', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'iso=ReadUncommitted temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -298,7 +342,13 @@ codeunit 82015 "BTD Read Isolation Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunCell(Observer, 'LockTable', true, false);
-        Observer.Finish();
+        Observer.Expect('caller', 'iso=Default temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Expect('copy', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('by var', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'iso=Default f={} n=4 rid=BTD Line: 3 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'iso=Default temp=No g0={Batch: B1, Kind: K1} grp=0 n=2 key=Id asc=Yes id=3 batch=B1 kind=K1 qty=3 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -317,6 +367,12 @@ codeunit 82015 "BTD Read Isolation Tests"
         Other.Take(L);
         Log.Put('caller after', Log.Describe(L));
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('caller', 'iso=UpdLock temp=No g0={Batch: B1} grp=0 n=3 key=Id asc=Yes id=2 batch=B1 kind=K2 qty=2 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1))');
+        Observer.Expect('copy', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=2 batch=B1 kind=K2 qty=2 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('by var', 'iso=Default temp=No grp=0 n=4 key=Id asc=Yes id=2 batch=B1 kind=K2 qty=2 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('ref', 'iso=Default f={} n=4 rid=BTD Line: 2 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('sender ref', 'iso=Default f={} n=4 rid=BTD Line: 2 view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'iso=UpdLock temp=No g0={Batch: B1} grp=0 n=3 key=Id asc=Yes id=2 batch=B1 kind=K2 qty=2 view=VERSION(1) SORTING(Id) WHERE(Batch=FILTER(B1))');
+        Observer.Verify();
     end;
 }

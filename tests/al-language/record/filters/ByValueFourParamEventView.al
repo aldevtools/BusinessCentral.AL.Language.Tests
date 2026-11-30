@@ -19,6 +19,13 @@
 //   head (the by-value records: filter group, filters of groups -1 to 6, Count, key, order, fields, GetView), ref line and ref head
 //   (the RecordRef: Number, IsTemporary, GetFilters, Count, KeyIndex, GetView, the Line No. field, RecordId), var line (the var
 //   parameter's fields); after the loop the publisher's own loop record (caller).
+// Facts (observed on a local BC 29.0 W1 Linux container; 27.5 and 28.5 by the local observe runs and the corpus CI):
+//   - the by-value line and header have the view of a fresh record (no filter in groups -1 to 6, filter group 0, the primary key,
+//     ascending, Count of the whole table) and the fields of the loop's current row and of the header read by Get;
+//   - RecordRef.GetTable of each (directly or through a Variant) gives the same: not temporary, no filters, Count of the whole table,
+//     key index 1, the row's field values and RecordId;
+//   - the same with four parameters or a subscriber that takes only the line, with a secondary key read descending and a group 2
+//     filter on the loop record, and with a header read by Get under a filter; the publisher's loop record keeps its view.
 // BC versions: 27.5, 28.5, 29.0
 table 82000 "BTC Head"
 {
@@ -278,7 +285,13 @@ codeunit 82005 "BTC Four Param Event Tests"
         Setup('four');
         Publisher.CopyLines('B1', 'O1', 'plain');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('line', 'temp=No grp=0 n=6 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('head', 'temp=No grp=0 n=2 key=No. asc=Yes no=B1 kind=H view=VERSION(1) SORTING(No.)');
+        Observer.Expect('ref line', 'no=82001 temp=No f={} n=6 keyidx=1 field2=30000 rid=BTC Line: B1,30000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref head', 'no=82000 temp=No f={} n=2 keyidx=1 field2=H rid=BTC Head: B1 view=VERSION(1) SORTING(No.)');
+        Observer.Expect('var line', 'O1/30000 4');
+        Observer.Expect('caller', 'temp=No g0={Doc No.: B1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -290,7 +303,13 @@ codeunit 82005 "BTC Four Param Event Tests"
         Setup('variant');
         Publisher.CopyLines('B1', 'O1', 'plain');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('line', 'temp=No grp=0 n=6 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('head', 'temp=No grp=0 n=2 key=No. asc=Yes no=B1 kind=H view=VERSION(1) SORTING(No.)');
+        Observer.Expect('ref line', 'no=82001 temp=No f={} n=6 keyidx=1 field2=30000 rid=BTC Line: B1,30000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref head', 'no=82000 temp=No f={} n=2 keyidx=1 field2=H rid=BTC Head: B1 view=VERSION(1) SORTING(No.)');
+        Observer.Expect('var line', 'O1/30000 4');
+        Observer.Expect('caller', 'temp=No g0={Doc No.: B1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -302,7 +321,13 @@ codeunit 82005 "BTC Four Param Event Tests"
         Setup('line only');
         Publisher.CopyLines('B1', 'O1', 'plain');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('line', 'temp=No grp=0 n=6 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('head', '(not called)');
+        Observer.Expect('ref line', 'no=82001 temp=No f={} n=6 keyidx=1 field2=30000 rid=BTC Line: B1,30000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref head', '(not called)');
+        Observer.Expect('var line', '(not called)');
+        Observer.Expect('caller', 'temp=No g0={Doc No.: B1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -314,7 +339,13 @@ codeunit 82005 "BTC Four Param Event Tests"
         Setup('four');
         Publisher.CopyLines('B1', 'O1', 'rich');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('line', 'temp=No grp=0 n=6 key=Doc No.,Line No. asc=Yes row=B1/10000 kind=K1 qty=2 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('head', 'temp=No grp=0 n=2 key=No. asc=Yes no=B1 kind=H view=VERSION(1) SORTING(No.)');
+        Observer.Expect('ref line', 'no=82001 temp=No f={} n=6 keyidx=1 field2=10000 rid=BTC Line: B1,10000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref head', 'no=82000 temp=No f={} n=2 keyidx=1 field2=H rid=BTC Head: B1 view=VERSION(1) SORTING(No.)');
+        Observer.Expect('var line', 'O1/10000 2');
+        Observer.Expect('caller', 'temp=No g0={Doc No.: B1, Kind: K1} g2={Qty: >0} grp=0 n=2 key=Kind,Line No. asc=No row=B1/10000 kind=K1 qty=2 view=VERSION(1) SORTING(Kind,Line No.) ORDER(Descending) WHERE(Doc No.=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -326,6 +357,12 @@ codeunit 82005 "BTC Four Param Event Tests"
         Setup('four');
         Publisher.CopyLines('B1', 'O1', 'filtered head');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('line', 'temp=No grp=0 n=6 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('head', 'temp=No grp=0 n=2 key=No. asc=Yes no=B1 kind=H view=VERSION(1) SORTING(No.)');
+        Observer.Expect('ref line', 'no=82001 temp=No f={} n=6 keyidx=1 field2=30000 rid=BTC Line: B1,30000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref head', 'no=82000 temp=No f={} n=2 keyidx=1 field2=H rid=BTC Head: B1 view=VERSION(1) SORTING(No.)');
+        Observer.Expect('var line', 'O1/30000 4');
+        Observer.Expect('caller', 'temp=No g0={Doc No.: B1, Kind: K1} grp=0 n=2 key=Doc No.,Line No. asc=Yes row=B1/30000 kind=K1 qty=4 view=VERSION(1) SORTING(Doc No.,Line No.) WHERE(Doc No.=FILTER(B1),Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 }

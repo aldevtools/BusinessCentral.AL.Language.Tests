@@ -22,6 +22,13 @@
 //   by-value parameter: IsTemporary, filter group, filters of groups -1 to 6, Count, key, order, fields, GetView), sub (the
 //   subscriber's record), ref (the RecordRef after GetTable: IsTemporary, GetFilters, Count, GetView), tempref (the temporary
 //   RecordRef after Copy and Insert: IsTemporary, GetFilters, Count, GetView, the inserted Line No.). The last loop row wins.
+// Facts (observed on a local BC 29.0 W1 Linux container; 27.5 and 28.5 by the local observe runs and the corpus CI):
+//   - hand-off 1 (the codeunit's own local procedure): the parameter is not temporary, has the primary key (not the ad hoc key),
+//     ascending, no filter in groups -1 to 6 (also when the temporary record had a group 0 and a group 2 filter), Count of the
+//     database rows (3), and the field values of the temporary loop row;
+//   - hand-off 2 (the subscriber, one or ten parameters, IncludeSender, SkipOnMissing true or false): the same view and values;
+//   - RecordRef.GetTable through a Variant: not temporary, no filters, Count 3, primary key; the temporary RecordRef after
+//     Copy(Ref, false) and Insert(false): temporary, no filters, Count 1, the inserted row's Line No., primary key.
 // BC versions: 27.5, 28.5, 29.0
 table 82030 "BTS Line"
 {
@@ -264,7 +271,11 @@ codeunit 82035 "BTS Temp Hop Event Tests"
         Setup();
         Poster.Run('one', true);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('hop1', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('sub', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref', 'temp=No f={} n=3 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('tempref', 'temp=Yes f={} n=1 line=10000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -276,7 +287,11 @@ codeunit 82035 "BTS Temp Hop Event Tests"
         Setup();
         Poster.Run('one', false);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('hop1', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/20000 kind=A qty=8 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('sub', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/20000 kind=A qty=8 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref', 'temp=No f={} n=3 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('tempref', 'temp=Yes f={} n=1 line=20000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -288,7 +303,11 @@ codeunit 82035 "BTS Temp Hop Event Tests"
         Setup();
         Poster.Run('none', true);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('hop1', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('sub', '(not called)');
+        Observer.Expect('ref', '(not called)');
+        Observer.Expect('tempref', '(not called)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -300,7 +319,11 @@ codeunit 82035 "BTS Temp Hop Event Tests"
         Setup();
         Poster.Run('ten', true);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('hop1', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('sub', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref', 'temp=No f={} n=3 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('tempref', 'temp=Yes f={} n=1 line=10000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -312,7 +335,11 @@ codeunit 82035 "BTS Temp Hop Event Tests"
         Setup();
         Poster.Run('skip', true);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('hop1', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('sub', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref', 'temp=No f={} n=3 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('tempref', 'temp=Yes f={} n=1 line=10000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -324,6 +351,10 @@ codeunit 82035 "BTS Temp Hop Event Tests"
         Setup();
         Poster.Run('rich', true);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('hop1', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('sub', 'temp=No grp=0 n=3 key=Doc No.,Line No. asc=Yes row=T1/10000 kind=B qty=7 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('ref', 'temp=No f={} n=3 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Expect('tempref', 'temp=Yes f={} n=1 line=10000 view=VERSION(1) SORTING(Doc No.,Line No.)');
+        Observer.Verify();
     end;
 }

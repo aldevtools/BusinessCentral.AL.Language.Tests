@@ -18,6 +18,13 @@
 //   the fields and GetView; then (own) it sets its own filters (the uniqueness check: same Kind, other Id, same Value) and
 //   reads them again. The trigger reads Rec after the call (trigger after), and the test reads its record after the trigger
 //   returned (caller).
+// Facts (observed on a local BC 29.0 W1 Linux container; 27.5 and 28.5 by the local observe runs and the corpus CI):
+//   - in every cell the callee's by-value copy has the view of a fresh record: no filter in groups -1 to 6, filter group 0, the
+//     primary key, ascending, ReadIsolation Default, MarkedOnly No, Count of the whole table; it holds the caller's field values as
+//     validated or assigned (not yet stored) and the current row (the second row of a FindSet loop, the row inserted by Insert);
+//   - the callee's own filters stay on the copy; the trigger's Rec and the caller keep their filters, filter group, key, order and
+//     marks (MarkedOnly makes GetFilters show 'Marked: Yes' in every group of the caller);
+//   - the same for no receiver and the receiver form, OnValidate, OnModify, OnInsert and a table extension field's OnValidate.
 // BC versions: 27.5, 28.5, 29.0
 table 81980 "BTA Row"
 {
@@ -219,7 +226,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.FindFirst();
         R.Validate(Value, 'x');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1),Value=FILTER(x))');
+        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -233,7 +244,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.FindFirst();
         R.Validate(Value, 'x');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>2, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>2),Kind=FILTER(K1),Value=FILTER(x))');
+        Observer.Expect('trigger after', 'temp=No g0={Id: 2} grp=0 n=1 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(2))');
+        Observer.Expect('caller', 'temp=No g0={Id: 2} grp=0 n=1 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(2))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -246,7 +261,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.Get(2);
         R.Validate(Value, 'x');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>2, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>2),Kind=FILTER(K1),Value=FILTER(x))');
+        Observer.Expect('trigger after', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -263,7 +282,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.FindFirst();
         R.Validate(Value, 'x');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=3 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>3, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=3 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>3),Kind=FILTER(K1),Value=FILTER(x))');
+        Observer.Expect('trigger after', 'temp=No g0={Kind: K1, Amount: >0} grp=0 n=2 key=Kind,Id asc=No iso=Default mo=No id=3 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Kind,Id) ORDER(Descending) WHERE(Kind=FILTER(K1),Amount=FILTER(>0))');
+        Observer.Expect('caller', 'temp=No g0={Kind: K1, Amount: >0} grp=0 n=2 key=Kind,Id asc=No iso=Default mo=No id=3 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Kind,Id) ORDER(Descending) WHERE(Kind=FILTER(K1),Amount=FILTER(>0))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -279,7 +302,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.FindFirst();
         R.Validate(Value, 'x');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1),Value=FILTER(x))');
+        Observer.Expect('trigger after', 'temp=No g2={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller', 'temp=No g2={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,7 +321,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.Next();
         R.Validate(Value, 'x');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>2, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>2),Kind=FILTER(K1),Value=FILTER(x))');
+        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=2 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -312,7 +343,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.FindFirst();
         R.Validate(Value, 'x');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1, Value: x} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1),Value=FILTER(x))');
+        Observer.Expect('trigger after', 'temp=No g-1={Marked: Yes} g0={Marked: Yes} g1={Marked: Yes} g2={Marked: Yes} g3={Marked: Yes} g4={Marked: Yes} g5={Marked: Yes} g6={Marked: Yes} grp=0 n=2 key=Id asc=Yes iso=Default mo=Yes id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('caller', 'temp=No g-1={Marked: Yes} g0={Marked: Yes} g1={Marked: Yes} g2={Marked: Yes} g3={Marked: Yes} g4={Marked: Yes} g5={Marked: Yes} g6={Marked: Yes} grp=0 n=2 key=Id asc=Yes iso=Default mo=Yes id=1 kind=K1 value=x note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -326,7 +361,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.FindFirst();
         R.Validate(Note, 'n');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note=n ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note=n ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1))');
+        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note=n ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note=n ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -341,7 +380,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.Value := 'y';
         R.Modify(true);
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=y note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>1, Kind: K1, Value: y} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=y note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>1),Kind=FILTER(K1),Value=FILTER(y))');
+        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=y note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=y note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -358,7 +401,11 @@ codeunit 81983 "BTA Trigger Tests"
         R.Value := 'z';
         R.Insert(true);
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=9 kind=K1 value=z note= ext= view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Id: <>9, Kind: K1, Value: z} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=9 kind=K1 value=z note= ext= view=VERSION(1) SORTING(Id) WHERE(Id=FILTER(<>9),Kind=FILTER(K1),Value=FILTER(z))');
+        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=9 kind=K1 value=z note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=9 kind=K1 value=z note= ext= view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -372,6 +419,10 @@ codeunit 81983 "BTA Trigger Tests"
         R.FindFirst();
         R.Validate("Ext Note", 'e');
         ObserveAll(Observer, R);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note= ext=e view=VERSION(1) SORTING(Id)');
+        Observer.Expect('own', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note= ext=e view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Expect('trigger after', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note= ext=e view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Expect('caller', 'temp=No g0={Kind: K1} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 kind=K1 value=a note= ext=e view=VERSION(1) SORTING(Id) WHERE(Kind=FILTER(K1))');
+        Observer.Verify();
     end;
 }
