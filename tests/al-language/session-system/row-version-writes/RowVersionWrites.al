@@ -17,7 +17,8 @@
 // Insert lies below the row; read after a flush the row lies at or below it.
 // Not asserted: that LastUsedRowVersion() stays the same across a Delete, DeleteAll, Truncate, read, rollback or second Commit. The value is
 // database-wide, so a write of another session between two reads moves it (seen once on 28.5); such a cell cannot be made deterministic. Those tests
-// assert IsInWriteTransaction and the row relations only.
+// assert IsInWriteTransaction and the row relations only. The row/last cells assert 'same or less', not the 'same' that quiet runs gave: a write
+// of another session between the write and the read makes the row 'less' (corpus issue 1684, seen on 27.5).
 // Observation names: <stage> last/prev is LastUsedRowVersion() against its previous read, row/last is the SystemRowVersion of the row written last against
 // LastUsedRowVersion() read right after the write; tx is IsInWriteTransaction.
 // BC versions: 27+
@@ -66,6 +67,15 @@ codeunit 76602 "RVW Sequence"
         exit('less');
     end;
 
+    // A row's SystemRowVersion against LastUsedRowVersion() read after the write. The value is database-wide: a write of another
+    // session between the two reads raises it, so 'same' can turn into 'less' (corpus issue 1684). Only 'same or less' holds either way.
+    procedure RelAtMost(RowVersion: BigInteger; Last: BigInteger): Text
+    begin
+        if RowVersion <= Last then
+            exit('same or less');
+        exit('greater');
+    end;
+
     procedure Step(var Observer: Codeunit "Probe Observer"; Tag: Text; var Prev: BigInteger)
     var
         Last: BigInteger;
@@ -86,13 +96,13 @@ codeunit 76602 "RVW Sequence"
 
     procedure StepRowQuiet(var Observer: Codeunit "Probe Observer"; Tag: Text; var Prev: BigInteger; RowVersion: BigInteger)
     begin
-        Observer.Observe(Tag + ' row/last', Rel(RowVersion, LastUsedRowVersion()));
+        Observer.Observe(Tag + ' row/last', RelAtMost(RowVersion, LastUsedRowVersion()));
         StepQuiet(Observer, Tag, Prev);
     end;
 
     procedure StepRow(var Observer: Codeunit "Probe Observer"; Tag: Text; var Prev: BigInteger; RowVersion: BigInteger)
     begin
-        Observer.Observe(Tag + ' row/last', Rel(RowVersion, LastUsedRowVersion()));
+        Observer.Observe(Tag + ' row/last', RelAtMost(RowVersion, LastUsedRowVersion()));
         Step(Observer, Tag, Prev);
     end;
 
@@ -132,11 +142,11 @@ codeunit 76603 "RVW Writes"
         Seq: Codeunit "RVW Sequence";
     begin
         Seq.Run(Observer);
-        Observer.Expect('insert row/last', 'same');
+        Observer.Expect('insert row/last', 'same or less');
         Observer.Expect('insert last/prev', 'greater');
         Observer.Expect('insert tx', 'Yes');
         Observer.Expect('read again tx', 'Yes');
-        Observer.Expect('modify row/last', 'same');
+        Observer.Expect('modify row/last', 'same or less');
         Observer.Expect('modify last/prev', 'greater');
         Observer.Expect('modify tx', 'Yes');
         Observer.Expect('delete tx', 'Yes');
@@ -209,7 +219,7 @@ codeunit 76603 "RVW Writes"
         Commit();
         Observer.Expect('rename last/prev', 'greater');
         Observer.Expect('rename tx', 'Yes');
-        Observer.Expect('get renamed row/last', 'same');
+        Observer.Expect('get renamed row/last', 'same or less');
         Observer.Expect('get renamed tx', 'Yes');
         Observer.Verify();
     end;
@@ -345,7 +355,7 @@ codeunit 76603 "RVW Writes"
         Commit();
         Observer.Expect('after rollback tx', 'No');
         Observer.Expect('count', '0');
-        Observer.Expect('insert after rollback row/last', 'same');
+        Observer.Expect('insert after rollback row/last', 'same or less');
         Observer.Expect('insert after rollback last/prev', 'greater');
         Observer.Expect('insert after rollback tx', 'Yes');
         Observer.Verify();
@@ -377,11 +387,11 @@ codeunit 76603 "RVW Writes"
         Observer.Observe('row 1 unchanged', Seq.Rel(Row.SystemRowVersion, First));
         Row.DeleteAll();
         Commit();
-        Observer.Expect('insert 1 row/last', 'same');
+        Observer.Expect('insert 1 row/last', 'same or less');
         Observer.Expect('insert 1 last/prev', 'greater');
         Observer.Expect('insert 1 tx', 'Yes');
         Observer.Expect('row 2/row 1', 'greater');
-        Observer.Expect('insert 2 row/last', 'same');
+        Observer.Expect('insert 2 row/last', 'same or less');
         Observer.Expect('insert 2 last/prev', 'greater');
         Observer.Expect('insert 2 tx', 'Yes');
         Observer.Expect('row 1 unchanged', 'same');
@@ -414,7 +424,7 @@ codeunit 76603 "RVW Writes"
         Other.DeleteAll();
         Commit();
         Observer.Expect('insert row tx', 'Yes');
-        Observer.Expect('insert other row/last', 'same');
+        Observer.Expect('insert other row/last', 'same or less');
         Observer.Expect('insert other last/prev', 'greater');
         Observer.Expect('insert other tx', 'Yes');
         Observer.Expect('row/other', 'greater');
@@ -535,7 +545,7 @@ codeunit 76603 "RVW Writes"
         Commit();
         Observer.Expect('rename last/prev', 'greater');
         Observer.Expect('rename tx', 'Yes');
-        Observer.Expect('get renamed row/last', 'same');
+        Observer.Expect('get renamed row/last', 'same or less');
         Observer.Expect('get renamed tx', 'Yes');
         Observer.Verify();
     end;
@@ -629,11 +639,11 @@ codeunit 76604 "RVW Writes Codeunit Iso"
         Seq: Codeunit "RVW Sequence";
     begin
         Seq.Run(Observer);
-        Observer.Expect('insert row/last', 'same');
+        Observer.Expect('insert row/last', 'same or less');
         Observer.Expect('insert last/prev', 'greater');
         Observer.Expect('insert tx', 'Yes');
         Observer.Expect('read again tx', 'Yes');
-        Observer.Expect('modify row/last', 'same');
+        Observer.Expect('modify row/last', 'same or less');
         Observer.Expect('modify last/prev', 'greater');
         Observer.Expect('modify tx', 'Yes');
         Observer.Expect('delete tx', 'Yes');
@@ -647,11 +657,11 @@ codeunit 76604 "RVW Writes Codeunit Iso"
         Seq: Codeunit "RVW Sequence";
     begin
         Seq.Run(Observer);
-        Observer.Expect('insert row/last', 'same');
+        Observer.Expect('insert row/last', 'same or less');
         Observer.Expect('insert last/prev', 'greater');
         Observer.Expect('insert tx', 'Yes');
         Observer.Expect('read again tx', 'Yes');
-        Observer.Expect('modify row/last', 'same');
+        Observer.Expect('modify row/last', 'same or less');
         Observer.Expect('modify last/prev', 'greater');
         Observer.Expect('modify tx', 'Yes');
         Observer.Expect('delete tx', 'Yes');
@@ -672,11 +682,11 @@ codeunit 76605 "RVW Writes Function Iso"
         Seq: Codeunit "RVW Sequence";
     begin
         Seq.Run(Observer);
-        Observer.Expect('insert row/last', 'same');
+        Observer.Expect('insert row/last', 'same or less');
         Observer.Expect('insert last/prev', 'greater');
         Observer.Expect('insert tx', 'Yes');
         Observer.Expect('read again tx', 'Yes');
-        Observer.Expect('modify row/last', 'same');
+        Observer.Expect('modify row/last', 'same or less');
         Observer.Expect('modify last/prev', 'greater');
         Observer.Expect('modify tx', 'Yes');
         Observer.Expect('delete tx', 'Yes');
@@ -690,11 +700,11 @@ codeunit 76605 "RVW Writes Function Iso"
         Seq: Codeunit "RVW Sequence";
     begin
         Seq.Run(Observer);
-        Observer.Expect('insert row/last', 'same');
+        Observer.Expect('insert row/last', 'same or less');
         Observer.Expect('insert last/prev', 'greater');
         Observer.Expect('insert tx', 'Yes');
         Observer.Expect('read again tx', 'Yes');
-        Observer.Expect('modify row/last', 'same');
+        Observer.Expect('modify row/last', 'same or less');
         Observer.Expect('modify last/prev', 'greater');
         Observer.Expect('modify tx', 'Yes');
         Observer.Expect('delete tx', 'Yes');
