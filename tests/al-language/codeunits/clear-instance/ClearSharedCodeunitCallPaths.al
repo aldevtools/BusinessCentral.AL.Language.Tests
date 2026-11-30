@@ -25,6 +25,22 @@
 // holder's view after Run returned; second = after the caller ran the register through the holder once more; cleared = the
 // caller's holder variable after its Clear. Mode 1: the owner writes Cnt 21 right after its ClearAll; mode 2: the owner runs the
 // register right after its ClearAll (entry row 5 after row 4). al-runner issue 9657.
+// Cells named <name>_AfterCommit run the same steps with Commit() right after Header(Row), before the guarded run (Microsoft's
+// preview test commits right before the preview; the guarded library and guarded Codeunit.Run cells are neighbors).
+// What BC did (observed on local BC 27.5, 28.5 and 29.0, the same values on all three):
+// - Library and CodeunitRun paths: the owner's ClearAll clears the one shared register; the holder sees the owner's Cnt 21 write
+//   (end = reg[0,0,0,,,21,...]); A and B below read defaults; the SingleInstance U and C/I keep their values; after the holder's
+//   end-of-Code Clear the caller reads reg[0,0,0,,,0,...,false]. Mode 2: entry 5 with counter 1; the caller's second run inserts
+//   entry 6. The same values as the RealPath cells of ClearSharedCodeunitNeverCalledShapes.al.
+// - Every guarded run with a write transaction open (no Commit before it) fails with 'An error occurred and the transaction is
+//   stopped. Contact your administrator or partner for further assistance.' (code DB:Ok); the run never starts (spy views
+//   '<none>', no entries). This holds for the guarded library, the guarded Codeunit.Run and all five Preview cells.
+// - After a Commit the guarded library and guarded Codeunit.Run return true with the unguarded values.
+// - Preview after a Commit: the guarded run returns false with GetLastErrorText 'Preview mode.'; the holder's views up to the
+//   error hold the unguarded values, 'end' is never reached; the preview ends with Error('') (empty text, code Dialog) and its
+//   entries are rolled back. Without the holder's error the guarded run returns true and the preview raises 'The posting preview
+//   has stopped because of a state that is not valid.' (code Dialog), the owner view is empty, and entry 5 stays
+//   (entries[4:0;5:1;]).
 // BC versions: 27, 28, 29
 codeunit 88416 "CNP Spy"
 {
@@ -560,7 +576,15 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostInventoryActivity(Row, 1, false, false, 0);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,end,end.a,end.b,end.si,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end.a', 'a[0,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.b', 'b[0,,,0,,0,falsefalse,0,b label,b plain]w[w label,w plain]a[0,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.si', 'ci[Yes]u[201,No.: 201,u201,u label,u plain]|u[201,No.: 201,u201,u label,u plain]ci[Yes]u[201,No.: 201,u201,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -575,7 +599,15 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostInventoryActivity(Row, 1, false, false, 5);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,end,end.a,end.b,end.si,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end.a', 'a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.b', 'b[0,,,0,,1,falsefalse,0,b label,b plain]w[w label,w plain]a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.si', 'ci[Yes]u[202,No.: 202,u202,u label,u plain]|u[202,No.: 202,u202,u label,u plain]ci[Yes]u[202,No.: 202,u202,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -590,7 +622,13 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostInventoryActivity(Row, 2, false, true, 0);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -605,7 +643,14 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostInventoryActivity(Row, 2, true, false, 0);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,inside,end,end.si,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('inside', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('end.si', 'ci[Yes]u[204,No.: 204,u204,u label,u plain]|u[204,No.: 204,u204,u label,u plain]ci[Yes]u[204,No.: 204,u204,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:2;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -620,7 +665,12 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostAndPrintInventoryActivity(Row, 1, false, false, 0);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,end,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     // Library reached through two local procedures of the test ("SCM Orders IV" shape).
@@ -647,7 +697,13 @@ codeunit 88422 "CNP Path Test"
         CreateAndPostInventoryActivity(Row, 1, false, false);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,end,end.si,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end.si', 'ci[Yes]u[206,No.: 206,u206,u label,u plain]|u[206,No.: 206,u206,u label,u plain]ci[Yes]u[206,No.: 206,u206,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -662,7 +718,13 @@ codeunit 88422 "CNP Path Test"
         CreateAndPostInventoryActivity(Row, 2, false, true);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -677,7 +739,13 @@ codeunit 88422 "CNP Path Test"
         CreateAndPostInventoryActivity(Row, 2, true, false);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,inside,end,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('inside', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:2;]');
+        Observer.Verify();
     end;
 
     // Library neighbors: the library in a local of the test; the holder in a global of the library; a guarded Run.
@@ -695,7 +763,13 @@ codeunit 88422 "CNP Path Test"
         Lib.PostInventoryActivity(Row, 2, false, true, 0);
         ObserveLibrary(Observer, Lib, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -710,7 +784,12 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostWithGlobalHolder(Row, 1, false);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,end,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -725,7 +804,13 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostWithGlobalHolder(Row, 2, true);
         ObserveLibrary(Observer, LibraryWarehouse, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -741,7 +826,14 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('run');
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Expect('result', '<none>');
+        Observer.Expect('owner', '<none>');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('after', '<none>');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -757,7 +849,15 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('run');
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after,second');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Expect('result', '<none>');
+        Observer.Expect('owner', '<none>');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('after', '<none>');
+        Observer.Expect('second', '<none>');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     // CodeunitRun: Codeunit.Run(Codeunit::"CNP YesNo Run", Row) from the test.
@@ -776,7 +876,15 @@ codeunit 88422 "CNP Path Test"
         Codeunit.Run(Codeunit::"CNP YesNo Run", Row);
         ObserveSpy(Observer, 'owner,end,end.a,end.b,end.si,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end.a', 'a[0,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.b', 'b[0,,,0,,0,falsefalse,0,b label,b plain]w[w label,w plain]a[0,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.si', 'ci[Yes]u[221,No.: 221,u221,u label,u plain]|u[221,No.: 221,u221,u label,u plain]ci[Yes]u[221,No.: 221,u221,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -793,7 +901,15 @@ codeunit 88422 "CNP Path Test"
         Codeunit.Run(Codeunit::"CNP YesNo Run", Row);
         ObserveSpy(Observer, 'owner,end,end.a,end.b,end.si,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end.a', 'a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.b', 'b[0,,,0,,1,falsefalse,0,b label,b plain]w[w label,w plain]a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('end.si', 'ci[Yes]u[222,No.: 222,u222,u label,u plain]|u[222,No.: 222,u222,u label,u plain]ci[Yes]u[222,No.: 222,u222,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -810,7 +926,13 @@ codeunit 88422 "CNP Path Test"
         Codeunit.Run(Codeunit::"CNP YesNo Run", Row);
         ObserveSpy(Observer, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -827,7 +949,14 @@ codeunit 88422 "CNP Path Test"
         Codeunit.Run(Codeunit::"CNP YesNo Run", Row);
         ObserveSpy(Observer, 'owner,inside,end,end.si,after,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('inside', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('end.si', 'ci[Yes]u[224,No.: 224,u224,u label,u plain]|u[224,No.: 224,u224,u label,u plain]ci[Yes]u[224,No.: 224,u224,u label,u plain]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:2;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -845,7 +974,15 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('run');
         ObserveSpy(Observer, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Expect('owner', '<none>');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('after', '<none>');
+        Observer.Expect('second', '<none>');
+        Observer.Expect('cleared', '<none>');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     // Preview: YesNo.Preview -> "CNP Preview" -> OnRunPreview subscriber -> guarded Run of a new "CNP YesNo Prev".
@@ -866,7 +1003,21 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,run.error,owner,beforeerror,holder.afterrun,holder.afterrun.si,end,after,cleared,preview.result,preview.lasterror');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('preview|code', 'DB:Ok');
+        Observer.Expect('run.result', '<none>');
+        Observer.Expect('run.error', '<none>');
+        Observer.Expect('owner', '<none>');
+        Observer.Expect('beforeerror', '<none>');
+        Observer.Expect('holder.afterrun', '<none>');
+        Observer.Expect('holder.afterrun.si', '<none>');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('after', '<none>');
+        Observer.Expect('cleared', '<none>');
+        Observer.Expect('preview.result', '<none>');
+        Observer.Expect('preview.lasterror', '<none>');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -885,7 +1036,18 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,beforeerror,holder.afterrun,holder.afterrun.a,holder.afterrun.si,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('preview|code', 'DB:Ok');
+        Observer.Expect('run.result', '<none>');
+        Observer.Expect('owner', '<none>');
+        Observer.Expect('beforeerror', '<none>');
+        Observer.Expect('holder.afterrun', '<none>');
+        Observer.Expect('holder.afterrun.a', '<none>');
+        Observer.Expect('holder.afterrun.si', '<none>');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('preview.result', '<none>');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -904,7 +1066,17 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,run.error,owner,beforeerror,holder.afterrun,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('preview|code', 'DB:Ok');
+        Observer.Expect('run.result', '<none>');
+        Observer.Expect('run.error', '<none>');
+        Observer.Expect('owner', '<none>');
+        Observer.Expect('beforeerror', '<none>');
+        Observer.Expect('holder.afterrun', '<none>');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('preview.result', '<none>');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -923,7 +1095,18 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,inside,beforeerror,holder.afterrun,holder.afterrun.si,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('preview|code', 'DB:Ok');
+        Observer.Expect('run.result', '<none>');
+        Observer.Expect('owner', '<none>');
+        Observer.Expect('inside', '<none>');
+        Observer.Expect('beforeerror', '<none>');
+        Observer.Expect('holder.afterrun', '<none>');
+        Observer.Expect('holder.afterrun.si', '<none>');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('preview.result', '<none>');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -942,7 +1125,18 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,holder.afterrun,end,after,cleared,preview.result,preview.lasterror');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('preview|code', 'DB:Ok');
+        Observer.Expect('run.result', '<none>');
+        Observer.Expect('owner', '<none>');
+        Observer.Expect('holder.afterrun', '<none>');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('after', '<none>');
+        Observer.Expect('cleared', '<none>');
+        Observer.Expect('preview.result', '<none>');
+        Observer.Expect('preview.lasterror', '<none>');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     // AfterCommit: the same cells with Commit() right before the guarded run. Microsoft's preview test
@@ -961,7 +1155,12 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostGuarded(Row, 1, false);
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -977,7 +1176,13 @@ codeunit 88422 "CNP Path Test"
         LibraryWarehouse.PostGuarded(Row, 2, true);
         ObserveLibrary(Observer, LibraryWarehouse, 'result,owner,end,after,second');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -998,7 +1203,14 @@ codeunit 88422 "CNP Path Test"
             Observer.Observe('result', 'false');
         ObserveSpy(Observer, 'owner,end,after,second,cleared');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('second', 'reg[6,1,7,,,1,reg label,reg plain,true]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1018,7 +1230,21 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,run.error,owner,beforeerror,holder.afterrun,holder.afterrun.si,end,after,cleared,preview.result,preview.lasterror');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', '');
+        Observer.Expect('preview|code', 'Dialog');
+        Observer.Expect('run.result', 'false');
+        Observer.Expect('run.error', 'Preview mode.');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('beforeerror', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('holder.afterrun', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('holder.afterrun.si', 'ci[Yes]u[231,No.: 231,u231,u label,u plain]|u[231,No.: 231,u231,u label,u plain]ci[Yes]u[231,No.: 231,u231,u label,u plain]');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('after', '<none>');
+        Observer.Expect('cleared', '<none>');
+        Observer.Expect('preview.result', 'false');
+        Observer.Expect('preview.lasterror', 'Preview mode.');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1038,7 +1264,18 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,beforeerror,holder.afterrun,holder.afterrun.a,holder.afterrun.si,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', '');
+        Observer.Expect('preview|code', 'Dialog');
+        Observer.Expect('run.result', 'false');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('beforeerror', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('holder.afterrun', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('holder.afterrun.a', 'a[1,0,,,0,,,0,,falsefalsefalsefalse,a label,a plain]');
+        Observer.Expect('holder.afterrun.si', 'ci[Yes]u[232,No.: 232,u232,u label,u plain]|u[232,No.: 232,u232,u label,u plain]ci[Yes]u[232,No.: 232,u232,u label,u plain]');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('preview.result', 'false');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1058,7 +1295,17 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,run.error,owner,beforeerror,holder.afterrun,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', '');
+        Observer.Expect('preview|code', 'Dialog');
+        Observer.Expect('run.result', 'false');
+        Observer.Expect('run.error', 'Preview mode.');
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('beforeerror', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('holder.afterrun', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('preview.result', 'false');
+        Observer.Expect('entries', 'entries[4:0;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1078,7 +1325,18 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,inside,beforeerror,holder.afterrun,holder.afterrun.si,end,preview.result');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', '');
+        Observer.Expect('preview|code', 'Dialog');
+        Observer.Expect('run.result', 'false');
+        Observer.Expect('owner', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('inside', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('beforeerror', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('holder.afterrun', 'reg[5,2,7,,,2,reg label,reg plain,true]');
+        Observer.Expect('holder.afterrun.si', 'ci[Yes]u[234,No.: 234,u234,u label,u plain]|u[234,No.: 234,u234,u label,u plain]ci[Yes]u[234,No.: 234,u234,u label,u plain]');
+        Observer.Expect('end', '<none>');
+        Observer.Expect('preview.result', 'false');
+        Observer.Expect('entries', 'entries[4:0;]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1098,6 +1356,17 @@ codeunit 88422 "CNP Path Test"
         Observer.ObserveError('preview');
         ObserveSpy(Observer, 'run.result,owner,holder.afterrun,end,after,cleared,preview.result,preview.lasterror');
         Observer.Observe('entries', Entries());
-        Observer.Finish();
+        Observer.Expect('preview|text', 'The posting preview has stopped because of a state that is not valid.');
+        Observer.Expect('preview|code', 'Dialog');
+        Observer.Expect('run.result', 'true');
+        Observer.Expect('owner', '');
+        Observer.Expect('holder.afterrun', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[5,1,8,,,1,reg label,reg plain,true]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('preview.result', 'true');
+        Observer.Expect('preview.lasterror', '');
+        Observer.Expect('entries', 'entries[4:0;5:1;]');
+        Observer.Verify();
     end;
 }

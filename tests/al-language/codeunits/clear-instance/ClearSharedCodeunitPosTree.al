@@ -19,6 +19,11 @@
 // Neighbors: nothing written after StartTransaction; the session's own Constructor (Clear of every session global, then
 // re-initialize) right after the ClearAll; the Variant holding an Integer, the store, the shared Setup, or never assigned;
 // Clear(Sale) instead of ClearAll; ClearAll as the last statement of one test, read by the next test. al-runner issue 9657.
+// What BC did (observed on local BC 27.5, 28.5 and 29.0, the same values on all three): the test's ClearAll clears the shared Sale
+// instance and every nested non-SingleInstance node reached from it (Sale, Sale.ThisSale, Setup, Front with its List, Stacks and
+// Variant, Line, Pay all read defaults through the session), while the SingleInstance session keeps its own globals
+// (session[40,true,1,1,...]). The test local holding the Line reads the cleared Line. Clear(Sale) alone clears nothing shared.
+// The next test after a trailing ClearAll reads the same cleared tree.
 // BC versions: 27, 28, 29
 codeunit 88423 "CNP Setup"
 {
@@ -534,7 +539,24 @@ codeunit 88430 "CNP Tree Test"
         Observer.Observe('before.sale', POSSale.Read('sale'));
         ClearAll();
         ObservePaths(Observer, '', AllPaths());
-        Observer.Finish();
+        Observer.Expect('before.sale', 'sale[50,No.: 50,40,9,true,true,true,10,5,R10]');
+        Observer.Expect('session', 'session[40,true,1,1,session label]');
+        Observer.Expect('sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.this', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.setup', 'setup[0,,false,false]');
+        Observer.Expect('sale.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('sale.line', 'line[,0,,false,0,line label,line plain]');
+        Observer.Expect('sale.pay', 'pay[,0,,,false,pay label,pay plain]');
+        Observer.Expect('line.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('line.setup', 'setup[0,,false,false]');
+        Observer.Expect('line.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('pay.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('pay.setup', 'setup[0,,false,false]');
+        Observer.Expect('pay.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('setup', 'setup[0,,false,false]');
+        Observer.Expect('front.session', 'session[40,true,1,1,session label]');
+        Observer.Expect('front.payload', 'other:;kind:');
+        Observer.Verify();
     end;
 
     [Test]
@@ -552,7 +574,16 @@ codeunit 88430 "CNP Tree Test"
         Observer.Observe('local.line.sale', POSSaleLine.Read('line.sale'));
         Observer.Observe('local.line.setup', POSSaleLine.Read('line.setup'));
         Observer.Observe('local.line.front', POSSaleLine.Read('line.front'));
-        Observer.Finish();
+        Observer.Expect('global.initialized', 'false');
+        Observer.Expect('global.unit', '0');
+        Observer.Expect('global.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('global.sale.this', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('global.session', 'session[40,true,1,1,session label]');
+        Observer.Expect('local.line', 'line[,0,,false,0,line label,line plain]');
+        Observer.Expect('local.line.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('local.line.setup', 'setup[0,,false,false]');
+        Observer.Expect('local.line.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -563,7 +594,23 @@ codeunit 88430 "CNP Tree Test"
         StartSale();
         ClearAll();
         ObservePaths(Observer, '', AllPaths());
-        Observer.Finish();
+        Observer.Expect('session', 'session[40,true,1,1,session label]');
+        Observer.Expect('sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.this', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.setup', 'setup[0,,false,false]');
+        Observer.Expect('sale.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('sale.line', 'line[,0,,false,0,line label,line plain]');
+        Observer.Expect('sale.pay', 'pay[,0,,,false,pay label,pay plain]');
+        Observer.Expect('line.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('line.setup', 'setup[0,,false,false]');
+        Observer.Expect('line.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('pay.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('pay.setup', 'setup[0,,false,false]');
+        Observer.Expect('pay.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('setup', 'setup[0,,false,false]');
+        Observer.Expect('front.session', 'session[40,true,1,1,session label]');
+        Observer.Expect('front.payload', 'other:;kind:');
+        Observer.Verify();
     end;
 
     [Test]
@@ -578,7 +625,14 @@ codeunit 88430 "CNP Tree Test"
         ObserveGlobals(Observer);
         Observer.Observe('local.line', POSSaleLine.Read('line'));
         Observer.Observe('local.line.sale', POSSaleLine.Read('line.sale'));
-        Observer.Finish();
+        Observer.Expect('global.initialized', 'false');
+        Observer.Expect('global.unit', '0');
+        Observer.Expect('global.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('global.sale.this', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('global.session', 'session[40,true,1,1,session label]');
+        Observer.Expect('local.line', 'line[,0,,false,0,line label,line plain]');
+        Observer.Expect('local.line.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -598,7 +652,21 @@ codeunit 88430 "CNP Tree Test"
         Observer.Observe('local.line.sale', POSSaleLine.Read('line.sale'));
         Observer.Observe('local.line.setup', POSSaleLine.Read('line.setup'));
         Observer.Observe('local.line.front', POSSaleLine.Read('line.front'));
-        Observer.Finish();
+        Observer.Expect('session', 'session[40,false,0,1,session label]');
+        Observer.Expect('sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.this', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.setup', 'setup[0,,false,false]');
+        Observer.Expect('sale.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('sale.line', 'line[,0,,false,0,line label,line plain]');
+        Observer.Expect('setup', 'setup[31,No.: 32,true,false]');
+        Observer.Expect('front', 'front[true,init;,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('front.session', 'session[40,false,0,1,session label]');
+        Observer.Expect('front.payload', 'other:;kind:');
+        Observer.Expect('local.line', 'line[,0,,false,0,line label,line plain]');
+        Observer.Expect('local.line.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('local.line.setup', 'setup[0,,false,false]');
+        Observer.Expect('local.line.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -612,7 +680,15 @@ codeunit 88430 "CNP Tree Test"
         Observer.Observe('before.payload', POSSession.Read('front.payload'));
         ClearAll();
         ObservePaths(Observer, '', 'session,sale,sale.this,sale.setup,sale.front,line.sale,front.payload');
-        Observer.Finish();
+        Observer.Expect('before.payload', 'sale:sale[50,No.: 50,40,9,true,true,true,13,6.5,R13]');
+        Observer.Expect('session', 'session[40,true,1,1,session label]');
+        Observer.Expect('sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.this', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.setup', 'setup[0,,false,false]');
+        Observer.Expect('sale.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('line.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('front.payload', 'other:;kind:');
+        Observer.Verify();
     end;
 
     [Test]
@@ -626,7 +702,13 @@ codeunit 88430 "CNP Tree Test"
         Observer.Observe('before.payload', POSSession.Read('front.payload'));
         ClearAll();
         ObservePaths(Observer, '', 'sale,sale.setup,line.setup,setup,front.payload');
-        Observer.Finish();
+        Observer.Expect('before.payload', 'setup:setup[17,No.: 17,true,true]');
+        Observer.Expect('sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('sale.setup', 'setup[0,,false,false]');
+        Observer.Expect('line.setup', 'setup[0,,false,false]');
+        Observer.Expect('setup', 'setup[0,,false,false]');
+        Observer.Expect('front.payload', 'other:;kind:');
+        Observer.Verify();
     end;
 
     [Test]
@@ -640,7 +722,25 @@ codeunit 88430 "CNP Tree Test"
         ObservePaths(Observer, '', AllPaths());
         Observer.Observe('global.sale', POSSale.Read('sale'));
         Observer.Observe('global.initialized', Format(Initialized, 0, 9));
-        Observer.Finish();
+        Observer.Expect('session', 'session[40,true,1,1,session label]');
+        Observer.Expect('sale', 'sale[50,No.: 50,40,9,true,true,true,15,7.5,R15]');
+        Observer.Expect('sale.this', 'sale[50,No.: 50,40,9,true,true,true,15,7.5,R15]');
+        Observer.Expect('sale.setup', 'setup[18,No.: 18,true,true]');
+        Observer.Expect('sale.front', 'front[true,init;sale50;t15;,1,t15,front label,front plain]stack[1,50,stack label,stack plain]stack[2,3,stack label,stack plain]');
+        Observer.Expect('sale.line', 'line[No.: 50,7,line,true,16,line label,line plain]');
+        Observer.Expect('sale.pay', 'pay[No.: 50,17,C50,P17,true,pay label,pay plain]');
+        Observer.Expect('line.sale', 'sale[50,No.: 50,40,9,true,true,true,15,7.5,R15]');
+        Observer.Expect('line.setup', 'setup[18,No.: 18,true,true]');
+        Observer.Expect('line.front', 'front[true,init;sale50;t15;,1,t15,front label,front plain]stack[1,50,stack label,stack plain]stack[2,3,stack label,stack plain]');
+        Observer.Expect('pay.sale', 'sale[50,No.: 50,40,9,true,true,true,15,7.5,R15]');
+        Observer.Expect('pay.setup', 'setup[18,No.: 18,true,true]');
+        Observer.Expect('pay.front', 'front[true,init;sale50;t15;,1,t15,front label,front plain]stack[1,50,stack label,stack plain]stack[2,3,stack label,stack plain]');
+        Observer.Expect('setup', 'setup[18,No.: 18,true,true]');
+        Observer.Expect('front.session', 'session[40,true,1,1,session label]');
+        Observer.Expect('front.payload', 'other:;kind:');
+        Observer.Expect('global.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('global.initialized', 'true');
+        Observer.Verify();
     end;
 
     // ClearAll as the last statement of a test (as the point-of-sale tests end); the next test reads the session first, then
@@ -664,6 +764,23 @@ codeunit 88430 "CNP Tree Test"
         ObservePaths(Observer, 'next.', 'session,sale,sale.this,sale.line,line.sale,setup,front,front.payload');
         POSSession.Constructor();
         ObservePaths(Observer, 'ctor.', 'session,sale,setup,front');
-        Observer.Finish();
+        Observer.Expect('global.initialized', 'false');
+        Observer.Expect('global.unit', '0');
+        Observer.Expect('global.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('global.sale.this', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('global.session', 'session[40,true,1,1,session label]');
+        Observer.Expect('next.session', 'session[40,true,1,1,session label]');
+        Observer.Expect('next.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('next.sale.this', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('next.sale.line', 'line[,0,,false,0,line label,line plain]');
+        Observer.Expect('next.line.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('next.setup', 'setup[0,,false,false]');
+        Observer.Expect('next.front', 'front[false,,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Expect('next.front.payload', 'other:;kind:');
+        Observer.Expect('ctor.session', 'session[40,false,0,1,session label]');
+        Observer.Expect('ctor.sale', 'sale[0,,0,0,false,false,false,0,0,]');
+        Observer.Expect('ctor.setup', 'setup[31,No.: 32,true,false]');
+        Observer.Expect('ctor.front', 'front[true,init;,0,,front label,front plain]stack[0,0,stack label,stack plain]stack[0,0,stack label,stack plain]');
+        Observer.Verify();
     end;
 }
