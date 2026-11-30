@@ -421,6 +421,7 @@ codeunit 97234 "REC BVX Tests"
     // Review cell of corpus pull request 1707: the caller view with the ad hoc key SetCurrentKey(Grp), Ascending(false) and
     // SetRange(Grp, 'A'), after Get(1), so the readings tell a key and an order that are reset from ones that are carried over.
     // Shape 0: shape A from the test codeunit; 1: shape A from the plain codeunit; 2: shape B by name; 3: shape B as Rec.SeesCopy(Rec).
+    // Asserted from the local BC 29.0.54011.57673 readings for BC 28 and later; BC 27.5 observes them until CI has measured it.
     local procedure KeyViewCell(var Observer: Codeunit "Probe Observer"; Shape: Integer)
     var
         Row: Record "REC BVX Row";
@@ -451,7 +452,13 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         KeyViewCell(Observer, 0);
+#if BC28PLUS
+        Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
+        Observer.Expect('caller after', 'grp=0 key=Grp asc=No -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -460,7 +467,13 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         KeyViewCell(Observer, 1);
+#if BC28PLUS
+        Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=0 n=3');
+        Observer.Expect('caller after', 'grp=0 key=Grp asc=No -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -469,7 +482,13 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         KeyViewCell(Observer, 2);
+#if BC28PLUS
+        Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Grp asc=No -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
+        Observer.Expect('caller after', 'grp=0 key=Grp asc=No -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -478,6 +497,12 @@ codeunit 97234 "REC BVX Tests"
         Observer: Codeunit "Probe Observer";
     begin
         KeyViewCell(Observer, 3);
+#if BC28PLUS
+        Observer.Expect('callee', 'copy grp=0 key=Id asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=3;self grp=0 key=Grp asc=No -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
+        Observer.Expect('caller after', 'grp=0 key=Grp asc=No -1={} 0={Grp: A} 1={} 2={} 3={} 4={} 5={} 6={} ff={} total=30 n=2');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
