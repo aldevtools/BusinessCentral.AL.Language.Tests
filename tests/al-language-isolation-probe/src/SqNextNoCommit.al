@@ -22,11 +22,15 @@ namespace ALLanguage.IsolationProbe;
 //   No cell calls the No. Series API itself: it is in Business Foundation, which this app does not depend on; T1 makes its calls.
 // Readings, as in SqNextFunction.al: onrun, onrun_calls, initialized, a_start, a_changed, a_taken (comma-separated when test a
 // takes more than one number), b_start, b_taken, b_after; C1 adds b_changed and c_start, c_taken, c_after; sequence numbers are
-// relative to S, the Current value test a found; key states are 'v0', 'v1' or 'missing'. Every sequence is not company-specific
-// (the CompanySpecific argument of NumberSequence is false).
+// relative to S, the Current value test a found; key states are 'v0', 'v1' or 'missing'. The sequences of N1-N3, C1, T1 and R1
+// are not company-specific (the CompanySpecific argument of NumberSequence is false).
+//   - D1, D2 (79390, 79391; install codeunit 79392): the No. Series "Sequence" implementation's own overloads, which take no
+//     CompanySpecific argument: Insert(Name, StartingNo - IncrementBy, IncrementBy) at install and Next(Name). Without that
+//     argument the sequence is company-specific (session-system/TestNumberSequence.al:15-30 pins it: Exists(Name, true) is true,
+//     Exists(Name, false) false). D1 takes two Nexts through a TryFunction, as T1, and D2 one; no Commit() in either.
 // Observe round: the last test of each cell fails on purpose with 'OBSERVE ...'. The cells run only in the Windows nightly, under
 // the three runners of the 79350..79399 range, so the readings come from the nightly's per-test rows.
-// Object ids 79380-79389.
+// Object ids 79380-79392.
 // BC versions: the Windows nightly's.
 
 // The calls the cells make that "LT SQN Seq" does not have.
@@ -631,5 +635,214 @@ codeunit 79389 "LT SQF Install"
         NumberSequence.Insert(Name, 1, 1, false);
         if NumberSequence.Next(Name, false) = 0 then;
         if NumberSequence.Next(Name, false) = 0 then;
+    end;
+}
+
+// D1: D1a: two Next(Name) through a TryFunction on a sequence made with the overloads without CompanySpecific, no Commit(); passes. D1b: reads and reports (observe round).
+codeunit 79390 "LT SQF D1 Default Two Nexts"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        if NumberSequence.Exists(Name()) then
+            OnRunState := 'found'
+        else
+            OnRunState := 'absent';
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure D1a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Rel(Name(), Base);
+        TakenA := TryRelNext(Name(), Base);
+        TakenA += ',' + TryRelNext(Name(), Base);
+        ChangedA := Rel(Name(), Base);
+    end;
+
+    [Test]
+    procedure D1b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized) +
+            '; company_specific=' + Format(NumberSequence.Exists(Name(), true));
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Rel(Name(), Base) +
+            '; b_taken=' + RelNext(Name(), Base) +
+            '; b_after=' + Rel(Name(), Base));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFD1');
+    end;
+
+    // The sequence calls without a CompanySpecific argument, as the No. Series "Sequence" implementation makes them.
+    local procedure Rel(SeqName: Text; FromBase: BigInteger): Text
+    begin
+        if not NumberSequence.Exists(SeqName) then
+            exit('missing');
+        exit('cur=' + Seq.Offset(NumberSequence.Current(SeqName), FromBase));
+    end;
+
+    local procedure RelNext(SeqName: Text; FromBase: BigInteger): Text
+    begin
+        if not NumberSequence.Exists(SeqName) then
+            exit('missing');
+        exit(Seq.Offset(NumberSequence.Next(SeqName), FromBase));
+    end;
+
+    local procedure TryRelNext(SeqName: Text; FromBase: BigInteger): Text
+    var
+        Value: BigInteger;
+    begin
+        if not TryNext(SeqName, Value) then
+            exit('failed');
+        exit(Seq.Offset(Value, FromBase));
+    end;
+
+    [TryFunction]
+    local procedure TryNext(SeqName: Text; var Value: BigInteger)
+    begin
+        Value := NumberSequence.Next(SeqName);
+    end;
+
+    // The first call notes Base and does not commit: test a has no Commit().
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        if NumberSequence.Exists(Name()) then
+            Base := NumberSequence.Current(Name());
+        IsInitialized := true;
+    end;
+}
+
+// D2: D2a: one Next(Name) through a TryFunction, as D1; passes. D2b: reads and reports (observe round).
+codeunit 79391 "LT SQF D2 Default One Next"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        if NumberSequence.Exists(Name()) then
+            OnRunState := 'found'
+        else
+            OnRunState := 'absent';
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure D2a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Rel(Name(), Base);
+        TakenA := TryRelNext(Name(), Base);
+        ChangedA := Rel(Name(), Base);
+    end;
+
+    [Test]
+    procedure D2b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized) +
+            '; company_specific=' + Format(NumberSequence.Exists(Name(), true));
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Rel(Name(), Base) +
+            '; b_taken=' + RelNext(Name(), Base) +
+            '; b_after=' + Rel(Name(), Base));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFD2');
+    end;
+
+    // The sequence calls without a CompanySpecific argument, as the No. Series "Sequence" implementation makes them.
+    local procedure Rel(SeqName: Text; FromBase: BigInteger): Text
+    begin
+        if not NumberSequence.Exists(SeqName) then
+            exit('missing');
+        exit('cur=' + Seq.Offset(NumberSequence.Current(SeqName), FromBase));
+    end;
+
+    local procedure RelNext(SeqName: Text; FromBase: BigInteger): Text
+    begin
+        if not NumberSequence.Exists(SeqName) then
+            exit('missing');
+        exit(Seq.Offset(NumberSequence.Next(SeqName), FromBase));
+    end;
+
+    local procedure TryRelNext(SeqName: Text; FromBase: BigInteger): Text
+    var
+        Value: BigInteger;
+    begin
+        if not TryNext(SeqName, Value) then
+            exit('failed');
+        exit(Seq.Offset(Value, FromBase));
+    end;
+
+    [TryFunction]
+    local procedure TryNext(SeqName: Text; var Value: BigInteger)
+    begin
+        Value := NumberSequence.Next(SeqName);
+    end;
+
+    // The first call notes Base and does not commit: test a has no Commit().
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        if NumberSequence.Exists(Name()) then
+            Base := NumberSequence.Current(Name());
+        IsInitialized := true;
+    end;
+}
+
+// Makes the D cells' sequences as the No. Series "Sequence" implementation's CreateNewSequence does, with StartingNo 1 and
+// IncrementBy 1: Insert(Name, StartingNo - IncrementBy, IncrementBy), no CompanySpecific argument and no Next.
+codeunit 79392 "LT SQF Install Default"
+{
+    Subtype = Install;
+
+    trigger OnInstallAppPerCompany()
+    begin
+        Make('LTSQFD1');
+        Make('LTSQFD2');
+    end;
+
+    local procedure Make(Name: Text)
+    begin
+        if NumberSequence.Exists(Name) then
+            exit;
+        NumberSequence.Insert(Name, 1 - 1, 1);
     end;
 }
