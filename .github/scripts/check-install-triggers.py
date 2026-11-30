@@ -111,6 +111,9 @@ ALLOWED = {
     # writes only `if Insert() then;` into a DataPerCompany = false log. Not published on a local container before the pull request:
     # the staging batch run is its first publish. (TableSynchSetupRows.al)
     'tests/al-language-onprem codeunit 98207',  # "MD TableSync Install"
+    # al-runner issues 6924 and 9793: install code runs a test runner codeunit. Every cell runs behind `if Codeunit.Run(..)` after a Commit(),
+    # writes are `if Insert() then;` into DataPerCompany = false tables; published from an empty database on BC 27.5, 28.5 and 29.0. (TriInstallFixtures.al)
+    'tests/al-language codeunit 76560',  # "LT TRI Install"
     # Not a corpus app: the helper app that nightly-windows.yml publishes to create the tenant encryption key (#282), and
     # unpublishes again. ci.yml never compiles it. Its install trigger cannot raise (TryFunction); measured on Windows
     # BC 27.5 onprem, 29.0 onprem and 29.0 sandbox (runs 39223208230, 39223203793, 39223200014). (EncryptionKeySetup.al)
