@@ -68,6 +68,18 @@
 //     GRV U local (Unmarked), then TransferFields from UZ (Marked) or from VA (Unmarked); RecRef = Get, RecordRef.GetTable,
 //     FieldRef value, RecordRef.Modify. FieldError cells end with Get and FieldError on VZ / UZ instead of err (Err arms only).
 //     None = no other-variable method (the control). Both tables have insert, modify, delete and OnValidate triggers that log.
+//   - OVP_<Path>_<Category>_<Table>_<Relation> (other variables on the paths of Microsoft's put-away, direct transfer shipment
+//     and sales previews): Path A3Invt = the A3 record with Invt. Put-away, steps startx,<b>,txb,mva,<a>,err; S2 = the S2 record,
+//     startx,<b>,txb,fxc,mva,<a>,err; NoFilter = the GRV D record without a filter, startx,<b>,mva,<a>,commit (mva instead of the
+//     fya of the A3, S2 and D_NoFilter cells: GRV V holds the end mark). <b> runs right after the first mark, <a> after the last
+//     Consistent call. Relation: Local = VZ / UZ (other DoSteps locals, through GRV OV Steps, as the OV cells); Global = the
+//     globals GV / GU of GRV GV Post, an instance in a local of DoSteps, methods called directly in that codeunit; HeldGlobal = the
+//     same through an instance in a global of GRV Steps; Temp = temporary GRV V / GRV U locals of DoSteps (row 1 inserted at their
+//     first step), through GRV OV Steps. Categories as the OV cells, plus Assign = Get, field assignments, Init, field
+//     assignments, a record assignment (from VA, or from another GRV U variable), no Modify; Meta = SetLoadFields, ReadIsolation,
+//     Get, IsTemporary, RecordId, FieldCaption, TableCaption, FieldName, FieldNo, SetRange, GetFilter, GetFilters, CopyFilters,
+//     Ascending, ReadPermission, Get, Mark, MarkedOnly, Count, ClearMarks, CalcSums, Clear. FieldError cells (A3Invt and S2 only)
+//     end with Get and FieldError on the variable instead of err. None = the path's control.
 //   Each cell reads: the error the asserterror sees, the log (the inner codeunit's view of the argument, the run's return value,
 //   last error text and code, the argument's view after the run), the error of a later Commit, and the durable rows.
 // What BC did: every cell: the guarded run returns false, the error stays Dialog-coded inside the run's last error, the caller's
@@ -92,6 +104,11 @@
 //     TestWrapped:CSide, no run= log line), nothing durable. LiftedEnd: run=Yes with empty last error, and the run's writes are
 //     durable in both paths (also under the preview's CommitBehavior Error): Write 12:kb, 13:ka; Bulk 22:bb, 32:ba; RecRef row 1
 //     named rra; Validate without Modify writes nothing.
+//   - OVP cells: the record methods on the other variables change nothing about the run's end, in every category, relation and
+//     table, on all three paths (each cell gives its path's None control; only the trigger log lines differ): A3Invt and S2:
+//     run=No, text 'inner failed', code Dialog; NoFilter: run=No, the Commit-prohibited text, code DB:Ok; FieldError cells:
+//     run=No, "Name must not be v1 in GRV V Id='1'." / u1 in GRV U, code NCLCSRTS:TableErrorStr. Nothing is durable (v=1:v1:
+//     u=1:u1:), and a later Commit in the caller works.
 //   The log shows the work date as WORKDATE (it differs between BC builds).
 // local object: the tests must commit (a guarded Codeunit.Run commits), and the preview flow is the code under test.
 // BC versions: 27.5, 28.5, 29.0
@@ -6139,7 +6156,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-read-v-b,txb,mva,o-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6148,7 +6172,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-filter-v-b,txb,mva,o-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6157,7 +6188,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-write-v-b,txb,mva,o-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6166,7 +6204,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-writetrig-v-b,txb,mva,o-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6175,7 +6220,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-bulk-v-b,txb,mva,o-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6184,7 +6236,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-bulktrig-v-b,txb,mva,o-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6193,7 +6252,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-validate-v-b,txb,mva,o-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnValidate;V.OnValidate;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6202,7 +6268,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-testfield-v-b,txb,mva,o-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6211,7 +6284,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-locktable-v-b,txb,mva,o-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6220,7 +6300,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-copy-v-b,txb,mva,o-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6229,7 +6316,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-recref-v-b,txb,mva,o-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6238,7 +6332,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-assign-v-b,txb,mva,o-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6247,7 +6348,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-meta-v-b,txb,mva,o-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6256,7 +6364,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,ofe-v');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6265,7 +6380,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-read-u-b,txb,mva,o-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6274,7 +6396,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-filter-u-b,txb,mva,o-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6283,7 +6412,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-write-u-b,txb,mva,o-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6292,7 +6428,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-writetrig-u-b,txb,mva,o-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6301,7 +6444,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-bulk-u-b,txb,mva,o-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6310,7 +6460,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-bulktrig-u-b,txb,mva,o-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6319,7 +6476,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-validate-u-b,txb,mva,o-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnValidate;U.OnValidate;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6328,7 +6492,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-testfield-u-b,txb,mva,o-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6337,7 +6508,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-locktable-u-b,txb,mva,o-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6346,7 +6524,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-copy-u-b,txb,mva,o-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6355,7 +6540,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-recref-u-b,txb,mva,o-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6364,7 +6556,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-assign-u-b,txb,mva,o-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6373,7 +6572,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-meta-u-b,txb,mva,o-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6382,7 +6588,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,ofe-u');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6391,7 +6604,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-read-v-b,txb,mva,g-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6400,7 +6620,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-filter-v-b,txb,mva,g-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6409,7 +6636,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-write-v-b,txb,mva,g-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6418,7 +6652,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-writetrig-v-b,txb,mva,g-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6427,7 +6668,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-bulk-v-b,txb,mva,g-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6436,7 +6684,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-bulktrig-v-b,txb,mva,g-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6445,7 +6700,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-validate-v-b,txb,mva,g-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnValidate;V.OnValidate;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6454,7 +6716,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-testfield-v-b,txb,mva,g-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6463,7 +6732,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-locktable-v-b,txb,mva,g-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6472,7 +6748,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-copy-v-b,txb,mva,g-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6481,7 +6764,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-recref-v-b,txb,mva,g-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6490,7 +6780,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-assign-v-b,txb,mva,g-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6499,7 +6796,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-meta-v-b,txb,mva,g-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6508,7 +6812,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,g-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6517,7 +6828,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-read-u-b,txb,mva,g-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6526,7 +6844,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-filter-u-b,txb,mva,g-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6535,7 +6860,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-write-u-b,txb,mva,g-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6544,7 +6876,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-writetrig-u-b,txb,mva,g-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6553,7 +6892,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-bulk-u-b,txb,mva,g-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6562,7 +6908,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-bulktrig-u-b,txb,mva,g-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6571,7 +6924,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-validate-u-b,txb,mva,g-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnValidate;U.OnValidate;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6580,7 +6940,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-testfield-u-b,txb,mva,g-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6589,7 +6956,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-locktable-u-b,txb,mva,g-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6598,7 +6972,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-copy-u-b,txb,mva,g-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6607,7 +6988,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-recref-u-b,txb,mva,g-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6616,7 +7004,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-assign-u-b,txb,mva,g-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6625,7 +7020,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-meta-u-b,txb,mva,g-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6634,7 +7036,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,g-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6643,7 +7052,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-read-v-b,txb,mva,h-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6652,7 +7068,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-filter-v-b,txb,mva,h-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6661,7 +7084,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-write-v-b,txb,mva,h-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6670,7 +7100,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-writetrig-v-b,txb,mva,h-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6679,7 +7116,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-bulk-v-b,txb,mva,h-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6688,7 +7132,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-bulktrig-v-b,txb,mva,h-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6697,7 +7148,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-validate-v-b,txb,mva,h-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnValidate;V.OnValidate;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6706,7 +7164,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-testfield-v-b,txb,mva,h-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6715,7 +7180,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-locktable-v-b,txb,mva,h-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6724,7 +7196,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-copy-v-b,txb,mva,h-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6733,7 +7212,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-recref-v-b,txb,mva,h-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6742,7 +7228,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-assign-v-b,txb,mva,h-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6751,7 +7244,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-meta-v-b,txb,mva,h-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6760,7 +7260,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,h-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6769,7 +7276,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-read-u-b,txb,mva,h-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6778,7 +7292,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-filter-u-b,txb,mva,h-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6787,7 +7308,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-write-u-b,txb,mva,h-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6796,7 +7324,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-writetrig-u-b,txb,mva,h-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6805,7 +7340,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-bulk-u-b,txb,mva,h-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6814,7 +7356,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-bulktrig-u-b,txb,mva,h-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6823,7 +7372,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-validate-u-b,txb,mva,h-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnValidate;U.OnValidate;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6832,7 +7388,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-testfield-u-b,txb,mva,h-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6841,7 +7404,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-locktable-u-b,txb,mva,h-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6850,7 +7420,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-copy-u-b,txb,mva,h-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6859,7 +7436,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-recref-u-b,txb,mva,h-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6868,7 +7452,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-assign-u-b,txb,mva,h-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6877,7 +7468,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-meta-u-b,txb,mva,h-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6886,7 +7484,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,h-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6895,7 +7500,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-read-v-b,txb,mva,t-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6904,7 +7516,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-filter-v-b,txb,mva,t-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6913,7 +7532,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-write-v-b,txb,mva,t-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6922,7 +7548,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-writetrig-v-b,txb,mva,t-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6931,7 +7564,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-bulk-v-b,txb,mva,t-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6940,7 +7580,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-bulktrig-v-b,txb,mva,t-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6949,7 +7596,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-validate-v-b,txb,mva,t-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;V.OnValidate;V.OnValidate;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6958,7 +7612,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-testfield-v-b,txb,mva,t-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6967,7 +7628,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-locktable-v-b,txb,mva,t-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6976,7 +7644,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-copy-v-b,txb,mva,t-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6985,7 +7660,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-recref-v-b,txb,mva,t-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -6994,7 +7676,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-assign-v-b,txb,mva,t-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7003,7 +7692,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-meta-v-b,txb,mva,t-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7012,7 +7708,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,t-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7021,7 +7724,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-read-u-b,txb,mva,t-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7030,7 +7740,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-filter-u-b,txb,mva,t-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7039,7 +7756,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-write-u-b,txb,mva,t-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7048,7 +7772,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-writetrig-u-b,txb,mva,t-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7057,7 +7788,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-bulk-u-b,txb,mva,t-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7066,7 +7804,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-bulktrig-u-b,txb,mva,t-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7075,7 +7820,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-validate-u-b,txb,mva,t-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;U.OnValidate;U.OnValidate;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7084,7 +7836,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-testfield-u-b,txb,mva,t-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7093,7 +7852,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-locktable-u-b,txb,mva,t-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7102,7 +7868,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-copy-u-b,txb,mva,t-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7111,7 +7884,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-recref-u-b,txb,mva,t-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7120,7 +7900,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-assign-u-b,txb,mva,t-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7129,7 +7916,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-meta-u-b,txb,mva,t-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7138,7 +7932,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,t-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7147,7 +7948,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;arg fg=0 g0=[Activity Type: Invt. Put-away, Source Type: 39, Source No.: S1] g1=[] g2=[] g4=[] g6=[] count=2 name=invt;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7156,7 +7964,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-read-v-b,txb,fxc,mva,o-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7165,7 +7980,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-filter-v-b,txb,fxc,mva,o-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7174,7 +7996,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-write-v-b,txb,fxc,mva,o-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7183,7 +8012,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-writetrig-v-b,txb,fxc,mva,o-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7192,7 +8028,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-bulk-v-b,txb,fxc,mva,o-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7201,7 +8044,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-bulktrig-v-b,txb,fxc,mva,o-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7210,7 +8060,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-validate-v-b,txb,fxc,mva,o-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnValidate;V.OnValidate;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7219,7 +8076,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-testfield-v-b,txb,fxc,mva,o-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7228,7 +8092,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-locktable-v-b,txb,fxc,mva,o-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7237,7 +8108,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-copy-v-b,txb,fxc,mva,o-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7246,7 +8124,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-recref-v-b,txb,fxc,mva,o-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7255,7 +8140,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-assign-v-b,txb,fxc,mva,o-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7264,7 +8156,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-meta-v-b,txb,fxc,mva,o-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7273,7 +8172,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,ofe-v');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7282,7 +8188,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-read-u-b,txb,fxc,mva,o-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7291,7 +8204,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-filter-u-b,txb,fxc,mva,o-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7300,7 +8220,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-write-u-b,txb,fxc,mva,o-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7309,7 +8236,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-writetrig-u-b,txb,fxc,mva,o-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7318,7 +8252,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-bulk-u-b,txb,fxc,mva,o-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7327,7 +8268,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-bulktrig-u-b,txb,fxc,mva,o-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7336,7 +8284,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-validate-u-b,txb,fxc,mva,o-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnValidate;U.OnValidate;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7345,7 +8300,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-testfield-u-b,txb,fxc,mva,o-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7354,7 +8316,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-locktable-u-b,txb,fxc,mva,o-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7363,7 +8332,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-copy-u-b,txb,fxc,mva,o-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7372,7 +8348,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-recref-u-b,txb,fxc,mva,o-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7381,7 +8364,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-assign-u-b,txb,fxc,mva,o-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7390,7 +8380,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-meta-u-b,txb,fxc,mva,o-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7399,7 +8396,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,ofe-u');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7408,7 +8412,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-read-v-b,txb,fxc,mva,g-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7417,7 +8428,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-filter-v-b,txb,fxc,mva,g-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7426,7 +8444,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-write-v-b,txb,fxc,mva,g-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7435,7 +8460,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-writetrig-v-b,txb,fxc,mva,g-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7444,7 +8476,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-bulk-v-b,txb,fxc,mva,g-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7453,7 +8492,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-bulktrig-v-b,txb,fxc,mva,g-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7462,7 +8508,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-validate-v-b,txb,fxc,mva,g-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnValidate;V.OnValidate;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7471,7 +8524,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-testfield-v-b,txb,fxc,mva,g-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7480,7 +8540,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-locktable-v-b,txb,fxc,mva,g-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7489,7 +8556,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-copy-v-b,txb,fxc,mva,g-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7498,7 +8572,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-recref-v-b,txb,fxc,mva,g-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7507,7 +8588,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-assign-v-b,txb,fxc,mva,g-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7516,7 +8604,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-meta-v-b,txb,fxc,mva,g-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7525,7 +8620,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,g-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7534,7 +8636,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-read-u-b,txb,fxc,mva,g-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7543,7 +8652,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-filter-u-b,txb,fxc,mva,g-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7552,7 +8668,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-write-u-b,txb,fxc,mva,g-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7561,7 +8684,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-writetrig-u-b,txb,fxc,mva,g-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7570,7 +8700,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-bulk-u-b,txb,fxc,mva,g-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7579,7 +8716,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-bulktrig-u-b,txb,fxc,mva,g-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7588,7 +8732,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-validate-u-b,txb,fxc,mva,g-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnValidate;U.OnValidate;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7597,7 +8748,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-testfield-u-b,txb,fxc,mva,g-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7606,7 +8764,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-locktable-u-b,txb,fxc,mva,g-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7615,7 +8780,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-copy-u-b,txb,fxc,mva,g-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7624,7 +8796,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-recref-u-b,txb,fxc,mva,g-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7633,7 +8812,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-assign-u-b,txb,fxc,mva,g-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7642,7 +8828,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-meta-u-b,txb,fxc,mva,g-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7651,7 +8844,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,g-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7660,7 +8860,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-read-v-b,txb,fxc,mva,h-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7669,7 +8876,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-filter-v-b,txb,fxc,mva,h-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7678,7 +8892,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-write-v-b,txb,fxc,mva,h-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7687,7 +8908,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-writetrig-v-b,txb,fxc,mva,h-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7696,7 +8924,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-bulk-v-b,txb,fxc,mva,h-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7705,7 +8940,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-bulktrig-v-b,txb,fxc,mva,h-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7714,7 +8956,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-validate-v-b,txb,fxc,mva,h-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnValidate;V.OnValidate;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7723,7 +8972,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-testfield-v-b,txb,fxc,mva,h-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7732,7 +8988,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-locktable-v-b,txb,fxc,mva,h-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7741,7 +9004,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-copy-v-b,txb,fxc,mva,h-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7750,7 +9020,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-recref-v-b,txb,fxc,mva,h-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7759,7 +9036,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-assign-v-b,txb,fxc,mva,h-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7768,7 +9052,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-meta-v-b,txb,fxc,mva,h-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7777,7 +9068,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,h-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7786,7 +9084,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-read-u-b,txb,fxc,mva,h-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7795,7 +9100,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-filter-u-b,txb,fxc,mva,h-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7804,7 +9116,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-write-u-b,txb,fxc,mva,h-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7813,7 +9132,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-writetrig-u-b,txb,fxc,mva,h-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7822,7 +9148,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-bulk-u-b,txb,fxc,mva,h-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7831,7 +9164,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-bulktrig-u-b,txb,fxc,mva,h-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7840,7 +9180,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-validate-u-b,txb,fxc,mva,h-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnValidate;U.OnValidate;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7849,7 +9196,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-testfield-u-b,txb,fxc,mva,h-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7858,7 +9212,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-locktable-u-b,txb,fxc,mva,h-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7867,7 +9228,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-copy-u-b,txb,fxc,mva,h-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7876,7 +9244,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-recref-u-b,txb,fxc,mva,h-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7885,7 +9260,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-assign-u-b,txb,fxc,mva,h-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7894,7 +9276,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-meta-u-b,txb,fxc,mva,h-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7903,7 +9292,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,h-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7912,7 +9308,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-read-v-b,txb,fxc,mva,t-read-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7921,7 +9324,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-filter-v-b,txb,fxc,mva,t-filter-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7930,7 +9340,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-write-v-b,txb,fxc,mva,t-write-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7939,7 +9356,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-writetrig-v-b,txb,fxc,mva,t-writetrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7948,7 +9372,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-bulk-v-b,txb,fxc,mva,t-bulk-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7957,7 +9388,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-bulktrig-v-b,txb,fxc,mva,t-bulktrig-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7966,7 +9404,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-validate-v-b,txb,fxc,mva,t-validate-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;V.OnValidate;V.OnValidate;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7975,7 +9420,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-testfield-v-b,txb,fxc,mva,t-testfield-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7984,7 +9436,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-locktable-v-b,txb,fxc,mva,t-locktable-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -7993,7 +9452,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-copy-v-b,txb,fxc,mva,t-copy-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8002,7 +9468,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-recref-v-b,txb,fxc,mva,t-recref-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8011,7 +9484,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-assign-v-b,txb,fxc,mva,t-assign-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8020,7 +9500,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-meta-v-b,txb,fxc,mva,t-meta-v-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8029,7 +9516,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,t-fe-v-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=Name must not be v1 in GRV V Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8038,7 +9532,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-read-u-b,txb,fxc,mva,t-read-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8047,7 +9548,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-filter-u-b,txb,fxc,mva,t-filter-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8056,7 +9564,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-write-u-b,txb,fxc,mva,t-write-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8065,7 +9580,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-writetrig-u-b,txb,fxc,mva,t-writetrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8074,7 +9596,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-bulk-u-b,txb,fxc,mva,t-bulk-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8083,7 +9612,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-bulktrig-u-b,txb,fxc,mva,t-bulktrig-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8092,7 +9628,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-validate-u-b,txb,fxc,mva,t-validate-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;U.OnValidate;U.OnValidate;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8101,7 +9644,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-testfield-u-b,txb,fxc,mva,t-testfield-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8110,7 +9660,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-locktable-u-b,txb,fxc,mva,t-locktable-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8119,7 +9676,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-copy-u-b,txb,fxc,mva,t-copy-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8128,7 +9692,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-recref-u-b,txb,fxc,mva,t-recref-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8137,7 +9708,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-assign-u-b,txb,fxc,mva,t-assign-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8146,7 +9724,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-meta-u-b,txb,fxc,mva,t-meta-u-a,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8155,7 +9740,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,t-fe-u-x');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=Name must not be u1 in GRV U Id=''1''.;code=NCLCSRTS:TableErrorStr;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8164,7 +9756,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,err');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;arg fg=0 g0=[No.: 1] g1=[] g2=[] g4=[] g6=[] count=2 name=caller;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8173,7 +9772,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-read-v-b,mva,o-read-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8182,7 +9788,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-filter-v-b,mva,o-filter-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8191,7 +9804,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-write-v-b,mva,o-write-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8200,7 +9820,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-writetrig-v-b,mva,o-writetrig-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8209,7 +9836,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-bulk-v-b,mva,o-bulk-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8218,7 +9852,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-bulktrig-v-b,mva,o-bulktrig-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8227,7 +9868,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-validate-v-b,mva,o-validate-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnValidate;V.OnValidate;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8236,7 +9884,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-testfield-v-b,mva,o-testfield-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8245,7 +9900,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-locktable-v-b,mva,o-locktable-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8254,7 +9916,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-copy-v-b,mva,o-copy-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8263,7 +9932,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-recref-v-b,mva,o-recref-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8272,7 +9948,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-assign-v-b,mva,o-assign-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8281,7 +9964,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-meta-v-b,mva,o-meta-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8290,7 +9980,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-read-u-b,mva,o-read-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8299,7 +9996,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-filter-u-b,mva,o-filter-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8308,7 +10012,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-write-u-b,mva,o-write-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8317,7 +10028,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-writetrig-u-b,mva,o-writetrig-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8326,7 +10044,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-bulk-u-b,mva,o-bulk-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8335,7 +10060,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-bulktrig-u-b,mva,o-bulktrig-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8344,7 +10076,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-validate-u-b,mva,o-validate-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnValidate;U.OnValidate;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8353,7 +10092,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-testfield-u-b,mva,o-testfield-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8362,7 +10108,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-locktable-u-b,mva,o-locktable-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8371,7 +10124,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-copy-u-b,mva,o-copy-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8380,7 +10140,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-recref-u-b,mva,o-recref-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8389,7 +10156,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-assign-u-b,mva,o-assign-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8398,7 +10172,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,o-meta-u-b,mva,o-meta-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8407,7 +10188,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-read-v-b,mva,g-read-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8416,7 +10204,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-filter-v-b,mva,g-filter-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8425,7 +10220,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-write-v-b,mva,g-write-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8434,7 +10236,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-writetrig-v-b,mva,g-writetrig-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8443,7 +10252,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-bulk-v-b,mva,g-bulk-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8452,7 +10268,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-bulktrig-v-b,mva,g-bulktrig-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8461,7 +10284,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-validate-v-b,mva,g-validate-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnValidate;V.OnValidate;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8470,7 +10300,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-testfield-v-b,mva,g-testfield-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8479,7 +10316,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-locktable-v-b,mva,g-locktable-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8488,7 +10332,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-copy-v-b,mva,g-copy-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8497,7 +10348,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-recref-v-b,mva,g-recref-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8506,7 +10364,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-assign-v-b,mva,g-assign-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8515,7 +10380,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-meta-v-b,mva,g-meta-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8524,7 +10396,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-read-u-b,mva,g-read-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8533,7 +10412,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-filter-u-b,mva,g-filter-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8542,7 +10428,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-write-u-b,mva,g-write-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8551,7 +10444,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-writetrig-u-b,mva,g-writetrig-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8560,7 +10460,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-bulk-u-b,mva,g-bulk-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8569,7 +10476,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-bulktrig-u-b,mva,g-bulktrig-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8578,7 +10492,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-validate-u-b,mva,g-validate-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnValidate;U.OnValidate;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8587,7 +10508,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-testfield-u-b,mva,g-testfield-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8596,7 +10524,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-locktable-u-b,mva,g-locktable-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8605,7 +10540,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-copy-u-b,mva,g-copy-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8614,7 +10556,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-recref-u-b,mva,g-recref-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8623,7 +10572,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-assign-u-b,mva,g-assign-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8632,7 +10588,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,g-meta-u-b,mva,g-meta-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8641,7 +10604,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-read-v-b,mva,h-read-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8650,7 +10620,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-filter-v-b,mva,h-filter-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8659,7 +10636,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-write-v-b,mva,h-write-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8668,7 +10652,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-writetrig-v-b,mva,h-writetrig-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8677,7 +10668,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-bulk-v-b,mva,h-bulk-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8686,7 +10684,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-bulktrig-v-b,mva,h-bulktrig-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8695,7 +10700,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-validate-v-b,mva,h-validate-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnValidate;V.OnValidate;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8704,7 +10716,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-testfield-v-b,mva,h-testfield-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8713,7 +10732,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-locktable-v-b,mva,h-locktable-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8722,7 +10748,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-copy-v-b,mva,h-copy-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8731,7 +10764,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-recref-v-b,mva,h-recref-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8740,7 +10780,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-assign-v-b,mva,h-assign-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8749,7 +10796,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-meta-v-b,mva,h-meta-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8758,7 +10812,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-read-u-b,mva,h-read-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8767,7 +10828,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-filter-u-b,mva,h-filter-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8776,7 +10844,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-write-u-b,mva,h-write-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8785,7 +10860,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-writetrig-u-b,mva,h-writetrig-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8794,7 +10876,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-bulk-u-b,mva,h-bulk-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8803,7 +10892,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-bulktrig-u-b,mva,h-bulktrig-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8812,7 +10908,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-validate-u-b,mva,h-validate-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnValidate;U.OnValidate;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8821,7 +10924,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-testfield-u-b,mva,h-testfield-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8830,7 +10940,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-locktable-u-b,mva,h-locktable-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8839,7 +10956,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-copy-u-b,mva,h-copy-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8848,7 +10972,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-recref-u-b,mva,h-recref-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8857,7 +10988,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-assign-u-b,mva,h-assign-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8866,7 +11004,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,h-meta-u-b,mva,h-meta-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8875,7 +11020,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-read-v-b,mva,t-read-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8884,7 +11036,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-filter-v-b,mva,t-filter-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8893,7 +11052,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-write-v-b,mva,t-write-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8902,7 +11068,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-writetrig-v-b,mva,t-writetrig-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;V.OnInsert;V.OnModify;V.OnDelete;V.OnInsert;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8911,7 +11084,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-bulk-v-b,mva,t-bulk-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8920,7 +11100,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-bulktrig-v-b,mva,t-bulktrig-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnModify;V.OnModify;V.OnDelete;V.OnModify;V.OnModify;V.OnDelete;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8929,7 +11116,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-validate-v-b,mva,t-validate-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;V.OnValidate;V.OnValidate;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8938,7 +11132,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-testfield-v-b,mva,t-testfield-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8947,7 +11148,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-locktable-v-b,mva,t-locktable-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8956,7 +11164,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-copy-v-b,mva,t-copy-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8965,7 +11180,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-recref-v-b,mva,t-recref-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8974,7 +11196,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-assign-v-b,mva,t-assign-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8983,7 +11212,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-meta-v-b,mva,t-meta-v-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -8992,7 +11228,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-read-u-b,mva,t-read-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9001,7 +11244,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-filter-u-b,mva,t-filter-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9010,7 +11260,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-write-u-b,mva,t-write-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9019,7 +11276,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-writetrig-u-b,mva,t-writetrig-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;U.OnInsert;U.OnModify;U.OnDelete;U.OnInsert;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9028,7 +11292,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-bulk-u-b,mva,t-bulk-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9037,7 +11308,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-bulktrig-u-b,mva,t-bulktrig-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnModify;U.OnModify;U.OnDelete;U.OnModify;U.OnModify;U.OnDelete;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9046,7 +11324,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-validate-u-b,mva,t-validate-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;U.OnValidate;U.OnValidate;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9055,7 +11340,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-testfield-u-b,mva,t-testfield-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9064,7 +11356,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-locktable-u-b,mva,t-locktable-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9073,7 +11372,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-copy-u-b,mva,t-copy-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9082,7 +11388,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-recref-u-b,mva,t-recref-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9091,7 +11404,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-assign-u-b,mva,t-assign-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9100,7 +11420,14 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,t-meta-u-b,mva,t-meta-u-a,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9109,6 +11436,13 @@ codeunit 88466 "GRV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OVPCell(Observer, 'd', 'NoFilter', 'startx,mva,commit');
-        Observer.Finish();
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'Dialog');
+        Observer.Expect('log', 'inner fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;arg fg=0 g0=[] g1=[] g2=[] g4=[] g6=[] count=5 name=i1;run=No;text=Commit is prohibited in the current scope. The operation cannot continue. Contact your system administrator.;code=DB:Ok;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
+        Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
+        Observer.Verify();
     end;
 }
