@@ -491,7 +491,7 @@ codeunit 63030 "SAO Order Tests"
         R.Init();
         R.Code := 'A';
         R.Insert(false);
-        Card.Edit();
+        Card.OpenEdit();
         Card.GoToRecord(R);
         Log.Reset();
         Card.Watched.SetValue('new');
