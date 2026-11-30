@@ -31,8 +31,8 @@
 //   SingleInstance log (the last call wins), so a trigger that runs more than once logs its last run.
 //   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). The first seventeen tests: CI on 27.5 gave the same readings,
 //   both 27.5 legs alike, so they hold on every version with no version guard. The two review cells of corpus pull request 1691: CI
-//   on 27.5 gave the same readings too. ByValue_TemporaryAdHocKeyHeadNoFilter_ToStoredParameter is asserted for BC 28 and later; on
-//   BC 27.5 it is an observe round.
+//   on 27.5 gave the same readings too. ByValue_TemporaryAdHocKeyHeadNoFilter_ToStoredParameter: CI on 27.5 gave the same readings
+//   too.
 // BC versions: 27, 28, 29 by CI
 
 table 97400 "REC BVPage Head"
@@ -935,12 +935,8 @@ codeunit 97409 "REC BVPage Tests"
         Temp.FindFirst();
         Observer.Observe('caller', 'key=' + Temp.CurrentKey() + ' filters={' + Temp.GetFilters() + '} view=' + Temp.GetView());
         Observer.Observe('param', Callee.AdHocFiltered(Temp));
-#if BC28PLUS
         Observer.Expect('caller', 'key=Note filters={Head No.: T} view=VERSION(1) SORTING(Note) WHERE(Head No.=FILTER(T))');
         Observer.Expect('param', 'temp=No key=Head No.,Line No. filters={} view=VERSION(1) SORTING(Head No.,Line No.) order=H1/10000 H1/20000 H2/10000');
         Observer.Verify();
-#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
-        Observer.Finish();
-#endif
     end;
 }
