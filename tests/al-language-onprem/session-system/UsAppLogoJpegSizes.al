@@ -25,6 +25,10 @@
 //     (8 x 8: 307, 535 x 534: 14191, 16 x 8: 633, 400 x 300: 62851, progressive 535 x 534: 9857), as 29.0 does on both hosts.
 //     BC on Linux 27.5 and 28.5 (corpus CI run 46103902257) re-encode the icon: 131, 32290, 107, 303683 and 32290 bytes.
 //     Reported to the BC on Linux repository as a host difference.
+// Columns (asserted): 'columns' and 'icon columns' list every column but Mime Type (Blob, Guid, DateTime only whether set).
+//   - Logo Media row: empty Description and File Name, no company, Prohibit Cache No, no expiration, no user, no token.
+//   - Icon Tenant Media row: Description = the app id, a company, otherwise as the logo row.
+//   - Observed on BC on Linux 28.5 (local, 2026-11-30); 27.5 and 29.0 are measured by this pull request's CI run.
 // Not measured: JPEG logos whose JFIF header already has density units 1 or another density, JPEG without a JFIF header (EXIF
 //   only), CMYK or grayscale JPEG, EXIF orientation, PNG, GIF or BMP logos of other sizes, the Icon of a manual setup
 //   (InsertManualSetup), and a second registration that modifies an existing item.
@@ -227,7 +231,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Ignore('mime type');
         Observer.Expect('height', '534');
         Observer.Expect('width', '535');
-        Observer.Expect('columns', '?');
+        Observer.Expect('columns', 'ID=<guid null=No>;Description=;Content=<blob>;Height=534;Width=535;Company Name=<empty=Yes>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '14191');
         Observer.Expect('equals file', 'Yes');
@@ -247,7 +251,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Ignore('mime type');
         Observer.Expect('height', '8');
         Observer.Expect('width', '16');
-        Observer.Expect('columns', '?');
+        Observer.Expect('columns', 'ID=<guid null=No>;Description=;Content=<blob>;Height=8;Width=16;Company Name=<empty=Yes>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '633');
         Observer.Expect('equals file', 'Yes');
@@ -267,7 +271,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Ignore('mime type');
         Observer.Expect('height', '300');
         Observer.Expect('width', '400');
-        Observer.Expect('columns', '?');
+        Observer.Expect('columns', 'ID=<guid null=No>;Description=;Content=<blob>;Height=300;Width=400;Company Name=<empty=Yes>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '62851');
         Observer.Expect('equals file', 'Yes');
@@ -287,7 +291,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Ignore('mime type');
         Observer.Expect('height', '534');
         Observer.Expect('width', '535');
-        Observer.Expect('columns', '?');
+        Observer.Expect('columns', 'ID=<guid null=No>;Description=;Content=<blob>;Height=534;Width=535;Company Name=<empty=Yes>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '9857');
         Observer.Expect('equals file', 'Yes');
@@ -313,7 +317,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '8');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
-        Observer.Expect('icon columns', '?');
+        Observer.Expect('icon columns', 'ID=<guid null=No>;Description={B4F0CCBC-B970-4E2C-8D83-94481F40E804};Content=<blob>;Height=8;Width=8;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '307');
@@ -346,7 +350,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '535');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
-        Observer.Expect('icon columns', '?');
+        Observer.Expect('icon columns', 'ID=<guid null=No>;Description={58C27790-73F6-4CDC-A683-E2CC5DCE44D3};Content=<blob>;Height=534;Width=535;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '14191');
@@ -379,7 +383,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '16');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
-        Observer.Expect('icon columns', '?');
+        Observer.Expect('icon columns', 'ID=<guid null=No>;Description={F985F602-D5A4-4FE8-ACD8-6B725247F273};Content=<blob>;Height=8;Width=16;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '633');
@@ -412,7 +416,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '400');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
-        Observer.Expect('icon columns', '?');
+        Observer.Expect('icon columns', 'ID=<guid null=No>;Description={9B24C778-D90F-4EA0-B941-BAEDA98E3EF4};Content=<blob>;Height=300;Width=400;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '62851');
@@ -445,7 +449,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '535');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
-        Observer.Expect('icon columns', '?');
+        Observer.Expect('icon columns', 'ID=<guid null=No>;Description={D6D4AC8F-10F6-42AA-9F09-139650C9EC53};Content=<blob>;Height=534;Width=535;Company Name=<empty=No>;Expiration Date=<datetime empty=Yes>;Prohibit Cache=No;File Name=;Security Token=<empty=Yes>;Creating User=<empty=Yes>;');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '9857');
