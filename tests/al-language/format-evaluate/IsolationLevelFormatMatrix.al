@@ -17,7 +17,11 @@
 //   Already pinned elsewhere, kept here so the matrix is whole: AxFormatOption.al IsolationLevel_Format (ReadUncommitted
 //   none/1/2/9, Default 2/9, the other three 2), PnAPlatformOptions.al IsolationLevel_Members (0/1/2 of four values),
 //   P92ReadIsolation.al (RecordRef.ReadIsolation, Format without a number).
-//   Observe only: no BC run yet.
+//   Facts (measured by the CI run of the observing commit, the same on BC 27.5, 28.5 and 29.0): every Format, with no
+//   number and with 0, 1, 2 and 9, gives the member name (Default, ReadUncommitted, ReadCommitted, RepeatableRead,
+//   UpdLock), the same from the literal, a variable, Record.ReadIsolation and RecordRef.ReadIsolation. Length 5 cuts the
+//   name, length 20 pads it with blanks on the right, length -20 gives the name without padding. Every Evaluate (names,
+//   lower-case names, ordinals 0..4, the round trip, and format 9 with names and ordinals) succeeds with that member.
 // BC versions: 27, 28, 29 by CI
 table 57560 "FE Iso Format Row"
 {
@@ -76,7 +80,12 @@ codeunit 57561 "FE Iso Format Matrix"
         Observer.Observe('ReadCommitted', Format(IsolationLevel::ReadCommitted) + '|' + Format(IsolationLevel::ReadCommitted, 0, 0) + '|' + Format(IsolationLevel::ReadCommitted, 0, 1) + '|' + Format(IsolationLevel::ReadCommitted, 0, 2) + '|' + Format(IsolationLevel::ReadCommitted, 0, 9));
         Observer.Observe('RepeatableRead', Format(IsolationLevel::RepeatableRead) + '|' + Format(IsolationLevel::RepeatableRead, 0, 0) + '|' + Format(IsolationLevel::RepeatableRead, 0, 1) + '|' + Format(IsolationLevel::RepeatableRead, 0, 2) + '|' + Format(IsolationLevel::RepeatableRead, 0, 9));
         Observer.Observe('UpdLock', Format(IsolationLevel::UpdLock) + '|' + Format(IsolationLevel::UpdLock, 0, 0) + '|' + Format(IsolationLevel::UpdLock, 0, 1) + '|' + Format(IsolationLevel::UpdLock, 0, 2) + '|' + Format(IsolationLevel::UpdLock, 0, 9));
-        Observer.Finish();
+        Observer.Expect('Default', 'Default|Default|Default|Default|Default');
+        Observer.Expect('ReadUncommitted', 'ReadUncommitted|ReadUncommitted|ReadUncommitted|ReadUncommitted|ReadUncommitted');
+        Observer.Expect('ReadCommitted', 'ReadCommitted|ReadCommitted|ReadCommitted|ReadCommitted|ReadCommitted');
+        Observer.Expect('RepeatableRead', 'RepeatableRead|RepeatableRead|RepeatableRead|RepeatableRead|RepeatableRead');
+        Observer.Expect('UpdLock', 'UpdLock|UpdLock|UpdLock|UpdLock|UpdLock');
+        Observer.Verify();
     end;
 
     [Test]
@@ -92,7 +101,12 @@ codeunit 57561 "FE Iso Format Matrix"
             V := Level(O);
             Observer.Observe('var-' + Format(O), All(V));
         end;
-        Observer.Finish();
+        Observer.Expect('var-0', 'Default|Default|Default|Default|Default');
+        Observer.Expect('var-1', 'ReadUncommitted|ReadUncommitted|ReadUncommitted|ReadUncommitted|ReadUncommitted');
+        Observer.Expect('var-2', 'ReadCommitted|ReadCommitted|ReadCommitted|ReadCommitted|ReadCommitted');
+        Observer.Expect('var-3', 'RepeatableRead|RepeatableRead|RepeatableRead|RepeatableRead|RepeatableRead');
+        Observer.Expect('var-4', 'UpdLock|UpdLock|UpdLock|UpdLock|UpdLock');
+        Observer.Verify();
     end;
 
     [Test]
@@ -108,7 +122,12 @@ codeunit 57561 "FE Iso Format Matrix"
             Row.ReadIsolation := Level(O);
             Observer.Observe('rec-' + Format(O), Format(Row.ReadIsolation) + '|' + Format(Row.ReadIsolation, 0, 0) + '|' + Format(Row.ReadIsolation, 0, 1) + '|' + Format(Row.ReadIsolation, 0, 2) + '|' + Format(Row.ReadIsolation, 0, 9));
         end;
-        Observer.Finish();
+        Observer.Expect('rec-0', 'Default|Default|Default|Default|Default');
+        Observer.Expect('rec-1', 'ReadUncommitted|ReadUncommitted|ReadUncommitted|ReadUncommitted|ReadUncommitted');
+        Observer.Expect('rec-2', 'ReadCommitted|ReadCommitted|ReadCommitted|ReadCommitted|ReadCommitted');
+        Observer.Expect('rec-3', 'RepeatableRead|RepeatableRead|RepeatableRead|RepeatableRead|RepeatableRead');
+        Observer.Expect('rec-4', 'UpdLock|UpdLock|UpdLock|UpdLock|UpdLock');
+        Observer.Verify();
     end;
 
     [Test]
@@ -126,7 +145,12 @@ codeunit 57561 "FE Iso Format Matrix"
             Observer.Observe('recref-' + Format(O), Format(RecRef.ReadIsolation) + '|' + Format(RecRef.ReadIsolation, 0, 0) + '|' + Format(RecRef.ReadIsolation, 0, 1) + '|' + Format(RecRef.ReadIsolation, 0, 2) + '|' + Format(RecRef.ReadIsolation, 0, 9));
         end;
         RecRef.Close();
-        Observer.Finish();
+        Observer.Expect('recref-0', 'Default|Default|Default|Default|Default');
+        Observer.Expect('recref-1', 'ReadUncommitted|ReadUncommitted|ReadUncommitted|ReadUncommitted|ReadUncommitted');
+        Observer.Expect('recref-2', 'ReadCommitted|ReadCommitted|ReadCommitted|ReadCommitted|ReadCommitted');
+        Observer.Expect('recref-3', 'RepeatableRead|RepeatableRead|RepeatableRead|RepeatableRead|RepeatableRead');
+        Observer.Expect('recref-4', 'UpdLock|UpdLock|UpdLock|UpdLock|UpdLock');
+        Observer.Verify();
     end;
 
     [Test]
@@ -142,7 +166,12 @@ codeunit 57561 "FE Iso Format Matrix"
             V := Level(O);
             Observer.Observe('len-' + Format(O), '[' + Format(V, 5, 0) + '][' + Format(V, 5, 2) + '][' + Format(V, 5, 9) + '][' + Format(V, -20, 9) + '][' + Format(V, 20, 9) + ']');
         end;
-        Observer.Finish();
+        Observer.Expect('len-0', '[Defau][Defau][Defau][Default][Default             ]');
+        Observer.Expect('len-1', '[ReadU][ReadU][ReadU][ReadUncommitted][ReadUncommitted     ]');
+        Observer.Expect('len-2', '[ReadC][ReadC][ReadC][ReadCommitted][ReadCommitted       ]');
+        Observer.Expect('len-3', '[Repea][Repea][Repea][RepeatableRead][RepeatableRead      ]');
+        Observer.Expect('len-4', '[UpdLo][UpdLo][UpdLo][UpdLock][UpdLock             ]');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -201,6 +230,36 @@ codeunit 57561 "FE Iso Format Matrix"
         Eval(Observer, 'xml-name-ReadCommitted', 'ReadCommitted', true);
         Eval(Observer, 'xml-name-RepeatableRead', 'RepeatableRead', true);
         Eval(Observer, 'xml-name-UpdLock', 'UpdLock', true);
-        Observer.Finish();
+        Observer.Expect('name-Default', 'ok: Default');
+        Observer.Expect('name-ReadUncommitted', 'ok: ReadUncommitted');
+        Observer.Expect('name-ReadCommitted', 'ok: ReadCommitted');
+        Observer.Expect('name-RepeatableRead', 'ok: RepeatableRead');
+        Observer.Expect('name-UpdLock', 'ok: UpdLock');
+        Observer.Expect('lower-default', 'ok: Default');
+        Observer.Expect('lower-readuncommitted', 'ok: ReadUncommitted');
+        Observer.Expect('lower-readcommitted', 'ok: ReadCommitted');
+        Observer.Expect('lower-repeatableread', 'ok: RepeatableRead');
+        Observer.Expect('lower-updlock', 'ok: UpdLock');
+        Observer.Expect('ordinal-0', 'ok: Default');
+        Observer.Expect('roundtrip-0', 'ok: Default');
+        Observer.Expect('xml-ordinal-0', 'ok: Default');
+        Observer.Expect('ordinal-1', 'ok: ReadUncommitted');
+        Observer.Expect('roundtrip-1', 'ok: ReadUncommitted');
+        Observer.Expect('xml-ordinal-1', 'ok: ReadUncommitted');
+        Observer.Expect('ordinal-2', 'ok: ReadCommitted');
+        Observer.Expect('roundtrip-2', 'ok: ReadCommitted');
+        Observer.Expect('xml-ordinal-2', 'ok: ReadCommitted');
+        Observer.Expect('ordinal-3', 'ok: RepeatableRead');
+        Observer.Expect('roundtrip-3', 'ok: RepeatableRead');
+        Observer.Expect('xml-ordinal-3', 'ok: RepeatableRead');
+        Observer.Expect('ordinal-4', 'ok: UpdLock');
+        Observer.Expect('roundtrip-4', 'ok: UpdLock');
+        Observer.Expect('xml-ordinal-4', 'ok: UpdLock');
+        Observer.Expect('xml-name-Default', 'ok: Default');
+        Observer.Expect('xml-name-ReadUncommitted', 'ok: ReadUncommitted');
+        Observer.Expect('xml-name-ReadCommitted', 'ok: ReadCommitted');
+        Observer.Expect('xml-name-RepeatableRead', 'ok: RepeatableRead');
+        Observer.Expect('xml-name-UpdLock', 'ok: UpdLock');
+        Observer.Verify();
     end;
 }
