@@ -12,9 +12,35 @@
 // - Stamp: a table with a BigInteger SQLTimestamp field: its value after the send against SystemRowVersion and the other table's row.
 // - Keyed: SetCurrentKey(SystemRowVersion) on a table with a key on it, rows inserted in the order 3, 1, 2.
 // - TwoTables: rows of two tables pending when one Commit() sends them, inserted in either order or interleaved.
+// - SendShape: three plain Inserts (a counter Modify after each), an optional read of the table first (Count, IsEmpty, FindSet, FindSet
+//   reading SystemRowVersion), one more counter Modify (the marker), then the send: Commit(), a Modify of the first row through its Insert
+//   buffer, or a Modify of a committed row of the same table.
+// - RunShape: the Inserts made inside Codeunit.Run, with the return value used (if Codeunit.Run(...)) and without.
+// - "RVC Test Boundary": the end of a test as the send; the next test of the codeunit reads the rows.
 // Observation names: x/y is the relation of x to y; x-y is the difference of two row versions (a count of versions handed out between
 // them; another session's write can only raise it). Each test runs its body up to four times and passes on the first attempt whose
 // observations all match (the pattern of RowVersionSendOrder.al, corpus issue 1063).
+// Measured on BC 29.0 on Linux (local run of the CI leg):
+// - Commit() sends every unsent Insert of the transaction. The rows get versions above everything the transaction wrote before
+//   (one row: other table's Insert and Modify + 1; three rows with a counter Modify after each Insert: last counter version + 1, + 2,
+//   + 3), in insert order, not primary key order (inserted 3, 1, 2: 3 lowest). LastUsedRowVersion() right after the Commit() is the
+//   last sent row's version; the next Insert gets that + 1. The same holds when the first Get is the send instead of Commit().
+// - Rows of two tables sent by one Commit(): grouped by table, the table whose first row was inserted first goes first (Row 1, Second 1,
+//   Row 2 gives Row 1, Row 2, Second 1, consecutive). The read order after the Commit() does not change the values.
+// - After the send, every Insert buffer of the table shows the version of the last sent row (buffer1 and buffer2 = third).
+// - SetFilter on SystemRowVersion through Record and RecordRef FieldRef: range (first - 1)..second finds rows 1 and 2; '>Mark' finds all
+//   three, also with no read of any row before the filter and also with no send before it (the filtered read itself sends).
+// - SetCurrentKey(SystemRowVersion) on a key: FindFirst row 3, FindLast row 2, order 3,1,2 (insert order), with every send shape.
+// - A BigInteger SQLTimestamp field equals SystemRowVersion after every send (Commit(), a Get, a Modify of the own table).
+// - A read of the table before the send (Count, IsEmpty, FindSet, with or without reading SystemRowVersion) sends all three rows at once:
+//   they stay below the later counter Modify; a FindSet that reads SystemRowVersion sees the values a later Get sees.
+// - A Modify of the first unsent row (its Insert buffer) sends all three rows in insert order first, then gives row 1 a new version
+//   (row 1 = counter + 4, rows 2 and 3 = counter + 2, + 3). A Modify of a committed row of the same table sends the three rows first,
+//   then modifies that row (rows counter + 1 to + 3, the committed row + 4).
+// - if Codeunit.Run(...) sends the Inserts made inside the run at its end (rows below the later counter Modify; LastUsedRowVersion()
+//   after the run = row 3). A plain Codeunit.Run(...) does not send them (LastUsedRowVersion() after the run is 4 below row 3).
+// - The end of a test sends the test's unsent Inserts: the next test finds rows 1, 2, 3 in insert order, above the counter Modify the
+//   first test made last.
 // BC versions: 27+
 
 table 76660 "RVC Row"
@@ -744,7 +770,14 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.OneRow(Observer, 'get');
-            Observer.Finish();
+            Observer.Expect('read/0', 'greater');
+            Observer.Expect('read/mark', 'greater');
+            Observer.Expect('read/other', 'greater');
+            Observer.Expect('read-other', '1');
+            Observer.Expect('read/later', 'less');
+            Observer.Expect('later-read', '1');
+            Observer.Expect('aftercommit/read', 'same');
+            Observer.Expect('aftercommit-read', '0');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -763,7 +796,14 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.OneRow(Observer, 'findfirst');
-            Observer.Finish();
+            Observer.Expect('read/0', 'greater');
+            Observer.Expect('read/mark', 'greater');
+            Observer.Expect('read/other', 'greater');
+            Observer.Expect('read-other', '1');
+            Observer.Expect('read/later', 'less');
+            Observer.Expect('later-read', '1');
+            Observer.Expect('aftercommit/read', 'same');
+            Observer.Expect('aftercommit-read', '0');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -782,7 +822,14 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.OneRow(Observer, 'recref');
-            Observer.Finish();
+            Observer.Expect('read/0', 'greater');
+            Observer.Expect('read/mark', 'greater');
+            Observer.Expect('read/other', 'greater');
+            Observer.Expect('read-other', '1');
+            Observer.Expect('read/later', 'less');
+            Observer.Expect('later-read', '1');
+            Observer.Expect('aftercommit/read', 'same');
+            Observer.Expect('aftercommit-read', '0');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -801,7 +848,24 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.ThreeRows(Observer, false, '123');
-            Observer.Finish();
+            Observer.Expect('first/mark', 'greater');
+            Observer.Expect('first/counter', 'greater');
+            Observer.Expect('first-counter', '1');
+            Observer.Expect('second/first', 'greater');
+            Observer.Expect('second-first', '1');
+            Observer.Expect('third/second', 'greater');
+            Observer.Expect('third-second', '1');
+            Observer.Expect('beforegets/third', 'less');
+            Observer.Expect('beforegets-third', '-3');
+            Observer.Expect('aftergets/third', 'same');
+            Observer.Expect('aftergets-third', '0');
+            Observer.Expect('next/third', 'greater');
+            Observer.Expect('next-third', '1');
+            Observer.Expect('buffer1/first', 'greater');
+            Observer.Expect('buffer2/second', 'greater');
+            Observer.Expect('buffer3/third', 'same');
+            Observer.Expect('buffer1/third', 'same');
+            Observer.Expect('buffer2/third', 'same');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -820,7 +884,24 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.ThreeRows(Observer, false, '312');
-            Observer.Finish();
+            Observer.Expect('first/mark', 'greater');
+            Observer.Expect('first/counter', 'greater');
+            Observer.Expect('first-counter', '1');
+            Observer.Expect('second/first', 'greater');
+            Observer.Expect('second-first', '1');
+            Observer.Expect('third/second', 'greater');
+            Observer.Expect('third-second', '1');
+            Observer.Expect('beforegets/third', 'less');
+            Observer.Expect('beforegets-third', '-3');
+            Observer.Expect('aftergets/third', 'same');
+            Observer.Expect('aftergets-third', '0');
+            Observer.Expect('next/third', 'greater');
+            Observer.Expect('next-third', '1');
+            Observer.Expect('buffer1/first', 'greater');
+            Observer.Expect('buffer2/second', 'greater');
+            Observer.Expect('buffer3/third', 'same');
+            Observer.Expect('buffer1/third', 'same');
+            Observer.Expect('buffer2/third', 'same');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -839,7 +920,24 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.ThreeRows(Observer, true, '123');
-            Observer.Finish();
+            Observer.Expect('first/mark', 'greater');
+            Observer.Expect('first/counter', 'greater');
+            Observer.Expect('first-counter', '1');
+            Observer.Expect('second/first', 'greater');
+            Observer.Expect('second-first', '1');
+            Observer.Expect('third/second', 'greater');
+            Observer.Expect('third-second', '1');
+            Observer.Expect('beforegets/third', 'same');
+            Observer.Expect('beforegets-third', '0');
+            Observer.Expect('aftergets/third', 'same');
+            Observer.Expect('aftergets-third', '0');
+            Observer.Expect('next/third', 'greater');
+            Observer.Expect('next-third', '1');
+            Observer.Expect('buffer1/first', 'greater');
+            Observer.Expect('buffer2/second', 'greater');
+            Observer.Expect('buffer3/third', 'same');
+            Observer.Expect('buffer1/third', 'same');
+            Observer.Expect('buffer2/third', 'same');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -858,7 +956,24 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.ThreeRows(Observer, true, '312');
-            Observer.Finish();
+            Observer.Expect('first/mark', 'greater');
+            Observer.Expect('first/counter', 'greater');
+            Observer.Expect('first-counter', '1');
+            Observer.Expect('second/first', 'greater');
+            Observer.Expect('second-first', '1');
+            Observer.Expect('third/second', 'greater');
+            Observer.Expect('third-second', '1');
+            Observer.Expect('beforegets/third', 'same');
+            Observer.Expect('beforegets-third', '0');
+            Observer.Expect('aftergets/third', 'same');
+            Observer.Expect('aftergets-third', '0');
+            Observer.Expect('next/third', 'greater');
+            Observer.Expect('next-third', '1');
+            Observer.Expect('buffer1/first', 'greater');
+            Observer.Expect('buffer2/second', 'greater');
+            Observer.Expect('buffer3/third', 'same');
+            Observer.Expect('buffer1/third', 'same');
+            Observer.Expect('buffer2/third', 'same');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -877,7 +992,12 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Filters(Observer, true, true, 'record');
-            Observer.Finish();
+            Observer.Expect('range/isempty', 'No');
+            Observer.Expect('range/count', '2');
+            Observer.Expect('range/ids', '1,2,');
+            Observer.Expect('mark/isempty', 'No');
+            Observer.Expect('mark/count', '3');
+            Observer.Expect('mark/ids', '1,2,3,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -896,7 +1016,12 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Filters(Observer, true, true, 'recref');
-            Observer.Finish();
+            Observer.Expect('range/isempty', 'No');
+            Observer.Expect('range/count', '2');
+            Observer.Expect('range/ids', '1,2,');
+            Observer.Expect('mark/isempty', 'No');
+            Observer.Expect('mark/count', '3');
+            Observer.Expect('mark/ids', '1,2,3,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -915,7 +1040,9 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Filters(Observer, true, false, 'record');
-            Observer.Finish();
+            Observer.Expect('mark/isempty', 'No');
+            Observer.Expect('mark/count', '3');
+            Observer.Expect('mark/ids', '1,2,3,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -934,7 +1061,9 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Filters(Observer, true, false, 'recref');
-            Observer.Finish();
+            Observer.Expect('mark/isempty', 'No');
+            Observer.Expect('mark/count', '3');
+            Observer.Expect('mark/ids', '1,2,3,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -953,7 +1082,9 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Filters(Observer, false, false, 'record');
-            Observer.Finish();
+            Observer.Expect('mark/isempty', 'No');
+            Observer.Expect('mark/count', '3');
+            Observer.Expect('mark/ids', '1,2,3,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -972,7 +1103,9 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Filters(Observer, false, false, 'recref');
-            Observer.Finish();
+            Observer.Expect('mark/isempty', 'No');
+            Observer.Expect('mark/count', '3');
+            Observer.Expect('mark/ids', '1,2,3,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -991,7 +1124,10 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Stamp(Observer, 'commit', 1, 'get');
-            Observer.Finish();
+            Observer.Expect('stamp1/0', 'greater');
+            Observer.Expect('stamp1/rowversion1', 'same');
+            Observer.Expect('stamp1/other', 'greater');
+            Observer.Expect('stamp1-other', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1010,7 +1146,10 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Stamp(Observer, 'commit', 1, 'recref');
-            Observer.Finish();
+            Observer.Expect('stamp1/0', 'greater');
+            Observer.Expect('stamp1/rowversion1', 'same');
+            Observer.Expect('stamp1/other', 'greater');
+            Observer.Expect('stamp1-other', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1029,7 +1168,10 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Stamp(Observer, 'read', 1, 'get');
-            Observer.Finish();
+            Observer.Expect('stamp1/0', 'greater');
+            Observer.Expect('stamp1/rowversion1', 'same');
+            Observer.Expect('stamp1/other', 'greater');
+            Observer.Expect('stamp1-other', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1048,7 +1190,13 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Stamp(Observer, 'commit', 2, 'get');
-            Observer.Finish();
+            Observer.Expect('stamp1/0', 'greater');
+            Observer.Expect('stamp1/rowversion1', 'same');
+            Observer.Expect('stamp1/other', 'greater');
+            Observer.Expect('stamp1-other', '1');
+            Observer.Expect('stamp2/rowversion2', 'same');
+            Observer.Expect('stamp2/stamp1', 'greater');
+            Observer.Expect('stamp2-stamp1', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1067,7 +1215,13 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Stamp(Observer, 'commit', 2, 'recref');
-            Observer.Finish();
+            Observer.Expect('stamp1/0', 'greater');
+            Observer.Expect('stamp1/rowversion1', 'same');
+            Observer.Expect('stamp1/other', 'greater');
+            Observer.Expect('stamp1-other', '1');
+            Observer.Expect('stamp2/rowversion2', 'same');
+            Observer.Expect('stamp2/stamp1', 'greater');
+            Observer.Expect('stamp2-stamp1', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1086,7 +1240,9 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Keyed(Observer, false, true);
-            Observer.Finish();
+            Observer.Expect('findfirst/id', '3');
+            Observer.Expect('findlast/id', '2');
+            Observer.Expect('order', '3,1,2,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1105,7 +1261,9 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Keyed(Observer, true, false);
-            Observer.Finish();
+            Observer.Expect('findfirst/id', '3');
+            Observer.Expect('findlast/id', '2');
+            Observer.Expect('order', '3,1,2,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1124,7 +1282,9 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Keyed(Observer, true, true);
-            Observer.Finish();
+            Observer.Expect('findfirst/id', '3');
+            Observer.Expect('findlast/id', '2');
+            Observer.Expect('order', '3,1,2,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1143,7 +1303,9 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Keyed(Observer, false, false);
-            Observer.Finish();
+            Observer.Expect('findfirst/id', '3');
+            Observer.Expect('findlast/id', '2');
+            Observer.Expect('order', '3,1,2,');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1162,7 +1324,10 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.TwoTables(Observer, 'rowfirst', true);
-            Observer.Finish();
+            Observer.Expect('row1/second1', 'less');
+            Observer.Expect('row1-second1', '-1');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('second1/counter', 'greater');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1181,7 +1346,10 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.TwoTables(Observer, 'rowfirst', false);
-            Observer.Finish();
+            Observer.Expect('row1/second1', 'less');
+            Observer.Expect('row1-second1', '-1');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('second1/counter', 'greater');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1200,7 +1368,10 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.TwoTables(Observer, 'secondfirst', true);
-            Observer.Finish();
+            Observer.Expect('row1/second1', 'greater');
+            Observer.Expect('row1-second1', '1');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('second1/counter', 'greater');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1219,7 +1390,14 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.TwoTables(Observer, 'interleaved', true);
-            Observer.Finish();
+            Observer.Expect('row1/second1', 'less');
+            Observer.Expect('row1-second1', '-2');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('second1/counter', 'greater');
+            Observer.Expect('row2/row1', 'greater');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row2/second1', 'less');
+            Observer.Expect('row2-second1', '-1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1238,7 +1416,13 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Stamp(Observer, 'modifyown', 2, 'get');
-            Observer.Finish();
+            Observer.Expect('stamp1/0', 'greater');
+            Observer.Expect('stamp1/rowversion1', 'same');
+            Observer.Expect('stamp1/other', 'greater');
+            Observer.Expect('stamp1-other', '1');
+            Observer.Expect('stamp2/rowversion2', 'same');
+            Observer.Expect('stamp2/stamp1', 'greater');
+            Observer.Expect('stamp2-stamp1', '2');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1257,7 +1441,13 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.Stamp(Observer, 'modifyown', 2, 'recref');
-            Observer.Finish();
+            Observer.Expect('stamp1/0', 'greater');
+            Observer.Expect('stamp1/rowversion1', 'same');
+            Observer.Expect('stamp1/other', 'greater');
+            Observer.Expect('stamp1-other', '1');
+            Observer.Expect('stamp2/rowversion2', 'same');
+            Observer.Expect('stamp2/stamp1', 'greater');
+            Observer.Expect('stamp2-stamp1', '2');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1276,7 +1466,18 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'none', 'modifyown');
-            Observer.Finish();
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '4');
+            Observer.Expect('row2/counter', 'greater');
+            Observer.Expect('row2-counter', '2');
+            Observer.Expect('row3/counter', 'greater');
+            Observer.Expect('row3-counter', '3');
+            Observer.Expect('row2/row1', 'less');
+            Observer.Expect('row2-row1', '-2');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'greater');
+            Observer.Expect('aftersend-row3', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1295,7 +1496,20 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'none', 'modifycommitted');
-            Observer.Finish();
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '1');
+            Observer.Expect('row2/counter', 'greater');
+            Observer.Expect('row2-counter', '2');
+            Observer.Expect('row3/counter', 'greater');
+            Observer.Expect('row3-counter', '3');
+            Observer.Expect('row2/row1', 'greater');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'greater');
+            Observer.Expect('aftersend-row3', '1');
+            Observer.Expect('seed/row3', 'greater');
+            Observer.Expect('seed-row3', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1314,7 +1528,18 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'none', 'commit');
-            Observer.Finish();
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '1');
+            Observer.Expect('row2/counter', 'greater');
+            Observer.Expect('row2-counter', '2');
+            Observer.Expect('row3/counter', 'greater');
+            Observer.Expect('row3-counter', '3');
+            Observer.Expect('row2/row1', 'greater');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'same');
+            Observer.Expect('aftersend-row3', '0');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1333,7 +1558,19 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'count', 'commit');
-            Observer.Finish();
+            Observer.Expect('pre/count', '3');
+            Observer.Expect('row1/counter', 'less');
+            Observer.Expect('row1-counter', '-3');
+            Observer.Expect('row2/counter', 'less');
+            Observer.Expect('row2-counter', '-2');
+            Observer.Expect('row3/counter', 'less');
+            Observer.Expect('row3-counter', '-1');
+            Observer.Expect('row2/row1', 'greater');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'greater');
+            Observer.Expect('aftersend-row3', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1352,7 +1589,19 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'isempty', 'commit');
-            Observer.Finish();
+            Observer.Expect('pre/isempty', 'No');
+            Observer.Expect('row1/counter', 'less');
+            Observer.Expect('row1-counter', '-3');
+            Observer.Expect('row2/counter', 'less');
+            Observer.Expect('row2-counter', '-2');
+            Observer.Expect('row3/counter', 'less');
+            Observer.Expect('row3-counter', '-1');
+            Observer.Expect('row2/row1', 'greater');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'greater');
+            Observer.Expect('aftersend-row3', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1371,7 +1620,19 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'findset', 'commit');
-            Observer.Finish();
+            Observer.Expect('pre/rows', '3');
+            Observer.Expect('row1/counter', 'less');
+            Observer.Expect('row1-counter', '-3');
+            Observer.Expect('row2/counter', 'less');
+            Observer.Expect('row2-counter', '-2');
+            Observer.Expect('row3/counter', 'less');
+            Observer.Expect('row3-counter', '-1');
+            Observer.Expect('row2/row1', 'greater');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'greater');
+            Observer.Expect('aftersend-row3', '1');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1390,7 +1651,27 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'findsetrv', 'commit');
-            Observer.Finish();
+            Observer.Expect('row1/counter', 'less');
+            Observer.Expect('row1-counter', '-3');
+            Observer.Expect('row2/counter', 'less');
+            Observer.Expect('row2-counter', '-2');
+            Observer.Expect('row3/counter', 'less');
+            Observer.Expect('row3-counter', '-1');
+            Observer.Expect('row2/row1', 'greater');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'greater');
+            Observer.Expect('aftersend-row3', '1');
+            Observer.Expect('findset1/0', 'greater');
+            Observer.Expect('findset1/row1', 'same');
+            Observer.Expect('findset1/counter', 'less');
+            Observer.Expect('findset2/0', 'greater');
+            Observer.Expect('findset2/row2', 'same');
+            Observer.Expect('findset2/counter', 'less');
+            Observer.Expect('findset3/0', 'greater');
+            Observer.Expect('findset3/row3', 'same');
+            Observer.Expect('findset3/counter', 'less');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1409,7 +1690,19 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'count', 'modifyown');
-            Observer.Finish();
+            Observer.Expect('pre/count', '3');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '1');
+            Observer.Expect('row2/counter', 'less');
+            Observer.Expect('row2-counter', '-2');
+            Observer.Expect('row3/counter', 'less');
+            Observer.Expect('row3-counter', '-1');
+            Observer.Expect('row2/row1', 'less');
+            Observer.Expect('row2-row1', '-3');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'greater');
+            Observer.Expect('aftersend-row3', '2');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1428,7 +1721,19 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.SendShape(Observer, 'findset', 'modifyown');
-            Observer.Finish();
+            Observer.Expect('pre/rows', '3');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '1');
+            Observer.Expect('row2/counter', 'less');
+            Observer.Expect('row2-counter', '-2');
+            Observer.Expect('row3/counter', 'less');
+            Observer.Expect('row3-counter', '-1');
+            Observer.Expect('row2/row1', 'less');
+            Observer.Expect('row2-row1', '-3');
+            Observer.Expect('row3/row2', 'greater');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend/row3', 'greater');
+            Observer.Expect('aftersend-row3', '2');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1447,7 +1752,13 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.RunShape(Observer, true);
-            Observer.Finish();
+            Observer.Expect('run', 'Yes');
+            Observer.Expect('row1/counter', 'less');
+            Observer.Expect('row1-counter', '-3');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('afterrun/row3', 'same');
+            Observer.Expect('afterrun-row3', '0');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1466,7 +1777,12 @@ codeunit 76667 "RVC Commit Send"
         for Attempt := 1 to 4 do begin
             Clear(Observer);
             Steps.RunShape(Observer, false);
-            Observer.Finish();
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '1');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('afterrun/row3', 'less');
+            Observer.Expect('afterrun-row3', '-4');
             if TryVerify(Observer) then
                 exit;
         end;
@@ -1497,6 +1813,10 @@ codeunit 76669 "RVC Test Boundary"
         Steps: Codeunit "RVC Steps";
     begin
         Steps.ReadAfterTestBoundary(Observer);
-        Observer.Finish();
+        Observer.Expect('found', '1,2,3,');
+        Observer.Expect('row1/counter', 'greater');
+        Observer.Expect('row2/row1', 'greater');
+        Observer.Expect('row3/row2', 'greater');
+        Observer.Verify();
     end;
 }
