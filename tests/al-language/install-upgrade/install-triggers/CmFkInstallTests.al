@@ -18,7 +18,7 @@
 //     apps installed before it, with or without a dependency path); apps installed later (C, N, T, the main app) have no rows.
 //   - Get and FindSet with SetRange(ID) agree (one row or none). Name, SubType and TableNo equal the test session's. An app with
 //     rows has all of the rows the test session sees for it. The unfiltered Count is lower than the test session's, and a
-//     SetRange(ID) block over A, B and D counts only the codeunits of the apps that have rows. The id of a table with no
+//     Count of five named codeunits of A, B and D counts only the codeunits of the apps that have rows. The id of a table with no
 //     codeunit: Get false, FindSet no row, in every session. No read raised an error.
 //   - "NAV App Installed App" does not list the installing app during its own install code or its OnCompanyOpen; every other
 //     installed app with codeunits has CodeUnit Metadata rows.
@@ -246,13 +246,14 @@ codeunit 75664 "LT CMFK Install Tests"
         exit(Bad);
     end;
 
-    // The session's Count of SetRange(ID, 96290, 96309) against the test-session rows of that block whose app has rows in the session.
+    // The session's Count of the five named codeunits of A, B and D (Hub.FilterListed) against the test-session rows of that list whose app
+    // has rows in the session.
     local procedure RangeVsTest(Who: Text; Phase: Text; Company: Text): Text
     var
         Meta: Record "CodeUnit Metadata";
         Expected: Integer;
     begin
-        Meta.SetRange(ID, Hub.RangeLow(), Hub.RangeHigh());
+        Hub.FilterListed(Meta);
         if Meta.FindSet() then
             repeat
                 if Val(Who, Phase, Company, 'cm:' + Format(Meta."App ID")) <> '<none>' then

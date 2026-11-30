@@ -3,7 +3,7 @@
 // xapp-b/CmFkInstallXb.al, 96307 in xapp-d/CmFkInstallXd.al) and A's OnCompanyOpen subscriber 96294 (only in an install session)
 // call Probe of the hub below. Probe notes, for one session: for each target codeunit of the apps A, B, C, D, N, T and the main app Z,
 // what Get and a FindSet with SetRange(ID) return (and Name, SubType, TableNo); a Get and a FindSet of an id that has no codeunit; the
-// unfiltered Count; the Count of a SetRange(ID) over a block that holds codeunits of A, B and D; the row count per "App ID"; the apps
+// unfiltered Count; the Count of the five named CMFK codeunits of A, B and D (FilterListed); the row count per "App ID"; the apps
 // in "NAV App Installed App"; whether NavApp.GetModuleInfo finds each fixture app; and every Feature Key row with its Enabled value.
 // The test "LT CMFK Install Tests" (75664, tests/al-language/install-upgrade/install-triggers/CmFkInstallTests.al) runs the same Probe in
 // the test session and compares.
@@ -109,14 +109,11 @@ codeunit 96292 "LT CMFK Hub"
         exit(96291);
     end;
 
-    procedure RangeLow(): Integer
+    // Filters Meta on the five CMFK codeunits of the apps A, B and D by name (a closed list, check-id-ranges.py).
+    procedure FilterListed(var Meta: Record "CodeUnit Metadata")
     begin
-        exit(96290);
-    end;
-
-    procedure RangeHigh(): Integer
-    begin
-        exit(96309);
+        Meta.SetFilter(Name, '%1|%2|%3|%4|%5', 'LT CMFK Hub', 'LT CMFK XA Install', 'LT CMFK XA Subs', 'LT CMFK XB Install',
+            'LT CMFK XD Install');
     end;
 
     // The letters of the fixture apps NavApp.GetModuleInfo finds now, in the order of Letters().
@@ -308,7 +305,7 @@ codeunit 96292 "LT CMFK Hub"
         Meta: Record "CodeUnit Metadata";
     begin
         Total := Meta.Count();
-        Meta.SetRange(ID, RangeLow(), RangeHigh());
+        FilterListed(Meta);
         InRange := Meta.Count();
     end;
 
