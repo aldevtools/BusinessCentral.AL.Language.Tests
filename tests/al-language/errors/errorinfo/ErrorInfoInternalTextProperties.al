@@ -350,6 +350,161 @@ codeunit 77480 "LT EIP Internal Props"
     end;
 
     [Test]
+    procedure Title_Set_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 101);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ControlName_Set_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 102);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableId_Set_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 103);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldNo_Set_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 104);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageNo_Set_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 105);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordId_Set_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 106);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SystemId_Set_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 107);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CustomDimensions_OneEntry_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 108);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CustomDimensions_Read_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 109);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AddAction_One_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 110);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AddNavigationAction_One_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 111);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SystemMetadata_WithDetailedMessage_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 112);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SystemMetadata_NoMessage_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 113);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SystemMetadata_AndVerbose_RaisedText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveRaise(Observer, 114);
+        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
+        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
+        Observer.Verify();
+    end;
+
+    // No property set (Kind 0): the paths of the *_EveryPath tests on the shape of ErrorInfoInternalText.al.
+    [Test]
     procedure DataClassification_ToBeClassified_EveryPath()
     var
         Observer: Codeunit "Probe Observer";
@@ -745,161 +900,6 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Verify();
     end;
 
-    [Test]
-    procedure Title_Set_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 101);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ControlName_Set_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 102);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure TableId_Set_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 103);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure FieldNo_Set_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 104);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure PageNo_Set_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 105);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure RecordId_Set_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 106);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure SystemId_Set_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 107);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure CustomDimensions_OneEntry_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 108);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure CustomDimensions_Read_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 109);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AddAction_One_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 110);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AddNavigationAction_One_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 111);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure SystemMetadata_WithDetailedMessage_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 112);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure SystemMetadata_NoMessage_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 113);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure SystemMetadata_AndVerbose_RaisedText()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        ObserveRaise(Observer, 114);
-        Observer.Expect('raise', 'An error has occurred. If the error persists, please contact your system administrator.\Correlation ID=hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh | Dialog');
-        Observer.Expect('raise true', '[no id] This message had personal data removed. The original may still be in transient telemetry. Find it using the transientTelemetryId.');
-        Observer.Verify();
-    end;
-
-    // No property set (Kind 0): the paths of the *_EveryPath tests on the shape of ErrorInfoInternalText.al.
     [Test]
     procedure NoProperty_Fresh_EveryPath()
     var
