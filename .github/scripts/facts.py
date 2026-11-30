@@ -6,9 +6,13 @@
   facts.py diff <base.tsv> <head.tsv> [rename-map.tsv [facts-changes.tsv]]
       exit 1 when a base case is missing at head, or a base fact is not held at head by the same case
       (or by the cases the rename map sends it to), unless a facts-changes line replaces that fact
+  facts.py map <base rename-map.tsv or -> <head rename-map.tsv>
+      exit 1 when a line of the base map is gone at head (the map is append-only), or a head line is not in the
+      format al-runtime-rs reads (crates/al-test-cli/src/rename_map.rs)
 
-A case key is "<app folder>/<codeunit id>/<test name>" (the JUnit key: app, codeunit id, test name), or "mnc/<file stem>" for a
-must-not-compile case. A fact is (kind, expected value, API members of the checked expression, #if context of the test procedure):
+A row key is "<app folder>/<codeunit id>/<test name>", or "mnc/<file stem>" for a must-not-compile case. The case key that
+diff compares is "<codeunit id>/<test name>" (the JUnit key; owner decision 2026-11-28): the app folder is not part of it, so a
+move to another app keeps every key. Codeunit ids are unique across the apps; one case key in two apps is an error. A fact is (kind, expected value, API members of the checked expression, #if context of the test procedure):
 
   Assert.AreEqual(e, a) / AreNotEqual   -> eq / ne | e | members(a)
   Assert.IsTrue(x) / IsFalse(x)         -> true / false | | members(x), or x when it calls nothing
@@ -23,8 +27,10 @@ The facts of a test include the facts of the procedures of its own codeunit that
 not count, so moving a file or renaming a local keeps every fact. Known weakness: when the checked value is a local variable, only
 the kind and the expected value are compared; the full CI run covers the rest.
 
-The rename map (tests/rename-map.tsv) has lines old_key<TAB>new_key. It is only read for a base key that is gone at head: its facts
-must then be held by the union of its new keys. Lines starting with # and the header line are skipped.
+The rename map (tests/rename-map.tsv) has lines old_key<TAB>new_key, each key a row key (the app folder is read but not compared).
+It is only read for a base key that is gone at head: its facts must then be held by the union of its new keys. A renamed test,
+a renumbered codeunit (one line per test) and a removed or merged test each need a line. Lines starting with # and the header
+line are skipped; a repeated line (a union merge, .gitattributes) counts once.
 
 The facts-changes file (tests/facts-changes.tsv) records an intended change of an asserted fact (real BC does something else than
 the test said). One line per changed fact, ten tab-separated columns:
@@ -249,15 +255,23 @@ def extract(root, out):
     return 0
 
 
+def case_key(k):
+    """The case key of a row key: "<codeunit id>/<test name>" without the app folder; a must-not-compile key as it is."""
+    return k if k.startswith('mnc/') else k.split('/', 1)[-1]
+
+
 def load(p):
+    """{case key: Counter of facts}, {case key: (row key, path)}."""
     d = collections.defaultdict(collections.Counter)
-    path = {}
+    where = {}
     with open(p, encoding='utf-8') as fh:
         for line in fh.read().splitlines()[1:]:
             k, f, kind, v, mem, ctx = line.split('\t')
-            d[k][(kind, v, mem, ctx)] += 1
-            path[k] = f
-    return d, path
+            ck = case_key(k)
+            if where.setdefault(ck, (k, f))[0] != k:
+                raise SystemExit(f'{p}: case key {ck} is in two apps: {where[ck][0]} ({where[ck][1]}) and {k} ({f})')
+            d[ck][(kind, v, mem, ctx)] += 1
+    return d, where
 
 
 def load_map(p):
@@ -271,7 +285,9 @@ def load_map(p):
             parts = line.split('\t')
             if len(parts) < 2 or not parts[0] or not parts[1]:
                 raise SystemExit(f'{p}: not old_key<TAB>new_key: {line!r}')
-            rmap[parts[0]].append(parts[1])
+            new = case_key(parts[1])
+            if new not in rmap[case_key(parts[0])]:
+                rmap[case_key(parts[0])].append(new)
     return rmap
 
 
@@ -287,13 +303,13 @@ def load_changes(p):
             parts = line.split('\t')
             if len(parts) != 10 or not parts[0] or not parts[1] or not parts[5] or not parts[9].strip():
                 raise SystemExit(f'{p}: not key, old kind, old value, old members, old ifctx, new kind, new value, new members, new ifctx, reason (10 columns, reason required): {line!r}')
-            changes[parts[0]].append((tuple(parts[1:5]), tuple(parts[5:9])))
+            changes[case_key(parts[0])].append((tuple(parts[1:5]), tuple(parts[5:9])))
     return changes
 
 
 def diff(base, head, ren=None, chg=None, out=print):
-    b, bp = load(base)
-    h, _ = load(head)
+    b, bw = load(base)
+    h, hw = load(head)
     rmap = load_map(ren)
     changes = load_changes(chg)
     gh = os.environ.get('GITHUB_ACTIONS') == 'true'
@@ -307,7 +323,7 @@ def diff(base, head, ren=None, chg=None, out=print):
             if not targets:
                 lost_cases.append(k)
                 continue
-            bad_targets += [(k, t) for t in targets if t not in h]
+            bad_targets += [(bw[k][0], t) for t in targets if t not in h]
         pool = collections.Counter()
         for t in targets:
             pool.update(h.get(t, {}))
@@ -317,9 +333,9 @@ def diff(base, head, ren=None, chg=None, out=print):
                 # an intended change: a facts-changes line from this fact to a fact the head holds
                 missing -= sum(1 for old, new in changes.get(k, []) if old == fct and pool[new] > 0)
             if missing > 0:
-                lost_facts.append((k, bp[k], fct))
+                lost_facts.append((*bw[k], fct))
     for k in lost_cases:
-        out(f'{err}LOST CASE  {k}  ({bp[k]}): not at head and not in the rename map')
+        out(f'{err}LOST CASE  {bw[k][0]}  ({bw[k][1]}): not at head and not in the rename map')
     for k, t in bad_targets:
         out(f'{err}BAD RENAME  {k} -> {t}: the new key is not at head')
     for k, p, f in lost_facts:
@@ -330,11 +346,56 @@ def diff(base, head, ren=None, chg=None, out=print):
     return 1 if (lost_cases or lost_facts or bad_targets) else 0
 
 
+def map_key(text):
+    """(kind, None) for a key as al-runtime-rs reads it (rename_map.rs `key`; kind 'mnc' or 'test'), else (None, why not)."""
+    if text.startswith('mnc/'):
+        return 'mnc', None
+    parts = text.split('/', 2)
+    if len(parts) < 3:
+        return None, 'not <app folder>/<codeunit id>/<test name>'
+    if not parts[1].isdigit() or not parts[1].isascii():
+        return None, f'{parts[1]!r} is not a codeunit id'
+    if not parts[2]:
+        return None, 'no test name'
+    return 'test', None
+
+
+def map_lines(p):
+    """The map lines of a rename map, comments, blank lines and the header left out; [] for no file."""
+    if not p or not os.path.exists(p):
+        return []
+    with open(p, encoding='utf-8') as fh:
+        return [l for l in fh.read().splitlines() if l.strip() and not l.startswith('#') and not l.startswith(MAP_HEADER)]
+
+
+def map_check(base, head, out=print):
+    """The rename map is append-only, and each of its lines is old_key<TAB>new_key in the format al-runtime-rs reads."""
+    err = '::error::' if os.environ.get('GITHUB_ACTIONS') == 'true' else ''
+    bad = 0
+    lines = map_lines(head)
+    for gone in sorted(set(map_lines(base)) - set(lines)):
+        out(f'{err}MAP LINE REMOVED  {gone!r}: tests/rename-map.tsv is append-only; add a line, never edit or remove one')
+        bad += 1
+    for line in lines:
+        cols = line.split('\t')
+        kinds = [map_key(c) for c in cols[:2]]
+        why = ('not old_key<TAB>new_key' if len(cols) < 2 else
+               next((f'{c!r}: {w}' for c, (_, w) in zip(cols, kinds) if w), None) or
+               ('a test key and a must-not-compile key on one line' if kinds[0][0] != kinds[1][0] else None))
+        if why:
+            out(f'{err}BAD MAP LINE  {line!r}: {why}')
+            bad += 1
+    out(f'{len(lines)} map lines, {bad} problems')
+    return 1 if bad else 0
+
+
 def main(argv):
     if len(argv) >= 3 and argv[0] == 'extract':
         return extract(argv[1], argv[2])
     if len(argv) in (3, 4, 5) and argv[0] == 'diff':
         return diff(argv[1], argv[2], argv[3] if len(argv) > 3 else None, argv[4] if len(argv) > 4 else None)
+    if len(argv) == 3 and argv[0] == 'map':
+        return map_check(None if argv[1] == '-' else argv[1], argv[2])
     print(__doc__)
     return 2
 
