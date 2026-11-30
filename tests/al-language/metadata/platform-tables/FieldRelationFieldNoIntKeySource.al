@@ -13,6 +13,8 @@
 //   - controls: the same onto the one-field Code[20] target, and relations that name a field of each mixed-type target (K2 of
 //     (Integer, Code[20]), K1 of (Code[20], Integer));
 //   - neighbors: an Integer field and a Code[10] field, with no field named, onto both mixed-type targets.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session); asserted for BC 28 and later, and BC 27.5 observes them
+//   until CI has measured it.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the source table keyed by one Integer field; its related fields are what is under test.
@@ -59,7 +61,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[20] to (integer, code[20])', SourceRow(10));
+#if BC28PLUS
+        Observer.Expect('code[20] to (integer, code[20])', '75927/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -68,7 +75,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[20] to (code[20], integer)', SourceRow(11));
+#if BC28PLUS
+        Observer.Expect('code[20] to (code[20], integer)', '75928/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -77,7 +89,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[20] to (code[20])', SourceRow(12));
+#if BC28PLUS
+        Observer.Expect('code[20] to (code[20])', '75920/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -86,7 +103,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[20] to (integer, code[20]).K2', SourceRow(13));
+#if BC28PLUS
+        Observer.Expect('code[20] to (integer, code[20]).K2', '75927/2');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -95,7 +117,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[20] to (code[20], integer).K1', SourceRow(18));
+#if BC28PLUS
+        Observer.Expect('code[20] to (code[20], integer).K1', '75928/1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -104,7 +131,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('integer to (integer, code[20])', SourceRow(14));
+#if BC28PLUS
+        Observer.Expect('integer to (integer, code[20])', '75927/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -113,7 +145,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('integer to (code[20], integer)', SourceRow(15));
+#if BC28PLUS
+        Observer.Expect('integer to (code[20], integer)', '75928/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -122,7 +159,12 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[10] to (integer, code[20])', SourceRow(16));
+#if BC28PLUS
+        Observer.Expect('code[10] to (integer, code[20])', '75927/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -131,6 +173,11 @@ codeunit 75936 "MD RelFieldNo IntKey Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('code[10] to (code[20], integer)', SourceRow(17));
+#if BC28PLUS
+        Observer.Expect('code[10] to (code[20], integer)', '75928/0');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
