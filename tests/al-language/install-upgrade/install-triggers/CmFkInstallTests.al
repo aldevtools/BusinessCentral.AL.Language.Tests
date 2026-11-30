@@ -12,6 +12,20 @@
 //   published yet during an earlier install. The order of B and D can differ per host, so the facts about B and D in each other's
 //   install are asserted as relations to what NavApp.GetModuleInfo finds in the same session.
 //   Environment values (row counts, app ids, feature key names) are never asserted; only relations to the test session.
+// Measured on BC 27.5, 28.5 and 29.0 (BC on Linux, local observe of the CI legs), 2026-11-30; the same on all three:
+//   - In the install code of A, B and D, per company and per database (blank company), and in A's OnCompanyOpen subscriber in every
+//     install session: CodeUnit Metadata has rows exactly for the apps NavApp.GetModuleInfo finds there (the installing app and the
+//     apps installed before it, with or without a dependency path); apps installed later (C, N, T, the main app) have no rows.
+//   - Get and FindSet with SetRange(ID) agree (one row or none). Name, SubType and TableNo equal the test session's. An app with
+//     rows has all of the rows the test session sees for it. The unfiltered Count is lower than the test session's, and a
+//     SetRange(ID) block over A, B and D counts only the codeunits of the apps that have rows. The id of a table with no
+//     codeunit: Get false, FindSet no row, in every session. No read raised an error.
+//   - "NAV App Installed App" does not list the installing app during its own install code or its OnCompanyOpen; every other
+//     installed app with codeunits has CodeUnit Metadata rows.
+//   - Feature Key: the same rows with the same Enabled values in every install session as in the test session.
+//   - The SubType column of an install codeunit reads Normal (as ALTInstallProbe.al pins for the test session).
+// Not measured: a Modify of Feature Key Enabled in install code (it writes a Microsoft platform table and changes feature state for
+//   every test), and an app that is published but not installed (CI publishes and installs one app at a time).
 // BC versions: 27 - 29
 codeunit 75664 "LT CMFK Install Tests"
 {
@@ -355,19 +369,15 @@ codeunit 75664 "LT CMFK Install Tests"
         exit(Id);
     end;
 
-    local procedure InstallCase(App: Text; Phase: Text)
-    var
-        Observer: Codeunit "Probe Observer";
+    local procedure InstallCase(var Observer: Codeunit "Probe Observer"; App: Text; Phase: Text)
     begin
         Refresh();
         ObserveOwn(Observer, App, Phase);
         ObserveRelations(Observer, App + ' ' + Phase, App, Phase, Format(HubAppId(App)));
-        Observer.Finish();
     end;
 
-    local procedure SubscriberCase(App: Text)
+    local procedure SubscriberCase(var Observer: Codeunit "Probe Observer"; App: Text)
     var
-        Observer: Codeunit "Probe Observer";
         Who: Text;
     begin
         Refresh();
@@ -375,7 +385,6 @@ codeunit 75664 "LT CMFK Install Tests"
         Observer.Observe('subscriber probed in the install of ' + App, Format(Who <> '<none>'));
         Observer.Observe('subscriber in the install of ' + App + ' finds C', Format(Who.Contains('C')));
         ObserveRelations(Observer, 'subscriber ' + App, Who, 'oco', '');
-        Observer.Finish();
     end;
 
     [Test]
@@ -399,61 +408,230 @@ codeunit 75664 "LT CMFK Install Tests"
                     Add(Value, 'not blank');
             Observer.Observe('install ' + App + ' per database company', Value);
         end;
-        Observer.Finish();
+        Observer.Expect('install A per company probed', 'Yes');
+        Observer.Expect('install A per database probed', 'Yes');
+        Observer.Expect('install A per database company', 'blank');
+        Observer.Expect('install B per company probed', 'Yes');
+        Observer.Expect('install B per database probed', 'Yes');
+        Observer.Expect('install B per database company', 'blank');
+        Observer.Expect('install D per company probed', 'Yes');
+        Observer.Expect('install D per database probed', 'Yes');
+        Observer.Expect('install D per database company', 'blank');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_InstallA_PerCompany()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        InstallCase('A', 'co');
+        InstallCase(Observer, 'A', 'co');
+        Observer.Expect('A co get A', 'Yes');
+        Observer.Expect('A co get C', 'No');
+        Observer.Expect('A co get Z', 'No');
+        Observer.Expect('A co own app in NAV App Installed App', 'No');
+        Observer.Expect('A co get vs module info', 'all agree');
+        Observer.Expect('A co findset vs get', 'all agree');
+        Observer.Expect('A co columns vs test session', 'all equal');
+        Observer.Expect('A co count vs test session', 'fewer');
+        Observer.Expect('A co app groups differing from test session', '0');
+        Observer.Expect('A co apps with rows not installed', '0');
+        Observer.Expect('A co installed apps without rows', '0');
+        Observer.Expect('A co range count', 'matches');
+        Observer.Expect('A co feature keys vs test session', 'equal');
+        Observer.Expect('A co errors', '0');
+        Observer.Expect('A co no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_InstallA_PerDatabase()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        InstallCase('A', 'db');
+        InstallCase(Observer, 'A', 'db');
+        Observer.Expect('A db get A', 'Yes');
+        Observer.Expect('A db get C', 'No');
+        Observer.Expect('A db get Z', 'No');
+        Observer.Expect('A db own app in NAV App Installed App', 'No');
+        Observer.Expect('A db get vs module info', 'all agree');
+        Observer.Expect('A db findset vs get', 'all agree');
+        Observer.Expect('A db columns vs test session', 'all equal');
+        Observer.Expect('A db count vs test session', 'fewer');
+        Observer.Expect('A db app groups differing from test session', '0');
+        Observer.Expect('A db apps with rows not installed', '0');
+        Observer.Expect('A db installed apps without rows', '0');
+        Observer.Expect('A db range count', 'matches');
+        Observer.Expect('A db feature keys vs test session', 'equal');
+        Observer.Expect('A db errors', '0');
+        Observer.Expect('A db no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_InstallB_PerCompany()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        InstallCase('B', 'co');
+        InstallCase(Observer, 'B', 'co');
+        Observer.Expect('B co get B', 'Yes');
+        Observer.Expect('B co get A', 'Yes');
+        Observer.Expect('B co get C', 'No');
+        Observer.Expect('B co get Z', 'No');
+        Observer.Expect('B co own app in NAV App Installed App', 'No');
+        Observer.Expect('B co get vs module info', 'all agree');
+        Observer.Expect('B co findset vs get', 'all agree');
+        Observer.Expect('B co columns vs test session', 'all equal');
+        Observer.Expect('B co count vs test session', 'fewer');
+        Observer.Expect('B co app groups differing from test session', '0');
+        Observer.Expect('B co apps with rows not installed', '0');
+        Observer.Expect('B co installed apps without rows', '0');
+        Observer.Expect('B co range count', 'matches');
+        Observer.Expect('B co feature keys vs test session', 'equal');
+        Observer.Expect('B co errors', '0');
+        Observer.Expect('B co no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_InstallB_PerDatabase()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        InstallCase('B', 'db');
+        InstallCase(Observer, 'B', 'db');
+        Observer.Expect('B db get B', 'Yes');
+        Observer.Expect('B db get A', 'Yes');
+        Observer.Expect('B db get C', 'No');
+        Observer.Expect('B db get Z', 'No');
+        Observer.Expect('B db own app in NAV App Installed App', 'No');
+        Observer.Expect('B db get vs module info', 'all agree');
+        Observer.Expect('B db findset vs get', 'all agree');
+        Observer.Expect('B db columns vs test session', 'all equal');
+        Observer.Expect('B db count vs test session', 'fewer');
+        Observer.Expect('B db app groups differing from test session', '0');
+        Observer.Expect('B db apps with rows not installed', '0');
+        Observer.Expect('B db installed apps without rows', '0');
+        Observer.Expect('B db range count', 'matches');
+        Observer.Expect('B db feature keys vs test session', 'equal');
+        Observer.Expect('B db errors', '0');
+        Observer.Expect('B db no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_InstallD_PerCompany()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        InstallCase('D', 'co');
+        InstallCase(Observer, 'D', 'co');
+        Observer.Expect('D co get D', 'Yes');
+        Observer.Expect('D co get A', 'Yes');
+        Observer.Expect('D co get C', 'No');
+        Observer.Expect('D co get Z', 'No');
+        Observer.Expect('D co own app in NAV App Installed App', 'No');
+        Observer.Expect('D co get vs module info', 'all agree');
+        Observer.Expect('D co findset vs get', 'all agree');
+        Observer.Expect('D co columns vs test session', 'all equal');
+        Observer.Expect('D co count vs test session', 'fewer');
+        Observer.Expect('D co app groups differing from test session', '0');
+        Observer.Expect('D co apps with rows not installed', '0');
+        Observer.Expect('D co installed apps without rows', '0');
+        Observer.Expect('D co range count', 'matches');
+        Observer.Expect('D co feature keys vs test session', 'equal');
+        Observer.Expect('D co errors', '0');
+        Observer.Expect('D co no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_InstallD_PerDatabase()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        InstallCase('D', 'db');
+        InstallCase(Observer, 'D', 'db');
+        Observer.Expect('D db get D', 'Yes');
+        Observer.Expect('D db get A', 'Yes');
+        Observer.Expect('D db get C', 'No');
+        Observer.Expect('D db get Z', 'No');
+        Observer.Expect('D db own app in NAV App Installed App', 'No');
+        Observer.Expect('D db get vs module info', 'all agree');
+        Observer.Expect('D db findset vs get', 'all agree');
+        Observer.Expect('D db columns vs test session', 'all equal');
+        Observer.Expect('D db count vs test session', 'fewer');
+        Observer.Expect('D db app groups differing from test session', '0');
+        Observer.Expect('D db apps with rows not installed', '0');
+        Observer.Expect('D db installed apps without rows', '0');
+        Observer.Expect('D db range count', 'matches');
+        Observer.Expect('D db feature keys vs test session', 'equal');
+        Observer.Expect('D db errors', '0');
+        Observer.Expect('D db no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_SubscriberOfA_InInstallOfA()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SubscriberCase('A');
+        SubscriberCase(Observer, 'A');
+        Observer.Expect('subscriber probed in the install of A', 'Yes');
+        Observer.Expect('subscriber in the install of A finds C', 'No');
+        Observer.Expect('subscriber A get vs module info', 'all agree');
+        Observer.Expect('subscriber A findset vs get', 'all agree');
+        Observer.Expect('subscriber A columns vs test session', 'all equal');
+        Observer.Expect('subscriber A count vs test session', 'fewer');
+        Observer.Expect('subscriber A app groups differing from test session', '0');
+        Observer.Expect('subscriber A apps with rows not installed', '1');
+        Observer.Expect('subscriber A installed apps without rows', '0');
+        Observer.Expect('subscriber A range count', 'matches');
+        Observer.Expect('subscriber A feature keys vs test session', 'equal');
+        Observer.Expect('subscriber A errors', '0');
+        Observer.Expect('subscriber A no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_SubscriberOfA_InInstallOfB()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SubscriberCase('B');
+        SubscriberCase(Observer, 'B');
+        Observer.Expect('subscriber probed in the install of B', 'Yes');
+        Observer.Expect('subscriber in the install of B finds C', 'No');
+        Observer.Expect('subscriber B get vs module info', 'all agree');
+        Observer.Expect('subscriber B findset vs get', 'all agree');
+        Observer.Expect('subscriber B columns vs test session', 'all equal');
+        Observer.Expect('subscriber B count vs test session', 'fewer');
+        Observer.Expect('subscriber B app groups differing from test session', '0');
+        Observer.Expect('subscriber B apps with rows not installed', '1');
+        Observer.Expect('subscriber B installed apps without rows', '0');
+        Observer.Expect('subscriber B range count', 'matches');
+        Observer.Expect('subscriber B feature keys vs test session', 'equal');
+        Observer.Expect('subscriber B errors', '0');
+        Observer.Expect('subscriber B no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CmFk_SubscriberOfA_InInstallOfD()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        SubscriberCase('D');
+        SubscriberCase(Observer, 'D');
+        Observer.Expect('subscriber probed in the install of D', 'Yes');
+        Observer.Expect('subscriber in the install of D finds C', 'No');
+        Observer.Expect('subscriber D get vs module info', 'all agree');
+        Observer.Expect('subscriber D findset vs get', 'all agree');
+        Observer.Expect('subscriber D columns vs test session', 'all equal');
+        Observer.Expect('subscriber D count vs test session', 'fewer');
+        Observer.Expect('subscriber D app groups differing from test session', '0');
+        Observer.Expect('subscriber D apps with rows not installed', '1');
+        Observer.Expect('subscriber D installed apps without rows', '0');
+        Observer.Expect('subscriber D range count', 'matches');
+        Observer.Expect('subscriber D feature keys vs test session', 'equal');
+        Observer.Expect('subscriber D errors', '0');
+        Observer.Expect('subscriber D no-codeunit get and findset rows', 'No 0');
+        Observer.Verify();
     end;
 
     // Every install session A's subscriber probed (A's, B's, D's and those of the apps installed after them, the main app's included).
@@ -491,7 +669,11 @@ codeunit 75664 "LT CMFK Install Tests"
         Observer.Observe('subscriber probes whose CodeUnit Metadata reads break a relation', Format(Bad));
         Observer.Observe('subscriber probes whose Feature Key rows differ from the test session', Format(FkBad));
         Observer.Observe('main app found by a subscriber probe', Format(SubscriberWho('Z') <> '<none>'));
-        Observer.Finish();
+        Observer.Expect('sessions with at least 3 found sets', 'Yes');
+        Observer.Expect('subscriber probes whose CodeUnit Metadata reads break a relation', '0');
+        Observer.Expect('subscriber probes whose Feature Key rows differ from the test session', '0');
+        Observer.Expect('main app found by a subscriber probe', 'Yes');
+        Observer.Verify();
     end;
 
     // The columns the test session reads for the probe's own codeunits, and the id with no codeunit.
@@ -511,6 +693,20 @@ codeunit 75664 "LT CMFK Install Tests"
         Observer.Observe('test session no-codeunit get', TestVal('nf:get'));
         Observer.Observe('test session no-codeunit findset rows', TestVal('nf:set'));
         Observer.Observe('test session errors', Format(Errors(TestWho, TestPhase, CompanyName())));
-        Observer.Finish();
+        Observer.Expect('test session get A', 'Yes|LT CMFK Hub|Normal|96291');
+        Observer.Expect('test session get B', 'Yes|LT CMFK XB Install|Normal|0');
+        Observer.Expect('test session get D', 'Yes|LT CMFK XD Install|Normal|0');
+        Observer.Expect('test session get Z', 'Yes|LT CMFK Install Tests|Test|0');
+        Observer.Expect('test session findset rows A', '1');
+        Observer.Expect('test session findset rows B', '1');
+        Observer.Expect('test session findset rows C', '1');
+        Observer.Expect('test session findset rows D', '1');
+        Observer.Expect('test session findset rows N', '1');
+        Observer.Expect('test session findset rows T', '1');
+        Observer.Expect('test session findset rows Z', '1');
+        Observer.Expect('test session no-codeunit get', 'No');
+        Observer.Expect('test session no-codeunit findset rows', '0');
+        Observer.Expect('test session errors', '0');
+        Observer.Verify();
     end;
 }
