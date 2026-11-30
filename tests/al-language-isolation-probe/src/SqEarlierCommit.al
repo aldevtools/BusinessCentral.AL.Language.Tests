@@ -582,6 +582,8 @@ codeunit 79584 "LT SQM EG"
 // EHb: entry 6 inserted without the sequence, the helper takes the next number (its check restarts the sequence after entry
 // 6) and inserts the entry, Record insert C1, then fails.
 // EHc: reads the sequence and the tables and asserts them.
+// BC 27.5, 28.5 and 29.0 (local BC on Linux, 2026-11-30, test runners 130450 and 61301 alike):
+// BC: the failed test's restart, entry 6 and C1 are rolled back; the sequence keeps the value EHa committed (cur=1).
 codeunit 79364 "LT SQM EH"
 {
     Subtype = Test;
@@ -629,7 +631,7 @@ codeunit 79364 "LT SQM EH"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TO BE OBSERVED' then
+        if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -656,6 +658,8 @@ codeunit 79364 "LT SQM EH"
 // EI: as EH, but the failed test commits after the restart: entry 6 inserted without the sequence, the helper takes the next
 // number (restart) and inserts the entry, Record insert C1, Commit(), Record insert C2, then fails.
 // EIc: reads the sequence and the tables and asserts them.
+// BC 27.5, 28.5 and 29.0 (local BC on Linux, 2026-11-30, test runners 130450 and 61301 alike):
+// BC: the Commit() keeps the restart, entries 6 and 7 and C1; only C2 is rolled back (cur=7).
 codeunit 79365 "LT SQM EI"
 {
     Subtype = Test;
@@ -705,7 +709,7 @@ codeunit 79365 "LT SQM EI"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TO BE OBSERVED' then
+        if Actual <> 'initialized=Yes | name=cur=7 | preview=cur=-2000000001 | rows=B1,B2,C1,INIT | entries=1,6,7 | next=8 | preview next=-2000000000 | name after=cur=8' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -732,6 +736,8 @@ codeunit 79365 "LT SQM EI"
 // EJ: as EH, but the restart is in a test that passes, and the next test fails: EJb inserts entry 6 without the sequence,
 // the helper takes the next number (restart) and inserts the entry, Record insert C1; passes. EJb2: Record insert D1, then
 // fails. EJc: reads the sequence and the tables and asserts them.
+// BC 27.5, 28.5 and 29.0 (local BC on Linux, 2026-11-30, test runners 130450 and 61301 alike):
+// BC: EJb's restart, entries 6 and 7 and C1 stay; EJb2's D1 is rolled back (cur=7).
 codeunit 79366 "LT SQM EJ"
 {
     Subtype = Test;
@@ -786,7 +792,7 @@ codeunit 79366 "LT SQM EJ"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TO BE OBSERVED' then
+        if Actual <> 'initialized=Yes | name=cur=7 | preview=cur=-2000000001 | rows=B1,B2,C1,INIT | entries=1,6,7 | next=8 | preview next=-2000000000 | name after=cur=8' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -812,6 +818,8 @@ codeunit 79366 "LT SQM EJ"
 
 // EK: as EH, but the failed test calls NumberSequence.Restart(Name, 100) itself (no helper, no entry), Record insert C1,
 // then fails. EKc: reads the sequence and the tables and asserts them.
+// BC 27.5, 28.5 and 29.0 (local BC on Linux, 2026-11-30, test runners 130450 and 61301 alike):
+// BC: NumberSequence.Restart(Name, 100) in the failed test is rolled back with C1 (cur=1).
 codeunit 79367 "LT SQM EK"
 {
     Subtype = Test;
@@ -858,7 +866,7 @@ codeunit 79367 "LT SQM EK"
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.Entries();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
-        if Actual <> 'TO BE OBSERVED' then
+        if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
