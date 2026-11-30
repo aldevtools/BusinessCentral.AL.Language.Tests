@@ -97,11 +97,41 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         exit(Result + StrSubstNo('count %1', Count));
     end;
 
+    // Every column of a Media or Tenant Media row except Mime Type (observed on its own, host dependent). Blob, Guid and DateTime
+    // columns give only whether they hold a value; Company Name, Creating User and Security Token only whether they are empty
+    // (no company or user values in the corpus).
+    local procedure ColumnDump(Ref: RecordRef): Text
+    var
+        Fld: FieldRef;
+        Index: Integer;
+        Result: Text;
+    begin
+        for Index := 1 to Ref.FieldCount() do begin
+            Fld := Ref.FieldIndex(Index);
+            case true of
+                Fld.Name() = 'Mime Type':
+                    ;
+                Fld.Type() = FieldType::Blob:
+                    Result += Fld.Name() + '=<blob>;';
+                Fld.Type() = FieldType::Guid:
+                    Result += Fld.Name() + '=<guid null=' + Format(IsNullGuid(Fld.Value())) + '>;';
+                Fld.Type() = FieldType::DateTime:
+                    Result += Fld.Name() + '=<datetime empty=' + Format(Format(Fld.Value()) = '') + '>;';
+                Fld.Name() in ['Company Name', 'Creating User', 'Security Token']:
+                    Result += Fld.Name() + '=<empty=' + Format(Format(Fld.Value()) = '') + '>;';
+                else
+                    Result += Fld.Name() + '=' + Format(Fld.Value()) + ';';
+            end;
+        end;
+        exit(Result);
+    end;
+
     local procedure ObserveLogo(var Observer: Codeunit "Probe Observer"; AppIdText: Text; Sha: Text)
     var
         App: Record "Published Application";
         Media: Record Media;
         TempBlob: Codeunit "Temp Blob";
+        Ref: RecordRef;
         InS: InStream;
         Id: Guid;
     begin
@@ -116,6 +146,8 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Observe('mime type', Media."Mime Type");
         Observer.Observe('height', Format(Media.Height));
         Observer.Observe('width', Format(Media.Width));
+        Ref.GetTable(Media);
+        Observer.Observe('columns', ColumnDump(Ref));
         Media.CalcFields(Content);
         Observer.Observe('content has value', Format(Media.Content.HasValue()));
         Media.Content.CreateInStream(InS);
@@ -135,6 +167,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         GuidedExperience: Codeunit "Guided Experience";
         Item: RecordRef;
         IconField: FieldRef;
+        Ref: RecordRef;
         InS: InStream;
         Id: Guid;
         IconId: Guid;
@@ -162,6 +195,8 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Observe('icon width', Format(TenantMedia.Width));
         Observer.Observe('icon description is the app id', Format(TenantMedia.Description = Format(Id)));
         Observer.Observe('icon description has the app id', Format(StrPos(LowerCase(TenantMedia.Description), LowerCase(DelChr(Format(Id), '=', '{}'))) > 0));
+        Ref.GetTable(TenantMedia);
+        Observer.Observe('icon columns', ColumnDump(Ref));
         TenantMedia.CalcFields(Content);
         Observer.Observe('icon content has value', Format(TenantMedia.Content.HasValue()));
         TenantMedia.Content.CreateInStream(InS);
@@ -192,6 +227,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Ignore('mime type');
         Observer.Expect('height', '534');
         Observer.Expect('width', '535');
+        Observer.Expect('columns', '?');
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '14191');
         Observer.Expect('equals file', 'Yes');
@@ -211,6 +247,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Ignore('mime type');
         Observer.Expect('height', '8');
         Observer.Expect('width', '16');
+        Observer.Expect('columns', '?');
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '633');
         Observer.Expect('equals file', 'Yes');
@@ -230,6 +267,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Ignore('mime type');
         Observer.Expect('height', '300');
         Observer.Expect('width', '400');
+        Observer.Expect('columns', '?');
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '62851');
         Observer.Expect('equals file', 'Yes');
@@ -249,6 +287,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Ignore('mime type');
         Observer.Expect('height', '534');
         Observer.Expect('width', '535');
+        Observer.Expect('columns', '?');
         Observer.Expect('content has value', 'Yes');
         Observer.Expect('length', '9857');
         Observer.Expect('equals file', 'Yes');
@@ -274,6 +313,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '8');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
+        Observer.Expect('icon columns', '?');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '307');
@@ -306,6 +346,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '535');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
+        Observer.Expect('icon columns', '?');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '14191');
@@ -338,6 +379,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '16');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
+        Observer.Expect('icon columns', '?');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '633');
@@ -370,6 +412,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '400');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
+        Observer.Expect('icon columns', '?');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '62851');
@@ -402,6 +445,7 @@ codeunit 98084 "LT US App Logo Jpeg Sizes"
         Observer.Expect('icon width', '535');
         Observer.Expect('icon description is the app id', 'Yes');
         Observer.Expect('icon description has the app id', 'Yes');
+        Observer.Expect('icon columns', '?');
         Observer.Expect('icon content has value', 'Yes');
 #if BC29PLUS
         Observer.Expect('icon length', '9857');
