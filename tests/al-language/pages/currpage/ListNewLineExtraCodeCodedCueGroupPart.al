@@ -12,8 +12,8 @@
 //   cuegroups of nine and two fields over the Integer fields of a temporary record, each with a Caption, DrillDown = true,
 //   Style = Unfavorable, StyleExpr = a Boolean of the page and an OnDrillDown that calls a local procedure. The test never
 //   drills down. Each page is opened with Page.RunModal on a record filtered to one empty group. Readings: what the page and
-//   its parts show after each SetValue, the Hits control (C1 in the reporter's shape), the rows after OK, the detail and stamp
-//   tables. Measured on a local BC 29.1 OnPrem w1 container.
+//   its parts show after each SetValue, the Hits control (no cue control in the reporter's shape, whose test reads none), the
+//   rows after OK, the detail and stamp tables. Measured on a local BC 29.1 OnPrem w1 container.
 // Not measured: a DrillDown invoked by the test, a cuegroup in the first or second FactBox, a cuegroup field bound to a
 //   FlowField, DrillDown = true or Style = Unfavorable alone, a field of Rec in a cuegroup, a cuegroup with an action, and
 //   other counts of cuegroups and cue fields than one cuegroup of one field and the reporter's two of nine and two.
@@ -1055,7 +1055,7 @@ codeunit 83737 "LT NZ8 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 hits=0 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -1127,7 +1127,6 @@ codeunit 83737 "LT NZ8 Tests"
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'hits=' + Lines.Usage.C1.Value() + ' ';
         Lines.OK().Invoke();
     end;
 
