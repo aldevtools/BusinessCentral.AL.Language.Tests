@@ -450,4 +450,126 @@ codeunit 94706 "LT AllObj Install Columns"
 #endif
         Observer.Verify();
     end;
+    // al-runner issue 6924: the first note cu|App|Phase|Target; '<none>' when there is none. Differs is set when a later note of the tag
+    // (the run of OnInstallAppPerCompany in another company) has another value.
+    local procedure CuNote(App: Text; Phase: Text; Target: Text; var Differs: Boolean): Text
+    var
+        Row: Record "INS AllObj Inst Log";
+        Value: Text;
+        Found: Boolean;
+    begin
+        Row.SetCurrentKey(Seq);
+        Row.SetRange(Tag, 'cu|' + App + '|' + Phase + '|' + Target);
+        if Row.FindSet() then
+            repeat
+                if not Found then
+                    Value := Row.Value
+                else
+                    if Row.Value <> Value then
+                        Differs := true;
+                Found := true;
+            until Row.Next() = 0;
+        if not Found then
+            exit('<none>');
+        exit(Value);
+    end;
+
+    // The lookup FlowFields "Object Caption" and "Object Name" of the Codeunit rows of AllObjWithCaption for the install codeunits of A, B
+    // and D, as the install code of App noted them, against the test session's CalcFields of the same fields.
+    local procedure CheckCu(App: Text; Phase: Text)
+    var
+        Observer: Codeunit "Probe Observer";
+        Hub: Codeunit "INS AllObj Inst Hub";
+        Labels: List of [Text];
+        Ids: List of [Integer];
+        I: Integer;
+        Differs: Boolean;
+    begin
+        Observer.Observe('install notes', Format(FirstNote(App) > 0));
+        Observer.Expect('install notes', 'Yes');
+        Hub.CuTargets(Labels, Ids);
+        for I := 1 to Labels.Count() do begin
+            Observer.Observe(Labels.Get(I) + ' codeunit', CuNote(App, Phase, Labels.Get(I), Differs));
+            if Visible(Labels.Get(I), App) then
+                Observer.Expect(Labels.Get(I) + ' codeunit', Hub.CuDescribe(Ids.Get(I)))
+            else
+                Observer.Expect(Labels.Get(I) + ' codeunit', 'NOT MEASURED YET');
+        end;
+        Observer.Observe('a company differs', Format(Differs));
+        Observer.Expect('a company differs', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AllObjColumns_A_db_Codeunit()
+    begin
+        CheckCu('A', 'db');
+    end;
+
+    [Test]
+    procedure AllObjColumns_A_co_Codeunit()
+    begin
+        CheckCu('A', 'co');
+    end;
+
+    [Test]
+    procedure AllObjColumns_B_db_Codeunit()
+    begin
+        CheckCu('B', 'db');
+    end;
+
+    [Test]
+    procedure AllObjColumns_B_co_Codeunit()
+    begin
+        CheckCu('B', 'co');
+    end;
+
+    [Test]
+    procedure AllObjColumns_D_db_Codeunit()
+    begin
+        CheckCu('D', 'db');
+    end;
+
+    [Test]
+    procedure AllObjColumns_D_co_Codeunit()
+    begin
+        CheckCu('D', 'co');
+    end;
+
+    local procedure SessionCu(Target: Text): Text
+    var
+        Hub: Codeunit "INS AllObj Inst Hub";
+        Labels: List of [Text];
+        Ids: List of [Integer];
+    begin
+        Hub.CuTargets(Labels, Ids);
+        exit(Hub.CuDescribe(Ids.Get(Labels.IndexOf(Target))));
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_A_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('codeunit', SessionCu('A'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_B_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('codeunit', SessionCu('B'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_D_Codeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('codeunit', SessionCu('D'));
+        Observer.Finish();
+    end;
 }
