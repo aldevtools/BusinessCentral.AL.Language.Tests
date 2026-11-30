@@ -14,6 +14,9 @@
 //     commit the report's Modify, so it would survive the trapped error; without a world it is rolled back.
 //   * TxA05: the Commit and the set run before the asserterror, the run and the error inside it.
 //   Each of these runs with the filter path (the caller filters the record) and with the Get path of the library.
+//   Measured: no world in every cell. The trapped error rolls back the report's Modify, keeps the row the first Commit
+//   committed, and the session's type after the asserterror is Update (the library's set back did not run). Observed on local
+//   bc-linux legs of BC 29.0 and 28.5 (the CI setup); BC 27.5 is left to CI.
 //   The session's type carries into the next test method, so every test ends with Commit() and
 //   CurrentTransactionType(TransactionType::UpdateNoLocks).
 // BC versions: 27, 28, 29
@@ -215,7 +218,8 @@ codeunit 97193 "TxA Update Report AssertError"
         CurrentTransactionType(TransactionType::UpdateNoLocks);
         TxARow.DeleteAll();
         Observer.Observe('rows', Format(TxARow.Count()));
-        Observer.Finish();
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -231,7 +235,12 @@ codeunit 97193 "TxA Update Report AssertError"
         Observer.ObserveError('error');
         ObserveRow(Observer, 97193011);
         RestoreType();
-        Observer.Finish();
+        Observer.Expect('error|text', 'Fail must be equal to ''No''  in TxA Row: Entry No.=97193011. Current value is ''Yes''.');
+        Observer.Expect('error|code', 'TestField');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Expect('row touched', 'No');
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +256,12 @@ codeunit 97193 "TxA Update Report AssertError"
         Observer.ObserveError('error');
         ObserveRow(Observer, 97193021);
         RestoreType();
-        Observer.Finish();
+        Observer.Expect('error|text', 'Fail must be equal to ''No''  in TxA Row: Entry No.=97193021. Current value is ''Yes''.');
+        Observer.Expect('error|code', 'TestField');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Expect('row touched', 'No');
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
     end;
 
     [Test]
@@ -263,7 +277,12 @@ codeunit 97193 "TxA Update Report AssertError"
         Observer.ObserveError('error');
         ObserveRow(Observer, 97193031);
         RestoreType();
-        Observer.Finish();
+        Observer.Expect('error|text', 'txa error after the run (before the second Commit and the set back to UpdateNoLocks)');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Expect('row touched', 'No');
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
     end;
 
     [Test]
@@ -279,7 +298,12 @@ codeunit 97193 "TxA Update Report AssertError"
         Observer.ObserveError('error');
         ObserveRow(Observer, 97193041);
         RestoreType();
-        Observer.Finish();
+        Observer.Expect('error|text', 'txa error after the run (before the second Commit and the set back to UpdateNoLocks)');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Expect('row touched', 'No');
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,6 +318,11 @@ codeunit 97193 "TxA Update Report AssertError"
         Observer.ObserveError('error');
         ObserveRow(Observer, 97193051);
         RestoreType();
-        Observer.Finish();
+        Observer.Expect('error|text', 'txa error after the run');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Expect('row touched', 'No');
+        Observer.Expect('type', 'Update');
+        Observer.Verify();
     end;
 }
