@@ -38,6 +38,13 @@
 //     and again for GoToKey, then OnClosePage.
 //   - The quoted text of a literal-only expression keeps its spacing on 27 and 28: '(1 + 1) = 3' at index '3'.
 //   - HideValue with arithmetic: the page opens and GoToKey runs; reading the control's Value raises the same error.
+// Not measured: the operators a place has no cell for. The cells by place: a field directly on a Card or in a group there,
+//   Visible and Editable with every operator, Enabled with div, + and * only; a field in a List page's repeater, Visible with
+//   div and + only, Editable with div only, Enabled with + only; an action of a Card, Enabled and Visible with + only; a group's
+//   Visible, a ListPart's Visible and Editable, and HideValue, with div only. Every other operator in each of these places is
+//   not measured (for example `Editable = (Rec."Entry No." * 2) > 0` in a List repeater). Nor are a Worksheet or another page
+//   type, a nested group, a field bound to a variable, a page extension's control, page triggers other than those of pages
+//   82052 and 82053, and routes other than those named in the facts.
 // local object: the control expressions and the page shapes are under test.
 // BC versions: 29.1 (local) and the corpus CI matrix: 27.5, 28.5, 29.0. Version-gated tests use `#if BC29PLUS` / `#else`.
 
