@@ -943,6 +943,7 @@ codeunit 77454 "SRX Col Ext Tests"
 }
 
 // No layout, the base report's OnPreReport raises (site 1): the cell report 77448's base trigger is there for.
+// Measured on a local BC 29.0.54011.57673; asserted for BC 28 and later, and BC 27.5 observes them until CI has measured it.
 codeunit 77457 "SRX No Layout Base Tests"
 {
     Subtype = Test;
@@ -954,7 +955,17 @@ codeunit 77457 "SRX No Layout Base Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX No Layout Rpt", 1, false);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Pdf bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Xml stmt', 'raised Dialog/E1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -964,6 +975,16 @@ codeunit 77457 "SRX No Layout Base Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX No Layout Rpt", 1, true);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Pdf bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Xml stmt', 'raised Dialog/E1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
