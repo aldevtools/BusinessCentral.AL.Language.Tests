@@ -16,7 +16,19 @@
 //   test codeunit. CI installs D before B, but the facts are asserted as relations to what NavApp.GetModuleInfo finds in the same
 //   session, so they hold in either order.
 //   Environment values (row counts, ids of the System app, feature key texts) are never asserted; only relations to the test session.
-// Measured: see the procedures; facts in plain words are in the pull request.
+// Measured on BC 29.0 (BC on Linux, local observe of the CI leg), 2026-11-30; 27.5 and 28.5: see the pull request:
+//   - In the install code of A, B and D, per company and per database, and in A's OnCompanyOpen subscriber in the install sessions
+//     of A, B and D: a target codeunit has a CodeUnit Metadata row exactly when NavApp.GetModuleInfo finds its app (the rule of
+//     CmFkInstallTests.al), and a row that is there has the test session's SingleInstance, InherentPermissions,
+//     InherentEntitlements, TestType, RequiredTestIsolation and "AL Namespace". Filters on those columns, and the shapes of
+//     SelectTestMethodsByRange and SelectTestMethodsByExtension, keep the test session's rows of the apps that have rows.
+//   - B and D (no dependency path): each install sees its own test codeunit with the test session's columns; it sees the other's
+//     test codeunit exactly when the other app was installed before it, and exactly one of the two sees the other.
+//   - The rows of the platform's System app (blank App ID): the same count and ids as in the test session in every install
+//     session, and a Get finds each of them.
+//   - Feature Key: the same rows with the same Description, Learn More Link, Mandatory By, Can Try, Is One Way, Data Update
+//     Required, Mandatory By Version and Description In English as in the test session, and the same counts under a filter on each.
+//   - No read raised.
 // BC versions: 27 - 29
 codeunit 75665 "LT CMFK Unmeasured Tests"
 {
@@ -301,7 +313,18 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         Observer: Codeunit "Probe Observer";
     begin
         InstallCase(Observer, 'A', 'co');
-        Observer.Finish();
+        Observer.Expect('A co probed', 'Yes');
+        Observer.Expect('A co hub of A has a row', 'Yes');
+        Observer.Expect('A co test codeunit of the main app has a row', 'No');
+        Observer.Expect('A co target rows vs module info', 'all agree');
+        Observer.Expect('A co unmeasured columns vs test session', 'all equal');
+        Observer.Expect('A co filters vs test session', 'all match');
+        Observer.Expect('A co test codeunits per app vs test session', 'all match');
+        Observer.Expect('A co system app rows vs test session', 'equal');
+        Observer.Expect('A co feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('A co feature key filters vs test session', 'equal');
+        Observer.Expect('A co raised', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -310,7 +333,18 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         Observer: Codeunit "Probe Observer";
     begin
         InstallCase(Observer, 'A', 'db');
-        Observer.Finish();
+        Observer.Expect('A db probed', 'Yes');
+        Observer.Expect('A db hub of A has a row', 'Yes');
+        Observer.Expect('A db test codeunit of the main app has a row', 'No');
+        Observer.Expect('A db target rows vs module info', 'all agree');
+        Observer.Expect('A db unmeasured columns vs test session', 'all equal');
+        Observer.Expect('A db filters vs test session', 'all match');
+        Observer.Expect('A db test codeunits per app vs test session', 'all match');
+        Observer.Expect('A db system app rows vs test session', 'equal');
+        Observer.Expect('A db feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('A db feature key filters vs test session', 'equal');
+        Observer.Expect('A db raised', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +353,19 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         Observer: Codeunit "Probe Observer";
     begin
         InstallCase(Observer, 'B', 'co');
-        Observer.Finish();
+        Observer.Expect('B co probed', 'Yes');
+        Observer.Expect('B co own test codeunit has a row', 'Yes');
+        Observer.Expect('B co hub of A has a row', 'Yes');
+        Observer.Expect('B co test codeunit of the main app has a row', 'No');
+        Observer.Expect('B co target rows vs module info', 'all agree');
+        Observer.Expect('B co unmeasured columns vs test session', 'all equal');
+        Observer.Expect('B co filters vs test session', 'all match');
+        Observer.Expect('B co test codeunits per app vs test session', 'all match');
+        Observer.Expect('B co system app rows vs test session', 'equal');
+        Observer.Expect('B co feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('B co feature key filters vs test session', 'equal');
+        Observer.Expect('B co raised', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -328,7 +374,19 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         Observer: Codeunit "Probe Observer";
     begin
         InstallCase(Observer, 'B', 'db');
-        Observer.Finish();
+        Observer.Expect('B db probed', 'Yes');
+        Observer.Expect('B db own test codeunit has a row', 'Yes');
+        Observer.Expect('B db hub of A has a row', 'Yes');
+        Observer.Expect('B db test codeunit of the main app has a row', 'No');
+        Observer.Expect('B db target rows vs module info', 'all agree');
+        Observer.Expect('B db unmeasured columns vs test session', 'all equal');
+        Observer.Expect('B db filters vs test session', 'all match');
+        Observer.Expect('B db test codeunits per app vs test session', 'all match');
+        Observer.Expect('B db system app rows vs test session', 'equal');
+        Observer.Expect('B db feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('B db feature key filters vs test session', 'equal');
+        Observer.Expect('B db raised', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -337,7 +395,19 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         Observer: Codeunit "Probe Observer";
     begin
         InstallCase(Observer, 'D', 'co');
-        Observer.Finish();
+        Observer.Expect('D co probed', 'Yes');
+        Observer.Expect('D co own test codeunit has a row', 'Yes');
+        Observer.Expect('D co hub of A has a row', 'Yes');
+        Observer.Expect('D co test codeunit of the main app has a row', 'No');
+        Observer.Expect('D co target rows vs module info', 'all agree');
+        Observer.Expect('D co unmeasured columns vs test session', 'all equal');
+        Observer.Expect('D co filters vs test session', 'all match');
+        Observer.Expect('D co test codeunits per app vs test session', 'all match');
+        Observer.Expect('D co system app rows vs test session', 'equal');
+        Observer.Expect('D co feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('D co feature key filters vs test session', 'equal');
+        Observer.Expect('D co raised', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -346,7 +416,19 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         Observer: Codeunit "Probe Observer";
     begin
         InstallCase(Observer, 'D', 'db');
-        Observer.Finish();
+        Observer.Expect('D db probed', 'Yes');
+        Observer.Expect('D db own test codeunit has a row', 'Yes');
+        Observer.Expect('D db hub of A has a row', 'Yes');
+        Observer.Expect('D db test codeunit of the main app has a row', 'No');
+        Observer.Expect('D db target rows vs module info', 'all agree');
+        Observer.Expect('D db unmeasured columns vs test session', 'all equal');
+        Observer.Expect('D db filters vs test session', 'all match');
+        Observer.Expect('D db test codeunits per app vs test session', 'all match');
+        Observer.Expect('D db system app rows vs test session', 'equal');
+        Observer.Expect('D db feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('D db feature key filters vs test session', 'equal');
+        Observer.Expect('D db raised', '0');
+        Observer.Verify();
     end;
 
     // B and D in each other's install: whether each sees the other's test codeunit agrees with NavApp.GetModuleInfo (either order).
@@ -371,7 +453,10 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         Observer.Observe('exactly one of B and D found the other', Format(
             (Val('B', 'co', Companies('B', 'co').Get(1), 'mod:D') = Format(true)) <>
             (Val('D', 'co', Companies('D', 'co').Get(1), 'mod:B') = Format(true))));
-        Observer.Finish();
+        Observer.Expect('B install: row of D test codeunit agrees with module info', 'Yes');
+        Observer.Expect('D install: row of B test codeunit agrees with module info', 'Yes');
+        Observer.Expect('exactly one of B and D found the other', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -385,7 +470,34 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
             Observer.Observe('subscriber probed in the install of ' + App, Format(SubscriberWho(App) <> '<none>'));
             ObserveRelations(Observer, 'subscriber ' + App, SubscriberWho(App), 'oco');
         end;
-        Observer.Finish();
+        Observer.Expect('subscriber probed in the install of A', 'Yes');
+        Observer.Expect('subscriber A target rows vs module info', 'all agree');
+        Observer.Expect('subscriber A unmeasured columns vs test session', 'all equal');
+        Observer.Expect('subscriber A filters vs test session', 'all match');
+        Observer.Expect('subscriber A test codeunits per app vs test session', 'all match');
+        Observer.Expect('subscriber A system app rows vs test session', 'equal');
+        Observer.Expect('subscriber A feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('subscriber A feature key filters vs test session', 'equal');
+        Observer.Expect('subscriber A raised', '0');
+        Observer.Expect('subscriber probed in the install of B', 'Yes');
+        Observer.Expect('subscriber B target rows vs module info', 'all agree');
+        Observer.Expect('subscriber B unmeasured columns vs test session', 'all equal');
+        Observer.Expect('subscriber B filters vs test session', 'all match');
+        Observer.Expect('subscriber B test codeunits per app vs test session', 'all match');
+        Observer.Expect('subscriber B system app rows vs test session', 'equal');
+        Observer.Expect('subscriber B feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('subscriber B feature key filters vs test session', 'equal');
+        Observer.Expect('subscriber B raised', '0');
+        Observer.Expect('subscriber probed in the install of D', 'Yes');
+        Observer.Expect('subscriber D target rows vs module info', 'all agree');
+        Observer.Expect('subscriber D unmeasured columns vs test session', 'all equal');
+        Observer.Expect('subscriber D filters vs test session', 'all match');
+        Observer.Expect('subscriber D test codeunits per app vs test session', 'all match');
+        Observer.Expect('subscriber D system app rows vs test session', 'equal');
+        Observer.Expect('subscriber D feature key columns vs test session', '0 differ, rows equal');
+        Observer.Expect('subscriber D feature key filters vs test session', 'equal');
+        Observer.Expect('subscriber D raised', '0');
+        Observer.Verify();
     end;
 
     // The values in the test session of the codeunits the fixtures declare (the property values are the fixtures' own).
@@ -406,7 +518,27 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         Observer.Observe('test codeunits of D', TestVal('uext:D'));
         Observer.Observe('system app rows: every one found by Get', Format(SystemGetsAll(TestVal('usys'))));
         Observer.Observe('raised', Format(Raised(TestWho, TestPhase, CompanyName())));
-        Observer.Finish();
+        Observer.Expect('columns 96292', 'No|||None|None||');
+        Observer.Expect('columns 96296', 'No|X|X|IntegrationTest|Function||');
+        Observer.Expect('columns 96298', 'No|||None|None||');
+        Observer.Expect('columns 96306', 'Yes|||UnitTest|Codeunit|ALLanguage.Coverage.CmFkUnmeasured|');
+        Observer.Expect('columns 96307', 'No|||None|None||');
+        Observer.Expect('columns 75664', 'No|||UnitTest|None||');
+        Observer.Expect('filter 1', '75664,96296,96306');
+        Observer.Expect('filter 2', '96296');
+        Observer.Expect('filter 3', '75664,96306');
+        Observer.Expect('filter 4', '96306');
+        Observer.Expect('filter 5', '96306');
+        Observer.Expect('filter 6', '96306');
+        Observer.Expect('filter 7', '96296');
+        Observer.Expect('filter 8', '96296');
+        Observer.Expect('filter 9', '96292,96298,96307');
+        Observer.Expect('test codeunits of A', '0');
+        Observer.Expect('test codeunits of B', '1');
+        Observer.Expect('test codeunits of D', '1');
+        Observer.Expect('system app rows: every one found by Get', 'Yes');
+        Observer.Expect('raised', '0');
+        Observer.Verify();
     end;
 
     local procedure SystemGetsAll(Value: Text): Boolean
