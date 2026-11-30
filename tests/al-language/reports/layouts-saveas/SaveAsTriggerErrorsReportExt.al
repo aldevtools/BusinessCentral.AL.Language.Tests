@@ -16,6 +16,10 @@
 //   al-runner issue's repro does, Ok := Rep.SaveAs('', ReportFormat::Pdf, OutS) on the RDLC report, with the error at site 1 and 5.
 //   SaveAsTriggerErrors.al measures only the static form, and only extensions without a trigger; TestReportExtensionTriggers.al
 //   measures the extension's OnPreReport error only for a report without a layout, as the Xml statement under asserterror.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session); the error and no-layout tests are asserted from those
+//   readings for BC 28 and later, and BC 27.5 observes them until CI has measured it. The two RDLC control tests
+//   (SaveAs_RdlcExt_Control_Static_SixCallForms, SaveAs_RdlcExt_Control_Variable_SixCallForms) are observe rounds on every version:
+//   the local BC 29 cannot render RDLC (it answers its Pdf and Word calls with a stub text), so the corpus CI measures them.
 // BC versions: 27, 28, 29 by CI
 
 // local object: "SRX Mode" holds the cell's report, error site, format and call form, and makes both kinds of save.
@@ -319,7 +323,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Rdlc Rpt", 1, false);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E1');
+        Observer.Expect('Word stmt', 'raised Dialog/E1');
+        Observer.Expect('Word bool', 'false, last=Dialog/E1');
+        Observer.Expect('Xml stmt', 'raised Dialog/E1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -329,7 +343,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Rdlc Rpt", 1, true);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E1');
+        Observer.Expect('Word stmt', 'raised Dialog/E1');
+        Observer.Expect('Word bool', 'false, last=Dialog/E1');
+        Observer.Expect('Xml stmt', 'raised Dialog/E1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -339,7 +363,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Rdlc Rpt", 5, false);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E5');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E5');
+        Observer.Expect('Word stmt', 'raised Dialog/E5');
+        Observer.Expect('Word bool', 'false, last=Dialog/E5');
+        Observer.Expect('Xml stmt', 'raised Dialog/E5');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E5');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -349,7 +383,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Rdlc Rpt", 5, true);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E5');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E5');
+        Observer.Expect('Word stmt', 'raised Dialog/E5');
+        Observer.Expect('Word bool', 'false, last=Dialog/E5');
+        Observer.Expect('Xml stmt', 'raised Dialog/E5');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E5');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -359,7 +403,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Word Rpt", 0, false);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Pdf bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Word stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Word bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Xml stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Xml bool', 'true, nonempty=Yes, last=');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -369,7 +423,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Word Rpt", 0, true);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Pdf bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Word stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Word bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Xml stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Xml bool', 'true, nonempty=Yes, last=');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -379,7 +443,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Word Rpt", 1, false);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E1');
+        Observer.Expect('Word stmt', 'raised Dialog/E1');
+        Observer.Expect('Word bool', 'false, last=Dialog/E1');
+        Observer.Expect('Xml stmt', 'raised Dialog/E1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -389,7 +463,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Word Rpt", 1, true);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E1');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E1');
+        Observer.Expect('Word stmt', 'raised Dialog/E1');
+        Observer.Expect('Word bool', 'false, last=Dialog/E1');
+        Observer.Expect('Xml stmt', 'raised Dialog/E1');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -399,7 +483,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Word Rpt", 5, false);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E5');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E5');
+        Observer.Expect('Word stmt', 'raised Dialog/E5');
+        Observer.Expect('Word bool', 'false, last=Dialog/E5');
+        Observer.Expect('Xml stmt', 'raised Dialog/E5');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E5');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -409,7 +503,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX Word Rpt", 5, true);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised Dialog/E5');
+        Observer.Expect('Pdf bool', 'false, last=Dialog/E5');
+        Observer.Expect('Word stmt', 'raised Dialog/E5');
+        Observer.Expect('Word bool', 'false, last=Dialog/E5');
+        Observer.Expect('Xml stmt', 'raised Dialog/E5');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E5');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -419,7 +523,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX No Layout Rpt", 0, false);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Pdf bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Xml stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Xml bool', 'true, nonempty=Yes, last=');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -429,7 +543,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX No Layout Rpt", 0, true);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Pdf bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Xml stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Xml bool', 'true, nonempty=Yes, last=');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -439,7 +563,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX No Layout Rpt", 5, false);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Pdf bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Xml stmt', 'raised Dialog/E5');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E5');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -449,7 +583,17 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Cells: Codeunit "SRX Cells";
     begin
         Cells.Cell(Observer, Report::"SRX No Layout Rpt", 5, true);
+#if BC28PLUS
+        Observer.Expect('Pdf stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Pdf bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word stmt', 'raised ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Word bool', 'false, last=ReportNoLayout/Report 77448 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('Xml stmt', 'raised Dialog/E5');
+        Observer.Expect('Xml bool', 'false, last=Dialog/E5');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // Lethal's exact call: the result of Rep.SaveAs assigned to a Boolean, RDLC layout, Pdf.
@@ -469,7 +613,12 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Ok := Rep.SaveAs('', ReportFormat::Pdf, OutS);
         Mode.Set(0, 0, ReportFormat::Pdf, false);
         Observer.Observe('Pdf assigned', 'ok=' + Format(Ok) + ', last=' + GetLastErrorCode() + '/' + GetLastErrorText());
+#if BC28PLUS
+        Observer.Expect('Pdf assigned', 'ok=No, last=Dialog/E1');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 
     // Lethal's exact call: the result of Rep.SaveAs assigned to a Boolean, RDLC layout, Pdf.
@@ -489,7 +638,12 @@ codeunit 77447 "SRX SaveAs Report Ext Tests"
         Ok := Rep.SaveAs('', ReportFormat::Pdf, OutS);
         Mode.Set(0, 0, ReportFormat::Pdf, false);
         Observer.Observe('Pdf assigned', 'ok=' + Format(Ok) + ', last=' + GetLastErrorCode() + '/' + GetLastErrorText());
+#if BC28PLUS
+        Observer.Expect('Pdf assigned', 'ok=No, last=Dialog/E5');
+        Observer.Verify();
+#else // BC 27.5: observe round, red on purpose; not measured on 27.5 yet
         Observer.Finish();
+#endif
     end;
 }
 
