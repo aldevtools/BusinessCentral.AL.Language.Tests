@@ -1,0 +1,635 @@
+namespace ALLanguage.IsolationProbe;
+
+// BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/numbersequence/numbersequence-data-type
+//   https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/isolatedstorage/isolatedstorage-data-type
+//   https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
+// Scope: NumberSequence.Next / Range and IsolatedStorage.SetEncrypted / Set with DataScope::Company, read by the next test of the
+// same test codeunit, under the test runner codeunit with TestIsolation = Function (61300), its TestIsolation = Codeunit control
+// (61301) and Microsoft's Test Runner - Isol. Codeunit (130450), as in SqNextFunction.al.
+// Fixtures used: "LT SQN Seq" (79350) of SqNextFunction.al; the helper "LT SQF Calls" is in this file.
+// Probe (AL Runner issue 8002, a follow-up of corpus pull request 1624): the shapes SqNextFunction.al leaves open. Its E cells
+// commit in test a before the sequence call (Initialize), and take one Next. The shape of large suites is the No. Series
+// "Sequence" implementation: NumberSequence.Next, reached through a TryFunction, several times in one test, with no Commit().
+// Cells, each one test codeunit. Its sequence or key exists before the tests: install codeunit 79389 makes it when the app is
+// installed, outside any test isolation, as SeqNextHubFunction.al's install code does (a sequence or key made in OnRun is not
+// committed under every runner); OnRun then finds it ('found') and makes it only when it is missing:
+//   - N1, N2, N3: one, two and three NumberSequence.Next in test a, no Commit() in test a;
+//   - C1: test a takes Next, test b takes Next again and passes, test c reads (a chained third test), no Commit() in a or b;
+//   - T1: two Next calls through a [TryFunction], as the No. Series "Sequence" implementation makes them, no Commit();
+//   - R1: NumberSequence.Range(Name, 5) in test a, after the Commit() of Initialize, as SqNextFunction.al's E1 does for Next;
+//   - K4: IsolatedStorage.SetEncrypted of a key that existed (DataScope::Module), after the Commit() of Initialize, as K1;
+//   - K5: IsolatedStorage.Set of a key that existed with DataScope::Company, after the Commit() of Initialize, as K1.
+//   No cell calls the No. Series API itself: it is in Business Foundation, which this app does not depend on; T1 makes its calls.
+// Readings, as in SqNextFunction.al: onrun, onrun_calls, initialized, a_start, a_changed, a_taken (comma-separated when test a
+// takes more than one number), b_start, b_taken, b_after; C1 adds b_changed and c_start, c_taken, c_after; sequence numbers are
+// relative to S, the Current value test a found; key states are 'v0', 'v1' or 'missing'. Every sequence is not company-specific
+// (the CompanySpecific argument of NumberSequence is false).
+// Observe round: the last test of each cell fails on purpose with 'OBSERVE ...'. The cells run only in the Windows nightly, under
+// the three runners of the 79350..79399 range, so the readings come from the nightly's per-test rows.
+// Object ids 79380-79389.
+// BC versions: the Windows nightly's.
+
+// The calls the cells make that "LT SQN Seq" does not have.
+codeunit 79380 "LT SQF Calls"
+{
+    // Next through a TryFunction, as the No. Series "Sequence" implementation calls it; 'failed' when the call fails.
+    procedure TryRelNext(Name: Text; Base: BigInteger): Text
+    var
+        Seq: Codeunit "LT SQN Seq";
+        Value: BigInteger;
+    begin
+        if not TryNext(Name, Value) then
+            exit('failed');
+        exit(Seq.Offset(Value, Base));
+    end;
+
+    [TryFunction]
+    local procedure TryNext(Name: Text; var Value: BigInteger)
+    begin
+        Value := NumberSequence.Next(Name, false);
+    end;
+
+    procedure RelRange(Name: Text; Count: Integer; Base: BigInteger): Text
+    var
+        Seq: Codeunit "LT SQN Seq";
+    begin
+        if not NumberSequence.Exists(Name, false) then
+            exit('missing');
+        exit(Seq.Offset(NumberSequence.Range(Name, Count, false), Base));
+    end;
+
+    // OnRun of K5: sets the key to v0 with DataScope::Company when it is missing or holds another value, and commits.
+    procedure PrepareCompanyKey(KeyName: Text): Text
+    var
+        Value: Text;
+    begin
+        if IsolatedStorage.Contains(KeyName, DataScope::Company) then
+            if IsolatedStorage.Get(KeyName, DataScope::Company, Value) then
+                if Value = 'v0' then
+                    exit('found');
+        IsolatedStorage.Set(KeyName, 'v0', DataScope::Company);
+        Commit();
+        exit('set');
+    end;
+
+    procedure RelCompanyKey(KeyName: Text): Text
+    var
+        Value: Text;
+    begin
+        if not IsolatedStorage.Contains(KeyName, DataScope::Company) then
+            exit('missing');
+        if not IsolatedStorage.Get(KeyName, DataScope::Company, Value) then
+            exit('unreadable');
+        exit(Value);
+    end;
+}
+
+// N1: N1a: one NumberSequence.Next, no Commit(); the test passes. N1b: reads and reports (observe round).
+codeunit 79381 "LT SQF N1 One Next"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name(), CompanySpecific());
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        Calls: Codeunit "LT SQF Calls";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure N1a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Seq.Rel(Name(), CompanySpecific(), Base);
+        TakenA := Seq.RelNext(Name(), CompanySpecific(), Base);
+        ChangedA := Seq.Rel(Name(), CompanySpecific(), Base);
+    end;
+
+    [Test]
+    procedure N1b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
+            '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
+            '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFN1');
+    end;
+
+    local procedure CompanySpecific(): Boolean
+    begin
+        exit(false);
+    end;
+
+    // The first call notes Base and does not commit: test a has no Commit().
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Base := Seq.CurrentOrZero(Name(), CompanySpecific());
+        IsInitialized := true;
+    end;
+}
+
+// N2: N2a: two NumberSequence.Next, no Commit(); the test passes. N2b: reads and reports (observe round).
+codeunit 79382 "LT SQF N2 Two Nexts"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name(), CompanySpecific());
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        Calls: Codeunit "LT SQF Calls";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure N2a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Seq.Rel(Name(), CompanySpecific(), Base);
+        TakenA := Seq.RelNext(Name(), CompanySpecific(), Base);
+        TakenA += ',' + Seq.RelNext(Name(), CompanySpecific(), Base);
+        ChangedA := Seq.Rel(Name(), CompanySpecific(), Base);
+    end;
+
+    [Test]
+    procedure N2b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
+            '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
+            '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFN2');
+    end;
+
+    local procedure CompanySpecific(): Boolean
+    begin
+        exit(false);
+    end;
+
+    // The first call notes Base and does not commit: test a has no Commit().
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Base := Seq.CurrentOrZero(Name(), CompanySpecific());
+        IsInitialized := true;
+    end;
+}
+
+// N3: N3a: three NumberSequence.Next, no Commit(); the test passes. N3b: reads and reports (observe round).
+codeunit 79383 "LT SQF N3 Three Nexts"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name(), CompanySpecific());
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        Calls: Codeunit "LT SQF Calls";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure N3a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Seq.Rel(Name(), CompanySpecific(), Base);
+        TakenA := Seq.RelNext(Name(), CompanySpecific(), Base);
+        TakenA += ',' + Seq.RelNext(Name(), CompanySpecific(), Base);
+        TakenA += ',' + Seq.RelNext(Name(), CompanySpecific(), Base);
+        ChangedA := Seq.Rel(Name(), CompanySpecific(), Base);
+    end;
+
+    [Test]
+    procedure N3b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
+            '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
+            '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFN3');
+    end;
+
+    local procedure CompanySpecific(): Boolean
+    begin
+        exit(false);
+    end;
+
+    // The first call notes Base and does not commit: test a has no Commit().
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Base := Seq.CurrentOrZero(Name(), CompanySpecific());
+        IsInitialized := true;
+    end;
+}
+
+// C1: a chained third test. C1a: one Next, no Commit(); passes. C1b: reads, takes Next again, no Commit(); passes.
+// C1c: reads and reports (observe round).
+codeunit 79384 "LT SQF C1 Chained Next"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name(), CompanySpecific());
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+        StartB: Text;
+        ChangedB: Text;
+        TakenB: Text;
+
+    [Test]
+    procedure C1a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Seq.Rel(Name(), CompanySpecific(), Base);
+        TakenA := Seq.RelNext(Name(), CompanySpecific(), Base);
+        ChangedA := Seq.Rel(Name(), CompanySpecific(), Base);
+    end;
+
+    [Test]
+    procedure C1b_ChangesAgainAndPasses()
+    begin
+        Initialize();
+        StartB := Seq.Rel(Name(), CompanySpecific(), Base);
+        TakenB := Seq.RelNext(Name(), CompanySpecific(), Base);
+        ChangedB := Seq.Rel(Name(), CompanySpecific(), Base);
+    end;
+
+    [Test]
+    procedure C1c_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4; b_start=%5; b_changed=%6; b_taken=%7%8', Readings, StartA, ChangedA,
+            TakenA, StartB, ChangedB, TakenB,
+            '; c_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
+            '; c_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
+            '; c_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFC1');
+    end;
+
+    local procedure CompanySpecific(): Boolean
+    begin
+        exit(false);
+    end;
+
+    // The first call notes Base and does not commit: tests a and b have no Commit().
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Base := Seq.CurrentOrZero(Name(), CompanySpecific());
+        IsInitialized := true;
+    end;
+}
+
+// T1: T1a: two Next calls through a TryFunction, no Commit(); the test passes. T1b: reads and reports (observe round).
+codeunit 79385 "LT SQF T1 Try Next"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name(), CompanySpecific());
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        Calls: Codeunit "LT SQF Calls";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure T1a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Seq.Rel(Name(), CompanySpecific(), Base);
+        TakenA := Calls.TryRelNext(Name(), Base);
+        TakenA += ',' + Calls.TryRelNext(Name(), Base);
+        ChangedA := Seq.Rel(Name(), CompanySpecific(), Base);
+    end;
+
+    [Test]
+    procedure T1b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
+            '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
+            '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFT1');
+    end;
+
+    local procedure CompanySpecific(): Boolean
+    begin
+        exit(false);
+    end;
+
+    // The first call notes Base and does not commit: test a has no Commit().
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Base := Seq.CurrentOrZero(Name(), CompanySpecific());
+        IsInitialized := true;
+    end;
+}
+
+// R1: R1a: NumberSequence.Range(Name, 5) after the Commit() of Initialize; the test passes. R1b: reads and reports (observe round).
+codeunit 79386 "LT SQF R1 Range"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name(), CompanySpecific());
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        Calls: Codeunit "LT SQF Calls";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure R1a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Seq.Rel(Name(), CompanySpecific(), Base);
+        TakenA := Calls.RelRange(Name(), 5, Base);
+        ChangedA := Seq.Rel(Name(), CompanySpecific(), Base);
+    end;
+
+    [Test]
+    procedure R1b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
+            '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
+            '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFR1');
+    end;
+
+    local procedure CompanySpecific(): Boolean
+    begin
+        exit(false);
+    end;
+
+    // The first call notes Base; it first commits what OnRun made, as in SqNextFunction.al.
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Commit();
+        Base := Seq.CurrentOrZero(Name(), CompanySpecific());
+        IsInitialized := true;
+    end;
+}
+
+// K4: K4a: IsolatedStorage.SetEncrypted of a key that existed (DataScope::Module); passes. K4b: reads and reports (observe round).
+codeunit 79387 "LT SQF K4 Key SetEncrypted"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.PrepareKey(KeyName());
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        Calls: Codeunit "LT SQF Calls";
+        IsInitialized: Boolean;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure K4a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Seq.RelKey(KeyName());
+        IsolatedStorage.SetEncrypted(KeyName(), 'v1', DataScope::Module);
+        ChangedA := Seq.RelKey(KeyName());
+    end;
+
+    [Test]
+    procedure K4b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Seq.RelKey(KeyName()));
+    end;
+
+    local procedure KeyName(): Text
+    begin
+        exit('LTSQFK4');
+    end;
+
+    // The first call commits what OnRun made, as in SqNextFunction.al's K cells.
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Commit();
+        IsInitialized := true;
+    end;
+}
+
+// K5: K5a: IsolatedStorage.Set of a key that existed, DataScope::Company; passes. K5b: reads and reports (observe round).
+codeunit 79388 "LT SQF K5 Company Key Set"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Calls.PrepareCompanyKey(KeyName());
+    end;
+
+    var
+        Seq: Codeunit "LT SQN Seq";
+        Calls: Codeunit "LT SQF Calls";
+        IsInitialized: Boolean;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure K5a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Calls.RelCompanyKey(KeyName());
+        IsolatedStorage.Set(KeyName(), 'v1', DataScope::Company);
+        ChangedA := Calls.RelCompanyKey(KeyName());
+    end;
+
+    [Test]
+    procedure K5b_ReadsAndReports()
+    var
+        Readings: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
+        Initialize();
+        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Calls.RelCompanyKey(KeyName()));
+    end;
+
+    local procedure KeyName(): Text
+    begin
+        exit('LTSQFK5');
+    end;
+
+    // The first call commits what OnRun made, as in SqNextFunction.al's K cells.
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Commit();
+        IsInitialized := true;
+    end;
+}
+
+// Makes the cells' sequences (Insert(Name, 1, 1), Next twice; not company-specific) and sets their keys to v0 when the app is
+// installed, outside any test isolation, so they exist before the tests, as a No. Series sequence of the demo data does.
+codeunit 79389 "LT SQF Install"
+{
+    Subtype = Install;
+
+    trigger OnInstallAppPerCompany()
+    begin
+        Make('LTSQFN1');
+        Make('LTSQFN2');
+        Make('LTSQFN3');
+        Make('LTSQFC1');
+        Make('LTSQFT1');
+        Make('LTSQFR1');
+        IsolatedStorage.Set('LTSQFK4', 'v0', DataScope::Module);
+        IsolatedStorage.Set('LTSQFK5', 'v0', DataScope::Company);
+    end;
+
+    local procedure Make(Name: Text)
+    begin
+        if NumberSequence.Exists(Name, false) then
+            exit;
+        NumberSequence.Insert(Name, 1, 1, false);
+        if NumberSequence.Next(Name, false) = 0 then;
+        if NumberSequence.Next(Name, false) = 0 then;
+    end;
+}
