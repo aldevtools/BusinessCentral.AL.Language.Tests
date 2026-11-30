@@ -1,0 +1,351 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-extension-install-code
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); fixture A's hub 94693 "INS AllObj Inst Hub" and log 94696 (tests/al-language-xapp-a/AllObjInstallXa.al,
+//   procedure Columns), which the install codeunits 94694 (A), 61385 (B, AllObjInstallXb.al) and 61395 (D, AllObjInstallXd.al) run per company
+//   and per database; tables 94697 (A), 61386 and 61387 (B; 61387 in a namespace, AllObjInstallNsXb.al), 61396 and 61397 (D; 61397 in a
+//   namespace, AllObjInstallNsXd.al). B and D both depend on A and have no dependency path to each other.
+// Probe (al-runner issue 9807, for issue 6924): the column values of the Table and TableData rows of AllObj (2000000038) and AllObjWithCaption
+//   (2000000058) read in install code: "Object Name", Name (BC 29 and later), "Object Caption", "Object Subtype", "AL Namespace", "App Package
+//   ID", "App Runtime Package ID", "App ID", and FindFirst and Count of the row filtered on its type and id. Targets: the installing app's own
+//   table, the tables of the other two apps (installed earlier or later), the platform tables AllObj and Company, and Base Application's Contact.
+// Facts (corpus PR CI 27.5, 28.5, 29.0; first measured with a standalone app set on a local BC 29.0 in both install orders of B and D):
+//   - Every row the install code finds has exactly the values the test session reads for that row, in every column, in OnInstallAppPerCompany
+//     and OnInstallAppPerDatabase. The tables of an app installed later have no row (Get finds nothing, as AllObjInstall_* of
+//     Y79InstallUnrelated.al pin). The values are the same in each company's run of OnInstallAppPerCompany.
+//   - Test session values (AllObjColumns_Session_*): see the Expect lines.
+// The install order is read from the hub's notes (the first note of each app), so the cells hold for any order of B and D (CI installs A, D, B).
+// BC versions: 27 - 29
+codeunit 94706 "LT AllObj Install Columns"
+{
+    Subtype = Test;
+
+    local procedure AppOf(Target: Text): Text
+    begin
+        case Target of
+            'A':
+                exit('A');
+            'B', 'Bns':
+                exit('B');
+            'D', 'Dns':
+                exit('D');
+        end;
+        exit('');
+    end;
+
+    // The Seq of the first note of the install of App, 0 when there is none (notes of hub 94693 start with the app letter).
+    local procedure FirstNote(App: Text): Integer
+    var
+        Row: Record "INS AllObj Inst Log";
+    begin
+        Row.SetCurrentKey(Seq);
+        if Row.FindSet() then
+            repeat
+                if Row.Tag.StartsWith(App + '|') then
+                    exit(Row.Seq);
+            until Row.Next() = 0;
+        exit(0);
+    end;
+
+    // The table of Target has a row during the install of Installing when it is a platform or Base Application table, the installing app's own,
+    // or one of an app whose install notes start earlier.
+    local procedure Visible(Target: Text; Installing: Text): Boolean
+    var
+        Owner: Text;
+    begin
+        Owner := AppOf(Target);
+        if (Owner = '') or (Owner = Installing) then
+            exit(true);
+        exit((FirstNote(Owner) > 0) and (FirstNote(Owner) < FirstNote(Installing)));
+    end;
+
+    // The first note col|App|Phase|Target|RowName; '<none>' when there is none. Differs is set when a later note of the tag has another value.
+    local procedure ColNote(App: Text; Phase: Text; Target: Text; RowName: Text; var Differs: Boolean): Text
+    var
+        Row: Record "INS AllObj Inst Log";
+        Value: Text;
+        Found: Boolean;
+    begin
+        Row.SetCurrentKey(Seq);
+        Row.SetRange(Tag, 'col|' + App + '|' + Phase + '|' + Target + '|' + RowName);
+        if Row.FindSet() then
+            repeat
+                if not Found then
+                    Value := Row.Value
+                else
+                    if Row.Value <> Value then
+                        Differs := true;
+                Found := true;
+            until Row.Next() = 0;
+        if not Found then
+            exit('<none>');
+        exit(Value);
+    end;
+
+    // Package and app ids shown as the app they belong to; the platform's package as 'pkg platform' (the package of AllObj's own Table row).
+    local procedure Shown(Value: Text): Text
+    var
+        Obj: Record AllObj;
+        Info: ModuleInfo;
+        EmptyGuid: Guid;
+    begin
+        NavApp.GetModuleInfo('cd6a4292-f27b-4af9-89bc-15a5956f5c71', Info);
+        Value := Value.Replace(Format(Info.PackageId), 'pkg A').Replace(Format(Info.Id), 'app A');
+        NavApp.GetModuleInfo('c87ced6d-11a6-4ad2-87c7-ac10083d0a2f', Info);
+        Value := Value.Replace(Format(Info.PackageId), 'pkg B').Replace(Format(Info.Id), 'app B');
+        NavApp.GetModuleInfo('e92be076-de11-44ed-895e-17031341df29', Info);
+        Value := Value.Replace(Format(Info.PackageId), 'pkg D').Replace(Format(Info.Id), 'app D');
+        NavApp.GetModuleInfo('437dbf0e-84ff-417a-965d-ed2bb9650972', Info);
+        Value := Value.Replace(Format(Info.PackageId), 'pkg Base').Replace(Format(Info.Id), 'app Base');
+        if Obj.Get(Obj."Object Type"::Table, Database::AllObj) then
+            Value := Value.Replace(Format(Obj."App Package ID"), 'pkg platform');
+        Value := Value.Replace(Format(EmptyGuid), 'empty');
+        exit(OtherGuids(Value));
+    end;
+
+    // Every id left in braces (38 characters with the braces) becomes 'other guid'.
+    local procedure OtherGuids(Value: Text): Text
+    var
+        Start: Integer;
+        Result: Text;
+    begin
+        Start := Value.IndexOf('{');
+        while (Start > 0) and (StrLen(Value) >= Start + 37) do begin
+            if CopyStr(Value, Start + 37, 1) = '}' then begin
+                Result += CopyStr(Value, 1, Start - 1) + 'other guid';
+                Value := CopyStr(Value, Start + 38);
+            end else begin
+                Result += CopyStr(Value, 1, Start);
+                Value := CopyStr(Value, Start + 1);
+            end;
+            Start := Value.IndexOf('{');
+        end;
+        exit(Result + Value);
+    end;
+
+    // Rows of one group: 'ao' AllObj, 'ac' AllObjWithCaption names, caption, subtype and namespace, 'ai' AllObjWithCaption ids; kind 0 Table, 1 TableData.
+    local procedure Check(App: Text; Phase: Text; Group: Text)
+    var
+        Observer: Codeunit "Probe Observer";
+        Hub: Codeunit "INS AllObj Inst Hub";
+        Labels: List of [Text];
+        Ids: List of [Integer];
+        I: Integer;
+        Kind: Integer;
+        RowName: Text;
+        Differs: Boolean;
+    begin
+        Observer.Observe('install notes', Format(FirstNote(App) > 0));
+        Observer.Expect('install notes', 'Yes');
+        Hub.ColTargets(Labels, Ids);
+        for I := 1 to Labels.Count() do
+            for Kind := 0 to 1 do begin
+                RowName := Group + Format(Kind);
+                Observer.Observe(Labels.Get(I) + ' ' + RowName, Shown(ColNote(App, Phase, Labels.Get(I), RowName, Differs)));
+                if Visible(Labels.Get(I), App) then
+                    Observer.Expect(Labels.Get(I) + ' ' + RowName, Shown(Hub.ColDescribe(RowName, Ids.Get(I))))
+                else
+                    Observer.Expect(Labels.Get(I) + ' ' + RowName, 'No');
+            end;
+        Observer.Observe('a company differs', Format(Differs));
+        Observer.Expect('a company differs', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AllObjColumns_A_db_AllObj()
+    begin
+        Check('A', 'db', 'ao');
+    end;
+
+    [Test]
+    procedure AllObjColumns_A_db_CaptionNames()
+    begin
+        Check('A', 'db', 'ac');
+    end;
+
+    [Test]
+    procedure AllObjColumns_A_db_CaptionIds()
+    begin
+        Check('A', 'db', 'ai');
+    end;
+
+    [Test]
+    procedure AllObjColumns_A_co_AllObj()
+    begin
+        Check('A', 'co', 'ao');
+    end;
+
+    [Test]
+    procedure AllObjColumns_A_co_CaptionNames()
+    begin
+        Check('A', 'co', 'ac');
+    end;
+
+    [Test]
+    procedure AllObjColumns_A_co_CaptionIds()
+    begin
+        Check('A', 'co', 'ai');
+    end;
+
+    [Test]
+    procedure AllObjColumns_B_db_AllObj()
+    begin
+        Check('B', 'db', 'ao');
+    end;
+
+    [Test]
+    procedure AllObjColumns_B_db_CaptionNames()
+    begin
+        Check('B', 'db', 'ac');
+    end;
+
+    [Test]
+    procedure AllObjColumns_B_db_CaptionIds()
+    begin
+        Check('B', 'db', 'ai');
+    end;
+
+    [Test]
+    procedure AllObjColumns_B_co_AllObj()
+    begin
+        Check('B', 'co', 'ao');
+    end;
+
+    [Test]
+    procedure AllObjColumns_B_co_CaptionNames()
+    begin
+        Check('B', 'co', 'ac');
+    end;
+
+    [Test]
+    procedure AllObjColumns_B_co_CaptionIds()
+    begin
+        Check('B', 'co', 'ai');
+    end;
+
+    [Test]
+    procedure AllObjColumns_D_db_AllObj()
+    begin
+        Check('D', 'db', 'ao');
+    end;
+
+    [Test]
+    procedure AllObjColumns_D_db_CaptionNames()
+    begin
+        Check('D', 'db', 'ac');
+    end;
+
+    [Test]
+    procedure AllObjColumns_D_db_CaptionIds()
+    begin
+        Check('D', 'db', 'ai');
+    end;
+
+    [Test]
+    procedure AllObjColumns_D_co_AllObj()
+    begin
+        Check('D', 'co', 'ao');
+    end;
+
+    [Test]
+    procedure AllObjColumns_D_co_CaptionNames()
+    begin
+        Check('D', 'co', 'ac');
+    end;
+
+    [Test]
+    procedure AllObjColumns_D_co_CaptionIds()
+    begin
+        Check('D', 'co', 'ai');
+    end;
+
+    // The test session's values, the same text the hub notes in install code, with the field Name (BC 29 and later) taken out and
+    // observed on its own.
+    local procedure WithoutName5(Value: Text): Text
+    var
+        Start: Integer;
+        Rest: Text;
+    begin
+        Start := Value.IndexOf(';name5=');
+        if Start = 0 then
+            exit(Value);
+        Rest := CopyStr(Value, Start + 1);
+        if Rest.IndexOf(';') = 0 then
+            exit(CopyStr(Value, 1, Start - 1));
+        exit(CopyStr(Value, 1, Start - 1) + CopyStr(Rest, Rest.IndexOf(';')));
+    end;
+
+    local procedure SessionValues(Target: Text)
+    var
+        Observer: Codeunit "Probe Observer";
+        Hub: Codeunit "INS AllObj Inst Hub";
+        Labels: List of [Text];
+        Ids: List of [Integer];
+        RowName: Text;
+        Id: Integer;
+#if BC29PLUS
+        Obj: Record AllObj;
+        Cap: Record AllObjWithCaption;
+#endif
+    begin
+        Hub.ColTargets(Labels, Ids);
+        Id := Ids.Get(Labels.IndexOf(Target));
+        foreach RowName in Hub.ColRows() do
+            Observer.Observe(RowName, Shown(WithoutName5(Hub.ColDescribe(RowName, Id))));
+#if BC29PLUS
+        Obj.Get(Obj."Object Type"::Table, Id);
+        Observer.Observe('AllObj Name', Obj.Name);
+        Cap.Get(Cap."Object Type"::Table, Id);
+        Observer.Observe('AllObjWithCaption Name', Cap.Name);
+#endif
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_A()
+    begin
+        SessionValues('A');
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_B()
+    begin
+        SessionValues('B');
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_D()
+    begin
+        SessionValues('D');
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_Bns()
+    begin
+        SessionValues('Bns');
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_Dns()
+    begin
+        SessionValues('Dns');
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_AllObj()
+    begin
+        SessionValues('AllObj');
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_Company()
+    begin
+        SessionValues('Company');
+    end;
+
+    [Test]
+    procedure AllObjColumns_Session_Contact()
+    begin
+        SessionValues('Contact');
+    end;
+}

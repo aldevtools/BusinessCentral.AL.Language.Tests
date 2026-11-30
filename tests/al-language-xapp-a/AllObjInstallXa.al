@@ -8,6 +8,10 @@
 // and orders the installs by the first note of each app.
 // Install code must never fail (check-install-triggers.py): every read runs in a TryFunction that writes nothing, and the only write is
 // `if Insert() then;` into the DataPerCompany = false table 94696.
+// Probe also calls Columns (al-runner issue 9807; test "LT AllObj Install Columns", tests/al-language/install-upgrade/install-triggers/
+// AllObjInstallColumns.al): the column values of the Table and TableData rows of AllObj and AllObjWithCaption for the tables of A, B and D,
+// two more tables of B and D in a namespace (AllObjInstallNsXb.al, AllObjInstallNsXd.al), two platform tables and a Base Application table.
+// Its tags start with 'col|', so the notes the Y79 test reads (tags that start with the app letter) do not change.
 // local object: the test asserts which objects of which app AllObj shows during an install.
 
 table 94696 "INS AllObj Inst Log"
@@ -46,6 +50,7 @@ codeunit 94693 "INS AllObj Inst Hub"
         ProbeApp(App, Phase, 'B', 'c87ced6d-11a6-4ad2-87c7-ac10083d0a2f', 61386, 61385);
         ProbeApp(App, Phase, 'D', 'e92be076-de11-44ed-895e-17031341df29', 61396, 61395);
         PackageCounts(App, Phase);
+        Columns(App, Phase);
     end;
 
     local procedure Note(Tag: Text; Value: Text)
@@ -207,6 +212,114 @@ codeunit 94693 "INS AllObj Inst Hub"
         ObjCount := Obj.Count();
         Cap.SetRange("App Package ID", Pkg);
         CapCount := Cap.Count();
+    end;
+
+    // al-runner issue 9807: the columns of the AllObj and AllObjWithCaption rows of the tables below, read the same way here and in the test
+    // session (AllObjInstallColumns.al compares). Tags: col|<installing app>|<phase>|<target>|<row>, row ao0/ao1 = AllObj Table/TableData,
+    // ac0/ac1 = AllObjWithCaption Table/TableData (names, caption, subtype, namespace), ai0/ai1 = AllObjWithCaption Table/TableData (ids).
+    procedure ColTargets(var Labels: List of [Text]; var Ids: List of [Integer])
+    begin
+        Labels.Add('A');
+        Ids.Add(94697);
+        Labels.Add('B');
+        Ids.Add(61386);
+        Labels.Add('D');
+        Ids.Add(61396);
+        Labels.Add('Bns');
+        Ids.Add(61387);
+        Labels.Add('Dns');
+        Ids.Add(61397);
+        Labels.Add('AllObj');
+        Ids.Add(2000000038);
+        Labels.Add('Company');
+        Ids.Add(2000000006);
+        Labels.Add('Contact');
+        Ids.Add(5050);
+    end;
+
+    procedure ColRows(): List of [Text]
+    var
+        Result: List of [Text];
+    begin
+        Result.Add('ao0');
+        Result.Add('ao1');
+        Result.Add('ac0');
+        Result.Add('ac1');
+        Result.Add('ai0');
+        Result.Add('ai1');
+        exit(Result);
+    end;
+
+    local procedure Columns(App: Text; Phase: Text)
+    var
+        Labels: List of [Text];
+        Ids: List of [Integer];
+        RowName: Text;
+        I: Integer;
+    begin
+        ColTargets(Labels, Ids);
+        for I := 1 to Labels.Count() do
+            foreach RowName in ColRows() do
+                Note('col|' + App + '|' + Phase + '|' + Labels.Get(I) + '|' + RowName, ColDescribe(RowName, Ids.Get(I)));
+    end;
+
+    // The text of one row: 'No' when Get does not find it, else the column values, then FindFirst and Count of the row filtered on its
+    // type and id. A read that raises gives 'raised <code>'.
+    procedure ColDescribe(RowName: Text; Id: Integer): Text
+    var
+        Result: Text;
+    begin
+        if TryColDescribe(RowName, Id, Result) then
+            exit(Result);
+        exit('raised ' + GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryColDescribe(RowName: Text; Id: Integer; var Result: Text)
+    var
+        Obj: Record AllObj;
+        Cap: Record AllObjWithCaption;
+        Found: Boolean;
+    begin
+        if RowName.StartsWith('ao') then begin
+            if RowName.EndsWith('0') then
+                Found := Obj.Get(Obj."Object Type"::Table, Id)
+            else
+                Found := Obj.Get(Obj."Object Type"::TableData, Id);
+            if not Found then begin
+                Result := 'No';
+                exit;
+            end;
+            Result := 'name=' + Obj."Object Name";
+#if BC29PLUS
+            Result += ';name5=' + Obj.Name;
+#endif
+            Result += ';ns=' + Obj."AL Namespace" + ';pkg=' + Format(Obj."App Package ID") + ';rt=' + Format(Obj."App Runtime Package ID");
+            Obj.SetRange("Object Type", Obj."Object Type");
+            Obj.SetRange("Object ID", Id);
+            Result += ';findfirst=' + Format(Obj.FindFirst()) + ';count=' + Format(Obj.Count());
+            exit;
+        end;
+        if RowName.EndsWith('0') then
+            Found := Cap.Get(Cap."Object Type"::Table, Id)
+        else
+            Found := Cap.Get(Cap."Object Type"::TableData, Id);
+        if not Found then begin
+            Result := 'No';
+            exit;
+        end;
+        if RowName.StartsWith('ac') then begin
+            Result := 'name=' + Cap."Object Name";
+#if BC29PLUS
+            Result += ';name5=' + Cap.Name;
+#endif
+            Result += ';caption=' + Cap."Object Caption" + ';subtype=' + Cap."Object Subtype" + ';ns=' + Cap."AL Namespace";
+        end else begin
+            Cap.SetRange("Object Type", Cap."Object Type");
+            Cap.SetRange("Object ID", Id);
+            Result := 'pkg=' + Format(Cap."App Package ID") + ';rt=' + Format(Cap."App Runtime Package ID") + ';app=' + Format(Cap."App ID") +
+                ';findfirst=' + Format(Cap.FindFirst()) + ';count=' + Format(Cap.Count());
+        end;
     end;
 }
 
