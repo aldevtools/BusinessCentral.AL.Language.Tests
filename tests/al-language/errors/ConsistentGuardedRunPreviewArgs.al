@@ -5,8 +5,8 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects 88447-88477 (GRV Kind, GRV Act Type, GRV X, GRV Y, GRV W, GRV D,
 //   GRV A3, GRV S2, GRV Order Card, GRV Invoice Card, GRV Credit Memo Card, GRV Return Order Card, GRV Mode, GRV Steps, GRV Inner D,
 //   GRV Inner A3, GRV Inner S2, GRV Preview, GRV YesNo, GRV Tests, GRV W Holder, GRV Seq Mgt, GRV Preview Handler, GRV GL Post,
-//   GRV To GL, GRV Item Post, GRV Post Invoice, GRV Inner Post, GRV Post YesNo, GRV Inv Posting, GRV E), 88478-88480 (GRV V, GRV U,
-//   GRV OV Steps) and the interface "GRV Invoice Posting"
+//   GRV To GL, GRV Item Post, GRV Post Invoice, GRV Inner Post, GRV Post YesNo, GRV Inv Posting, GRV E), 88478-88481 (GRV V, GRV U,
+//   GRV OV Steps, GRV GV Post) and the interface "GRV Invoice Posting"
 // Probe: from al-runner issue 9469 (guarded Codeunit.Run with Consistent(false), follow-up of ConsistentGuardedRunRecTwoKey.al and
 //   ConsistentGuardedRunPageConst.al). The posting preview flow: a page action or the test calls a "Yes/No" codeunit's Preview(Rec),
 //   which binds itself and calls Preview(Subscriber, RecVar) of a preview codeunit; its [CommitBehavior(CommitBehavior::Error)]
@@ -680,6 +680,10 @@ codeunit 88459 "GRV Mode"
 // The step interpreter: runs the steps of "GRV Mode", comma separated (see the header).
 codeunit 88460 "GRV Steps"
 {
+    var
+        // The holder of the codeunit-global cells held in a global of this codeunit (steps h-...).
+        GPH: Codeunit "GRV GV Post";
+
     procedure DoSteps()
     var
         Mode: Codeunit "GRV Mode";
@@ -698,6 +702,10 @@ codeunit 88460 "GRV Steps"
         UZ: Record "GRV U";
         UZ2: Record "GRV U";
         OV: Codeunit "GRV OV Steps";
+        GP: Codeunit "GRV GV Post";
+        TV: Record "GRV V" temporary;
+        TU: Record "GRV U" temporary;
+        TU2: Record "GRV U" temporary;
         Step: Text;
     begin
         foreach Step in Mode.GetSteps().Split(',') do
@@ -750,8 +758,40 @@ codeunit 88460 "GRV Steps"
                 'lva':
                     VA.Consistent(true);
                 else
-                    OV.DoStep(Step, VA, VZ, UZ, UZ2);
+                    case CopyStr(Step, 1, 2) of
+                        'g-':
+                            GP.DoStep(Step, VA);
+                        'h-':
+                            GPH.DoStep(Step, VA);
+                        't-':
+                            begin
+                                SeedTemp(TV, TU);
+                                if CopyStr(Step, 3, 3) = 'fe-' then
+                                    OV.DoStep('ofe-' + CopyStr(Step, 6, 1), VA, TV, TU, TU2)
+                                else
+                                    OV.DoStep('o-' + CopyStr(Step, 3), VA, TV, TU, TU2);
+                            end;
+                        else
+                            OV.DoStep(Step, VA, VZ, UZ, UZ2);
+                    end;
             end;
+    end;
+
+    // The temporary cells (steps t-...): the temporary GRV V and GRV U records get row 1 (v1 / u1) at their first step.
+    local procedure SeedTemp(var TV: Record "GRV V" temporary; var TU: Record "GRV U" temporary)
+    begin
+        if not TV.Get(1) then begin
+            TV.Init();
+            TV.Id := 1;
+            TV.Name := 'v1';
+            TV.Insert();
+        end;
+        if not TU.Get(1) then begin
+            TU.Init();
+            TU.Id := 1;
+            TU.Name := 'u1';
+            TU.Insert();
+        end;
     end;
 
     // Puts the variable on its own new row of GRV W (the two variables then point at different rows).
@@ -1324,6 +1364,7 @@ codeunit 88480 "GRV OV Steps"
         RecRef: RecordRef;
         K: Integer;
         N: Integer;
+        T: Text;
     begin
         K := 2;
         if Pos = 'a' then
@@ -1405,6 +1446,40 @@ codeunit 88480 "GRV OV Steps"
                     RecRef.Field(2).Value := 'rr' + Pos;
                     RecRef.Modify();
                 end;
+            'assign':
+                begin
+                    R.Get(1);
+                    R.Name := 'as' + Pos;
+                    R.Upper := 'AS';
+                    R.Init();
+                    R.Id := 40 + K;
+                    R.Name := 'ai' + Pos;
+                    R := CopyFrom;
+                end;
+            'meta':
+                begin
+                    R.SetLoadFields(Name);
+                    R.ReadIsolation(IsolationLevel::ReadCommitted);
+                    R.Get(1);
+                    if R.IsTemporary() then
+                        N += 1;
+                    T := Format(R.RecordId());
+                    T := R.FieldCaption(Name) + R.TableCaption() + R.FieldName(Name) + Format(R.FieldNo(Name));
+                    R.SetRange(Id, 1);
+                    T := R.GetFilter(Id) + R.GetFilters();
+                    R.CopyFilters(CopyFrom);
+                    R.Ascending(false);
+                    if R.ReadPermission() then
+                        N += 1;
+                    R.Get(1);
+                    R.Mark(true);
+                    R.MarkedOnly(true);
+                    N += R.Count();
+                    R.MarkedOnly(false);
+                    R.ClearMarks();
+                    R.CalcSums(Id);
+                    Clear(R);
+                end;
         end;
     end;
 
@@ -1415,6 +1490,7 @@ codeunit 88480 "GRV OV Steps"
         RecRef: RecordRef;
         K: Integer;
         N: Integer;
+        T: Text;
     begin
         K := 2;
         if Pos = 'a' then
@@ -1495,6 +1571,323 @@ codeunit 88480 "GRV OV Steps"
                     RecRef.GetTable(R);
                     RecRef.Field(2).Value := 'rr' + Pos;
                     RecRef.Modify();
+                end;
+            'assign':
+                begin
+                    R.Get(1);
+                    R.Name := 'as' + Pos;
+                    R.Upper := 'AS';
+                    R.Init();
+                    R.Id := 40 + K;
+                    R.Name := 'ai' + Pos;
+                    R := CopyFrom;
+                end;
+            'meta':
+                begin
+                    R.SetLoadFields(Name);
+                    R.ReadIsolation(IsolationLevel::ReadCommitted);
+                    R.Get(1);
+                    if R.IsTemporary() then
+                        N += 1;
+                    T := Format(R.RecordId());
+                    T := R.FieldCaption(Name) + R.TableCaption() + R.FieldName(Name) + Format(R.FieldNo(Name));
+                    R.SetRange(Id, 1);
+                    T := R.GetFilter(Id) + R.GetFilters();
+                    R.CopyFilters(CopyFrom);
+                    R.Ascending(false);
+                    if R.ReadPermission() then
+                        N += 1;
+                    R.Get(1);
+                    R.Mark(true);
+                    R.MarkedOnly(true);
+                    N += R.Count();
+                    R.MarkedOnly(false);
+                    R.ClearMarks();
+                    R.CalcSums(Id);
+                    Clear(R);
+                end;
+        end;
+    end;
+}
+
+// Holds never-marking records in its globals (the shape of a posting codeunit's global records) and runs record methods directly
+// on them: steps <g|h>-<category>-<v|u>-<b|a> (the categories of GRV OV Steps) and <g|h>-fe-<v|u>-x (Get and FieldError).
+// GRV Steps holds one instance in a local of DoSteps (g) and one in its own global (h).
+codeunit 88481 "GRV GV Post"
+{
+    var
+        GV: Record "GRV V";
+        GU: Record "GRV U";
+        GU2: Record "GRV U";
+
+    procedure DoStep(Step: Text; var VA: Record "GRV V")
+    var
+        Parts: List of [Text];
+    begin
+        Parts := Step.Split('-');
+        if Parts.Get(2) = 'fe' then begin
+            if Parts.Get(3) = 'v' then begin
+                GV.Get(1);
+                GV.FieldError(Name);
+            end else begin
+                GU.Get(1);
+                GU.FieldError(Name);
+            end;
+            exit;
+        end;
+        if Parts.Get(3) = 'v' then
+            OpV(Parts.Get(2), Parts.Get(4), VA)
+        else
+            OpU(Parts.Get(2), Parts.Get(4), VA);
+    end;
+
+    // One category on the global GV (GRV V); Copy, assign and CopyFilters read VA (the marking local of GRV Steps), TransferFields
+    // reads GU.
+    local procedure OpV(Cat: Text; Pos: Text; var VA: Record "GRV V")
+    var
+        RecRef: RecordRef;
+        K: Integer;
+        N: Integer;
+        T: Text;
+    begin
+        K := 2;
+        if Pos = 'a' then
+            K := 3;
+        case Cat of
+            'read':
+                begin
+                    GV.Get(1);
+                    GV.FindFirst();
+                    GV.FindLast();
+                    GV.Find('-');
+                    if GV.FindSet() then
+                        repeat
+                            N += 1;
+                        until GV.Next() = 0;
+                    if GV.IsEmpty() then
+                        N += 100;
+                    N += GV.Count();
+                end;
+            'filter':
+                begin
+                    GV.SetRange(Id, 1);
+                    GV.SetFilter(Name, '<>%1', '');
+                    GV.SetCurrentKey(Name);
+                    GV.FilterGroup(2);
+                    GV.SetRange(Id, 1, 5);
+                    GV.FilterGroup(0);
+                    GV.Reset();
+                end;
+            'write', 'writetrig':
+                begin
+                    GV.Init();
+                    GV.Id := K;
+                    GV.Name := 'n' + Pos;
+                    GV.Insert(Cat = 'writetrig');
+                    GV.Name := 'm' + Pos;
+                    GV.Modify(Cat = 'writetrig');
+                    GV.Delete(Cat = 'writetrig');
+                    GV.Init();
+                    GV.Id := 10 + K;
+                    GV.Name := 'k' + Pos;
+                    GV.Insert(Cat = 'writetrig');
+                end;
+            'bulk', 'bulktrig':
+                begin
+                    GV.Init();
+                    GV.Id := 10 * K + 1;
+                    GV.Insert();
+                    GV.Id := 10 * K + 2;
+                    GV.Insert();
+                    GV.SetRange(Id, 10 * K + 1, 10 * K + 2);
+                    GV.ModifyAll(Name, 'b' + Pos, Cat = 'bulktrig');
+                    GV.SetRange(Id, 10 * K + 1);
+                    GV.DeleteAll(Cat = 'bulktrig');
+                    GV.Reset();
+                end;
+            'validate':
+                begin
+                    GV.Get(1);
+                    GV.Validate(Name, 'val' + Pos);
+                end;
+            'testfield':
+                begin
+                    GV.Get(1);
+                    GV.TestField(Name, 'v1');
+                    GV.TestField(Id);
+                end;
+            'locktable':
+                GV.LockTable();
+            'copy':
+                begin
+                    GV.Copy(VA);
+                    GV.TransferFields(GU);
+                end;
+            'recref':
+                begin
+                    GV.Get(1);
+                    RecRef.GetTable(GV);
+                    RecRef.Field(2).Value := 'rr' + Pos;
+                    RecRef.Modify();
+                end;
+            'assign':
+                begin
+                    GV.Get(1);
+                    GV.Name := 'as' + Pos;
+                    GV.Upper := 'AS';
+                    GV.Init();
+                    GV.Id := 40 + K;
+                    GV.Name := 'ai' + Pos;
+                    GV := VA;
+                end;
+            'meta':
+                begin
+                    GV.SetLoadFields(Name);
+                    GV.ReadIsolation(IsolationLevel::ReadCommitted);
+                    GV.Get(1);
+                    if GV.IsTemporary() then
+                        N += 1;
+                    T := Format(GV.RecordId());
+                    T := GV.FieldCaption(Name) + GV.TableCaption() + GV.FieldName(Name) + Format(GV.FieldNo(Name));
+                    GV.SetRange(Id, 1);
+                    T := GV.GetFilter(Id) + GV.GetFilters();
+                    GV.CopyFilters(VA);
+                    GV.Ascending(false);
+                    if GV.ReadPermission() then
+                        N += 1;
+                    GV.Get(1);
+                    GV.Mark(true);
+                    GV.MarkedOnly(true);
+                    N += GV.Count();
+                    GV.MarkedOnly(false);
+                    GV.ClearMarks();
+                    GV.CalcSums(Id);
+                    Clear(GV);
+                end;
+        end;
+    end;
+
+    // One category on the global GU (GRV U); Copy, assign and CopyFilters read the global GU2, TransferFields reads VA.
+    local procedure OpU(Cat: Text; Pos: Text; var VA: Record "GRV V")
+    var
+        RecRef: RecordRef;
+        K: Integer;
+        N: Integer;
+        T: Text;
+    begin
+        K := 2;
+        if Pos = 'a' then
+            K := 3;
+        case Cat of
+            'read':
+                begin
+                    GU.Get(1);
+                    GU.FindFirst();
+                    GU.FindLast();
+                    GU.Find('-');
+                    if GU.FindSet() then
+                        repeat
+                            N += 1;
+                        until GU.Next() = 0;
+                    if GU.IsEmpty() then
+                        N += 100;
+                    N += GU.Count();
+                end;
+            'filter':
+                begin
+                    GU.SetRange(Id, 1);
+                    GU.SetFilter(Name, '<>%1', '');
+                    GU.SetCurrentKey(Name);
+                    GU.FilterGroup(2);
+                    GU.SetRange(Id, 1, 5);
+                    GU.FilterGroup(0);
+                    GU.Reset();
+                end;
+            'write', 'writetrig':
+                begin
+                    GU.Init();
+                    GU.Id := K;
+                    GU.Name := 'n' + Pos;
+                    GU.Insert(Cat = 'writetrig');
+                    GU.Name := 'm' + Pos;
+                    GU.Modify(Cat = 'writetrig');
+                    GU.Delete(Cat = 'writetrig');
+                    GU.Init();
+                    GU.Id := 10 + K;
+                    GU.Name := 'k' + Pos;
+                    GU.Insert(Cat = 'writetrig');
+                end;
+            'bulk', 'bulktrig':
+                begin
+                    GU.Init();
+                    GU.Id := 10 * K + 1;
+                    GU.Insert();
+                    GU.Id := 10 * K + 2;
+                    GU.Insert();
+                    GU.SetRange(Id, 10 * K + 1, 10 * K + 2);
+                    GU.ModifyAll(Name, 'b' + Pos, Cat = 'bulktrig');
+                    GU.SetRange(Id, 10 * K + 1);
+                    GU.DeleteAll(Cat = 'bulktrig');
+                    GU.Reset();
+                end;
+            'validate':
+                begin
+                    GU.Get(1);
+                    GU.Validate(Name, 'val' + Pos);
+                end;
+            'testfield':
+                begin
+                    GU.Get(1);
+                    GU.TestField(Name, 'u1');
+                    GU.TestField(Id);
+                end;
+            'locktable':
+                GU.LockTable();
+            'copy':
+                begin
+                    GU.Copy(GU2);
+                    GU.TransferFields(VA);
+                end;
+            'recref':
+                begin
+                    GU.Get(1);
+                    RecRef.GetTable(GU);
+                    RecRef.Field(2).Value := 'rr' + Pos;
+                    RecRef.Modify();
+                end;
+            'assign':
+                begin
+                    GU.Get(1);
+                    GU.Name := 'as' + Pos;
+                    GU.Upper := 'AS';
+                    GU.Init();
+                    GU.Id := 40 + K;
+                    GU.Name := 'ai' + Pos;
+                    GU := GU2;
+                end;
+            'meta':
+                begin
+                    GU.SetLoadFields(Name);
+                    GU.ReadIsolation(IsolationLevel::ReadCommitted);
+                    GU.Get(1);
+                    if GU.IsTemporary() then
+                        N += 1;
+                    T := Format(GU.RecordId());
+                    T := GU.FieldCaption(Name) + GU.TableCaption() + GU.FieldName(Name) + Format(GU.FieldNo(Name));
+                    GU.SetRange(Id, 1);
+                    T := GU.GetFilter(Id) + GU.GetFilters();
+                    GU.CopyFilters(GU2);
+                    GU.Ascending(false);
+                    if GU.ReadPermission() then
+                        N += 1;
+                    GU.Get(1);
+                    GU.Mark(true);
+                    GU.MarkedOnly(true);
+                    N += GU.Count();
+                    GU.MarkedOnly(false);
+                    GU.ClearMarks();
+                    GU.CalcSums(Id);
+                    Clear(GU);
                 end;
         end;
     end;
@@ -2645,6 +3038,21 @@ codeunit 88466 "GRV Tests"
     begin
         OVInitialize(Steps);
         asserterror DocThenEnd(Shape);
+        Observer.ObserveError('run end');
+        Observer.Observe('log', Mode.GetLog());
+        asserterror CommitThenEnd();
+        Observer.ObserveError('commit');
+        Observer.Observe('durable rows', DurableRows());
+        Observer.Observe('durable vu', OVDurable());
+    end;
+
+    // The other-variable cells on the A3, S2 and NoFilter paths: GRV V and GRV U start as in the OV cells; Kind a3, s2 or d picks
+    // the subscriber's branch.
+    local procedure OVPCell(var Observer: Codeunit "Probe Observer"; Kind: Text; Shape: Text; Steps: Text)
+    begin
+        OVInitialize(Steps);
+        Mode.Set(Steps, Kind);
+        asserterror RecThenEnd(Shape);
         Observer.ObserveError('run end');
         Observer.Observe('log', Mode.GetLog());
         asserterror CommitThenEnd();
@@ -5723,5 +6131,2984 @@ codeunit 88466 "GRV Tests"
         Observer.Expect('durable rows', 'x=0 y=1 w=0 d=5 a3=6 s2=3');
         Observer.Expect('durable vu', 'v=1:v1: u=1:u1: ');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Read_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-read-v-b,txb,mva,o-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Filter_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-filter-v-b,txb,mva,o-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Write_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-write-v-b,txb,mva,o-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_WriteTrig_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-writetrig-v-b,txb,mva,o-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Bulk_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-bulk-v-b,txb,mva,o-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_BulkTrig_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-bulktrig-v-b,txb,mva,o-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Validate_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-validate-v-b,txb,mva,o-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_TestField_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-testfield-v-b,txb,mva,o-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_LockTable_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-locktable-v-b,txb,mva,o-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Copy_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-copy-v-b,txb,mva,o-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_RecRef_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-recref-v-b,txb,mva,o-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Assign_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-assign-v-b,txb,mva,o-assign-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Meta_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-meta-v-b,txb,mva,o-meta-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_FieldError_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,ofe-v');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Read_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-read-u-b,txb,mva,o-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Filter_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-filter-u-b,txb,mva,o-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Write_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-write-u-b,txb,mva,o-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_WriteTrig_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-writetrig-u-b,txb,mva,o-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Bulk_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-bulk-u-b,txb,mva,o-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_BulkTrig_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-bulktrig-u-b,txb,mva,o-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Validate_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-validate-u-b,txb,mva,o-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_TestField_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-testfield-u-b,txb,mva,o-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_LockTable_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-locktable-u-b,txb,mva,o-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Copy_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-copy-u-b,txb,mva,o-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_RecRef_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-recref-u-b,txb,mva,o-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Assign_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-assign-u-b,txb,mva,o-assign-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Meta_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,o-meta-u-b,txb,mva,o-meta-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_FieldError_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,ofe-u');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Read_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-read-v-b,txb,mva,g-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Filter_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-filter-v-b,txb,mva,g-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Write_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-write-v-b,txb,mva,g-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_WriteTrig_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-writetrig-v-b,txb,mva,g-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Bulk_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-bulk-v-b,txb,mva,g-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_BulkTrig_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-bulktrig-v-b,txb,mva,g-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Validate_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-validate-v-b,txb,mva,g-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_TestField_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-testfield-v-b,txb,mva,g-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_LockTable_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-locktable-v-b,txb,mva,g-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Copy_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-copy-v-b,txb,mva,g-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_RecRef_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-recref-v-b,txb,mva,g-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Assign_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-assign-v-b,txb,mva,g-assign-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Meta_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-meta-v-b,txb,mva,g-meta-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_FieldError_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,g-fe-v-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Read_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-read-u-b,txb,mva,g-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Filter_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-filter-u-b,txb,mva,g-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Write_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-write-u-b,txb,mva,g-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_WriteTrig_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-writetrig-u-b,txb,mva,g-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Bulk_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-bulk-u-b,txb,mva,g-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_BulkTrig_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-bulktrig-u-b,txb,mva,g-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Validate_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-validate-u-b,txb,mva,g-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_TestField_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-testfield-u-b,txb,mva,g-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_LockTable_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-locktable-u-b,txb,mva,g-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Copy_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-copy-u-b,txb,mva,g-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_RecRef_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-recref-u-b,txb,mva,g-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Assign_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-assign-u-b,txb,mva,g-assign-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Meta_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,g-meta-u-b,txb,mva,g-meta-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_FieldError_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,g-fe-u-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Read_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-read-v-b,txb,mva,h-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Filter_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-filter-v-b,txb,mva,h-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Write_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-write-v-b,txb,mva,h-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_WriteTrig_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-writetrig-v-b,txb,mva,h-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Bulk_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-bulk-v-b,txb,mva,h-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_BulkTrig_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-bulktrig-v-b,txb,mva,h-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Validate_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-validate-v-b,txb,mva,h-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_TestField_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-testfield-v-b,txb,mva,h-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_LockTable_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-locktable-v-b,txb,mva,h-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Copy_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-copy-v-b,txb,mva,h-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_RecRef_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-recref-v-b,txb,mva,h-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Assign_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-assign-v-b,txb,mva,h-assign-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Meta_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-meta-v-b,txb,mva,h-meta-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_FieldError_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,h-fe-v-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Read_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-read-u-b,txb,mva,h-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Filter_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-filter-u-b,txb,mva,h-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Write_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-write-u-b,txb,mva,h-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_WriteTrig_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-writetrig-u-b,txb,mva,h-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Bulk_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-bulk-u-b,txb,mva,h-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_BulkTrig_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-bulktrig-u-b,txb,mva,h-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Validate_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-validate-u-b,txb,mva,h-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_TestField_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-testfield-u-b,txb,mva,h-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_LockTable_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-locktable-u-b,txb,mva,h-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Copy_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-copy-u-b,txb,mva,h-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_RecRef_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-recref-u-b,txb,mva,h-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Assign_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-assign-u-b,txb,mva,h-assign-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Meta_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,h-meta-u-b,txb,mva,h-meta-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_FieldError_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,h-fe-u-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Read_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-read-v-b,txb,mva,t-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Filter_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-filter-v-b,txb,mva,t-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Write_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-write-v-b,txb,mva,t-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_WriteTrig_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-writetrig-v-b,txb,mva,t-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Bulk_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-bulk-v-b,txb,mva,t-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_BulkTrig_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-bulktrig-v-b,txb,mva,t-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Validate_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-validate-v-b,txb,mva,t-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_TestField_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-testfield-v-b,txb,mva,t-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_LockTable_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-locktable-v-b,txb,mva,t-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Copy_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-copy-v-b,txb,mva,t-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_RecRef_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-recref-v-b,txb,mva,t-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Assign_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-assign-v-b,txb,mva,t-assign-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Meta_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-meta-v-b,txb,mva,t-meta-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_FieldError_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,t-fe-v-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Read_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-read-u-b,txb,mva,t-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Filter_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-filter-u-b,txb,mva,t-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Write_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-write-u-b,txb,mva,t-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_WriteTrig_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-writetrig-u-b,txb,mva,t-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Bulk_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-bulk-u-b,txb,mva,t-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_BulkTrig_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-bulktrig-u-b,txb,mva,t-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Validate_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-validate-u-b,txb,mva,t-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_TestField_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-testfield-u-b,txb,mva,t-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_LockTable_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-locktable-u-b,txb,mva,t-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Copy_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-copy-u-b,txb,mva,t-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_RecRef_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-recref-u-b,txb,mva,t-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Assign_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-assign-u-b,txb,mva,t-assign-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_Meta_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,t-meta-u-b,txb,mva,t-meta-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_FieldError_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,t-fe-u-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_A3Invt_None()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'a3', 'ThreeKeyInvt', 'startx,txb,mva,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Read_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-read-v-b,txb,fxc,mva,o-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Filter_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-filter-v-b,txb,fxc,mva,o-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Write_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-write-v-b,txb,fxc,mva,o-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_WriteTrig_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-writetrig-v-b,txb,fxc,mva,o-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Bulk_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-bulk-v-b,txb,fxc,mva,o-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_BulkTrig_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-bulktrig-v-b,txb,fxc,mva,o-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Validate_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-validate-v-b,txb,fxc,mva,o-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_TestField_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-testfield-v-b,txb,fxc,mva,o-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_LockTable_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-locktable-v-b,txb,fxc,mva,o-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Copy_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-copy-v-b,txb,fxc,mva,o-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_RecRef_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-recref-v-b,txb,fxc,mva,o-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Assign_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-assign-v-b,txb,fxc,mva,o-assign-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Meta_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-meta-v-b,txb,fxc,mva,o-meta-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_FieldError_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,ofe-v');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Read_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-read-u-b,txb,fxc,mva,o-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Filter_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-filter-u-b,txb,fxc,mva,o-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Write_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-write-u-b,txb,fxc,mva,o-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_WriteTrig_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-writetrig-u-b,txb,fxc,mva,o-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Bulk_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-bulk-u-b,txb,fxc,mva,o-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_BulkTrig_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-bulktrig-u-b,txb,fxc,mva,o-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Validate_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-validate-u-b,txb,fxc,mva,o-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_TestField_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-testfield-u-b,txb,fxc,mva,o-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_LockTable_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-locktable-u-b,txb,fxc,mva,o-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Copy_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-copy-u-b,txb,fxc,mva,o-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_RecRef_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-recref-u-b,txb,fxc,mva,o-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Assign_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-assign-u-b,txb,fxc,mva,o-assign-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Meta_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,o-meta-u-b,txb,fxc,mva,o-meta-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_FieldError_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,ofe-u');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Read_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-read-v-b,txb,fxc,mva,g-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Filter_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-filter-v-b,txb,fxc,mva,g-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Write_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-write-v-b,txb,fxc,mva,g-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_WriteTrig_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-writetrig-v-b,txb,fxc,mva,g-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Bulk_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-bulk-v-b,txb,fxc,mva,g-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_BulkTrig_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-bulktrig-v-b,txb,fxc,mva,g-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Validate_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-validate-v-b,txb,fxc,mva,g-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_TestField_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-testfield-v-b,txb,fxc,mva,g-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_LockTable_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-locktable-v-b,txb,fxc,mva,g-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Copy_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-copy-v-b,txb,fxc,mva,g-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_RecRef_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-recref-v-b,txb,fxc,mva,g-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Assign_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-assign-v-b,txb,fxc,mva,g-assign-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Meta_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-meta-v-b,txb,fxc,mva,g-meta-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_FieldError_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,g-fe-v-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Read_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-read-u-b,txb,fxc,mva,g-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Filter_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-filter-u-b,txb,fxc,mva,g-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Write_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-write-u-b,txb,fxc,mva,g-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_WriteTrig_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-writetrig-u-b,txb,fxc,mva,g-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Bulk_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-bulk-u-b,txb,fxc,mva,g-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_BulkTrig_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-bulktrig-u-b,txb,fxc,mva,g-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Validate_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-validate-u-b,txb,fxc,mva,g-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_TestField_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-testfield-u-b,txb,fxc,mva,g-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_LockTable_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-locktable-u-b,txb,fxc,mva,g-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Copy_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-copy-u-b,txb,fxc,mva,g-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_RecRef_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-recref-u-b,txb,fxc,mva,g-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Assign_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-assign-u-b,txb,fxc,mva,g-assign-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Meta_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,g-meta-u-b,txb,fxc,mva,g-meta-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_FieldError_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,g-fe-u-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Read_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-read-v-b,txb,fxc,mva,h-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Filter_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-filter-v-b,txb,fxc,mva,h-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Write_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-write-v-b,txb,fxc,mva,h-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_WriteTrig_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-writetrig-v-b,txb,fxc,mva,h-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Bulk_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-bulk-v-b,txb,fxc,mva,h-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_BulkTrig_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-bulktrig-v-b,txb,fxc,mva,h-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Validate_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-validate-v-b,txb,fxc,mva,h-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_TestField_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-testfield-v-b,txb,fxc,mva,h-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_LockTable_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-locktable-v-b,txb,fxc,mva,h-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Copy_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-copy-v-b,txb,fxc,mva,h-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_RecRef_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-recref-v-b,txb,fxc,mva,h-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Assign_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-assign-v-b,txb,fxc,mva,h-assign-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Meta_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-meta-v-b,txb,fxc,mva,h-meta-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_FieldError_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,h-fe-v-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Read_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-read-u-b,txb,fxc,mva,h-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Filter_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-filter-u-b,txb,fxc,mva,h-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Write_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-write-u-b,txb,fxc,mva,h-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_WriteTrig_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-writetrig-u-b,txb,fxc,mva,h-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Bulk_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-bulk-u-b,txb,fxc,mva,h-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_BulkTrig_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-bulktrig-u-b,txb,fxc,mva,h-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Validate_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-validate-u-b,txb,fxc,mva,h-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_TestField_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-testfield-u-b,txb,fxc,mva,h-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_LockTable_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-locktable-u-b,txb,fxc,mva,h-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Copy_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-copy-u-b,txb,fxc,mva,h-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_RecRef_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-recref-u-b,txb,fxc,mva,h-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Assign_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-assign-u-b,txb,fxc,mva,h-assign-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Meta_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,h-meta-u-b,txb,fxc,mva,h-meta-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_FieldError_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,h-fe-u-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Read_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-read-v-b,txb,fxc,mva,t-read-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Filter_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-filter-v-b,txb,fxc,mva,t-filter-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Write_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-write-v-b,txb,fxc,mva,t-write-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_WriteTrig_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-writetrig-v-b,txb,fxc,mva,t-writetrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Bulk_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-bulk-v-b,txb,fxc,mva,t-bulk-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_BulkTrig_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-bulktrig-v-b,txb,fxc,mva,t-bulktrig-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Validate_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-validate-v-b,txb,fxc,mva,t-validate-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_TestField_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-testfield-v-b,txb,fxc,mva,t-testfield-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_LockTable_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-locktable-v-b,txb,fxc,mva,t-locktable-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Copy_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-copy-v-b,txb,fxc,mva,t-copy-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_RecRef_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-recref-v-b,txb,fxc,mva,t-recref-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Assign_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-assign-v-b,txb,fxc,mva,t-assign-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Meta_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-meta-v-b,txb,fxc,mva,t-meta-v-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_FieldError_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,t-fe-v-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Read_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-read-u-b,txb,fxc,mva,t-read-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Filter_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-filter-u-b,txb,fxc,mva,t-filter-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Write_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-write-u-b,txb,fxc,mva,t-write-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_WriteTrig_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-writetrig-u-b,txb,fxc,mva,t-writetrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Bulk_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-bulk-u-b,txb,fxc,mva,t-bulk-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_BulkTrig_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-bulktrig-u-b,txb,fxc,mva,t-bulktrig-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Validate_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-validate-u-b,txb,fxc,mva,t-validate-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_TestField_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-testfield-u-b,txb,fxc,mva,t-testfield-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_LockTable_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-locktable-u-b,txb,fxc,mva,t-locktable-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Copy_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-copy-u-b,txb,fxc,mva,t-copy-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_RecRef_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-recref-u-b,txb,fxc,mva,t-recref-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Assign_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-assign-u-b,txb,fxc,mva,t-assign-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_Meta_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,t-meta-u-b,txb,fxc,mva,t-meta-u-a,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_FieldError_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,t-fe-u-x');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_S2_None()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 's2', 'KeyFirst', 'startx,txb,fxc,mva,err');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Read_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-read-v-b,mva,o-read-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Filter_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-filter-v-b,mva,o-filter-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Write_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-write-v-b,mva,o-write-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_WriteTrig_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-writetrig-v-b,mva,o-writetrig-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Bulk_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-bulk-v-b,mva,o-bulk-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_BulkTrig_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-bulktrig-v-b,mva,o-bulktrig-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Validate_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-validate-v-b,mva,o-validate-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_TestField_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-testfield-v-b,mva,o-testfield-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_LockTable_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-locktable-v-b,mva,o-locktable-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Copy_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-copy-v-b,mva,o-copy-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_RecRef_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-recref-v-b,mva,o-recref-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Assign_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-assign-v-b,mva,o-assign-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Meta_Marked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-meta-v-b,mva,o-meta-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Read_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-read-u-b,mva,o-read-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Filter_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-filter-u-b,mva,o-filter-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Write_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-write-u-b,mva,o-write-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_WriteTrig_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-writetrig-u-b,mva,o-writetrig-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Bulk_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-bulk-u-b,mva,o-bulk-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_BulkTrig_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-bulktrig-u-b,mva,o-bulktrig-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Validate_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-validate-u-b,mva,o-validate-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_TestField_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-testfield-u-b,mva,o-testfield-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_LockTable_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-locktable-u-b,mva,o-locktable-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Copy_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-copy-u-b,mva,o-copy-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_RecRef_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-recref-u-b,mva,o-recref-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Assign_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-assign-u-b,mva,o-assign-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Meta_Unmarked_Local()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,o-meta-u-b,mva,o-meta-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Read_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-read-v-b,mva,g-read-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Filter_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-filter-v-b,mva,g-filter-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Write_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-write-v-b,mva,g-write-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_WriteTrig_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-writetrig-v-b,mva,g-writetrig-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Bulk_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-bulk-v-b,mva,g-bulk-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_BulkTrig_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-bulktrig-v-b,mva,g-bulktrig-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Validate_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-validate-v-b,mva,g-validate-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_TestField_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-testfield-v-b,mva,g-testfield-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_LockTable_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-locktable-v-b,mva,g-locktable-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Copy_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-copy-v-b,mva,g-copy-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_RecRef_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-recref-v-b,mva,g-recref-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Assign_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-assign-v-b,mva,g-assign-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Meta_Marked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-meta-v-b,mva,g-meta-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Read_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-read-u-b,mva,g-read-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Filter_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-filter-u-b,mva,g-filter-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Write_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-write-u-b,mva,g-write-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_WriteTrig_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-writetrig-u-b,mva,g-writetrig-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Bulk_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-bulk-u-b,mva,g-bulk-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_BulkTrig_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-bulktrig-u-b,mva,g-bulktrig-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Validate_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-validate-u-b,mva,g-validate-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_TestField_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-testfield-u-b,mva,g-testfield-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_LockTable_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-locktable-u-b,mva,g-locktable-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Copy_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-copy-u-b,mva,g-copy-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_RecRef_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-recref-u-b,mva,g-recref-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Assign_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-assign-u-b,mva,g-assign-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Meta_Unmarked_Global()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,g-meta-u-b,mva,g-meta-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Read_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-read-v-b,mva,h-read-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Filter_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-filter-v-b,mva,h-filter-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Write_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-write-v-b,mva,h-write-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_WriteTrig_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-writetrig-v-b,mva,h-writetrig-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Bulk_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-bulk-v-b,mva,h-bulk-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_BulkTrig_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-bulktrig-v-b,mva,h-bulktrig-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Validate_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-validate-v-b,mva,h-validate-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_TestField_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-testfield-v-b,mva,h-testfield-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_LockTable_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-locktable-v-b,mva,h-locktable-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Copy_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-copy-v-b,mva,h-copy-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_RecRef_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-recref-v-b,mva,h-recref-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Assign_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-assign-v-b,mva,h-assign-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Meta_Marked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-meta-v-b,mva,h-meta-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Read_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-read-u-b,mva,h-read-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Filter_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-filter-u-b,mva,h-filter-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Write_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-write-u-b,mva,h-write-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_WriteTrig_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-writetrig-u-b,mva,h-writetrig-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Bulk_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-bulk-u-b,mva,h-bulk-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_BulkTrig_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-bulktrig-u-b,mva,h-bulktrig-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Validate_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-validate-u-b,mva,h-validate-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_TestField_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-testfield-u-b,mva,h-testfield-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_LockTable_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-locktable-u-b,mva,h-locktable-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Copy_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-copy-u-b,mva,h-copy-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_RecRef_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-recref-u-b,mva,h-recref-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Assign_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-assign-u-b,mva,h-assign-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Meta_Unmarked_HeldGlobal()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,h-meta-u-b,mva,h-meta-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Read_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-read-v-b,mva,t-read-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Filter_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-filter-v-b,mva,t-filter-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Write_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-write-v-b,mva,t-write-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_WriteTrig_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-writetrig-v-b,mva,t-writetrig-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Bulk_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-bulk-v-b,mva,t-bulk-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_BulkTrig_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-bulktrig-v-b,mva,t-bulktrig-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Validate_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-validate-v-b,mva,t-validate-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_TestField_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-testfield-v-b,mva,t-testfield-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_LockTable_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-locktable-v-b,mva,t-locktable-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Copy_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-copy-v-b,mva,t-copy-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_RecRef_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-recref-v-b,mva,t-recref-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Assign_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-assign-v-b,mva,t-assign-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Meta_Marked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-meta-v-b,mva,t-meta-v-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Read_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-read-u-b,mva,t-read-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Filter_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-filter-u-b,mva,t-filter-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Write_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-write-u-b,mva,t-write-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_WriteTrig_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-writetrig-u-b,mva,t-writetrig-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Bulk_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-bulk-u-b,mva,t-bulk-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_BulkTrig_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-bulktrig-u-b,mva,t-bulktrig-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Validate_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-validate-u-b,mva,t-validate-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_TestField_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-testfield-u-b,mva,t-testfield-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_LockTable_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-locktable-u-b,mva,t-locktable-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Copy_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-copy-u-b,mva,t-copy-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_RecRef_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-recref-u-b,mva,t-recref-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Assign_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-assign-u-b,mva,t-assign-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_Meta_Unmarked_Temp()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,t-meta-u-b,mva,t-meta-u-a,commit');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OVP_NoFilter_None()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OVPCell(Observer, 'd', 'NoFilter', 'startx,mva,commit');
+        Observer.Finish();
     end;
 }
