@@ -20,7 +20,7 @@
 // Observation names: x/y is the relation of x to y; x-y is the difference of two row versions (a count of versions handed out between
 // them; another session's write can only raise it). Each test runs its body up to four times and passes on the first attempt whose
 // observations all match (the pattern of RowVersionSendOrder.al, corpus issue 1063).
-// Measured on BC 29.0 on Linux (local run of the CI leg):
+// Measured on BC 27.5, 28.5 and 29.0 on Linux (local runs of the CI leg; the same on all three):
 // - Commit() sends every unsent Insert of the transaction. The rows get versions above everything the transaction wrote before
 //   (one row: other table's Insert and Modify + 1; three rows with a counter Modify after each Insert: last counter version + 1, + 2,
 //   + 3), in insert order, not primary key order (inserted 3, 1, 2: 3 lowest). LastUsedRowVersion() right after the Commit() is the
