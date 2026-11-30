@@ -359,11 +359,29 @@ codeunit 78032 "LT NRS Resource Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure ListResources_Filters_TestSession()
+    procedure ListResources_All_TestSession()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveKind(Observer, 'list');
+        ObserveKind(Observer, 'list1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListResources_GlobalFilters_TestSession()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveKind(Observer, 'list2');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListResources_PathFilters_TestSession()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveKind(Observer, 'list3');
         Observer.Finish();
     end;
 
@@ -399,11 +417,29 @@ codeunit 78032 "LT NRS Resource Tests"
 
     // What OnInstallAppPerCompany stored (first company), fact by fact.
     [Test]
-    procedure ListResources_Filters_InstallPerCompany()
+    procedure ListResources_All_InstallPerCompany()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveInstalled(Observer, 'list');
+        ObserveInstalled(Observer, 'list1');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListResources_GlobalFilters_InstallPerCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveInstalled(Observer, 'list2');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListResources_PathFilters_InstallPerCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveInstalled(Observer, 'list3');
         Observer.Finish();
     end;
 
@@ -459,13 +495,27 @@ codeunit 78032 "LT NRS Resource Tests"
         Observer.Finish();
     end;
 
+    // 'list1': no filter, '' and '*'; 'list2': the other filters that start with '*'; 'list3': the filters with a path.
+    local procedure InKind(Name: Text; Kind: Text): Boolean
+    begin
+        case Kind of
+            'list1':
+                exit(Name in ['list()', 'list(empty)', 'list(*)']);
+            'list2':
+                exit(Name.StartsWith('list(*') and (Name <> 'list(*)'));
+            'list3':
+                exit(Name.StartsWith('list(') and not Name.StartsWith('list(*') and not (Name in ['list()', 'list(empty)']));
+        end;
+        exit(Name.StartsWith(Kind));
+    end;
+
     local procedure ObserveKind(var Observer: Codeunit "Probe Observer"; Kind: Text)
     var
         Facts: Codeunit "LT NRS Facts";
         Name: Text;
     begin
         foreach Name in Facts.Names() do
-            if Name.StartsWith(Kind) then
+            if InKind(Name, Kind) then
                 Observer.Observe(Name, Facts.Fact(Name));
     end;
 
@@ -476,7 +526,7 @@ codeunit 78032 "LT NRS Resource Tests"
         Name: Text;
     begin
         foreach Name in Facts.Names() do
-            if Name.StartsWith(Kind) then
+            if InKind(Name, Kind) then
                 if Log.Get('company', CopyStr(Name, 1, MaxStrLen(Log.Fact))) then
                     Observer.Observe(Name, Log.Value)
                 else
