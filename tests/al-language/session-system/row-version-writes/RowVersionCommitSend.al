@@ -18,9 +18,9 @@
 // - RunShape: the Inserts made inside Codeunit.Run, with the return value used (if Codeunit.Run(...)) and without.
 // - ReadSend: committed row 50, three plain Inserts (a counter Modify after each), then one read of the table: FindLast, Find('-'),
 //   Find('+'), Find('='), Find('>'), Find('<') on a record filtered to the three rows, GetBySystemId of an inserted row, a read that
-//   finds committed row 50 (FindLast without a filter, Find('='), GetBySystemId) or one that finds nothing (FindLast, GetBySystemId);
+//   finds committed row 50 (FindLast without a filter, Find('='), GetBySystemId) or one that finds nothing (FindLast, GetBySystemId),
+//   FindFirst through a Record, FindFirst and FindLast through a RecordRef, or FindLast and FindFirst of another table;
 //   then one more counter Modify (the marker), Commit(), and a Get of each row.
-//   FindFirst through a Record and through a RecordRef (FindFirst, FindLast), and FindLast and FindFirst of another table.
 // - "RVC Test Boundary": the end of a test as the send; the next test of the codeunit reads the rows.
 // Observation names: x/y is the relation of x to y; x-y is the difference of two row versions (a count of versions handed out between
 // them; another session's write can only raise it). Each test runs its body up to four times and passes on the first attempt whose
