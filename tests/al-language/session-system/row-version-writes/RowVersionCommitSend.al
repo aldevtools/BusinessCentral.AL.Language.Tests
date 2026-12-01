@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-system-fields
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 76660 to 76665
+// Fixtures used: Probe Observer (69160); own tables 76660 to 76665 and codeunits 76666 to 76669
 // Probe: the SystemRowVersion that plain Inserts of an open transaction get when they are sent, when the test never reads an Insert
 // buffer first (AL Runner issues 8993 and 9199). RowVersionReReadShapes.al pins one row sent by a read; RowVersionSendOrder.al pins
 // absolute offsets. This file pins only relations (same, greater, less) and differences between row versions of one transaction:
@@ -20,6 +20,7 @@
 //   Find('+'), Find('='), Find('>'), Find('<') on a record filtered to the three rows, GetBySystemId of an inserted row, a read that
 //   finds committed row 50 (FindLast without a filter, Find('='), GetBySystemId) or one that finds nothing (FindLast, GetBySystemId);
 //   then one more counter Modify (the marker), Commit(), and a Get of each row.
+//   FindFirst through a Record and through a RecordRef (FindFirst, FindLast), and FindLast and FindFirst of another table.
 // - "RVC Test Boundary": the end of a test as the send; the next test of the codeunit reads the rows.
 // Observation names: x/y is the relation of x to y; x-y is the difference of two row versions (a count of versions handed out between
 // them; another session's write can only raise it). Each test runs its body up to four times and passes on the first attempt whose
@@ -48,6 +49,16 @@
 // - Every ReadSend read sends all three rows at once, in insert order, before the marker (row 1 = counter - 3): FindLast, every Find
 //   form, GetBySystemId, also when the read finds committed row 50 or finds nothing. A read that finds an inserted row returns the
 //   version a later Get shows (FindLast row 3 = counter - 1). Committed row 50 keeps its version.
+// - FindFirst of the unsent table sends the three rows the same way, through a Record (row 1 = counter - 3) and through a RecordRef
+//   (FindFirst, FindLast; the record read back with SetTable shows the version a later Get shows). A read of ANOTHER table does
+//   not send them (FindLast and FindFirst finding committed row 7, FindLast finding nothing): the three rows get versions above
+//   the marker (row 1 = counter + 1, + 2, + 3) at the Commit(); LastUsedRowVersion() after the Commit() = row 3.
+//   The other-table cells and the RecordRef cells were measured on a standalone app on BC 27.5 and 29.0 (the same on both).
+// Not measured (a runner must refuse these, not serve them on this file's authority): Next after a bare Find (the Find only, not a
+// FindSet loop), Delete of an unsent row, DeleteAll and ModifyAll of the table, Rename of an unsent row, CalcFields and CalcSums on
+// the table, a read through a second variable of the same table other than the cells above, FindSet of a RecordRef, and reads
+// inside Codeunit.Run, a subscriber or a page. Also not measured: a read of another table that has unsent Inserts of its own
+// (only TwoTables, where a Commit() sends both).
 // BC versions: 27+
 
 table 76660 "RVC Row"
@@ -691,8 +702,10 @@ codeunit 76666 "RVC Steps"
     // ('getbysystemid'),
     // a read that finds committed row 50 ('findlastall': FindLast without a filter, 'find=50': Find('=') at row 50, 'getbysystemid50':
     // GetBySystemId of row 50) or one that finds nothing ('findlastnone': FindLast filtered to 90..99, 'getbysystemidnone': an unknown
-    // SystemId); then one more counter Modify (the marker), Commit(), and a Get of each row. counter is the marker's version; read is
-    // the SystemRowVersion the read returned.
+    // SystemId), FindFirst of the filtered record ('findfirst'), RecordRef FindFirst and FindLast with a filter on Id = 3
+    // ('recreffindfirst', 'recreffindlast'; the record is read back with SetTable), or a read of another table, "RVC Other" with committed
+    // row 7 ('otherfindlast', 'otherfindfirst') or empty ('otherfindlastnone'); then one more counter Modify (the marker), Commit(),
+    // and a Get of each row. counter is the marker's version; read is the SystemRowVersion the read returned.
     procedure ReadSend(var Observer: Codeunit "Probe Observer"; Read: Text)
     var
         I1: Record "RVC Row";
@@ -702,6 +715,8 @@ codeunit 76666 "RVC Steps"
         G: Record "RVC Row";
         F: Record "RVC Row";
         Rd: Record "RVC Row";
+        Oth: Record "RVC Other";
+        RecRef: RecordRef;
         R: array[3] of BigInteger;
         CounterRv: BigInteger;
         SeedRv: BigInteger;
@@ -712,6 +727,10 @@ codeunit 76666 "RVC Steps"
         Clean();
         Seed.Id := 50;
         Seed.Insert();
+        if Read in ['otherfindlast', 'otherfindfirst'] then begin
+            Oth.Id := 7;
+            Oth.Insert();
+        end;
         Commit();
         Seed.Get(50);
         SeedRv := Seed.SystemRowVersion;
@@ -720,6 +739,30 @@ codeunit 76666 "RVC Steps"
         InsertRow(I3, 3);
         F.SetRange(Id, 1, 3);
         case Read of
+            'findfirst':
+                Found := F.FindFirst();
+            'recreffindfirst':
+                begin
+                    RecRef.Open(Database::"RVC Row");
+                    RecRef.Field(1).SetRange(1, 3);
+                    Found := RecRef.FindFirst();
+                    if Found then
+                        RecRef.SetTable(F);
+                    RecRef.Close();
+                end;
+            'recreffindlast':
+                begin
+                    RecRef.Open(Database::"RVC Row");
+                    RecRef.Field(1).SetRange(1, 3);
+                    Found := RecRef.FindLast();
+                    if Found then
+                        RecRef.SetTable(F);
+                    RecRef.Close();
+                end;
+            'otherfindlast', 'otherfindlastnone':
+                Found := Oth.FindLast();
+            'otherfindfirst':
+                Found := Oth.FindFirst();
             'findlast':
                 Found := F.FindLast();
             'find-':
@@ -775,7 +818,10 @@ codeunit 76666 "RVC Steps"
         end;
         Observer.Observe('read/found', Format(Found));
         if Found then
-            Observer.Observe('read/id', Format(F.Id));
+            if Read in ['otherfindlast', 'otherfindfirst'] then
+                Observer.Observe('read/id', Format(Oth.Id))
+            else
+                Observer.Observe('read/id', Format(F.Id));
         Rd := F;
         NextCode();
         Commit();
@@ -792,7 +838,7 @@ codeunit 76666 "RVC Steps"
         Observer.Observe('aftersend-row3', Diff(AfterSend, R[3]));
         G.Get(50);
         Observer.Observe('seed/before', Rel(G.SystemRowVersion, SeedRv));
-        if Found then
+        if Found and not (Read in ['otherfindlast', 'otherfindfirst']) then
             if Rd.Id in [1 .. 3] then begin
                 Observer.Observe('read/row', Rel(Rd.SystemRowVersion, R[Rd.Id]));
                 Observer.Observe('read-counter', Diff(Rd.SystemRowVersion, CounterRv));
@@ -2237,6 +2283,166 @@ codeunit 76667 "RVC Commit Send"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure ReadSend_ThreeRows_FindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'findfirst');
+            Observer.Expect('read/found', 'Yes');
+            Observer.Expect('read/id', '1');
+            Observer.Expect('row1/counter', 'less');
+            Observer.Expect('row1-counter', '-3');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend-row3', '1');
+            Observer.Expect('seed/before', 'same');
+            Observer.Expect('read/row', 'same');
+            Observer.Expect('read-counter', '-3');
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_RecRefFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'recreffindfirst');
+            Observer.Expect('read/found', 'Yes');
+            Observer.Expect('read/id', '1');
+            Observer.Expect('row1/counter', 'less');
+            Observer.Expect('row1-counter', '-3');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend-row3', '1');
+            Observer.Expect('seed/before', 'same');
+            Observer.Expect('read/row', 'same');
+            Observer.Expect('read-counter', '-3');
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_RecRefFindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'recreffindlast');
+            Observer.Expect('read/found', 'Yes');
+            Observer.Expect('read/id', '3');
+            Observer.Expect('row1/counter', 'less');
+            Observer.Expect('row1-counter', '-3');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend-row3', '1');
+            Observer.Expect('seed/before', 'same');
+            Observer.Expect('read/row', 'same');
+            Observer.Expect('read-counter', '-1');
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_OtherFindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'otherfindlast');
+            Observer.Expect('read/found', 'Yes');
+            Observer.Expect('read/id', '7');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '1');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend-row3', '0');
+            Observer.Expect('seed/before', 'same');
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_OtherFindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'otherfindfirst');
+            Observer.Expect('read/found', 'Yes');
+            Observer.Expect('read/id', '7');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '1');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend-row3', '0');
+            Observer.Expect('seed/before', 'same');
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_OtherFindLastNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'otherfindlastnone');
+            Observer.Expect('read/found', 'No');
+            Observer.Expect('row1/counter', 'greater');
+            Observer.Expect('row1-counter', '1');
+            Observer.Expect('row2-row1', '1');
+            Observer.Expect('row3-row2', '1');
+            Observer.Expect('aftersend-row3', '0');
+            Observer.Expect('seed/before', 'same');
+            if TryVerify(Observer) then
+                exit;
+        end;
+        Observer.Verify();
+    end;
 }
 
 // Cell L: the end of a test as the send. The test runner commits each test's writes at its end (rows persist between the tests of
@@ -2247,6 +2453,7 @@ codeunit 76669 "RVC Test Boundary"
     Subtype = Test;
     TestPermissions = Disabled;
 
+    // No assertion on purpose: the end of this test is the send that the next test observes.
     [Test]
     procedure TestBoundarySend_1_InsertThree()
     var
@@ -2255,6 +2462,7 @@ codeunit 76669 "RVC Test Boundary"
         Steps.InsertThreeThenMarker();
     end;
 
+    // Run with the whole codeunit: it reads the rows that the first test left, so it fails when run alone.
     [Test]
     procedure TestBoundarySend_2_ReadThree()
     var
