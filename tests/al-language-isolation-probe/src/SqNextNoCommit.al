@@ -10,40 +10,40 @@ using System.TestTools.TestRunner;
 // (61301) and Microsoft's Test Runner - Isol. Codeunit (130450), as in SqNextFunction.al.
 // Fixtures used: "LT SQN Seq" (79350) of SqNextFunction.al; the helper "LT SQF Calls" is in this file.
 // Probe (AL Runner issue 8002, a follow-up of corpus pull request 1624): the shapes SqNextFunction.al leaves open. Its E cells
-// commit in test a before the sequence call (Initialize), and take one Next. The shape of large suites is the No. Series
-// "Sequence" implementation: NumberSequence.Next, reached through a TryFunction, several times in one test, with no Commit().
+//   commit in test a before the sequence call (Initialize), and take one Next. The shape of large suites is the No. Series
+//   "Sequence" implementation: NumberSequence.Next, reached through a TryFunction, several times in one test, with no Commit().
 // Cells, each one test codeunit. Its sequence or key exists before the tests, outside any test isolation: the cell's OnRun makes it
-// when it is missing, and under a test runner the AL Test Tool's discovery runs OnRun first through "Test Runner - Get Methods"
-// (130452), which sets no TestIsolation (see SeqNextHubFunction.al's header); the run's own OnRun then finds it ('found'). No
-// install code: check-install-triggers.py allows none here.
+//   when it is missing, and under a test runner the AL Test Tool's discovery runs OnRun first through "Test Runner - Get Methods"
+//   (130452), which sets no TestIsolation (see SeqNextHubFunction.al's header); the run's own OnRun then finds it ('found'). No
+//   install code: check-install-triggers.py allows none here.
 //   - N1, N2, N3: one, two and three NumberSequence.Next in test a, no Commit() in test a;
 //   - C1: test a takes Next, test b takes Next again and passes, test c reads (a chained third test), no Commit() in a or b;
 //   - T1: two Next calls through a [TryFunction], as the No. Series "Sequence" implementation makes them, no Commit();
 //   - R1: NumberSequence.Range(Name, 5) in test a, after the Commit() of Initialize, as SqNextFunction.al's E1 does for Next;
 //   - K4: IsolatedStorage.SetEncrypted of a key that existed (DataScope::Module), after the Commit() of Initialize, as K1;
-//   - K5: IsolatedStorage.Set of a key that existed with DataScope::Company, after the Commit() of Initialize, as K1.
-//   No cell calls the No. Series API itself: it is in Business Foundation, which this app does not depend on; T1 makes its calls.
-// Readings, as in SqNextFunction.al: onrun, onrun_calls, initialized, a_start, a_changed, a_taken (comma-separated when test a
-// takes more than one number), b_start, b_taken, b_after; C1 adds b_changed and c_start, c_taken, c_after; sequence numbers are
-// relative to S, the Current value test a found; key states are 'v0', 'v1' or 'missing'. The sequences of N1-N3, C1, T1 and R1
-// are not company-specific (the CompanySpecific argument of NumberSequence is false).
-//   - D1, D2 (79390, 79391): the No. Series "Sequence" implementation's own overloads, which take no
-//     CompanySpecific argument: Insert(Name, StartingNo - IncrementBy, IncrementBy) in OnRun and Next(Name). Without that
-//     argument the sequence is company-specific (session-system/TestNumberSequence.al:15-30 pins it: Exists(Name, true) is true,
-//     Exists(Name, false) false). D1 takes two Nexts through a TryFunction, as T1, and D2 one; no Commit() in either.
-// Assertions: the last test of each cell builds its reading and "LT SQF Runner" (79393) asserts it for the test runner that runs
-// the suite: 61300 (TestIsolation = Function), or 130450 and 61301. Under any other harness (the TestRunnerHub of al runtests, which
-// cannot choose a runner) the test stays an observe round and fails with 'OBSERVE runner=<id>; ...'. BC 27.5 observes too.
-// The expected readings were measured on BC 28.4 and BC 29 (BC on Linux, OData test-suite driver), under each of the three
-// runners; BC 28.4 and BC 29 agree in every row:
-//   - NumberSequence state is never undone between the test methods, under any of the three runners: in every N, C, T, R and D
-//     cell the next test starts where the earlier one left the sequence (b_start = a_changed) and Next continues from there.
+//   - K5: IsolatedStorage.Set of a key that existed with DataScope::Company, after the Commit() of Initialize, as K1;
+//   - D1, D2, D3 (79390, 79391, 79394): the implementation's own overloads, without a CompanySpecific argument (Insert(Name,
+//     StartingNo - IncrementBy, IncrementBy) in OnRun, Next(Name)), so the sequence is company-specific
+//     (session-system/TestNumberSequence.al:15-30); two, one and three Nexts through a TryFunction, no Commit(). D3 is an observe
+//     round under every runner.
+//   No cell calls the No. Series API (Business Foundation is not a dependency); T1 and D1-D3 make its calls. N1-N3, C1, T1 and R1
+//   pass CompanySpecific false.
+// Readings, as in SqNextFunction.al: onrun, onrun_calls, initialized, a_start, a_changed, a_taken (comma-separated when test a takes
+//   more than one number), b_start, b_taken, b_after; C1 adds b_changed and c_start, c_taken, c_after; sequence numbers are relative
+//   to S, the Current value test a found; key states are 'v0', 'v1' or 'missing'.
+// Assertions: the last test of each cell builds its reading and "LT SQF Runner" (79393) asserts it for the test runner that runs the
+//   suite: 61300 (TestIsolation = Function), or 130450 and 61301. Under any other harness (the TestRunnerHub of al runtests, which
+//   cannot choose a runner) the test stays an observe round and fails with 'OBSERVE runner=<id>; ...'. BC 27.5 observes too.
+// Measured (BC on Linux, OData test-suite driver, under each of the three runners): BC 28.4 and BC 29 at commit 2992fddc, in an
+//   outside harness, agree in every row; local re-runs on a local Business Central 29 at 997cdb37 (OnRun setup instead of install
+//   code) and at 4b6d1e45 (with D3) passed every asserted test:
+//   - NumberSequence state is never undone between the test methods, under any of the three runners: in every N, C, T, R and D cell
+//     the next test starts where the earlier one left the sequence (b_start = a_changed) and Next continues from there.
 //   - IsolatedStorage (K4, K5) is undone under 61300 only: the next test reads v0 under 61300 and v1 under 130450 and 61301.
-//   - D1 and D2: a fresh sequence (Insert(Name, 0, 1), no Next yet) hands out its seed first, so the first pass over it reads
-//     a_taken=S,S+1 (D1) or S (D2), and later passes S+1,S+2 or S+1; either reading is accepted, since which runner makes the first
-//     pass depends on the run order.
-// The cells run only in the Windows nightly, under the three runners of the 79350..79399 range.
-// Object ids 79380-79388, 79390, 79391, 79393 and 79394.
+//   - D1 and D2: a fresh sequence (Insert(Name, 0, 1), no Next yet) hands out its seed first, so the first pass reads a_taken=S,S+1
+//     (D1) or S (D2), later passes S+1,S+2 or S+1; either is accepted, as the run order picks the first pass.
+// The cells run only in the Windows nightly, under the three runners of the 79350..79399 range. Object ids 79380-79388, 79390,
+//   79391, 79393 and 79394.
 // BC versions: 28.4 and 29 measured (BC on Linux); the Windows nightly's build checks them.
 
 // The calls the cells make that "LT SQN Seq" does not have.
