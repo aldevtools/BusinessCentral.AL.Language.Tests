@@ -32,8 +32,9 @@
 // - DeleteAll of the same table after plain Inserts sends them first, whatever its filter and also through a RecordRef (two rows: value 2);
 //   a DeleteAll of another table does not (value 0). After such a DeleteAll every inserted row's buffer shows the version of the last one.
 // - A plain Modify, Delete or Rename right after the Insert sends the row first: Modify and Rename hand out the insert's and their own version
-//   (value 2), Delete only the insert's (value 1). ModifyAll after two Inserts sends both, then modifies both (value 4; a Get shows rows 3
-//   and 4). Truncate after an Insert gives value 1, on Linux and on Windows 27.5 (RowVersionWriteShapes.al ignores its own Truncate cell).
+//   (value 2), Delete only the insert's (value 1). ModifyAll after two Inserts sends both, then modifies both (value 4; a Get shows one row 3
+//   and the other 4, which one is not fixed, issue 1731). Truncate after an Insert gives value 1, on Linux and on
+//   Windows 27.5 (RowVersionWriteShapes.al ignores its own Truncate cell).
 // - Two tables: two plain Inserts leave the value the same; a Modify of the first table's row sends only that table's row (value 2); the
 //   second table's row is sent by its own Modify (insert 3, modify 4).
 // - Issue order: after the setup row's Insert and Modify (watermark 2) and three plain Inserts into another table, two checked Inserts give
@@ -1564,6 +1565,8 @@ codeunit 76650 "RVS Send Order"
         R1: Record "RVS Row";
         R2: Record "RVS Row";
         Row: Record "RVS Row";
+        Get1: BigInteger;
+        Get2: BigInteger;
     begin
         Cells.Start(0, false);
         R1.Id := 1;
@@ -1575,9 +1578,18 @@ codeunit 76650 "RVS Send Order"
         Cells.Version('row1', R1.SystemRowVersion);
         Cells.Version('row2', R2.SystemRowVersion);
         Row.Get(1);
-        Cells.Version('get1', Row.SystemRowVersion);
+        Get1 := Row.SystemRowVersion;
         Row.Get(2);
-        Cells.Version('get2', Row.SystemRowVersion);
+        Get2 := Row.SystemRowVersion;
+        // ModifyAll does not fix which row it updates first (corpus issue 1731): either row gets 3 and the other 4. Only the
+        // lower and the higher of the two versions are asserted.
+        if Get1 < Get2 then begin
+            Cells.Version('getlow', Get1);
+            Cells.Version('gethigh', Get2);
+        end else begin
+            Cells.Version('getlow', Get2);
+            Cells.Version('gethigh', Get1);
+        end;
         Cells.Value('value2');
         Cells.NextInsert();
         Cells.EndValue();
@@ -1585,8 +1597,8 @@ codeunit 76650 "RVS Send Order"
         Observer.Expect('value', '4');
         Observer.Expect('row1', '2');
         Observer.Expect('row2', '2');
-        Observer.Expect('get1', '3');
-        Observer.Expect('get2', '4');
+        Observer.Expect('getlow', '3');
+        Observer.Expect('gethigh', '4');
         Observer.Expect('value2', '4');
         Observer.Expect('next', '5');
         Observer.Expect('end', '5');
