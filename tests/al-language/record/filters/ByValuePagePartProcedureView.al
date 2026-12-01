@@ -28,8 +28,8 @@
 // Skipped cells: a filter in another filter group, a secondary key, descending order, marks, SetLoadFields or
 //   SetAutoCalcFields on the caller's record, and other page types and triggers (ByValuePageProcedureView.al measures
 //   several of them for a page's own Rec); the reported shapes have none of them.
-// BC versions: measured on 29.0 (local Windows BC tier, OnPrem w1). The corpus CI run of the pull request measures 27.5,
-//   28.5 and 29.0.
+// BC versions: measured on 29.0 (local Windows BC tier, OnPrem w1) and by the pull request's CI on 27.5, 28.5 and 29.0,
+//   with the same values on each.
 
 table 79050 "REC BVPP Item"
 {
@@ -428,7 +428,7 @@ codeunit 79057 "REC BVPP Tests"
     end;
 
     [Test]
-    procedure ByValue_HostRecToPartProc_FromOnAfterGetRecord()
+    procedure ByValue_HostRecToPartProc_FromOnAfterGetRecord_HostOpenedWithoutFilter()
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "REC BVPP Item Card";
@@ -445,7 +445,7 @@ codeunit 79057 "REC BVPP Tests"
     end;
 
     [Test]
-    procedure ByValue_HostRecToPartProc_FromOnAfterGetRecord_HostOpenedWithNoFilter()
+    procedure ByValue_HostRecToPartProc_FromOnAfterGetRecord_HostOpenedWithRangeOnNo()
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "REC BVPP Item Card";
