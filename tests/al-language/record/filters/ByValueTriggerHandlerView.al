@@ -3,7 +3,31 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects 82100..82106 (BTH Value, BTH Map, BTH Attr, BTH Values, BTH Attrs,
 //   BTH Log, BTH Trigger Handler Tests)
 // local object: the table's OnValidate and its own procedures that take a record of the same table by value are what is under test.
-// PLACEHOLDER HEADER
+// Probe (al-runner issue 8973, group A, the shape of Base Application table 7501 "Item Attribute Value" with the test that drives it):
+//   the OnValidate of a field calls its own table's CheckValueUniqueness(Rec, Value) and DeleteTranslationsConditionally(xRec, Value),
+//   which get the record by value, while the caller's record holds a group-0 filter after FindFirst. Already measured by
+//   ByValueHandOnView.al (group A) and ByValueTriggerOwnProcView.al: the plain trigger. Cells here, what runs before the hand-on and
+//   what drives the Validate (the neighbors those files leave out); the OnValidate has a mode per cell:
+//   - Plain_NoHandler (control), Plain_HandlerFunctions (the test has [HandlerFunctions]);
+//   - TestFieldBeforeHandOn: TestField(Value) before the hand-on; XRecCompareBeforeHandOn: an xRec compare with exit before it;
+//   - Full_*: xRec compare, TestField, HasBeenUsed() with Confirm, the hand-on, then the by-value xRec copy; not used (no Confirm
+//     asked) and used with a ConfirmHandler; ConfirmOnly_Used: HasBeenUsed() and Confirm before the hand-on;
+//   - Full_*_ByValueHelperBefore_Modify: a by-value helper that inserts into another table runs on the caller's record before the
+//     Validate, then Validate and Modify;
+//   - TestPage_*: the Validate is driven by a TestPage of the table (a list opened by Page.Run from a drilldown with a filter on the
+//     attribute): a new row, and an existing row changed with a Confirm handler.
+//   The callee reads (callee) its view: filters of groups -1 to 6, filter group, Count, key, order, the key fields and Value, GetView;
+//   then (own) it sets its own filters and reads again; (xrec copy) the by-value xRec copy reads the same; the test reads its record
+//   after the trigger (caller).
+// Facts (observed, the same on 27.5, 28.5 and 29.0; see the Expect lines):
+//   - in every cell the callee's by-value copy has the view of a fresh record: no filter in any group, filter group 0, the primary key,
+//     ascending, Count of the whole table (4, the caller's filter selects 3), and the caller's field values as validated: the current row
+//     (id=1, or id=0 for the new page row) and the new Value;
+//   - the by-value xRec copy is fresh too, with the old Value (empty for a new page row);
+//   - TestField, HasBeenUsed with Confirm, [HandlerFunctions] on the test, a by-value helper before the Validate and a TestPage-driven
+//     Validate do not change this; the caller keeps its group-0 filter on Attribute ID and Count 3 afterwards.
+//   - a [HandlerFunctions] handler the trigger does not call must still run; those tests call Confirm after recording their facts.
+// BC versions: 27.5, 28.5, 29.0
 table 82100 "BTH Value"
 {
     DataClassification = SystemMetadata;
@@ -349,7 +373,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Setup('plain', false);
         Rename('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', '(not called)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -362,7 +391,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Rename('new');
         ObserveAll(Observer);
         UseHandler();
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', '(not called)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -373,7 +407,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Setup('testfield', false);
         Rename('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', '(not called)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -384,7 +423,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Setup('xrec', false);
         Rename('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', '(not called)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -397,7 +441,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Rename('new');
         ObserveAll(Observer);
         UseHandler();
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', 'yes');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -410,7 +459,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Answer := true;
         Rename('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', 'yes');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -423,7 +477,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Answer := true;
         Rename('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', '(not called)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -436,7 +495,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Answer := true;
         RenameWithHelper('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', 'yes');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -449,7 +513,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         RenameWithHelper('new');
         ObserveAll(Observer);
         UseHandler();
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', 'yes');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -466,7 +535,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Values.Close();
         ObserveAll(Observer);
         UseHandler();
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>0, Value: pagenew} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>0),Value=FILTER(pagenew))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value= view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -481,7 +555,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Values.Value.SetValue('pagenew');
         Values.Close();
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>0, Value: pagenew} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>0),Value=FILTER(pagenew))');
+        Observer.Expect('xrec copy', '(not called)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -498,7 +577,12 @@ codeunit 82106 "BTH Trigger Handler Tests"
         Values.Value.SetValue('pagechanged');
         Values.Close();
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=pagechanged view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: pagechanged} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=pagechanged view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(pagechanged))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', 'yes');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
     end;
 
     [ConfirmHandler]
