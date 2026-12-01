@@ -38,8 +38,12 @@ on:
       # The build every shard of the leg runs (ci.yml prepare, provenance.py resolve); the stamp takes the build from it.
       bc_artifact_url:        {type: string, required: true}
       sql_image:              {type: string, default: ""}
-      timeout_minutes:        {type: number, default: 45}
+      # 60, not 45: a leg that publishes al-language (1090 s at the slowest, now allowed 1800 s) still needs its setup and tests (#1785).
+      timeout_minutes:        {type: number, default: 60}
       test_timeout_minutes:   {type: number, default: 30}
+      # Seconds one app publish may take. al-language.app took 520 to 1090 s on BC 27.5, 28.5 and 29.0, and two BC 29.0 legs hit the
+      # old limit of 1200 s (#1785). 1800 s for every leg; the job's timeout_minutes still applies.
+      publish_timeout:        {type: string, default: "1800"}
       rdlc_renderer:          {type: boolean, default: false}
       rdlc_trust_layouts:     {type: boolean, default: false}
       assembly_probing_paths: {type: string, default: ""}
@@ -57,7 +61,7 @@ jobs:
     # Workflow, scripts and (in ci.yml) runner images pinned to bc-linux b6579272 (bump of 2026-11-10): the TestPage client layer writes CRLF so OnClosePage errors match Windows (#227, #228); installed test framework apps are kept when only the bc container is recreated (#229, #231). Before, at cf9d0239: temporary-table Code/Text keys sort in the Windows punctuation order (#222, #224); Language Selection and Windows Language list the 248 Windows rows (#223, #225). Before, at 1a121fc: the boot stops when an app it
     # publishes fails (#219, #220); callers can set service-tier settings (#218, #221). Before, workflow and scripts at 79d557f
     # (images at 65f6b26):
-    # publish limit 1200 s with a timeout reported as such (#210, #206); test codeunits run in ID order (#213, #209);
+    # publish limit as an input with a timeout reported as such (#210, #206; the default 1200 s is 1800 s here, #1785); test codeunits run in ID order (#213, #209);
     # the web client is off by default, so GetUrl builds the URL as on Windows (#215, #214). Before, workflow and scripts for corpus bump 63 at 65f6b26: a write into a missing folder fails with
     # InvalidPath as on Windows (#189). Bump 62 pin 84291ff before: fr-FR group separator U+00A0 on BC 27/28 as on
     # Windows (#174); DotNet System.IO sees the files AL File wrote under the user folder and returns paths with '\'
@@ -80,6 +84,7 @@ jobs:
       sql_image:              ${{ inputs.sql_image }}
       timeout_minutes:        ${{ inputs.timeout_minutes }}
       test_timeout_minutes:   ${{ inputs.test_timeout_minutes }}
+      publish_timeout:        ${{ inputs.publish_timeout }}
       rdlc_renderer:          ${{ inputs.rdlc_renderer }}
       rdlc_trust_layouts:     ${{ inputs.rdlc_trust_layouts }}
       assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
