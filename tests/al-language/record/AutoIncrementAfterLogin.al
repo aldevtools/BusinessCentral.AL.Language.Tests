@@ -12,7 +12,13 @@
 //   from an OnAfterInsertEvent subscriber. Texts show the key as <key> (it depends on how often the table's counter was used);
 //   the key itself is asserted as a difference to a key noted before (the memo of XApp A).
 // Facts (standalone app with the same objects, local BC 29.0 with the CI setup of the corpus; the PR's CI run confirms them here):
-//   - The login ran once in the test session before the first test; its key was 1 on both tables (a fresh database).
+//   - The login ran once in the test session before the first test. Its key is the number of login rows: the login runs in every
+//     client session, and the counter starts at 1 in the fresh database. That number depends on the test host, not on the BC
+//     version: the websocket test runner opens a new client session after a test that loses its session (one that sets
+//     TransactionType Browse), and that session raises the login again. The CI shard of BC 27.5 (websocket runner) ran such a test
+//     before this file and had key 2 and 2 login rows (corpus PR 1758, first CI run); 28 and 29 (altool runner) had key 1. A
+//     local standalone app gave key 2 and 2 rows on 27.5, 28.5 and 29.0 when such a test ran first on the websocket runner, and
+//     key 1 and 1 row without it. The key is asserted against the row count, never as a number.
 //   - Each append takes the previous key + 1: after the login row, between tests, between test codeunits (nothing resets the
 //     counter: rolled back inserts, asserterror and failed tests included), from a table event subscriber and by RecordRef.
 //   - A second Insert of the appended record (plain, after Init, or of a copy) fails: "The record in table ... already exists.
@@ -92,18 +98,28 @@ codeunit 99932 "LT AIL First"
         Probe: Codeunit "LT AIL Probe";
         Memo: Codeunit "LT AIL XA Memo";
 
-    // The keys the login took, before any test of this app wrote the tables.
+    // The keys the login took, before any test of this app wrote the tables. Every client session of the run raises the login,
+    // so its key counts the client sessions the test host opened so far (see the header): asserted as the number of login rows.
     [Test]
     procedure Append_LoginKeys_BeforeTheFirstTest()
     var
         Observer: Codeunit "Probe Observer";
+        L: Record "LT AIL XA Log";
+        B: Record "LT AIL XA Big Log";
     begin
         Observer.Observe('login calls in the session', Format(Memo.GetLoginCalls()));
-        Observer.Observe('login key', Format(Memo.GetLoginKey()));
-        Observer.Observe('login big key', Format(Memo.GetLoginBigKey()));
+        L.SetRange(Note, 'login');
+        B.SetRange(Note, 'login');
+        Observer.Observe('login rows > 0', Format(L.Count() > 0));
+        Observer.Observe('login key = login rows', Format(Memo.GetLoginKey() = L.Count()));
+        Observer.Observe('login big key = login big rows', Format(Memo.GetLoginBigKey() = B.Count()));
+        L.FindLast();
+        Observer.Observe('last login row key - login key', Format(L."Entry No." - Memo.GetLoginKey()));
         Observer.Expect('login calls in the session', '1');
-        Observer.Expect('login key', '1');
-        Observer.Expect('login big key', '1');
+        Observer.Expect('login rows > 0', 'Yes');
+        Observer.Expect('login key = login rows', 'Yes');
+        Observer.Expect('login big key = login big rows', 'Yes');
+        Observer.Expect('last login row key - login key', '0');
         Observer.Verify();
     end;
 
@@ -135,7 +151,7 @@ codeunit 99932 "LT AIL First"
         L.FindLast();
         Observer.Observe('last row key - second key', Format(L."Entry No." - Memo.GetLastTestKey()));
         L.SetRange(Note, 'login');
-        Observer.Observe('login rows', Format(L.Count()));
+        Observer.Observe('login rows = login key', Format(L.Count() = Memo.GetLoginKey()));
         L.FindLast();
         Observer.Observe('last login row key - login key', Format(L."Entry No." - Memo.GetLoginKey()));
         Observer.Expect('login calls in the session', '1');
@@ -145,7 +161,7 @@ codeunit 99932 "LT AIL First"
         Observer.Expect('second key - first key', '1');
         Observer.Expect('big key - login big key', '1');
         Observer.Expect('last row key - second key', '0');
-        Observer.Expect('login rows', '1');
+        Observer.Expect('login rows = login key', 'Yes');
         Observer.Expect('last login row key - login key', '0');
         Observer.Verify();
     end;
