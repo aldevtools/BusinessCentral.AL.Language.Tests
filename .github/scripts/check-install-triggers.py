@@ -31,6 +31,8 @@ ALLOWED = {
     # G1sInstallSessionTests.al)
     'tests/al-language-xapp-a codeunit 98472',  # "LT G1S XA Install"
     'tests/al-language-xapp-b codeunit 98475',  # "LT G1S XB Install"
+    # al-runner issue 9817: "LT G1S Main Install" also calls "LT NRS Facts".StoreAll('company') (NavAppResourceListJson.al): NavApp resource
+    # reads in TryFunctions that write nothing, the only write is `if Insert() then;` into the DataPerCompany = false table 78030.
     'tests/al-language codeunit 98482',  # "LT G1S Main Install"
     # al-runner issue 7348: writes inside TryFunctions whose result is used, in install code, with DisableWriteInsideTryFunctions=false. Only the
     # CI job "BC TryWrites" publishes this app. Every write outside the TryFunctions is `if Insert() then;` or `if Modify() then;` into DataPerCompany =
@@ -116,6 +118,11 @@ ALLOWED = {
     # writes only `if Insert() then;` into a DataPerCompany = false log. Not published on a local container before the pull request:
     # the staging batch run is its first publish. (TableSynchSetupRows.al)
     'tests/al-language-onprem codeunit 98207',  # "MD TableSync Install"
+    # al-runner 9028 (partner login caches): a test app whose install code writes the table a dependency app's login subscriber writes.
+    # OnInstallAppPerCompany writes one row with `if Insert() then;` into a DataPerCompany = false table of XApp A (through the corpus
+    # app's reader 75901); nothing else, nothing that can raise. Published on fresh local BC 27.5, 28.5 and 29.0 stacks before the
+    # pull request. (LmLoginAskCacheInstallTests.al)
+    'tests/al-language-onprem codeunit 98560',  # "LT LA OP Install"
     # Not a corpus app: the helper app that nightly-windows.yml publishes to create the tenant encryption key (#282), and
     # unpublishes again. ci.yml never compiles it. Its install trigger cannot raise (TryFunction); measured on Windows
     # BC 27.5 onprem, 29.0 onprem and 29.0 sandbox (runs 39223208230, 39223203793, 39223200014). (EncryptionKeySetup.al)
