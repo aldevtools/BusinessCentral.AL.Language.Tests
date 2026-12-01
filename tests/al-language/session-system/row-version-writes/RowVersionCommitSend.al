@@ -678,6 +678,121 @@ codeunit 76666 "RVC Steps"
             end;
     end;
 
+    // Cell M (the read sends of AL Runner issue 8993's remaining tests): committed row 50, then rows 1, 2, 3 inserted in that order with a
+    // counter Modify after each; then Read, one read of "RVC Row" through a record filtered to 1..3 ('findlast', 'find-', 'find+',
+    // 'find=' at row 2, 'find>' from row 1, 'find<' from row 3), a GetBySystemId (unfiltered record) of row 2's Insert buffer SystemId
+    // ('getbysystemid'),
+    // a read that finds committed row 50 ('findlastall': FindLast without a filter, 'find=50': Find('=') at row 50, 'getbysystemid50':
+    // GetBySystemId of row 50) or one that finds nothing ('findlastnone': FindLast filtered to 90..99, 'getbysystemidnone': an unknown
+    // SystemId); then one more counter Modify (the marker), Commit(), and a Get of each row. counter is the marker's version; read is
+    // the SystemRowVersion the read returned.
+    procedure ReadSend(var Observer: Codeunit "Probe Observer"; Read: Text)
+    var
+        I1: Record "RVC Row";
+        I2: Record "RVC Row";
+        I3: Record "RVC Row";
+        Seed: Record "RVC Row";
+        G: Record "RVC Row";
+        F: Record "RVC Row";
+        Rd: Record "RVC Row";
+        R: array[3] of BigInteger;
+        CounterRv: BigInteger;
+        SeedRv: BigInteger;
+        AfterSend: BigInteger;
+        Found: Boolean;
+        I: Integer;
+    begin
+        Clean();
+        Seed.Id := 50;
+        Seed.Insert();
+        Commit();
+        Seed.Get(50);
+        SeedRv := Seed.SystemRowVersion;
+        InsertRow(I1, 1);
+        InsertRow(I2, 2);
+        InsertRow(I3, 3);
+        F.SetRange(Id, 1, 3);
+        case Read of
+            'findlast':
+                Found := F.FindLast();
+            'find-':
+                Found := F.Find('-');
+            'find+':
+                Found := F.Find('+');
+            'find=':
+                begin
+                    F.Id := 2;
+                    Found := F.Find('=');
+                end;
+            'find>':
+                begin
+                    F.Id := 1;
+                    Found := F.Find('>');
+                end;
+            'find<':
+                begin
+                    F.Id := 3;
+                    Found := F.Find('<');
+                end;
+            'findlastall':
+                begin
+                    F.Reset();
+                    Found := F.FindLast();
+                end;
+            'find=50':
+                begin
+                    F.Reset();
+                    F.Id := 50;
+                    Found := F.Find('=');
+                end;
+            'findlastnone':
+                begin
+                    F.SetRange(Id, 90, 99);
+                    Found := F.FindLast();
+                end;
+            'getbysystemid':
+                begin
+                    F.Reset();
+                    Found := F.GetBySystemId(I2.SystemId);
+                end;
+            'getbysystemid50':
+                begin
+                    F.Reset();
+                    Found := F.GetBySystemId(Seed.SystemId);
+                end;
+            'getbysystemidnone':
+                begin
+                    F.Reset();
+                    Found := F.GetBySystemId(CreateGuid());
+                end;
+        end;
+        Observer.Observe('read/found', Format(Found));
+        if Found then
+            Observer.Observe('read/id', Format(F.Id));
+        Rd := F;
+        NextCode();
+        Commit();
+        AfterSend := LastUsedRowVersion();
+        for I := 1 to 3 do begin
+            G.Get(I);
+            R[I] := G.SystemRowVersion;
+        end;
+        CounterRv := CounterVersion();
+        Observer.Observe('row1/counter', Rel(R[1], CounterRv));
+        Observer.Observe('row1-counter', Diff(R[1], CounterRv));
+        Observer.Observe('row2-row1', Diff(R[2], R[1]));
+        Observer.Observe('row3-row2', Diff(R[3], R[2]));
+        Observer.Observe('aftersend-row3', Diff(AfterSend, R[3]));
+        G.Get(50);
+        Observer.Observe('seed/before', Rel(G.SystemRowVersion, SeedRv));
+        if Found then
+            if Rd.Id in [1 .. 3] then begin
+                Observer.Observe('read/row', Rel(Rd.SystemRowVersion, R[Rd.Id]));
+                Observer.Observe('read-counter', Diff(Rd.SystemRowVersion, CounterRv));
+            end else
+                Observer.Observe('read/seed', Rel(Rd.SystemRowVersion, SeedRv));
+    end;
+
     // Cell K: the Inserts of "RVC Insert Three" (rows 1, 2, 3, a counter Modify after each) run by Codeunit.Run; Checked: the return
     // value is used (the run commits at its end), else a plain Codeunit.Run. Then one more counter Modify (the marker), then a Get of
     // each row. counter is the marker's version.
@@ -1788,6 +1903,198 @@ codeunit 76667 "RVC Commit Send"
         end;
         Observer.Verify();
     end;
+    [Test]
+    procedure ReadSend_ThreeRows_FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'findlast');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_FindMinus()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'find-');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_FindPlus()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'find+');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_FindEqual()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'find=');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_FindNext()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'find>');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_FindPrevious()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'find<');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_GetBySystemId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'getbysystemid');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_FindLastCommittedRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'findlastall');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_FindEqualCommittedRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'find=50');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_GetBySystemIdCommittedRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'getbysystemid50');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_FindLastNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'findlastnone');
+            Observer.Finish();
+        end;
+    end;
+
+    [Test]
+    procedure ReadSend_ThreeRows_GetBySystemIdNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Steps: Codeunit "RVC Steps";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Steps.ReadSend(Observer, 'getbysystemidnone');
+            Observer.Finish();
+        end;
+    end;
+
 }
 
 // Cell L: the end of a test as the send. The test runner commits each test's writes at its end (rows persist between the tests of
