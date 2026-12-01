@@ -1119,7 +1119,7 @@ jobs:
             --outdir test-results/sequence-next
 
       # NumberSequence.Next without Commit(), several Nexts, a chained third test, Range, SetEncrypted and DataScope::Company
-      # (79380..79393, SqNextNoCommit.al; AL Runner issue 8002): the same three runs over 79350..79399 as above.
+      # (79380..79394, SqNextNoCommit.al; AL Runner issue 8002): the same three runs over 79350..79399 as above.
       - name: Sequence or key changed without Commit by an earlier test -- per-test rows
         if: always()
         continue-on-error: true
@@ -1127,7 +1127,7 @@ jobs:
         run: |
           python .github/scripts/isolation-probe-results.py \
             --title "NumberSequence.Next without Commit, several Nexts, a chained third test, Range and other key kinds, read by a later test" \
-            --note "Not part of the headline above. AL Runner issue 8002, a follow-up of corpus pull request 1624: in each cell codeunit (79381-79388, 79390-79391) the last test asserts the reading for the runner of the run (61300, or 130450 and 61301); it fails only on a difference." \
+            --note "Not part of the headline above. AL Runner issue 8002, a follow-up of corpus pull request 1624: in each cell codeunit (79381-79388, 79390-79391) the last test asserts the reading for the runner of the run (61300, or 130450 and 61301); it fails only on a difference. D3 (79394) is an observe round under every runner: its last test fails on purpose with its reading." \
             --fixture tests/al-language-isolation-probe/src/SqNextNoCommit.al \
             --run "Runner 130450=xunit-sequence-next-130450.xml" \
             --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-next-codeunit.xml" \

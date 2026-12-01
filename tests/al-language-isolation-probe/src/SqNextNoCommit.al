@@ -43,7 +43,7 @@ using System.TestTools.TestRunner;
 //     a_taken=S,S+1 (D1) or S (D2), and later passes S+1,S+2 or S+1; either reading is accepted, since which runner makes the first
 //     pass depends on the run order.
 // The cells run only in the Windows nightly, under the three runners of the 79350..79399 range.
-// Object ids 79380-79388, 79390, 79391 and 79393.
+// Object ids 79380-79388, 79390, 79391, 79393 and 79394.
 // BC versions: 28.4 and 29 measured (BC on Linux); the Windows nightly's build checks them.
 
 // The calls the cells make that "LT SQN Seq" does not have.
@@ -960,5 +960,109 @@ codeunit 79393 "LT SQF Runner"
     begin
         if Reading <> Expected then
             Error('runner %1: expected [%2], observed [%3]', RunnerId, Expected, Reading);
+    end;
+}
+// D3: D3a: three Next(Name) through a TryFunction, the No. Series "Sequence" implementation's calls as in the neighbor shape L1;
+// passes. D3b: reads and reports; an observe round under every runner until the runner readings are measured.
+codeunit 79394 "LT SQF D3 Default Three Nexts"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        if NumberSequence.Exists(Name()) then
+            OnRunState := 'found'
+        else begin
+            // As the No. Series "Sequence" implementation's CreateNewSequence, StartingNo 1 and IncrementBy 1: no CompanySpecific
+            // argument and no Next.
+            NumberSequence.Insert(Name(), 1 - 1, 1);
+            Commit();
+            OnRunState := 'created';
+        end;
+    end;
+
+    var
+        Runner: Codeunit "LT SQF Runner";
+        Seq: Codeunit "LT SQN Seq";
+        IsInitialized: Boolean;
+        Base: BigInteger;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+        StartA: Text;
+        ChangedA: Text;
+        TakenA: Text;
+
+    [Test]
+    procedure D3a_ChangesAndPasses()
+    begin
+        Initialize();
+        StartA := Rel(Name(), Base);
+        TakenA := TryRelNext(Name(), Base);
+        TakenA += ',' + TryRelNext(Name(), Base);
+        TakenA += ',' + TryRelNext(Name(), Base);
+        ChangedA := Rel(Name(), Base);
+    end;
+
+    [Test]
+    procedure D3b_ReadsAndReports()
+    var
+        Readings: Text;
+        Reading: Text;
+    begin
+        Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized) +
+            '; company_specific=' + Format(NumberSequence.Exists(Name(), true));
+        Initialize();
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+            '; b_start=' + Rel(Name(), Base) +
+            '; b_taken=' + RelNext(Name(), Base) +
+            '; b_after=' + Rel(Name(), Base));
+        Error('OBSERVE runner=%1; %2', Runner.CurrentRunner(), Reading);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQFD3');
+    end;
+
+    // The sequence calls without a CompanySpecific argument, as the No. Series "Sequence" implementation makes them.
+    local procedure Rel(SeqName: Text; FromBase: BigInteger): Text
+    begin
+        if not NumberSequence.Exists(SeqName) then
+            exit('missing');
+        exit('cur=' + Seq.Offset(NumberSequence.Current(SeqName), FromBase));
+    end;
+
+    local procedure RelNext(SeqName: Text; FromBase: BigInteger): Text
+    begin
+        if not NumberSequence.Exists(SeqName) then
+            exit('missing');
+        exit(Seq.Offset(NumberSequence.Next(SeqName), FromBase));
+    end;
+
+    local procedure TryRelNext(SeqName: Text; FromBase: BigInteger): Text
+    var
+        Value: BigInteger;
+    begin
+        if not TryNext(SeqName, Value) then
+            exit('failed');
+        exit(Seq.Offset(Value, FromBase));
+    end;
+
+    [TryFunction]
+    local procedure TryNext(SeqName: Text; var Value: BigInteger)
+    begin
+        Value := NumberSequence.Next(SeqName);
+    end;
+
+    // The first call notes Base and does not commit: test a has no Commit().
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        if NumberSequence.Exists(Name()) then
+            Base := NumberSequence.Current(Name());
+        IsInitialized := true;
     end;
 }
