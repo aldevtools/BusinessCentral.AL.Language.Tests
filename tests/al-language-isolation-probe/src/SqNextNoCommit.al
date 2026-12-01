@@ -1,5 +1,7 @@
 namespace ALLanguage.IsolationProbe;
 
+using System.TestTools.TestRunner;
+
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/numbersequence/numbersequence-data-type
 //   https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/isolatedstorage/isolatedstorage-data-type
 //   https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
@@ -28,10 +30,20 @@ namespace ALLanguage.IsolationProbe;
 //     CompanySpecific argument: Insert(Name, StartingNo - IncrementBy, IncrementBy) at install and Next(Name). Without that
 //     argument the sequence is company-specific (session-system/TestNumberSequence.al:15-30 pins it: Exists(Name, true) is true,
 //     Exists(Name, false) false). D1 takes two Nexts through a TryFunction, as T1, and D2 one; no Commit() in either.
-// Observe round: the last test of each cell fails on purpose with 'OBSERVE ...'. The cells run only in the Windows nightly, under
-// the three runners of the 79350..79399 range, so the readings come from the nightly's per-test rows.
-// Object ids 79380-79392.
-// BC versions: the Windows nightly's.
+// Assertions: the last test of each cell builds its reading and "LT SQF Runner" (79393) asserts it for the test runner that runs
+// the suite: 61300 (TestIsolation = Function), or 130450 and 61301. Under any other harness (the TestRunnerHub of al runtests, which
+// cannot choose a runner) the test stays an observe round and fails with 'OBSERVE runner=<id>; ...'. BC 27.5 observes too.
+// The expected readings were measured on BC 28.4 and BC 29 (BC on Linux, OData test-suite driver), under each of the three
+// runners; BC 28.4 and BC 29 agree in every row:
+//   - NumberSequence state is never undone between the test methods, under any of the three runners: in every N, C, T, R and D
+//     cell the next test starts where the earlier one left the sequence (b_start = a_changed) and Next continues from there.
+//   - IsolatedStorage (K4, K5) is undone under 61300 only: the next test reads v0 under 61300 and v1 under 130450 and 61301.
+//   - D1 and D2: a fresh sequence (Insert(Name, 0, 1), no Next yet) hands out its seed first, so the first pass over it reads
+//     a_taken=S,S+1 (D1) or S (D2), and later passes S+1,S+2 or S+1; either reading is accepted, since which runner makes the first
+//     pass depends on the run order.
+// The cells run only in the Windows nightly, under the three runners of the 79350..79399 range.
+// Object ids 79380-79393.
+// BC versions: 28.4 and 29 measured (BC on Linux); the Windows nightly's build checks them.
 
 // The calls the cells make that "LT SQN Seq" does not have.
 codeunit 79380 "LT SQF Calls"
@@ -101,6 +113,7 @@ codeunit 79381 "LT SQF N1 One Next"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         Calls: Codeunit "LT SQF Calls";
         IsInitialized: Boolean;
@@ -124,13 +137,20 @@ codeunit 79381 "LT SQF N1 One Next"
     procedure N1b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
             '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
             '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+#if BC28PLUS
+        Runner.Verify(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+1; a_taken=S+1; b_start=cur=S+1; b_taken=S+2; b_after=cur=S+2',
+            'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+1; a_taken=S+1; b_start=cur=S+1; b_taken=S+2; b_after=cur=S+2');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure Name(): Text
@@ -166,6 +186,7 @@ codeunit 79382 "LT SQF N2 Two Nexts"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         Calls: Codeunit "LT SQF Calls";
         IsInitialized: Boolean;
@@ -190,13 +211,20 @@ codeunit 79382 "LT SQF N2 Two Nexts"
     procedure N2b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
             '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
             '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+#if BC28PLUS
+        Runner.Verify(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+2; a_taken=S+1,S+2; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3',
+            'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+2; a_taken=S+1,S+2; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure Name(): Text
@@ -232,6 +260,7 @@ codeunit 79383 "LT SQF N3 Three Nexts"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         Calls: Codeunit "LT SQF Calls";
         IsInitialized: Boolean;
@@ -257,13 +286,20 @@ codeunit 79383 "LT SQF N3 Three Nexts"
     procedure N3b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
             '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
             '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+#if BC28PLUS
+        Runner.Verify(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+3; a_taken=S+1,S+2,S+3; b_start=cur=S+3; b_taken=S+4; b_after=cur=S+4',
+            'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+3; a_taken=S+1,S+2,S+3; b_start=cur=S+3; b_taken=S+4; b_after=cur=S+4');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure Name(): Text
@@ -300,6 +336,7 @@ codeunit 79384 "LT SQF C1 Chained Next"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         IsInitialized: Boolean;
         Base: BigInteger;
@@ -334,14 +371,21 @@ codeunit 79384 "LT SQF C1 Chained Next"
     procedure C1c_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4; b_start=%5; b_changed=%6; b_taken=%7%8', Readings, StartA, ChangedA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4; b_start=%5; b_changed=%6; b_taken=%7%8', Readings, StartA, ChangedA,
             TakenA, StartB, ChangedB, TakenB,
             '; c_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
             '; c_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
             '; c_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+#if BC28PLUS
+        Runner.Verify(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+1; a_taken=S+1; b_start=cur=S+1; b_changed=cur=S+2; b_taken=S+2; c_start=cur=S+2; c_taken=S+3; c_after=cur=S+3',
+            'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+1; a_taken=S+1; b_start=cur=S+1; b_changed=cur=S+2; b_taken=S+2; c_start=cur=S+2; c_taken=S+3; c_after=cur=S+3');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure Name(): Text
@@ -377,6 +421,7 @@ codeunit 79385 "LT SQF T1 Try Next"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         Calls: Codeunit "LT SQF Calls";
         IsInitialized: Boolean;
@@ -401,13 +446,20 @@ codeunit 79385 "LT SQF T1 Try Next"
     procedure T1b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
             '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
             '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+#if BC28PLUS
+        Runner.Verify(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+2; a_taken=S+1,S+2; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3',
+            'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+2; a_taken=S+1,S+2; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure Name(): Text
@@ -443,6 +495,7 @@ codeunit 79386 "LT SQF R1 Range"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         Calls: Codeunit "LT SQF Calls";
         IsInitialized: Boolean;
@@ -466,13 +519,20 @@ codeunit 79386 "LT SQF R1 Range"
     procedure R1b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Seq.Rel(Name(), CompanySpecific(), Base) +
             '; b_taken=' + Seq.RelNext(Name(), CompanySpecific(), Base) +
             '; b_after=' + Seq.Rel(Name(), CompanySpecific(), Base));
+#if BC28PLUS
+        Runner.Verify(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+5; a_taken=S+1; b_start=cur=S+5; b_taken=S+6; b_after=cur=S+6',
+            'onrun=found; onrun_calls=1; initialized=Yes; a_start=cur=S; a_changed=cur=S+5; a_taken=S+1; b_start=cur=S+5; b_taken=S+6; b_after=cur=S+6');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure Name(): Text
@@ -509,6 +569,7 @@ codeunit 79387 "LT SQF K4 Key SetEncrypted"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         Calls: Codeunit "LT SQF Calls";
         IsInitialized: Boolean;
@@ -531,11 +592,18 @@ codeunit 79387 "LT SQF K4 Key SetEncrypted"
     procedure K4b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Seq.RelKey(KeyName()));
+#if BC28PLUS
+        Runner.Verify(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; a_start=v0; a_changed=v1; a_taken=; b_start=v0',
+            'onrun=found; onrun_calls=1; initialized=Yes; a_start=v0; a_changed=v1; a_taken=; b_start=v1');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure KeyName(): Text
@@ -566,6 +634,7 @@ codeunit 79388 "LT SQF K5 Company Key Set"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         Calls: Codeunit "LT SQF Calls";
         IsInitialized: Boolean;
@@ -588,11 +657,18 @@ codeunit 79388 "LT SQF K5 Company Key Set"
     procedure K5b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized);
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Calls.RelCompanyKey(KeyName()));
+#if BC28PLUS
+        Runner.Verify(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; a_start=v0; a_changed=v1; a_taken=; b_start=v0',
+            'onrun=found; onrun_calls=1; initialized=Yes; a_start=v0; a_changed=v1; a_taken=; b_start=v1');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure KeyName(): Text
@@ -654,6 +730,7 @@ codeunit 79390 "LT SQF D1 Default Two Nexts"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         IsInitialized: Boolean;
         Base: BigInteger;
@@ -677,14 +754,21 @@ codeunit 79390 "LT SQF D1 Default Two Nexts"
     procedure D1b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized) +
             '; company_specific=' + Format(NumberSequence.Exists(Name(), true));
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Rel(Name(), Base) +
             '; b_taken=' + RelNext(Name(), Base) +
             '; b_after=' + Rel(Name(), Base));
+#if BC28PLUS
+        Runner.VerifyEither(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; company_specific=Yes; a_start=cur=S; a_changed=cur=S+1; a_taken=S,S+1; b_start=cur=S+1; b_taken=S+2; b_after=cur=S+2',
+            'onrun=found; onrun_calls=1; initialized=Yes; company_specific=Yes; a_start=cur=S; a_changed=cur=S+2; a_taken=S+1,S+2; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure Name(): Text
@@ -749,6 +833,7 @@ codeunit 79391 "LT SQF D2 Default One Next"
     end;
 
     var
+        Runner: Codeunit "LT SQF Runner";
         Seq: Codeunit "LT SQN Seq";
         IsInitialized: Boolean;
         Base: BigInteger;
@@ -771,14 +856,21 @@ codeunit 79391 "LT SQF D2 Default One Next"
     procedure D2b_ReadsAndReports()
     var
         Readings: Text;
+        Reading: Text;
     begin
         Readings := 'onrun=' + OnRunState + '; onrun_calls=' + Format(OnRunCalls) + '; initialized=' + Format(IsInitialized) +
             '; company_specific=' + Format(NumberSequence.Exists(Name(), true));
         Initialize();
-        Error('OBSERVE %1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
+        Reading := StrSubstNo('%1; a_start=%2; a_changed=%3; a_taken=%4%5', Readings, StartA, ChangedA, TakenA,
             '; b_start=' + Rel(Name(), Base) +
             '; b_taken=' + RelNext(Name(), Base) +
             '; b_after=' + Rel(Name(), Base));
+#if BC28PLUS
+        Runner.VerifyEither(Reading, 'onrun=found; onrun_calls=1; initialized=Yes; company_specific=Yes; a_start=cur=S; a_changed=cur=S; a_taken=S; b_start=cur=S; b_taken=S+1; b_after=cur=S+1',
+            'onrun=found; onrun_calls=1; initialized=Yes; company_specific=Yes; a_start=cur=S; a_changed=cur=S+1; a_taken=S+1; b_start=cur=S+1; b_taken=S+2; b_after=cur=S+2');
+#else
+        Error('OBSERVE %1', Reading);
+#endif
     end;
 
     local procedure Name(): Text
@@ -844,5 +936,62 @@ codeunit 79392 "LT SQF Install Default"
         if NumberSequence.Exists(Name) then
             exit;
         NumberSequence.Insert(Name, 1 - 1, 1);
+    end;
+}
+
+// The test runner of the run: the "Test Runner Id" of the AL Test Suite that "Test Runner - Mgt" runs, noted before each test
+// codeunit (the nightly's command-line test tool and Test Suite Mgt.ChangeTestRunner set it). 0 when no suite runs the tests (the
+// TestRunnerHub of al runtests). Verify asserts a cell's reading for runner 61300 (TestIsolation = Function) or for 130450 and
+// 61301; under any other harness the cell stays an observe round.
+codeunit 79393 "LT SQF Runner"
+{
+    SingleInstance = true;
+    Permissions = tabledata "AL Test Suite" = r;
+
+    var
+        RunnerId: Integer;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Test Runner - Mgt", 'OnBeforeCodeunitRun', '', false, false)]
+    local procedure NoteRunner(var TestMethodLine: Record "Test Method Line")
+    var
+        Suite: Record "AL Test Suite";
+    begin
+        RunnerId := 0;
+        if Suite.Get(TestMethodLine."Test Suite") then
+            RunnerId := Suite."Test Runner Id";
+    end;
+
+    procedure CurrentRunner(): Integer
+    begin
+        exit(RunnerId);
+    end;
+
+    procedure Verify(Reading: Text; ExpectedFunction: Text; ExpectedCodeunit: Text)
+    begin
+        case RunnerId of
+            61300:
+                Check(Reading, ExpectedFunction);
+            61301, 130450:
+                Check(Reading, ExpectedCodeunit);
+            else
+                Error('OBSERVE runner=%1; %2', RunnerId, Reading);
+        end;
+    end;
+
+    // Either reading is accepted under each of the three runners: which runner makes the first pass over a sequence depends on
+    // the run order, and a fresh sequence's first Next returns its seed (S), later passes S+1.
+    procedure VerifyEither(Reading: Text; ExpectedFirstPass: Text; ExpectedLaterPass: Text)
+    begin
+        if not (RunnerId in [61300, 61301, 130450]) then
+            Error('OBSERVE runner=%1; %2', RunnerId, Reading);
+        if Reading = ExpectedFirstPass then
+            exit;
+        Check(Reading, ExpectedLaterPass);
+    end;
+
+    local procedure Check(Reading: Text; Expected: Text)
+    begin
+        if Reading <> Expected then
+            Error('runner %1: expected [%2], observed [%3]', RunnerId, Expected, Reading);
     end;
 }
