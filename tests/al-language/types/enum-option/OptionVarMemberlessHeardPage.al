@@ -34,6 +34,7 @@
 //   the partner runs Work Center Load); OnAfterGetRecord after TestPage.Next on the Card and the Manual Card; page OVHP
 //   More Card, raised from OnOpenPage: a caller A,B,C,D,E holding D, memberless callers holding 0 and 100, a subscriber
 //   that stores the Integer 0 (memberless and First,Second,Third callers), and two subscribers on one event.
+//   Round 3: the OnAfterGetRecord trigger of the Card and the Manual Card also keeps Rec.Id, which the Next cells read.
 // Facts: values are Format|ordinal, 'seen>after' is what the subscriber saw, then the caller's variable after the call.
 //   Expected literals are what BC returned (see BC versions). A bound manual subscriber answers as a static one; while it
 //   is not bound nothing runs and the caller keeps its value. Every route and both page types give the same answers.
@@ -72,6 +73,7 @@ page 79041 "OVHP Card"
             field(Id; Rec.Id) { ApplicationArea = All; }
             field(OpenLog; OpenLog) { ApplicationArea = All; Editable = false; }
             field(GetRecordLog; GetRecordLog) { ApplicationArea = All; Editable = false; }
+            field(GetRecordId; GetRecordId) { ApplicationArea = All; Editable = false; }
             field(ActionLog; ActionLog) { ApplicationArea = All; Editable = false; }
             field(LocalProcLog; LocalProcLog) { ApplicationArea = All; Editable = false; }
             field(GlobalsLog; GlobalsLog) { ApplicationArea = All; Editable = false; }
@@ -209,11 +211,13 @@ page 79041 "OVHP Card"
         W3 := W3::Second;
         OnHeardWritten(W3, Seen);
         GetRecordLog += 'W written:' + Seen + '>' + Format(W3) + '|' + Format(W3, 0, 2);
+        GetRecordId := Rec.Id;
     end;
 
     var
         OpenLog: Text;
         GetRecordLog: Text;
+        GetRecordId: Integer;
         ActionLog: Text;
         LocalProcLog: Text;
         GlobalsLog: Text;
@@ -462,6 +466,7 @@ page 79048 "OVHP Manual Card"
             field(Id; Rec.Id) { ApplicationArea = All; }
             field(OpenLog; OpenLog) { ApplicationArea = All; Editable = false; }
             field(GetRecordLog; GetRecordLog) { ApplicationArea = All; Editable = false; }
+            field(GetRecordId; GetRecordId) { ApplicationArea = All; Editable = false; }
             field(ActionLog; ActionLog) { ApplicationArea = All; Editable = false; }
         }
     }
@@ -586,11 +591,13 @@ page 79048 "OVHP Manual Card"
         Seen := '';
         OnMWritten(W3, Seen);
         GetRecordLog += 'W written:' + Seen + '>' + Format(W3) + '|' + Format(W3, 0, 2);
+        GetRecordId := Rec.Id;
     end;
 
     var
         OpenLog: Text;
         GetRecordLog: Text;
+        GetRecordId: Integer;
         ActionLog: Text;
 
     [IntegrationEvent(false, false)]
@@ -1132,9 +1139,11 @@ codeunit 79065 "OVHP Page Route Tests"
         Card.Next();
         Observer.Observe('Id', Card.Id.Value());
         Observer.Observe('GetRecordLog', Card.GetRecordLog.Value());
+        Observer.Observe('GetRecordId', Card.GetRecordId.Value());
         Card.Close();
         Observer.Expect('Id', '2');
         Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GetRecordId', '2');
         Observer.Verify();
     end;
 
@@ -1155,10 +1164,12 @@ codeunit 79065 "OVHP Page Route Tests"
         MCard.Next();
         Observer.Observe('Id', MCard.Id.Value());
         Observer.Observe('GetRecordLog', MCard.GetRecordLog.Value());
+        Observer.Observe('GetRecordId', MCard.GetRecordId.Value());
         MCard.Close();
         UnbindSubscription(Subscribers);
         Observer.Expect('Id', '2');
         Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GetRecordId', '2');
         Observer.Verify();
     end;
 
