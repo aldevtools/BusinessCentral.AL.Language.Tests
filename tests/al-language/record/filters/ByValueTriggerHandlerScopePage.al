@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-passing-parameters
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 82800..82812 (BTS Value, BTS Map, BTS Attr, BTS Values, BTS Attrs,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 81500..81513 (BTS Value, BTS Map, BTS Attr, BTS Values, BTS Attrs,
 //   BTS Attr Card, BTS Translations, BTS Log, BTS Sender, BTS Target, BTS Subscriber, BTS Scoped Subscriber, BTS Scope Page Tests)
 // local object: the table's OnValidate and its own procedures that take a record of the same table by value are what is under test.
 // Probe (al-runner issue 8973, the neighbors of ByValueTriggerHandlerView.al): the same table shape as table 7501 (OnValidate calls
@@ -11,6 +11,10 @@
 //   - Page_*: the Validate is driven by a TestPage of a list page that has an OnOpenPage which moves the opening filter to filter
 //     group 2, a DataCaptionFields property, and an action group whose action has RunObject and RunPageLink; opened by a drilldown
 //     of a list page (List) or of a card page (Card), in the modes full (xRec compare, TestField, HasBeenUsed, both hand-ons) and plain;
+//   - Page_List_DrillDown_*_UnrelatedWrite / _SameTableWrite: a write between Values.New() and SetValue (a row of an unrelated table,
+//     as a number series update; a row of the same table with another attribute) changes nothing for the hand-on: the callee's by-value
+//     copy and xRec copy have the fresh view (no filter, group 0, primary key); with the same-table write the whole table has 5 rows
+//     (Count 5), with the unrelated write 4;
 //   - Report_*: a report (sender) fires an event (IntegrationEvent, include sender) from OnAfterGetRecord of its data item and passes
 //     the data item record by value; the subscriber hands the row on (var) to another procedure of the sender that calls
 //     SetRecFilter and SetTableView of a second report; run with Run and with RunModal, and with a subscriber that carries
@@ -19,9 +23,18 @@
 //   then (own) sets its own filters and reads again; (xrec copy) the by-value xRec copy reads the same; the test reads its record
 //   after the trigger (caller). In the report cells: (item) the data item row in the event, (hand on) the row in the subscriber,
 //   (after) after SetRecFilter, (target) the second report's data item at OnPreDataItem, (subscriber after) the subscriber's row.
-// Facts: see the Expect lines (measured on local BC 27.5, 28.5, 29.0; compared by script).
+// Facts (observed, the same on 27.5, 28.5 and 29.0; see the Expect lines):
+//   - Direct_*: [Scope('OnPrem')] on the test procedure, with or without a handler, changes nothing: the callee's by-value copy has the
+//     fresh view (no filter in any group, filter group 0, primary key, whole table, Count 4) with the caller's field values; the
+//     by-value xRec copy is fresh too, with the old Value; the caller keeps its group-0 filter (Count 3);
+//   - Page_*: the same fresh view for a new row added on a list page that has OnOpenPage, DataCaptionFields and an action group with
+//     RunObject and RunPageLink, opened by a drilldown of a list page or of a card page, in the modes full and plain (id 0 for the new
+//     row, the old Value empty);
+//   - Report_*: the event argument that carries the data item row (by value, filters of the data item: Attribute ID, ID and the
+//     data item's own where filter in group 2) has the fresh view in the subscriber; the subscriber's own SetRecFilter and the second
+//     report's data item see only the row; the same with a subscriber that carries [Scope('OnPrem')], with Run and with RunModal.
 // BC versions: 27.5, 28.5, 29.0
-table 82800 "BTS Value"
+table 81500 "BTS Value"
 {
     DataClassification = SystemMetadata;
 
@@ -95,7 +108,7 @@ table 82800 "BTS Value"
     end;
 }
 
-table 82801 "BTS Map"
+table 81501 "BTS Map"
 {
     DataClassification = SystemMetadata;
 
@@ -111,7 +124,7 @@ table 82801 "BTS Map"
     }
 }
 
-table 82802 "BTS Attr"
+table 81502 "BTS Attr"
 {
     DataClassification = SystemMetadata;
 
@@ -140,7 +153,7 @@ table 82802 "BTS Attr"
     end;
 }
 
-page 82803 "BTS Values"
+page 81503 "BTS Values"
 {
     DataCaptionFields = "Attribute ID";
     PageType = List;
@@ -202,7 +215,7 @@ page 82803 "BTS Values"
     end;
 }
 
-page 82804 "BTS Translations"
+page 81504 "BTS Translations"
 {
     PageType = List;
     SourceTable = "BTS Map";
@@ -220,7 +233,7 @@ page 82804 "BTS Translations"
     }
 }
 
-page 82805 "BTS Attrs"
+page 81505 "BTS Attrs"
 {
     PageType = List;
     SourceTable = "BTS Attr";
@@ -248,7 +261,7 @@ page 82805 "BTS Attrs"
     }
 }
 
-page 82806 "BTS Attr Card"
+page 81506 "BTS Attr Card"
 {
     PageType = Card;
     SourceTable = "BTS Attr";
@@ -275,7 +288,23 @@ page 82806 "BTS Attr Card"
     }
 }
 
-codeunit 82807 "BTS Log"
+table 81513 "BTS Other"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Code; Code[20]) { }
+        field(2; Last; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+}
+
+codeunit 81507 "BTS Log"
 {
     SingleInstance = true;
 
@@ -330,7 +359,7 @@ codeunit 82807 "BTS Log"
     end;
 }
 
-report 82808 "BTS Sender"
+report 81508 "BTS Sender"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -377,7 +406,7 @@ report 82808 "BTS Sender"
     end;
 }
 
-report 82809 "BTS Target"
+report 81509 "BTS Target"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -397,7 +426,7 @@ report 82809 "BTS Target"
     }
 }
 
-codeunit 82810 "BTS Subscriber"
+codeunit 81510 "BTS Subscriber"
 {
     [EventSubscriber(ObjectType::Report, Report::"BTS Sender", 'OnRowAfterGet', '', true, false)]
     local procedure OnRow(R: Record "BTS Value"; sender: Report "BTS Sender")
@@ -411,7 +440,7 @@ codeunit 82810 "BTS Subscriber"
     end;
 }
 
-codeunit 82811 "BTS Scoped Subscriber"
+codeunit 81511 "BTS Scoped Subscriber"
 {
     [EventSubscriber(ObjectType::Report, Report::"BTS Sender", 'OnRowAfterGetScoped', '', true, false)]
     [Scope('OnPrem')]
@@ -426,7 +455,7 @@ codeunit 82811 "BTS Scoped Subscriber"
     end;
 }
 
-codeunit 82812 "BTS Scope Page Tests"
+codeunit 81512 "BTS Scope Page Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -529,6 +558,32 @@ codeunit 82812 "BTS Scope Page Tests"
         Values.Close();
     end;
 
+    // The test writes between New() and SetValue: Write 1 = a row of an unrelated table (as a number series update), 2 = a row of the
+    // same table (another attribute).
+    local procedure NewPageRowWithWrite(Mode: Text; Write: Integer)
+    var
+        Values: TestPage "BTS Values";
+        Other: Record "BTS Other";
+        V: Record "BTS Value";
+    begin
+        Setup(Mode, false);
+        Other.DeleteAll();
+        DrillDownValues(Values, false);
+        Values.New();
+        if Write = 1 then begin
+            Other.Code := 'X';
+            Other.Last := 1;
+            Other.Insert();
+        end else begin
+            V."Attribute ID" := 2;
+            V.ID := 9;
+            V.Value := 'other';
+            V.Insert(false);
+        end;
+        Values.Value.SetValue('pagenew');
+        Values.Close();
+    end;
+
     local procedure RunSender(Direct: Boolean)
     var
         V: Record "BTS Value";
@@ -568,7 +623,13 @@ codeunit 82812 "BTS Scope Page Tests"
         Answer := false;
         Rename('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        UseHandler();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', 'yes');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -580,7 +641,12 @@ codeunit 82812 "BTS Scope Page Tests"
         Setup('full', false);
         Rename('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', 'yes');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -592,7 +658,13 @@ codeunit 82812 "BTS Scope Page Tests"
         Setup('full', false);
         Rename('new');
         ObserveAll(Observer);
-        Observer.Finish();
+        UseHandler();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>1, Value: new} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>1),Value=FILTER(new))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', 'yes');
+        Observer.Expect('caller', 'temp=No g0={Attribute ID: 1} grp=0 n=3 key=Attribute ID,ID asc=Yes attr=1 id=1 value=new view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1))');
+        Observer.Verify();
     end;
 
     [Test]
@@ -603,7 +675,12 @@ codeunit 82812 "BTS Scope Page Tests"
     begin
         NewPageRow('full', false);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>0, Value: pagenew} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>0),Value=FILTER(pagenew))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value= view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -614,7 +691,12 @@ codeunit 82812 "BTS Scope Page Tests"
     begin
         NewPageRow('full', true);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>0, Value: pagenew} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>0),Value=FILTER(pagenew))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value= view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -625,7 +707,60 @@ codeunit 82812 "BTS Scope Page Tests"
     begin
         NewPageRow('plain', false);
         ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>0, Value: pagenew} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>0),Value=FILTER(pagenew))');
+        Observer.Expect('xrec copy', '(not called)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure Page_List_DrillDown_Full_UnrelatedWrite()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NewPageRowWithWrite('full', 1);
+        ObserveAll(Observer);
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>0, Value: pagenew} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>0),Value=FILTER(pagenew))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value= view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure Page_List_DrillDown_Full_SameTableWrite()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NewPageRowWithWrite('full', 2);
+        ObserveAll(Observer);
+        Observer.Expect('callee', 'temp=No grp=0 n=5 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>0, Value: pagenew} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>0),Value=FILTER(pagenew))');
+        Observer.Expect('xrec copy', 'temp=No grp=0 n=5 key=Attribute ID,ID asc=Yes attr=1 id=0 value= view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure Page_List_DrillDown_Plain_UnrelatedWrite()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        NewPageRowWithWrite('plain', 1);
+        ObserveAll(Observer);
+        Observer.Expect('callee', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('own', 'temp=No g0={Attribute ID: 1, ID: <>0, Value: pagenew} grp=0 n=0 key=Attribute ID,ID asc=Yes attr=1 id=0 value=pagenew view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(<>0),Value=FILTER(pagenew))');
+        Observer.Expect('xrec copy', '(not called)');
+        Observer.Expect('xrec differs', '(not called)');
+        Observer.Expect('caller', '(not called)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -638,8 +773,19 @@ codeunit 82812 "BTS Scope Page Tests"
         RunSender(false);
         ObserveReport(Observer);
         UseHandler();
-        Observer.Finish();
+        Observer.Expect('item', 'temp=No g0={Attribute ID: 1, ID: >0} g2={Blocked: No} grp=0 n=3 key=Value asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Value) WHERE(Attribute ID=FILTER(1),ID=FILTER(>0))');
+        Observer.Expect('plain hand on', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('plain after', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Expect('plain subscriber after', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Expect('scoped hand on', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('scoped after', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Expect('scoped subscriber after', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Expect('target', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=0 id=0 value= view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Verify();
     end;
+
+
+
 
     [Test]
     procedure Report_Run_Plain()
@@ -649,8 +795,19 @@ codeunit 82812 "BTS Scope Page Tests"
         Setup('plain', false);
         RunSender(true);
         ObserveReport(Observer);
-        Observer.Finish();
+        Observer.Expect('item', 'temp=No g0={Attribute ID: 1, ID: >0} g2={Blocked: No} grp=0 n=3 key=Value asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Value) WHERE(Attribute ID=FILTER(1),ID=FILTER(>0))');
+        Observer.Expect('plain hand on', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('plain after', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Expect('plain subscriber after', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Expect('scoped hand on', 'temp=No grp=0 n=4 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID)');
+        Observer.Expect('scoped after', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Expect('scoped subscriber after', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=1 id=1 value=alpha view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Expect('target', 'temp=No g0={Attribute ID: 1, ID: 1} grp=0 n=1 key=Attribute ID,ID asc=Yes attr=0 id=0 value= view=VERSION(1) SORTING(Attribute ID,ID) WHERE(Attribute ID=FILTER(1),ID=FILTER(1))');
+        Observer.Verify();
     end;
+
+
+
 
     [ConfirmHandler]
     procedure ConfirmHandler(Question: Text[1024]; var Reply: Boolean)
