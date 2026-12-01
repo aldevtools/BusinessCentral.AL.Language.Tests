@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065 (OVHP Row, OVHP Card, OVHP Subscribers,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065..79067 (OVHP Row, OVHP Card, OVHP Subscribers,
 //   OVHP Page Publisher Tests, OVHP Manual Subscribers, OVHP Load, OVHP Amount Type, OVHP Load Subscribers,
-//   OVHP Manual Card, OVHP Manual Card Subscribers, OVHP Page Route Tests)
+//   OVHP Manual Card, OVHP Manual Card Subscribers, OVHP Page Route Tests, OVHP Action Card, OVHP Action Card Subscribers)
 // local object: an event publisher of a page, with a var Option parameter, that the page raises itself and a subscriber
 //   hears, is what is under test.
 // Probe (al-runner issue 9838, follow-up of OptionVarMemberlessHeard.al, which measured a codeunit publisher raised from a
@@ -27,7 +27,8 @@
 //   only manual subscribers hear (one ignoring, one reading, one storing R), raised from OnOpenPage, OnAfterGetRecord and
 //   an action with both callers, by each of those routes and OpenView, bound and not bound; and page OVHP Load, a
 //   ListPlus page with the shape of Work Center Load (a memberless local holding 3, a second var parameter of an Enum, a
-//   manual subscriber that takes only the Enum), by each route, bound and not bound.
+//   manual subscriber that takes only the Enum), by each route, bound and not bound. And al-runner issue 9838's repro
+//   shape: page OVHP Action Card, whose action calls a local procedure that raises, heard by static subscribers.
 // Facts: values are Format|ordinal, 'seen>after' is what the subscriber saw, then the caller's variable after the call.
 //   Expected literals are what BC returned (see BC versions). A bound manual subscriber answers as a static one; while it
 //   is not bound nothing runs and the caller keeps its value. Every route and both page types give the same answers.
@@ -1091,5 +1092,127 @@ codeunit 79065 "OVHP Page Route Tests"
         Load.Close();
         Observer.Expect('LoadLog', '3|3 amount=Net Change');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure ActionCard_LocalProcedureFromAction_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        ACard: TestPage "OVHP Action Card";
+    begin
+        Initialize();
+        ACard.OpenView();
+        ACard.Raise.Invoke();
+        Observer.Observe('ProcLog', ACard.ProcLog.Value());
+        ACard.Close();
+        Observer.Expect('ProcLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+}
+
+// The repro's shape of al-runner issue 9838: an action calls a local procedure of the Card without parameters, which
+// raises the Card's publishers, heard by static subscribers.
+page 79066 "OVHP Action Card"
+{
+    PageType = Card;
+    SourceTable = "OVHP Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(ProcLog; ProcLog) { ApplicationArea = All; Editable = false; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Raise)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    RaiseFromAction();
+                end;
+            }
+        }
+    }
+
+    var
+        ProcLog: Text;
+
+    local procedure RaiseFromAction()
+    var
+        M1: Option;
+        M2: Option;
+        M3: Option;
+        W1: Option First,Second,Third;
+        W2: Option First,Second,Third;
+        W3: Option First,Second,Third;
+        Ran: Boolean;
+        Seen: Text;
+    begin
+        M1 := 1;
+        OnAIgnored(M1, Ran);
+        ProcLog := 'M ignored ' + Format(Ran) + ':' + Format(M1) + '|' + Format(M1, 0, 2) + ';';
+        M2 := 1;
+        OnARead(M2, Seen);
+        ProcLog += 'M read:' + Seen + '>' + Format(M2) + '|' + Format(M2, 0, 2) + ';';
+        M3 := 1;
+        OnAWritten(M3, Seen);
+        ProcLog += 'M written:' + Seen + '>' + Format(M3) + '|' + Format(M3, 0, 2) + ';';
+        W1 := W1::Second;
+        OnAIgnored(W1, Ran);
+        ProcLog += 'W ignored:' + Format(W1) + '|' + Format(W1, 0, 2) + ';';
+        W2 := W2::Second;
+        OnARead(W2, Seen);
+        ProcLog += 'W read:' + Seen + '>' + Format(W2) + '|' + Format(W2, 0, 2) + ';';
+        W3 := W3::Second;
+        OnAWritten(W3, Seen);
+        ProcLog += 'W written:' + Seen + '>' + Format(W3) + '|' + Format(W3, 0, 2);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAIgnored(var Value: Option P,Q,R; var Ran: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnARead(var Value: Option P,Q,R; var Seen: Text)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAWritten(var Value: Option P,Q,R; var Seen: Text)
+    begin
+    end;
+}
+
+codeunit 79067 "OVHP Action Card Subscribers"
+{
+    [EventSubscriber(ObjectType::Page, Page::"OVHP Action Card", 'OnAIgnored', '', false, false)]
+    local procedure HandleIgnored(var Ran: Boolean)
+    begin
+        Ran := true;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"OVHP Action Card", 'OnARead', '', false, false)]
+    local procedure HandleRead(var Value: Option P,Q,R; var Seen: Text)
+    begin
+        Seen := Format(Value) + '|' + Format(Value, 0, 2);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"OVHP Action Card", 'OnAWritten', '', false, false)]
+    local procedure HandleWritten(var Value: Option P,Q,R; var Seen: Text)
+    begin
+        Seen := Format(Value) + '|' + Format(Value, 0, 2);
+        Value := Value::R;
+        Seen += '~' + Format(Value) + '|' + Format(Value, 0, 2);
     end;
 }
