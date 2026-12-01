@@ -24,7 +24,8 @@
 // DeleteAll of inserted rows (any filter), and writes to two tables. A Modify and a Rename give the row a greater SystemRowVersion than
 // before. DeleteAll with no Insert before it (unfiltered, filtered, empty table) and a Get leave the value the same. After Truncate the value
 // is greater than the inserted row's version on Windows and the same on Linux (not asserted, see the test). After ModifyAll it is greater than
-// the inserted row's version; the last modified row equals the value and the first is below it. In two tables, the second table's row is
+// the inserted row's version; the higher of the two rows' versions is at most the value and the lower is below it (which row is modified first is not fixed,
+// issue 1731). In two tables, the second table's row is
 // below the first table's row: the first table's row got its version only when its buffer was read after the Snap. MinimumActiveRowVersion()
 // stays at its start value and below LastUsedRowVersion() + 1 in every shape. After every shape the next Insert gets LastUsedRowVersion() + 1.
 // LastUsedRowVersion() is database wide, and corpus CI runs the whole app, so other sessions can write between two reads. Such a write only
@@ -698,6 +699,8 @@ codeunit 76643 "RVS Write Shapes"
         Row: Record "RVS Row";
         Ins: BigInteger;
         Last: BigInteger;
+        Swap: BigInteger;
+        Version1: BigInteger;
         Version2: BigInteger;
     begin
         Steps.Start(0);
@@ -708,20 +711,28 @@ codeunit 76643 "RVS Write Shapes"
         Last := LastUsedRowVersion();
         // Exact on purpose: ModifyAll gives the rows new versions above Ins, and a write of another session only raises Last further.
         Observer.Observe('modifyall last/row', Steps.Rel(Last, Ins));
+        Row.Get(1);
+        Version1 := Row.SystemRowVersion;
         Row.Get(2);
         Version2 := Row.SystemRowVersion;
-        Observer.Observe('modifyall row2/last', Steps.RelAtMost(Version2, Last));
-        Row.Get(1);
-        Observer.Observe('modifyall row1/last', Steps.Rel(Row.SystemRowVersion, Last));
-        Observer.Observe('modifyall row1/row2', Steps.Rel(Row.SystemRowVersion, Version2));
+        // ModifyAll does not fix which row it updates first (corpus issue 1731): the lower and the higher version of the two rows
+        // are asserted, not which row has which.
+        if Version1 > Version2 then begin
+            Swap := Version1;
+            Version1 := Version2;
+            Version2 := Swap;
+        end;
+        Observer.Observe('modifyall high/last', Steps.RelAtMost(Version2, Last));
+        Observer.Observe('modifyall low/last', Steps.Rel(Version1, Last));
+        Observer.Observe('modifyall low/high', Steps.Rel(Version1, Version2));
         Steps.Next(Observer, 'after');
         Observer.Expect('modifyall last/prev', 'greater');
         Observer.Expect('modifyall min/min0', 'same');
         Observer.Expect('modifyall min/last1', 'less');
         Observer.Expect('modifyall last/row', 'greater');
-        Observer.Expect('modifyall row2/last', 'same or less');
-        Observer.Expect('modifyall row1/last', 'less');
-        Observer.Expect('modifyall row1/row2', 'less');
+        Observer.Expect('modifyall high/last', 'same or less');
+        Observer.Expect('modifyall low/last', 'less');
+        Observer.Expect('modifyall low/high', 'less');
         Observer.Expect('after next/last1', 'same');
     end;
 
