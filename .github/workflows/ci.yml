@@ -196,14 +196,14 @@ jobs:
             python3 .github/scripts/check-cross-pr-object-ids.py
 
   coverage-facts:
-    # No asserted fact may disappear from the corpus without a line in tests/rename-map.tsv. A fact is what a [Test]
+    # No asserted fact or case key may disappear from the corpus without a line in tests/rename-map.tsv. A fact is what a [Test]
     # asserts (kind, expected value, API members of the checked expression, #if context) or an @expect line of a
     # must-not-compile case; see .github/scripts/facts.py. Moving files and renaming locals keep every fact, so the
-    # restructure PRs pass; removing or merging a test needs a rename-map line to a test that holds its facts, and an
-    # intended change of an expected value needs a line in tests/facts-changes.tsv.
+    # restructure PRs pass; renaming, renumbering, removing or merging a test needs a rename-map line to a test that holds its
+    # facts, and an intended change of an expected value needs a line in tests/facts-changes.tsv. The rename map is
+    # append-only and in the format al-runtime-rs reads (facts.py map).
     # Base = the merge base of the PR with its base branch. No BC container: about one minute.
-    # Advisory during the corpus restructure (owner, 2026-11-03): not a required check of the master ruleset.
-    # It becomes a required check after the restructure ends.
+    # A required check of the master ruleset (owner, 2026-11-28).
     name: Coverage facts must not shrink
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -225,6 +225,8 @@ jobs:
           python3 .github/scripts/facts.py extract "$RUNNER_TEMP/base" "$RUNNER_TEMP/facts-base.tsv"
           python3 .github/scripts/facts.py extract . "$RUNNER_TEMP/facts-head.tsv"
           python3 .github/scripts/facts.py diff "$RUNNER_TEMP/facts-base.tsv" "$RUNNER_TEMP/facts-head.tsv" tests/rename-map.tsv tests/facts-changes.tsv
+      - name: The rename map is append-only and readable by al-runtime-rs
+        run: python3 .github/scripts/facts.py map "$RUNNER_TEMP/base/tests/rename-map.tsv" tests/rename-map.tsv
 
   prepare:
     # Gated on object-ids so a duplicate/out-of-range id never spends the BC matrix.
@@ -661,6 +663,81 @@ jobs:
       sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
+
+  # The test apps whose tests must run in a web-service session (a session without a client): BC answers dialogs, request
+  # pages, TestPages, CurrentClientType and GetUrl(ClientType::Current) differently there. The legs above cannot run them:
+  # bc-linux's test runners run every test in a session with a client, and a test cannot start a web-service session.
+  # .github/scripts/run-webservice-tests.sh boots a fresh BC-on-Linux stack with the same bc-linux scripts, images and
+  # compiler as the legs above, publishes tests/al-language-webservice-runner and the apps of WS_TEST_APPS, and calls
+  # that app's ODataV4 unbound action LTWSTestRunner_RunTests per app: Microsoft's test runner (codeunits 130450 and
+  # 130454) runs the tests inside that call. A listed app that the commit does not have is left out.
+  #
+  # On a pull request the legs start BC only when the change touches one of these apps, the script or this file; every
+  # other run (push, nightly, dispatch) runs them. JUnit: artifact junit-webservice-<bc_version> (classname
+  # "Codeunit <id>", as the other legs). Not a required status check yet: its checks are named "BC WebService <ver>".
+  test-webservice:
+    name: BC WebService ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: affected
+        name: Does the change touch the web-service apps?
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then echo "run=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only HEAD^1 HEAD | grep -qE '^(tests/al-language-webservice-|\.github/scripts/run-webservice-tests\.sh$|\.github/workflows/ci\.yml$)'; then
+            echo "run=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "The change touches no web-service test app: no BC container started." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # bc-linux at the commit bc-leg.yml pins (bc_linux_ref there), with the same runner image as the legs above
+      - if: ${{ steps.affected.outputs.run == '1' }}
+        uses: actions/checkout@v4
+        with:
+          repository: aldevtools/MsDyn365Bc.On.Linux
+          ref: b657927202fbffd543c38661255a2a532dbb62aa
+          path: bc-linux
+      - if: ${{ steps.affected.outputs.run == '1' }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - if: ${{ steps.affected.outputs.run == '1' }}
+        name: Run the web-service tests
+        env:
+          BCL: ${{ github.workspace }}/bc-linux
+          WORK: ${{ runner.temp }}/ws-work
+          BC_ARTIFACTS_DIR: ${{ runner.temp }}/artifact-cache
+          BC_VERSION: ${{ matrix.bc_version }}
+          BC_ARTIFACT_URL: ${{ matrix.bc_artifact_url }}
+          RUNTIME_VERSION: ${{ matrix.runtime }}
+          PREPROCESSOR_SYMBOLS: ${{ matrix.preprocessor_symbols }}
+          AL_TOOL_VERSION: "30.0.43.45776-beta"
+          BC_RUNNER_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+          BC_SQL_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+          JUNIT_OUT: ${{ runner.temp }}/junit-webservice.xml
+          WS_TEST_APPS: |
+            tests/al-language-webservice-probe 97880..97899
+            tests/al-language-webservice-geturl 97410..97419
+        run: bash .github/scripts/run-webservice-tests.sh
+      - if: ${{ always() && steps.affected.outputs.run == '1' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-webservice-${{ matrix.bc_version }}
+          path: ${{ runner.temp }}/junit-webservice.xml
+          if-no-files-found: warn
+          retention-days: 14
 
   # The results manifest of a green master run (CONTRIBUTING.md, "BC build and result provenance"): one JSON file, the
   # artifact results-manifest, that names the run, its commit and, per BC version, the build and the codeunits of each

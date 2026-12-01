@@ -756,5 +756,6 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 3869 to 3873 | AL0175 | On the AL compilers of BC 27, 28 and 29: an Integer `+=` RecRef.FieldIndex(1).Value(), KeyRef.FieldIndex(1).Value(), the Value() of a FieldRef a procedure returns and of a global FieldRef, and a named Integer return value `+=` FieldRef.Value() (al-runner issue 9283) |
 | 3874, 3875 | AL0175 | On the AL compilers of BC 27, 28 and 29: an Integer `+=` the Value() of a named FieldRef return value and of a var FieldRef parameter (al-runner issue 9283) |
 | 3876 | AL0133 | BC 28 and later, as 1634 (on the BC 27 leg AL 17 and 18 give AL0666, as 1633): a named RecordRef return value as the record of Page.Run, Page.RunModal and Report.Run (al-runner issue 9280) |
+| 3877 to 3879 | AL0192, AL0133, AL0371 | 3877 `KR.FieldCount();` as a statement on a local KeyRef (al-runner 9585); 3878 `B := XmlDocument.ReadFrom(OutS, XD);` with a local OutStream (al-runner 9586); 3879 the largest Decimal literal times 10 assigned to a Decimal (al-runner 9520; tests/al-language/types/decimal-integer/DecimalOverflowMore.al compiles the literal times 1) |
 
 Legacy Statistics compatibility: cases 2971 (extension anchor, AL0271) and 2972 (TestPage member, AL0132) apply from BC29. The public replacements are SalesOrderStatistics and SalesStatistics.
