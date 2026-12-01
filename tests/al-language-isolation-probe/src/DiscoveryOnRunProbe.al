@@ -15,6 +15,14 @@ namespace ALLanguage.IsolationProbe;
 // codeunits/run-onrun/DiscoveryOnRun.al) read 'found' and taken 2 in the run, and the SingleInstance counter 1 because their suite
 // fill runs in another session; this nightly shows whether the fill and the run share a session here (si 2). The second run (61301)
 // continues the numbers of the first (the sequence and the key stay): taken is then 3 and rows 3 in test 1.
+//
+// These cells declare no TestPermissions, like the Linux cells (an earlier version of this file set Disabled; that changed the route
+// and the permission set, so its readings could not be compared with the CI readings). "LT DO Share One" and "LT DO Share Two"
+// (X1, X2; table 61306, codeunits 61327 to 61329) share ONE sequence 'LTDOSEQSH' and write their readings in the failure message:
+// they show the order of the discovery OnRuns against the run's OnRuns. The Linux readings: both discovery OnRuns first (X1 took 1,
+// X2 took 2), then the runs (X1 took 3, X2 took 4).
+// The range 61300..61329 is shared with the isolation fixture: isolation-probe-results.py lists these cells as "(not in the fixture)"
+// in its per-test rows, and the fixture rows in the step of this probe. Noise only.
 
 table 61305 "LT DO Row"
 {
@@ -113,7 +121,6 @@ codeunit 61322 "LT DO Probe"
 codeunit 61323 "LT DO Cell A"
 {
     Subtype = Test;
-    TestPermissions = Disabled;
 
     trigger OnRun()
     begin
@@ -150,7 +157,6 @@ codeunit 61323 "LT DO Cell A"
 codeunit 61324 "LT DO Cell B"
 {
     Subtype = Test;
-    TestPermissions = Disabled;
 
     trigger OnRun()
     begin
@@ -193,7 +199,6 @@ codeunit 61324 "LT DO Cell B"
 codeunit 61325 "LT DO Cell C"
 {
     Subtype = Test;
-    TestPermissions = Disabled;
 
     [Test]
     procedure C1_NoOnRunTrigger()
@@ -208,7 +213,6 @@ codeunit 61325 "LT DO Cell C"
 codeunit 61326 "LT DO Reader"
 {
     Subtype = Test;
-    TestPermissions = Disabled;
 
     [Test]
     procedure R1_ReadsWhatIsLeft()
@@ -218,4 +222,93 @@ codeunit 61326 "LT DO Reader"
 
     var
         Probe: Codeunit "LT DO Probe";
+}
+
+table 61306 "LT DO Log"
+{
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; Source; Text[30]) { }
+        field(3; Info; Text[100]) { }
+    }
+    keys { key(PK; "Entry No.") { Clustered = true; } }
+}
+
+codeunit 61327 "LT DO Shared"
+{
+    // One sequence 'LTDOSEQSH' for the two codeunits that call SharedWork.
+    procedure SharedWork(P: Text; var State: Text; var Taken: BigInteger)
+    var
+        Log: Record "LT DO Log";
+    begin
+        if NumberSequence.Exists('LTDOSEQSH') then
+            State := 'found'
+        else begin
+            NumberSequence.Insert('LTDOSEQSH', 1, 1);
+            State := 'created';
+        end;
+        Taken := NumberSequence.Next('LTDOSEQSH');
+        Log.Init();
+        Log.Source := CopyStr(P, 1, 30);
+        Log.Info := State + ':' + Format(Taken);
+        Log.Insert();
+    end;
+
+    procedure LogRows(P: Text): Text
+    var
+        Log: Record "LT DO Log";
+        Result: Text;
+    begin
+        Log.SetRange(Source, P);
+        if Log.FindSet() then
+            repeat
+                Result += '[' + Log.Info + ']';
+            until Log.Next() = 0;
+        if Result = '' then
+            Result := 'none';
+        exit(Result);
+    end;
+}
+
+codeunit 61328 "LT DO Share One"
+{
+    Subtype = Test;
+
+    trigger OnRun()
+    begin
+        Shared.SharedWork('X1', State, Taken);
+    end;
+
+    [Test]
+    procedure X1_ReadsSharedSequence()
+    begin
+        Error('OBS X1 state=%1 taken=%2 log_x1=%3 log_x2=%4', State, Taken, Shared.LogRows('X1'), Shared.LogRows('X2'));
+    end;
+
+    var
+        Shared: Codeunit "LT DO Shared";
+        State: Text;
+        Taken: BigInteger;
+}
+
+codeunit 61329 "LT DO Share Two"
+{
+    Subtype = Test;
+
+    trigger OnRun()
+    begin
+        Shared.SharedWork('X2', State, Taken);
+    end;
+
+    [Test]
+    procedure X2_ReadsSharedSequence()
+    begin
+        Error('OBS X2 state=%1 taken=%2 log_x1=%3 log_x2=%4', State, Taken, Shared.LogRows('X1'), Shared.LogRows('X2'));
+    end;
+
+    var
+        Shared: Codeunit "LT DO Shared";
+        State: Text;
+        Taken: BigInteger;
 }

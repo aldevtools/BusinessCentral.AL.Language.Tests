@@ -1079,7 +1079,7 @@ jobs:
             --run "TestIsolation = Function (runner 61331)=xunit-runner-probe-function.xml" \
             --outdir test-results/runner-probe
 
-      # Discovery OnRun probe (AL Runner issue 9858): "LT DO Reader" (61326) and the cells 61323..61325 run in the
+      # Discovery OnRun probe (AL Runner issue 9858): "LT DO Reader" (61326), the cells 61323..61325 and the shared-sequence cells 61328, 61329 run in the
       # range 61300..61329 of the two isolation runs above; each failure message carries the readings.
       - name: Discovery OnRun probe -- per-test rows
         if: always()
