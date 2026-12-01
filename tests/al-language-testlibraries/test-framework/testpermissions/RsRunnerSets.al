@@ -84,6 +84,47 @@ codeunit 81658 "LT RS Probe"
         Observer.ObserveError('plain_proc_insert');
     end;
 
+    // Reads of the empty dependency table "LT Y19 Row" through a Record variable (the RecordRef reads are in ObserveTable).
+    procedure ObserveRecordReads(var Observer: Codeunit "Probe Observer")
+    begin
+        asserterror RecordFindFirst();
+        Observer.ObserveError('record_findfirst');
+        asserterror RecordIsEmpty();
+        Observer.ObserveError('record_isempty');
+        asserterror RecordCount();
+        Observer.ObserveError('record_count');
+        asserterror RecordGet();
+        Observer.ObserveError('record_get');
+    end;
+
+    local procedure RecordFindFirst()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Error('LT RS findfirst %1', Row.FindFirst());
+    end;
+
+    local procedure RecordIsEmpty()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Error('LT RS isempty %1', Row.IsEmpty());
+    end;
+
+    local procedure RecordCount()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Error('LT RS count %1', Row.Count());
+    end;
+
+    local procedure RecordGet()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Error('LT RS get %1', Row.Get(81656));
+    end;
+
     local procedure ReadThenFail(TableId: Integer)
     var
         RecRef: RecordRef;
@@ -244,6 +285,19 @@ codeunit 81659 "LT RS Runner Sets"
         Message('LT RS');
         Probe.ObserveTable(Observer, 'dep_row', Database::"LT Y19 Row");
         Probe.ObserveDependencyCode(Observer);
+        Observer.Finish();
+    end;
+
+    // The same empty dependency table, read through a Record variable: FindFirst, IsEmpty, Count, Get.
+    [Test]
+    [HandlerFunctions('RsMsg')]
+    procedure Rs_DepExtTable_NoSet_RecordReads()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT RS Probe";
+    begin
+        Message('LT RS');
+        Probe.ObserveRecordReads(Observer);
         Observer.Finish();
     end;
 
