@@ -267,7 +267,10 @@ with tempfile.TemporaryDirectory() as t:
     for bad in ('50100/A\tal-language/50100/B\n', 'al-language/x/A\tal-language/50100/B\n', 'al-language/50100/\tal-language/50100/B\n',
                 'al-language/50100/A\tmnc/0001-x\n', 'al-language/50100/A\n', 'codeunit-name/x/T\tcodeunit-name/50100/U\n',
                 'codeunit-name/50100/\tcodeunit-name/50100/U\n', 'codeunit-name/50100/T\tal-language/50100/U\n',
-                'codeunit-name/50100/T\tcodeunit-name/50101/U\n'):
+                'codeunit-name/50100/T\tcodeunit-name/50101/U\n',
+                # al-runtime-rs reads a codeunit id as a u32: a larger id would break its whole map
+                'al-language/4294967296/A\tal-language/50100/B\n',
+                'codeunit-name/4294967296/T\tcodeunit-name/4294967296/U\n'):
         rc, out = map_check(hdr, hdr + bad)
         expect(rc == 1 and any(l.startswith('BAD MAP LINE') for l in out), 'malformed line %r: %r' % (bad, out))
     rc, out = map_check(None, hdr + a)
