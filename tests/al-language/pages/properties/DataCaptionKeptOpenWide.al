@@ -19,6 +19,13 @@
 //     reads the controls, and invokes an action that closes the page.
 // Facts: for each count of rows and each shape, what the test reads after the open (controls, rows, log, the caller's state)
 //   is the same on the Pure and the Plain page; the Caption read shows what the expression returns.
+//   The Nav_*_Rows<n> cells (0 to 10 rows) compare Pure with Plain; the caption itself is read for Nav with 0, 1, 3 and 10 rows
+//   (after the walk over the rows), for Nav with three rows inserted in key order (1, 2, 3) and out of key order (3, 1, 2 and
+//   2, 3, 1), read right after the open, after the walk and after First, and for Prom with the source type Sales (the subscriber
+//   inserts one row) and Job (the subscriber inserts no row), read before and after the handler's Calc action.
+//   What BC did: the Nav page opens on the row inserted last, not on the first or last row of the key; the caption follows the
+//   current row (after the walk: the last row of the key; after First: the first). On Prom with no row at the open, the caption
+//   is the page caption alone, although the expression's codeunit already holds the text; after Calc adds rows it carries the text.
 // BC versions: 27.5, 28.5, 29.0
 
 table 82800 "DKW Entry"
@@ -113,12 +120,30 @@ codeunit 82803 "DKW Log"
         Lines: List of [Text];
         Rows: Integer;
         PurePage: Boolean;
+        InsertOrder: List of [Integer];
 
     procedure Wipe(NewRows: Integer; NewPure: Boolean)
     begin
         Clear(Lines);
+        Clear(InsertOrder);
         Rows := NewRows;
         PurePage := NewPure;
+    end;
+
+    // The Nav pages insert the rows with these entry numbers, in this order, instead of 1 .. RowsWanted().
+    procedure AddToInsertOrder(EntryNo: Integer)
+    begin
+        InsertOrder.Add(EntryNo);
+    end;
+
+    procedure InsertOrderCount(): Integer
+    begin
+        exit(InsertOrder.Count());
+    end;
+
+    procedure InsertOrderAt(Index: Integer): Integer
+    begin
+        exit(InsertOrder.Get(Index));
     end;
 
     procedure RowsWanted(): Integer
@@ -351,13 +376,21 @@ page 82808 "DKW Nav Pure"
         i: Integer;
     begin
         Log.Add('OnOpenPage doc=' + DocNoFilter);
-        for i := 1 to Log.RowsWanted() do begin
-            Rec.Init();
-            Rec."Entry No." := i;
-            Rec."Table Name" := 'T' + Format(i);
-            Rec."No. of Records" := i * 2;
-            Rec.Insert();
-        end;
+        if Log.InsertOrderCount() > 0 then
+            for i := 1 to Log.InsertOrderCount() do
+                InsertRow(Log.InsertOrderAt(i))
+        else
+            for i := 1 to Log.RowsWanted() do
+                InsertRow(i);
+    end;
+
+    local procedure InsertRow(EntryNo: Integer)
+    begin
+        Rec.Init();
+        Rec."Entry No." := EntryNo;
+        Rec."Table Name" := 'T' + Format(EntryNo);
+        Rec."No. of Records" := EntryNo * 2;
+        Rec.Insert();
     end;
 
     local procedure GetCaptionText(): Text
@@ -474,13 +507,21 @@ page 82809 "DKW Nav Plain"
         i: Integer;
     begin
         Log.Add('OnOpenPage doc=' + DocNoFilter);
-        for i := 1 to Log.RowsWanted() do begin
-            Rec.Init();
-            Rec."Entry No." := i;
-            Rec."Table Name" := 'T' + Format(i);
-            Rec."No. of Records" := i * 2;
-            Rec.Insert();
-        end;
+        if Log.InsertOrderCount() > 0 then
+            for i := 1 to Log.InsertOrderCount() do
+                InsertRow(Log.InsertOrderAt(i))
+        else
+            for i := 1 to Log.RowsWanted() do
+                InsertRow(i);
+    end;
+
+    local procedure InsertRow(EntryNo: Integer)
+    begin
+        Rec.Init();
+        Rec."Entry No." := EntryNo;
+        Rec."Table Name" := 'T' + Format(EntryNo);
+        Rec."No. of Records" := EntryNo * 2;
+        Rec.Insert();
     end;
 
     [IntegrationEvent(false, false)]
@@ -767,6 +808,40 @@ page 82813 "DKW Doc Lines"
                     PromPage.RunModal();
                 end;
             }
+            action(PromiseJobPure)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    View: Record "DKW Entry" temporary;
+                    PromPage: Page "DKW Prom Pure";
+                begin
+                    View.SetRange("Src Type", View."Src Type"::Job);
+                    View.SetRange("Src ID", Rec."Doc No.");
+                    View.SetRange("Src Line", Rec."Line No.");
+                    PromPage.SetSource(View."Src Type"::Job);
+                    PromPage.SetTableView(View);
+                    PromPage.RunModal();
+                end;
+            }
+            action(PromiseJobPlain)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    View: Record "DKW Entry" temporary;
+                    PromPage: Page "DKW Prom Plain";
+                begin
+                    View.SetRange("Src Type", View."Src Type"::Job);
+                    View.SetRange("Src ID", Rec."Doc No.");
+                    View.SetRange("Src Line", Rec."Line No.");
+                    PromPage.SetSource(View."Src Type"::Job);
+                    PromPage.SetTableView(View);
+                    PromPage.RunModal();
+                end;
+            }
             action(PromisePlain)
             {
                 ApplicationArea = All;
@@ -797,6 +872,7 @@ codeunit 82814 "DKW Tests"
         Log: Codeunit "DKW Log";
         Reads: Text;
         ReadCaption: Boolean;
+        ReadCaptionFirst: Boolean;
 
     local procedure NavHeader(var Header: Record "DKW Header")
     begin
@@ -1101,6 +1177,148 @@ codeunit 82814 "DKW Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Nav_Pure_Rows1_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('reads', NavRowsPure(1, true));
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2; # caption=DKW Nav Pure - Find - T1 # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nav_Pure_Rows10_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('reads', NavRowsPure(10, true));
+        Observer.Expect('reads', 'doc=DOC1 # date=01/05/30 # source enabled=Yes # rows=T1/2;T2/4;T3/6;T4/8;T5/10;T6/12;T7/14;T8/16;T9/18;T10/20; # caption=DKW Nav Pure - Find - T10 # log=OnOpenPage doc=DOC1 | after run # log after close=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
+    end;
+
+    // The rows are inserted with the given entry numbers in the given order (row Tn has entry number n; the key is the entry number).
+    // The caption is read right after the open (before the test moves the cursor), after the walk to the last row, and after First.
+    local procedure NavOrderPure(EntryNos: List of [Integer]): Text
+    var
+        Result: Text;
+        Header: Record "DKW Header";
+        P: TestPage "DKW Nav Pure";
+        Names: Text;
+        EntryNo: Integer;
+    begin
+        NavHeader(Header);
+        Log.Wipe(0, true);
+        foreach EntryNo in EntryNos do
+            Log.AddToInsertOrder(EntryNo);
+        P.Trap();
+        Header.NavigatePure();
+        Log.Add('after run');
+        Result += 'caption at open=' + P.Caption() + ' # ';
+        Result += 'row at open=' + P.TableCtl.Value + ' # ';
+        if P.First() then
+            repeat
+                Names += P.TableCtl.Value + '/' + P.CountCtl.Value + ';';
+            until not P.Next();
+        Result += 'rows=' + Names + ' # ';
+        Result += 'caption after walk=' + P.Caption() + ' # ';
+        P.First();
+        Result += 'caption after First=' + P.Caption() + ' # ';
+        Result += 'log=' + Log.Joined() + ' # ';
+        P.Close();
+        exit(Result);
+    end;
+
+    local procedure NavOrderPlain(EntryNos: List of [Integer]): Text
+    var
+        Result: Text;
+        Header: Record "DKW Header";
+        P: TestPage "DKW Nav Plain";
+        Names: Text;
+        EntryNo: Integer;
+    begin
+        NavHeader(Header);
+        Log.Wipe(0, false);
+        foreach EntryNo in EntryNos do
+            Log.AddToInsertOrder(EntryNo);
+        P.Trap();
+        Header.NavigatePlain();
+        Log.Add('after run');
+        Result += 'caption at open=' + P.Caption() + ' # ';
+        Result += 'row at open=' + P.TableCtl.Value + ' # ';
+        if P.First() then
+            repeat
+                Names += P.TableCtl.Value + '/' + P.CountCtl.Value + ';';
+            until not P.Next();
+        Result += 'rows=' + Names + ' # ';
+        Result += 'caption after walk=' + P.Caption() + ' # ';
+        P.First();
+        Result += 'caption after First=' + P.Caption() + ' # ';
+        Result += 'log=' + Log.Joined() + ' # ';
+        P.Close();
+        exit(Result);
+    end;
+
+    local procedure Order(A: Integer; B: Integer; C: Integer) EntryNos: List of [Integer]
+    begin
+        EntryNos.Add(A);
+        EntryNos.Add(B);
+        EntryNos.Add(C);
+    end;
+
+    // rows inserted in key order: T1, T2, T3.
+    [Test]
+    procedure Nav_Pure_Order123_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('reads', NavOrderPure(Order(1, 2, 3)));
+        Observer.Expect('reads', 'caption at open=DKW Nav Pure - Find - T3 # row at open=T3 # rows=T1/2;T2/4;T3/6; # caption after walk=DKW Nav Pure - Find - T3 # caption after First=DKW Nav Pure - Find - T1 # log=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nav_Plain_Order123_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('reads', NavOrderPlain(Order(1, 2, 3)));
+        Observer.Expect('reads', 'caption at open=DKW Nav Plain # row at open=T3 # rows=T1/2;T2/4;T3/6; # caption after walk=DKW Nav Plain # caption after First=DKW Nav Plain # log=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
+    end;
+
+    // rows inserted out of key order: T3, T1, T2 (last inserted T2, last in key order T3, first inserted T3, first in key order T1).
+    [Test]
+    procedure Nav_Pure_Order312_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('reads', NavOrderPure(Order(3, 1, 2)));
+        Observer.Expect('reads', 'caption at open=DKW Nav Pure - Find - T2 # row at open=T2 # rows=T1/2;T2/4;T3/6; # caption after walk=DKW Nav Pure - Find - T3 # caption after First=DKW Nav Pure - Find - T1 # log=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Nav_Plain_Order312_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('reads', NavOrderPlain(Order(3, 1, 2)));
+        Observer.Expect('reads', 'caption at open=DKW Nav Plain # row at open=T2 # rows=T1/2;T2/4;T3/6; # caption after walk=DKW Nav Plain # caption after First=DKW Nav Plain # log=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
+    end;
+
+    // rows inserted out of key order: T2, T3, T1 (last inserted T1, first inserted T2).
+    [Test]
+    procedure Nav_Pure_Order231_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('reads', NavOrderPure(Order(2, 3, 1)));
+        Observer.Expect('reads', 'caption at open=DKW Nav Pure - Find - T1 # row at open=T1 # rows=T1/2;T2/4;T3/6; # caption after walk=DKW Nav Pure - Find - T3 # caption after First=DKW Nav Pure - Find - T1 # log=OnOpenPage doc=DOC1 | after run # ');
+        Observer.Verify();
+    end;
+
     local procedure PromDoc()
     var
         Header: Record "DKW Header";
@@ -1191,10 +1409,93 @@ codeunit 82814 "DKW Tests"
         Observer.Verify();
     end;
 
+    // The Prom page with the source type Job: the subscriber that runs (DKW Sub Two) sets the caption text and inserts no row; the handler
+    // reads the caption before Calc (no rows) and after Calc and the walk.
+    [Test]
+    [HandlerFunctions('HPromPure')]
+    procedure Prom_Pure_Job_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: TestPage "DKW Doc";
+    begin
+        PromDoc();
+        Log.Wipe(0, true);
+        Reads := '';
+        ReadCaption := true;
+        ReadCaptionFirst := true;
+        Doc.OpenView();
+        Doc.Filter.SetFilter("No.", 'SO1');
+        Doc.Lines.PromiseJobPure.Invoke();
+        Log.Add('after run');
+        ReadCaption := false;
+        ReadCaptionFirst := false;
+        Observer.Observe('reads', Reads);
+        Observer.Observe('log', Log.Joined());
+        Doc.Close();
+        Observer.Expect('reads', 'cap0=DKW Prom Pure 1/1/2030/5.00;1/3/2030/4.00; srcid=SO1 accept=Yes cap=DKW Prom Pure - Job SO1');
+        Observer.Expect('log', 'OnOpenPage | H0 | H1 | OnClosePage accepted=Yes calc=Yes | after run');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HPromPlain')]
+    procedure Prom_Plain_Job_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: TestPage "DKW Doc";
+    begin
+        PromDoc();
+        Log.Wipe(0, false);
+        Reads := '';
+        ReadCaption := true;
+        ReadCaptionFirst := true;
+        Doc.OpenView();
+        Doc.Filter.SetFilter("No.", 'SO1');
+        Doc.Lines.PromiseJobPlain.Invoke();
+        Log.Add('after run');
+        ReadCaption := false;
+        ReadCaptionFirst := false;
+        Observer.Observe('reads', Reads);
+        Observer.Observe('log', Log.Joined());
+        Doc.Close();
+        Observer.Expect('reads', 'cap0=DKW Prom Plain 1/1/2030/5.00;1/3/2030/4.00; srcid=SO1 accept=Yes cap=DKW Prom Plain');
+        Observer.Expect('log', 'OnOpenPage | H0 | H1 | OnClosePage accepted=Yes calc=Yes | after run');
+        Observer.Verify();
+    end;
+
+    // The Prom page with the source type Sales (the subscriber inserts one row): the caption read before Calc.
+    [Test]
+    [HandlerFunctions('HPromPure')]
+    procedure Prom_Pure_Modal_CaptionFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Doc: TestPage "DKW Doc";
+    begin
+        PromDoc();
+        Log.Wipe(0, true);
+        Reads := '';
+        ReadCaption := true;
+        ReadCaptionFirst := true;
+        Doc.OpenView();
+        Doc.Filter.SetFilter("No.", 'SO1');
+        Doc.Lines.PromisePure.Invoke();
+        Log.Add('after run');
+        ReadCaption := false;
+        ReadCaptionFirst := false;
+        Observer.Observe('reads', Reads);
+        Observer.Observe('log', Log.Joined());
+        Doc.Close();
+        Observer.Expect('reads', 'cap0=DKW Prom Pure - Order SO1 1/1/2030/5.00;1/2/2030/9.00;1/3/2030/4.00; srcid=SO1 accept=Yes cap=DKW Prom Pure - Order SO1');
+        Observer.Expect('log', 'OnOpenPage | H0 | H1 | OnClosePage accepted=Yes calc=Yes | after run');
+        Observer.Verify();
+    end;
+
     [ModalPageHandler]
     procedure HPromPure(var P: TestPage "DKW Prom Pure")
     begin
         Log.Add('H0');
+        if ReadCaptionFirst then
+            Reads += 'cap0=' + P.Caption() + ' ';
         P.Calc.Invoke();
         if P.First() then
             repeat
@@ -1211,6 +1512,8 @@ codeunit 82814 "DKW Tests"
     procedure HPromPlain(var P: TestPage "DKW Prom Plain")
     begin
         Log.Add('H0');
+        if ReadCaptionFirst then
+            Reads += 'cap0=' + P.Caption() + ' ';
         P.Calc.Invoke();
         if P.First() then
             repeat
