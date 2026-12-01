@@ -1079,6 +1079,21 @@ jobs:
             --run "TestIsolation = Function (runner 61331)=xunit-runner-probe-function.xml" \
             --outdir test-results/runner-probe
 
+      # Discovery OnRun probe (AL Runner issue 9858): "LT DO Reader" (61326), the cells 61323..61325 and the shared-sequence cells 61328, 61329 run in the
+      # range 61300..61329 of the two isolation runs above; each failure message carries the readings.
+      - name: Discovery OnRun probe -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "Discovery OnRun probe (AL Runner issue 9858)" \
+            --note "Not part of the headline above. The tests fail on purpose; each failure message carries what the discovery run's OnRun left (sequence, key, rows, SingleInstance counter) as the cells read it under the runner." \
+            --fixture tests/al-language-isolation-probe/src/DiscoveryOnRunProbe.al \
+            --run "TestIsolation = Function (runner 61300)=xunit-isolation-function.xml" \
+            --run "TestIsolation = Codeunit control (runner 61301)=xunit-isolation-codeunit.xml" \
+            --outdir test-results/discovery-onrun
+
       # What Microsoft's Test Runner (130450) reports for a test codeunit's OnRun: the three tests of
       # "LT SW OnRun Reader" (97018) read the runner's own rows (SwOnRunRunner.al).
       - name: OnRun under Microsoft's Test Runner -- per-test rows
