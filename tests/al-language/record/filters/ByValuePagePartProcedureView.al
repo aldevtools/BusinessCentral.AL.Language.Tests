@@ -210,7 +210,8 @@ page 79055 "REC BVPP Item Card"
                 var
                     Callee: Codeunit "REC BVPP Callee";
                 begin
-                    CurrPage.Lines.Page.DescribeItem(Rec, 'action');
+                    CurrPage.Lines.Page.SetSlot('action');
+                    CurrPage.Lines.Page.DescribeItem(Rec);
                     Log.SetSlot('action caller', Callee.CallerView(Rec));
                 end;
             }
@@ -269,7 +270,8 @@ page 79055 "REC BVPP Item Card"
                 begin
                     LocalItem.SetFilter("Group Code", 'A');
                     LocalItem.FindSet();
-                    CurrPage.Lines.Page.DescribeItem(LocalItem, 'local to part');
+                    CurrPage.Lines.Page.SetSlot('local to part');
+                    CurrPage.Lines.Page.DescribeItem(LocalItem);
                     Log.SetSlot('local to part caller', Callee.CallerView(LocalItem));
                 end;
             }
@@ -283,13 +285,15 @@ page 79055 "REC BVPP Item Card"
         case Log.GetMode() of
             1:
                 begin
-                    CurrPage.Lines.Page.DescribeItem(Rec, 'get record');
+                    CurrPage.Lines.Page.SetSlot('get record');
+                    CurrPage.Lines.Page.DescribeItem(Rec);
                     Log.SetSlot('get record caller', Callee.CallerView(Rec));
                 end;
             2:
                 begin
                     Rec.SetFilter("Location Filter", 'L1');
-                    CurrPage.Lines.Page.DescribeItem(Rec, 'get record');
+                    CurrPage.Lines.Page.SetSlot('get record');
+                    CurrPage.Lines.Page.DescribeItem(Rec);
                     Log.SetSlot('get record caller', Callee.CallerView(Rec));
                 end;
         end;
@@ -328,12 +332,19 @@ page 79056 "REC BVPP Lines Part"
 
     var
         Log: Codeunit "REC BVPP Log";
+        Slot: Text;
 
-    procedure DescribeItem(Copy: Record "REC BVPP Item"; Slot: Text)
+    // One parameter, as the partner's procedure: the slot comes from SetSlot.
+    procedure DescribeItem(Copy: Record "REC BVPP Item")
     var
         Callee: Codeunit "REC BVPP Callee";
     begin
         Log.SetSlot(Slot, Callee.Describe(Copy));
+    end;
+
+    procedure SetSlot(NewSlot: Text)
+    begin
+        Slot := NewSlot;
     end;
 }
 
