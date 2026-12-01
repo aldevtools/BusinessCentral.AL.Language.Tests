@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79043 (OVHP Row, OVHP Card, OVHP Subscribers,
-//   OVHP Page Publisher Tests)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79044 (OVHP Row, OVHP Card, OVHP Subscribers,
+//   OVHP Page Publisher Tests, OVHP Manual Subscribers)
 // local object: an event publisher of a page, with a var Option parameter, that the page raises itself and a subscriber
 //   hears, is what is under test.
 // Probe (al-runner issue 9838, follow-up of OptionVarMemberlessHeard.al, which measured a codeunit publisher raised from a
@@ -17,12 +17,15 @@
 //   that is not open.
 //   Callers in each: a memberless local holding 1, a local First,Second,Third holding Second; in OnOpenPage also a
 //   memberless local holding 7 (past the publisher's members), a memberless page global holding 1 and a page global
-//   First,Second,Third holding Second.
+//   First,Second,Third holding Second. In OnOpenPage too: two more publishers whose only subscribers are in a codeunit with
+//   EventSubscriberInstance = Manual (one takes only the other var parameter, one reads the Option and stores R), raised
+//   with the subscriber bound by BindSubscription and with it not bound.
 // Facts: values are Format|ordinal, 'seen>after' is what the subscriber saw, then the caller's variable after the call.
-//   Expected literals are what BC returned (see BC versions).
+//   Expected literals are what BC returned (see BC versions). A bound manual subscriber answers as a static one; while it
+//   is not bound nothing runs and the caller keeps its value.
 // Skipped cells: a page publisher raised from a codeunit (a page's event publisher is called only through a page
 //   variable, which is the global-procedure cell), a page subscriber, and the other event contracts (BusinessEvent,
-//   IncludeSender, GlobalVarAccess, Isolated, manual subscribers), which OptionVarMemberlessHeard.al keeps for a codeunit.
+//   IncludeSender, GlobalVarAccess, Isolated), which OptionVarMemberlessHeard.al keeps for a codeunit.
 // BC versions: measured on 29.0 (local Windows BC tier, OnPrem w1). The corpus CI run of the pull request measures 27.5, 28.5 and 29.0.
 table 79040 "OVHP Row"
 {
@@ -57,6 +60,7 @@ page 79041 "OVHP Card"
             field(ActionLog; ActionLog) { ApplicationArea = All; Editable = false; }
             field(LocalProcLog; LocalProcLog) { ApplicationArea = All; Editable = false; }
             field(GlobalsLog; GlobalsLog) { ApplicationArea = All; Editable = false; }
+            field(ManualLog; ManualLog) { ApplicationArea = All; Editable = false; }
         }
     }
 
@@ -145,6 +149,20 @@ page 79041 "OVHP Card"
         GlobalsLog += 'GW written:' + Seen + '>' + Format(GlobalW) + '|' + Format(GlobalW, 0, 2);
 
         RaiseFromLocalProcedure();
+
+        // Heard only by a manual subscriber, bound or not.
+        Ran := false;
+        M1 := 1;
+        OnManualIgnored(M1, Ran);
+        ManualLog := 'M ignored ' + Format(Ran) + ':' + Format(M1) + '|' + Format(M1, 0, 2) + ';';
+        Seen := '';
+        M3 := 1;
+        OnManualWritten(M3, Seen);
+        ManualLog += 'M written:' + Seen + '>' + Format(M3) + '|' + Format(M3, 0, 2) + ';';
+        Seen := '';
+        W3 := W3::Second;
+        OnManualWritten(W3, Seen);
+        ManualLog += 'W written:' + Seen + '>' + Format(W3) + '|' + Format(W3, 0, 2);
     end;
 
     trigger OnAfterGetRecord()
@@ -184,6 +202,7 @@ page 79041 "OVHP Card"
         ActionLog: Text;
         LocalProcLog: Text;
         GlobalsLog: Text;
+        ManualLog: Text;
         GlobalM: Option;
         GlobalW: Option First,Second,Third;
 
@@ -225,6 +244,16 @@ page 79041 "OVHP Card"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnManualIgnored(var Value: Option P,Q,R; var Ran: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnManualWritten(var Value: Option P,Q,R; var Seen: Text)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnHeardIgnored(var Value: Option P,Q,R; var Ran: Boolean)
     begin
     end;
@@ -256,6 +285,27 @@ codeunit 79042 "OVHP Subscribers"
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"OVHP Card", 'OnHeardWritten', '', false, false)]
+    local procedure HandleWritten(var Value: Option P,Q,R; var Seen: Text)
+    begin
+        Seen := Format(Value) + '|' + Format(Value, 0, 2);
+        Value := Value::R;
+        Seen += '~' + Format(Value) + '|' + Format(Value, 0, 2);
+    end;
+}
+
+// The manual subscribers: the test binds them with BindSubscription (the shape of a partner app whose manual subscriber
+// of Work Center Load's OnBeforeOpenPage takes only AmountType).
+codeunit 79044 "OVHP Manual Subscribers"
+{
+    EventSubscriberInstance = Manual;
+
+    [EventSubscriber(ObjectType::Page, Page::"OVHP Card", 'OnManualIgnored', '', false, false)]
+    local procedure HandleIgnored(var Ran: Boolean)
+    begin
+        Ran := true;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"OVHP Card", 'OnManualWritten', '', false, false)]
     local procedure HandleWritten(var Value: Option P,Q,R; var Seen: Text)
     begin
         Seen := Format(Value) + '|' + Format(Value, 0, 2);
@@ -345,6 +395,37 @@ codeunit 79043 "OVHP Page Publisher Tests"
         Initialize();
         Observer.Observe('global procedure', CardPage.RaiseAll());
         Observer.Expect('global procedure', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PagePublisher_FromOnOpenPage_HeardByBoundManualSubscriber()
+    var
+        Observer: Codeunit "Probe Observer";
+        Manual: Codeunit "OVHP Manual Subscribers";
+        Card: TestPage "OVHP Card";
+    begin
+        Initialize();
+        BindSubscription(Manual);
+        Card.OpenView();
+        Observer.Observe('bound', Card.ManualLog.Value());
+        Card.Close();
+        UnbindSubscription(Manual);
+        Observer.Expect('bound', 'M ignored Yes:1|1;M written:Q|1~R|2>2|2;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PagePublisher_FromOnOpenPage_ManualSubscriberNotBound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "OVHP Card";
+    begin
+        Initialize();
+        Card.OpenView();
+        Observer.Observe('not bound', Card.ManualLog.Value());
+        Card.Close();
+        Observer.Expect('not bound', 'M ignored No:1|1;M written:>1|1;W written:>Second|1');
         Observer.Verify();
     end;
 }
