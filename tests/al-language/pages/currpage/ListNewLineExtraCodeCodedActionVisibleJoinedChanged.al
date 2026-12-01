@@ -4,8 +4,8 @@
 //   table field's OnValidate inserts the page's new line, and whose action's Visible joins two comparisons of fields the page's
 //   code writes, is what is under test
 // Fixtures used: own tables 85911 to 85913, pages 85916 to 85918, 85920, 85922, 85925, 85927, 85929, 85931, 85933, 85935,
-//   85937, codeunits 85914 and 85915, 85919, 85921, 85923, 85926, 85928, 85930, 85932, 85934, 85936, 85938, test codeunits
-//   85924
+//   85937, 85939, codeunits 85914 and 85915, 85919, 85921, 85923, 85926, 85928, 85930, 85932, 85934, 85936, 85938, 85940 and
+//   85941, test codeunit 85924, enum 85910
 // Probe (review of al-runner pull request 9735, 2026-12-01 16:28Z): the objects and tests of
 //   ListNewLineExtraCodeCodedActionVisibleJoined.al (pull request 1720, prefix LT NS2 here), line for line, with the fields the
 //   MarkLine action's Visible compares written while the page is open. On the and-form page (Visible = (Rec.Source =
@@ -15,12 +15,15 @@
 //   Source No. to 1 (false); on the or-form page true on the new line it sets Source to Manual (false). A fifth page, the
 //   and-form one, writes Source and Source No. through a second record in StampMark, after the landing's SaveRecord, and its
 //   CurrPage.Update(false) reads them (true). Four more pages, one of each of the four, write them at the later SetValue
-//   instead, in Value's OnValidate before its CurrPage.SaveRecord(), with the same writes and the same results. No test touches
-//   the action. The readings and the expected values are those of ListNewLineExtraCodeCodedActionVisibleJoined.al, with one
-//   more reading, the line's stored Source and Source No. (the expression's operands after the writes). Measured on a local BC
-//   29.1 OnPrem w1 container.
-// Not measured: a change through another record at the later SetValue; an invoked action; a field control's Visible, Enabled or
-//   Editable that changes; other joins (as in ListNewLineExtraCodeCodedActionVisibleJoined.al).
+//   instead, in Value's OnValidate before its CurrPage.SaveRecord(), with the same writes and the same results. A tenth page,
+//   the and-form one false on the new line, writes them through another record at the later SetValue: its Applier, after it
+//   modifies the line through Rec, writes Source and Source No. through a second record, and Value's CurrPage.Update(false)
+//   reads them (true). No test touches the action. The readings and the expected values are those of
+//   ListNewLineExtraCodeCodedActionVisibleJoined.al, with one more reading, the line's stored Source and Source No. (the
+//   expression's operands after the writes). Measured on a local BC 29.1 OnPrem w1 container.
+// Not measured: an action invoked or read; a change through another record on the or-form pages or one that turns the
+//   expression false, at either SetValue; a field control's Visible, Enabled or Editable that changes; other joins (as in
+//   ListNewLineExtraCodeCodedActionVisibleJoined.al).
 // BC versions: 27, 28, 29
 enum 85910 "LT NS2 Source"
 {
@@ -691,6 +694,21 @@ codeunit 85924 "LT NS2 Tests"
         Check('source', 'None/1;', Sources());
     end;
 
+    [Test]
+    [HandlerFunctions('LaterThroughHandler')]
+    procedure NewLine_ActionVisibleAndTurnsTrueThroughAnotherRecordAtTheLaterSetValue_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NS2 Later Through Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('source', 'Manual/1;', Sources());
+    end;
+
     [ModalPageHandler]
     procedure LinesHandler(var Lines: TestPage "LT NS2 Lines")
     begin
@@ -797,6 +815,19 @@ codeunit 85924 "LT NS2 Tests"
 
     [ModalPageHandler]
     procedure LaterAndFalseHandler(var Lines: TestPage "LT NS2 Later And False Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LaterThroughHandler(var Lines: TestPage "LT NS2 Later Through Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -1877,5 +1908,166 @@ codeunit 85938 "LT NS2 Later And False Opener"
     begin
         Line.SetRange("Group Code", GroupCode);
         Page.RunModal(Page::"LT NS2 Later And False Lines", Line);
+    end;
+}
+
+// The probe's and-form page false on the new line whose later SetValue turns the expression true through another record:
+// the Through Applier writes Source and Source No. of the line through a second record, and Value's CurrPage.Update(false)
+// reads them.
+page 85939 "LT NS2 Later Through Lines"
+{
+    PageType = List;
+    SourceTable = "LT NS2 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NS2 Stamper";
+                        Applier: Codeunit "LT NS2 Through Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NS2 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NS2 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NS2 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+                Visible = (Rec.Source = Rec.Source::Manual) and (Rec."Source No." <> 0);
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NS2 Line")
+    var
+        Other: Record "LT NS2 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 85940 "LT NS2 Later Through Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NS2 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NS2 Later Through Lines", Line);
+    end;
+}
+
+// Marks a line as applied, through the record it is given, then writes Source and Source No. of the line through a second
+// record.
+codeunit 85941 "LT NS2 Through Applier"
+{
+    procedure Apply(var Line: Record "LT NS2 Line")
+    var
+        Other: Record "LT NS2 Line";
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Source := Other.Source::Manual;
+        Other."Source No." := 1;
+        Other.Modify();
     end;
 }
