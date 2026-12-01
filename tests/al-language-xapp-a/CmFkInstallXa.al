@@ -350,6 +350,7 @@ codeunit 96292 "LT CMFK Hub"
                 Keys.Add(FeatureKey.ID, Format(FeatureKey.Enabled));
             until FeatureKey.Next() = 0;
     end;
+
     // Reads the probe above does not make (al-runner issue 6924, second probe: tests/al-language/install-upgrade/install-triggers/
     // CmFkInstallUnmeasured.al). Items start with 'u'; a read that raises notes 'raised <code>' (never 'error', so the error count
     // of CmFkInstallTests.al stays about its own reads).

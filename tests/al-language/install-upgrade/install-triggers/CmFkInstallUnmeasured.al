@@ -16,7 +16,8 @@
 //   test codeunit. CI installs D before B, but the facts are asserted as relations to what NavApp.GetModuleInfo finds in the same
 //   session, so they hold in either order.
 //   Environment values (row counts, ids of the System app, feature key texts) are never asserted; only relations to the test session.
-// Measured on BC 29.0 (BC on Linux, local observe of the CI leg), 2026-11-30; 27.5 and 28.5: see the pull request:
+// Measured on BC 27.5, 28.5 and 29.0 (the CI legs of this pull request; the test session and the install sessions of A, B and D), 2026-11-30.
+//   The main app installs after A, B and D, so in their install sessions it has no CodeUnit Metadata row yet ("... of the main app has a row" = No).
 //   - In the install code of A, B and D, per company and per database, and in A's OnCompanyOpen subscriber in the install sessions
 //     of A, B and D: a target codeunit has a CodeUnit Metadata row exactly when NavApp.GetModuleInfo finds its app (the rule of
 //     CmFkInstallTests.al), and a row that is there has the test session's SingleInstance, InherentPermissions,
@@ -450,6 +451,8 @@ codeunit 75665 "LT CMFK Unmeasured Tests"
         end;
         Observer.Observe('B install: row of D test codeunit agrees with module info', BSeesD);
         Observer.Observe('D install: row of B test codeunit agrees with module info', DSeesB);
+        // Get(1) needs at least one company with an install run for B and for D; the 'B co probed' notes of the other tests
+        // observe that count first, so a run with no company fails there before this line.
         Observer.Observe('exactly one of B and D found the other', Format(
             (Val('B', 'co', Companies('B', 'co').Get(1), 'mod:D') = Format(true)) <>
             (Val('D', 'co', Companies('D', 'co').Get(1), 'mod:B') = Format(true))));
