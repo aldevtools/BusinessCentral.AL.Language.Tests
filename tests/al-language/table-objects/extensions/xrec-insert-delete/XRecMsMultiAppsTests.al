@@ -13,6 +13,11 @@
 //   table procedure's xRec (rp) in each. Calls: Insert(true), Insert(), Insert(false), Delete(true), DeleteAll(true); this app's
 //   extension writing Rec, assigning xRec := Rec or writing a field of xRec in its OnBefore trigger; subscribers;
 //   RecordRef.Insert(true); TestPage.OpenNew.
+// Facts (BC 27.5, 28.5 and 29.0 gave the same values): with extensions from several apps, each trigger kind runs the extensions in
+//   the same app order (in the corpus CI app set: XApp B, XApp D, XApp C, then this app), and the table's own OnInsert/OnDelete runs
+//   between the OnBefore and the On triggers of the extensions, the same for XApp A's tables and for the three Microsoft tables
+//   with two, three and four extensions. xRec is the copy of Rec taken before the first trigger; an extension's write to Rec, its
+//   xRec := Rec and its write to an xRec field are seen only by the triggers that run after it, also across apps.
 // Not measured: xRec in a Microsoft table's own OnInsert and OnDelete (Standard Text, Warehouse Class and Special Equipment raise
 //   no event that hands their trigger's xRec out, and their code cannot be changed; Customer's OnAfterOnInsert is measured in
 //   XRecMsMultiCustTests.al); Insert and Delete of a normal (not temporary) record inside a TryFunction (the test session runs
@@ -116,7 +121,18 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '10');
+        Observer.Expect('l1', 'B.3.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'D.3.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'M.3.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'T3.I r=1/42/A x=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.3.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'D.3.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'M.3.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'B.3.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'D.3.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l10', 'M.3.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -131,7 +147,18 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'CHG';
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '10');
+        Observer.Expect('l1', 'B.3.BD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l2', 'D.3.BD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l3', 'M.3.BD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l4', 'T3.D r=1/42/CHG x=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l5', 'B.3.D r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l6', 'D.3.D r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l7', 'M.3.D r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l8', 'B.3.AD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l9', 'D.3.AD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l10', 'M.3.AD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Verify();
     end;
 
     [Test]
@@ -146,7 +173,29 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.DeleteAll(true);
         ObserveLog(Observer);
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'B.3.BD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l2', 'D.3.BD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l3', 'M.3.BD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l4', 'T3.D r=1/10/A x=1/10/A rp=1/10/A');
+        Observer.Expect('l5', 'B.3.D r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l6', 'D.3.D r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l7', 'M.3.D r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l8', 'B.3.AD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l9', 'D.3.AD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l10', 'M.3.AD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l11', 'B.3.BD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l12', 'D.3.BD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l13', 'M.3.BD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l14', 'T3.D r=2/20/B x=2/20/B rp=2/20/B');
+        Observer.Expect('l15', 'B.3.D r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l16', 'D.3.D r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l17', 'M.3.D r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l18', 'B.3.AD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l19', 'D.3.AD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l20', 'M.3.AD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -163,7 +212,18 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '10');
+        Observer.Expect('l1', 'B.3.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'D.3.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'M.3.BI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'T3.I r=1/42/EXTW x=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.3.I r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'D.3.I r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'M.3.I r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'B.3.AI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'D.3.AI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l10', 'M.3.AI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -179,7 +239,21 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'D.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'C.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'M.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'T4.I r=1/42/A x=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'B.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'D.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'C.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'M.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l10', 'B.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l11', 'D.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l12', 'C.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l13', 'M.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -196,7 +270,23 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '15');
+        Observer.Expect('l1', 'S4.BI r=1/42/A rt=Yes rp=1/42/A');
+        Observer.Expect('l2', 'B.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'D.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'C.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'M.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'T4.I r=1/42/A x=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'D.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'C.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l10', 'M.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l11', 'B.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l12', 'D.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l13', 'C.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l14', 'M.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l15', 'S4.AI r=1/42/A rt=Yes rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -214,7 +304,11 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Insert();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S4.BI r=1/42/A rt=No rp=1/42/A');
+        Observer.Expect('l2', 'S4.AI r=1/42/A rt=No rp=1/42/A');
+        Observer.Expect('stored', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -232,7 +326,11 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Insert(false);
         ObserveLog(Observer);
         Observer.Observe('stored', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S4.BI r=1/42/A rt=No rp=1/42/A');
+        Observer.Expect('l2', 'S4.AI r=1/42/A rt=No rp=1/42/A');
+        Observer.Expect('stored', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +345,21 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'CHG';
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l2', 'D.4.BD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l3', 'C.4.BD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l4', 'M.4.BD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l5', 'T4.D r=1/42/CHG x=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l6', 'B.4.D r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l7', 'D.4.D r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l8', 'C.4.D r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l9', 'M.4.D r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l10', 'B.4.AD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l11', 'D.4.AD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l12', 'C.4.AD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Expect('l13', 'M.4.AD r=1/42/CHG x=1/42/CHG lp=1/42/CHG rp=1/42/CHG');
+        Observer.Verify();
     end;
 
     [Test]
@@ -262,7 +374,23 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Get(1);
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '15');
+        Observer.Expect('l1', 'S4.BD r=1/42/A rt=Yes rp=1/42/A');
+        Observer.Expect('l2', 'B.4.BD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'D.4.BD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'C.4.BD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'M.4.BD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'T4.D r=1/42/A x=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.4.D r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'D.4.D r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'C.4.D r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l10', 'M.4.D r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l11', 'B.4.AD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l12', 'D.4.AD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l13', 'C.4.AD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l14', 'M.4.AD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l15', 'S4.AD r=1/42/A rt=Yes rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -278,7 +406,11 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Delete(false);
         ObserveLog(Observer);
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S4.BD r=1/42/A rt=No rp=1/42/A');
+        Observer.Expect('l2', 'S4.AD r=1/42/A rt=No rp=1/42/A');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -293,16 +425,37 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.DeleteAll(true);
         ObserveLog(Observer);
         Observer.Observe('left', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '26');
+        Observer.Expect('l1', 'B.4.BD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l2', 'D.4.BD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l3', 'C.4.BD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l4', 'M.4.BD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l5', 'T4.D r=1/10/A x=1/10/A rp=1/10/A');
+        Observer.Expect('l6', 'B.4.D r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l7', 'D.4.D r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l8', 'C.4.D r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l9', 'M.4.D r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l10', 'B.4.AD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l11', 'D.4.AD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l12', 'C.4.AD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l13', 'M.4.AD r=1/10/A x=1/10/A lp=1/10/A rp=1/10/A');
+        Observer.Expect('l14', 'B.4.BD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l15', 'D.4.BD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l16', 'C.4.BD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l17', 'M.4.BD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l18', 'T4.D r=2/20/B x=2/20/B rp=2/20/B');
+        Observer.Expect('l19', 'B.4.D r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l20', 'D.4.D r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l21', 'C.4.D r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l22', 'M.4.D r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l23', 'B.4.AD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l24', 'D.4.AD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l25', 'C.4.AD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('l26', 'M.4.AD r=2/20/B x=2/20/B lp=2/20/B rp=2/20/B');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Multi4_DeleteAll_True_NoFilter_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Multi4_Insert_True_ExtWritesName()
@@ -319,7 +472,22 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Insert(true);
         ObserveLog(Observer);
         Observer.Observe('caller', Log.Fmt(Format(Row."Entry No."), Format(Row.Serial), Row.Name));
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'D.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'C.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'M.4.BI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'T4.I r=1/42/EXTW x=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'B.4.I r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'D.4.I r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'C.4.I r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'M.4.I r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l10', 'B.4.AI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l11', 'D.4.AI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l12', 'C.4.AI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l13', 'M.4.AI r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('caller', '1/42/EXTW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -334,7 +502,21 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Get(1);
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'D.4.BD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'C.4.BD r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'M.4.BD r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'T4.D r=1/42/EXTW x=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'B.4.D r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'D.4.D r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'C.4.D r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'M.4.D r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l10', 'B.4.AD r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l11', 'D.4.AD r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l12', 'C.4.AD r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l13', 'M.4.AD r=1/42/EXTW x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -351,16 +533,23 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l2', 'D.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l3', 'C.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l4', 'M.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l5', 'T4.I r=1/42/A x=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l6', 'B.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l7', 'D.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l8', 'C.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l9', 'M.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l10', 'B.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l11', 'D.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l12', 'C.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l13', 'M.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xs0=No rs0=No se=Yes sref=No');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Multi4_Insert_True_ExtAssignsXRecFromRec_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Multi4_Insert_True_ExtWritesXRecField()
@@ -376,7 +565,21 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'D.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'C.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'M.4.BI r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Expect('l5', 'T4.I r=1/42/A x=1/42/XW rp=1/42/XW');
+        Observer.Expect('l6', 'B.4.I r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Expect('l7', 'D.4.I r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Expect('l8', 'C.4.I r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Expect('l9', 'M.4.I r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Expect('l10', 'B.4.AI r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Expect('l11', 'D.4.AI r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Expect('l12', 'C.4.AI r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Expect('l13', 'M.4.AI r=1/42/A x=1/42/XW lp=1/42/XW rp=1/42/XW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -395,24 +598,24 @@ codeunit 78156 "LT XRM Apps Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l2', 'D.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l3', 'C.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l4', 'M.4.BI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l5', 'T4.I r=1/42/A x=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes xg=0');
+        Observer.Expect('l6', 'B.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l7', 'D.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l8', 'C.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l9', 'M.4.I r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l10', 'B.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l11', 'D.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l12', 'C.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l13', 'M.4.AI r=1/42/A x=1/42/A lp=1/42/A rp=1/42/A xf=[Serial: 40..50] rf=[Serial: 40..50] xk=Name rk=Name xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Multi4_Insert_True_CallerFilter_Filters_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Multi4_Insert_True_CallerFilter_Filters_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Multi4_Insert_True_RecordRefOpen()
@@ -429,7 +632,21 @@ codeunit 78156 "LT XRM Apps Tests"
         RecRef.Insert(true);
         RecRef.Close();
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BI r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l2', 'D.4.BI r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l3', 'C.4.BI r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l4', 'M.4.BI r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l5', 'T4.I r=1/42/R x=1/42/R rp=1/42/R');
+        Observer.Expect('l6', 'B.4.I r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l7', 'D.4.I r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l8', 'C.4.I r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l9', 'M.4.I r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l10', 'B.4.AI r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l11', 'D.4.AI r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l12', 'C.4.AI r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Expect('l13', 'M.4.AI r=1/42/R x=1/42/R lp=1/42/R rp=1/42/R');
+        Observer.Verify();
     end;
 
     [Test]
@@ -447,7 +664,22 @@ codeunit 78156 "LT XRM Apps Tests"
         Card.Close();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(Row.Get(5)) + ' ' + Log.Fmt(Format(Row."Entry No."), Format(Row.Serial), Row.Name));
-        Observer.Finish();
+        Observer.Expect('lines', '13');
+        Observer.Expect('l1', 'B.4.BI r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l2', 'D.4.BI r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l3', 'C.4.BI r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l4', 'M.4.BI r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l5', 'T4.I r=5/0/ x=0/0/ rp=0/0/');
+        Observer.Expect('l6', 'B.4.I r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l7', 'D.4.I r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l8', 'C.4.I r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l9', 'M.4.I r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l10', 'B.4.AI r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l11', 'D.4.AI r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l12', 'C.4.AI r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('l13', 'M.4.AI r=5/0/ x=0/0/ lp=0/0/ rp=0/0/');
+        Observer.Expect('stored', 'Yes 5/42/P');
+        Observer.Verify();
     end;
 
     [Test]
@@ -462,7 +694,20 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Description := 'A';
         StdText.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'C.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'D.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'C.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'M.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'B.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'D.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l11', 'C.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l12', 'M.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -478,7 +723,22 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Description := 'A';
         StdText.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '14');
+        Observer.Expect('l1', 'SS.BI r=XRM1/A/ rt=Yes');
+        Observer.Expect('l2', 'B.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'D.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'C.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'M.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'B.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'D.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'C.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'M.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'B.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l11', 'D.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l12', 'C.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l13', 'M.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l14', 'SS.AI r=XRM1/A/ rt=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -495,7 +755,11 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Insert();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(StdText.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SS.BI r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SS.AI r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -512,7 +776,11 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Insert(false);
         ObserveLog(Observer);
         Observer.Observe('stored', Format(StdText.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SS.BI r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SS.AI r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -527,7 +795,20 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Description := 'CHG';
         StdText.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l2', 'D.S.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l3', 'C.S.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l4', 'M.S.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l5', 'B.S.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l6', 'D.S.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l7', 'C.S.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l8', 'M.S.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l9', 'B.S.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l10', 'D.S.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l11', 'C.S.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l12', 'M.S.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -542,7 +823,22 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Get('XRM1');
         StdText.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '14');
+        Observer.Expect('l1', 'SS.BD r=XRM1/A/ rt=Yes');
+        Observer.Expect('l2', 'B.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'D.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'C.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'M.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'B.S.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'D.S.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'C.S.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'M.S.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'B.S.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l11', 'D.S.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l12', 'C.S.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l13', 'M.S.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l14', 'SS.AD r=XRM1/A/ rt=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -558,7 +854,11 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Delete();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(StdText.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SS.BD r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SS.AD r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -574,16 +874,35 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.DeleteAll(true);
         ObserveLog(Observer);
         Observer.Observe('left', Format(StdText.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '24');
+        Observer.Expect('l1', 'B.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'C.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.S.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'D.S.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'C.S.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'M.S.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'B.S.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'D.S.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l11', 'C.S.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l12', 'M.S.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l13', 'B.S.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l14', 'D.S.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l15', 'C.S.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l16', 'M.S.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l17', 'B.S.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l18', 'D.S.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l19', 'C.S.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l20', 'M.S.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l21', 'B.S.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l22', 'D.S.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l23', 'C.S.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l24', 'M.S.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure StdText_DeleteAll_True_SetFilter_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure StdText_Insert_True_ExtWritesDescription()
@@ -599,7 +918,21 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Insert(true);
         ObserveLog(Observer);
         Observer.Observe('caller', StdText.Code + '/' + StdText.Description);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'C.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.S.BI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.S.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'D.S.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'C.S.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'M.S.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'B.S.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'D.S.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l11', 'C.S.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l12', 'M.S.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('caller', 'XRM1/EXTW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -614,7 +947,20 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Get('XRM1');
         StdText.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'C.S.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.S.BD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.S.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'D.S.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'C.S.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'M.S.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'B.S.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'D.S.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l11', 'C.S.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l12', 'M.S.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -630,7 +976,20 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Description := 'A';
         StdText.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l2', 'D.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l3', 'C.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l4', 'M.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l5', 'B.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l6', 'D.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l7', 'C.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l8', 'M.S.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l9', 'B.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l10', 'D.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l11', 'C.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l12', 'M.S.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -647,7 +1006,20 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Description := 'CHG';
         StdText.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l2', 'D.S.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l3', 'C.S.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l4', 'M.S.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l5', 'B.S.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l6', 'D.S.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l7', 'C.S.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l8', 'M.S.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l9', 'B.S.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l10', 'D.S.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l11', 'C.S.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l12', 'M.S.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -663,7 +1035,20 @@ codeunit 78156 "LT XRM Apps Tests"
         StdText.Description := 'A';
         StdText.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'C.S.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.S.BI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l5', 'B.S.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l6', 'D.S.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l7', 'C.S.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l8', 'M.S.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l9', 'B.S.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l10', 'D.S.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l11', 'C.S.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l12', 'M.S.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -681,7 +1066,20 @@ codeunit 78156 "LT XRM Apps Tests"
         RecRef.Insert(true);
         RecRef.Close();
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l2', 'D.S.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l3', 'C.S.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l4', 'M.S.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l5', 'B.S.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l6', 'D.S.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l7', 'C.S.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l8', 'M.S.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l9', 'B.S.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l10', 'D.S.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l11', 'C.S.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l12', 'M.S.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -698,7 +1096,21 @@ codeunit 78156 "LT XRM Apps Tests"
         Card.Close();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(StdText.Get('XRM5')) + ' ' + StdText.Code + '/' + StdText.Description);
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.S.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l2', 'D.S.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l3', 'C.S.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l4', 'M.S.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l5', 'B.S.I r=XRM5// x=// lp=//');
+        Observer.Expect('l6', 'D.S.I r=XRM5// x=// lp=//');
+        Observer.Expect('l7', 'C.S.I r=XRM5// x=// lp=//');
+        Observer.Expect('l8', 'M.S.I r=XRM5// x=// lp=//');
+        Observer.Expect('l9', 'B.S.AI r=XRM5// x=// lp=//');
+        Observer.Expect('l10', 'D.S.AI r=XRM5// x=// lp=//');
+        Observer.Expect('l11', 'C.S.AI r=XRM5// x=// lp=//');
+        Observer.Expect('l12', 'M.S.AI r=XRM5// x=// lp=//');
+        Observer.Expect('stored', 'Yes XRM5/P');
+        Observer.Verify();
     end;
 
     [Test]
@@ -713,7 +1125,14 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Description := 'A';
         WhseClass.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'M.W.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'B.W.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.W.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.W.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'M.W.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -729,7 +1148,16 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Description := 'A';
         WhseClass.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'SW.BI r=XRM1/A/ rt=Yes');
+        Observer.Expect('l2', 'B.W.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'M.W.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'B.W.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'M.W.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'B.W.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'M.W.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'SW.AI r=XRM1/A/ rt=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -746,7 +1174,11 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Insert();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(WhseClass.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SW.BI r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SW.AI r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -763,7 +1195,11 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Insert(false);
         ObserveLog(Observer);
         Observer.Observe('stored', Format(WhseClass.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SW.BI r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SW.AI r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -778,7 +1214,14 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Description := 'CHG';
         WhseClass.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l2', 'M.W.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l3', 'B.W.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l4', 'M.W.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l5', 'B.W.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l6', 'M.W.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -793,7 +1236,16 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Get('XRM1');
         WhseClass.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'SW.BD r=XRM1/A/ rt=Yes');
+        Observer.Expect('l2', 'B.W.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'M.W.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'B.W.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'M.W.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'B.W.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'M.W.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'SW.AD r=XRM1/A/ rt=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -809,7 +1261,11 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Delete();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(WhseClass.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SW.BD r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SW.AD r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -825,16 +1281,23 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.DeleteAll(true);
         ObserveLog(Observer);
         Observer.Observe('left', Format(WhseClass.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'B.W.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'M.W.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'B.W.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.W.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.W.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'M.W.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'B.W.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l8', 'M.W.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l9', 'B.W.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l10', 'M.W.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l11', 'B.W.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l12', 'M.W.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Whse_DeleteAll_True_SetFilter_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Whse_Insert_True_ExtWritesDescription()
@@ -850,7 +1313,15 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Insert(true);
         ObserveLog(Observer);
         Observer.Observe('caller', WhseClass.Code + '/' + WhseClass.Description);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'M.W.BI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'B.W.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.W.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.W.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'M.W.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('caller', 'XRM1/EXTW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -865,7 +1336,14 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Get('XRM1');
         WhseClass.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'M.W.BD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'B.W.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.W.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.W.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'M.W.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -881,7 +1359,14 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Description := 'A';
         WhseClass.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l2', 'M.W.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l3', 'B.W.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l4', 'M.W.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l5', 'B.W.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l6', 'M.W.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -898,7 +1383,14 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Description := 'CHG';
         WhseClass.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l2', 'M.W.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l3', 'B.W.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l4', 'M.W.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l5', 'B.W.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l6', 'M.W.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -914,7 +1406,14 @@ codeunit 78156 "LT XRM Apps Tests"
         WhseClass.Description := 'A';
         WhseClass.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'M.W.BI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l3', 'B.W.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l4', 'M.W.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l5', 'B.W.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l6', 'M.W.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -932,7 +1431,14 @@ codeunit 78156 "LT XRM Apps Tests"
         RecRef.Insert(true);
         RecRef.Close();
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l2', 'M.W.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l3', 'B.W.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l4', 'M.W.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l5', 'B.W.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l6', 'M.W.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -949,7 +1455,15 @@ codeunit 78156 "LT XRM Apps Tests"
         Card.Close();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(WhseClass.Get('XRM5')) + ' ' + WhseClass.Code + '/' + WhseClass.Description);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'B.W.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l2', 'M.W.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l3', 'B.W.I r=XRM5// x=// lp=//');
+        Observer.Expect('l4', 'M.W.I r=XRM5// x=// lp=//');
+        Observer.Expect('l5', 'B.W.AI r=XRM5// x=// lp=//');
+        Observer.Expect('l6', 'M.W.AI r=XRM5// x=// lp=//');
+        Observer.Expect('stored', 'Yes XRM5/P');
+        Observer.Verify();
     end;
 
     [Test]
@@ -964,7 +1478,17 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Description := 'A';
         SpecEquip.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'M.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'B.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'D.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'M.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'B.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'D.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'M.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -980,7 +1504,19 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Description := 'A';
         SpecEquip.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '11');
+        Observer.Expect('l1', 'SQ.BI r=XRM1/A/ rt=Yes');
+        Observer.Expect('l2', 'B.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'D.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'D.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'M.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'B.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'D.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'M.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l11', 'SQ.AI r=XRM1/A/ rt=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -997,7 +1533,11 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Insert();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(SpecEquip.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SQ.BI r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SQ.AI r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1014,7 +1554,11 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Insert(false);
         ObserveLog(Observer);
         Observer.Observe('stored', Format(SpecEquip.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SQ.BI r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SQ.AI r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1029,7 +1573,17 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Description := 'CHG';
         SpecEquip.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l2', 'D.Q.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l3', 'M.Q.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l4', 'B.Q.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l5', 'D.Q.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l6', 'M.Q.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l7', 'B.Q.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l8', 'D.Q.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Expect('l9', 'M.Q.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1044,7 +1598,19 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Get('XRM1');
         SpecEquip.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '11');
+        Observer.Expect('l1', 'SQ.BD r=XRM1/A/ rt=Yes');
+        Observer.Expect('l2', 'B.Q.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'D.Q.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'M.Q.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'B.Q.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'D.Q.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'M.Q.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'B.Q.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'D.Q.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'M.Q.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l11', 'SQ.AD r=XRM1/A/ rt=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1060,7 +1626,11 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Delete();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(SpecEquip.Get('XRM1')));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SQ.BD r=XRM1/A/ rt=No');
+        Observer.Expect('l2', 'SQ.AD r=XRM1/A/ rt=No');
+        Observer.Expect('stored', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1076,16 +1646,29 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.DeleteAll(true);
         ObserveLog(Observer);
         Observer.Observe('left', Format(SpecEquip.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '18');
+        Observer.Expect('l1', 'B.Q.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.Q.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'M.Q.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'B.Q.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'D.Q.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'M.Q.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'B.Q.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'D.Q.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'M.Q.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l10', 'B.Q.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l11', 'D.Q.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l12', 'M.Q.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l13', 'B.Q.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l14', 'D.Q.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l15', 'M.Q.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l16', 'B.Q.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l17', 'D.Q.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('l18', 'M.Q.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/');
+        Observer.Expect('left', '0');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Spec_DeleteAll_True_SetFilter_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Spec_Insert_True_ExtWritesDescription()
@@ -1101,7 +1684,18 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Insert(true);
         ObserveLog(Observer);
         Observer.Observe('caller', SpecEquip.Code + '/' + SpecEquip.Description);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'M.Q.BI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'B.Q.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'D.Q.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'M.Q.I r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'B.Q.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'D.Q.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'M.Q.AI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('caller', 'XRM1/EXTW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1116,7 +1710,17 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Get('XRM1');
         SpecEquip.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.Q.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'M.Q.BD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l4', 'B.Q.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l5', 'D.Q.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l6', 'M.Q.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l7', 'B.Q.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l8', 'D.Q.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l9', 'M.Q.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1132,7 +1736,17 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Description := 'A';
         SpecEquip.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l2', 'D.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l3', 'M.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l4', 'B.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l5', 'D.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l6', 'M.Q.I r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l7', 'B.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l8', 'D.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l9', 'M.Q.AI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1149,7 +1763,17 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Description := 'CHG';
         SpecEquip.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l2', 'D.Q.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l3', 'M.Q.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l4', 'B.Q.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l5', 'D.Q.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l6', 'M.Q.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l7', 'B.Q.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l8', 'D.Q.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Expect('l9', 'M.Q.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ xs0=No rs0=No se=Yes sref=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1165,7 +1789,17 @@ codeunit 78156 "LT XRM Apps Tests"
         SpecEquip.Description := 'A';
         SpecEquip.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l2', 'D.Q.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/');
+        Observer.Expect('l3', 'M.Q.BI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l4', 'B.Q.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l5', 'D.Q.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l6', 'M.Q.I r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l7', 'B.Q.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l8', 'D.Q.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Expect('l9', 'M.Q.AI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1183,7 +1817,17 @@ codeunit 78156 "LT XRM Apps Tests"
         RecRef.Insert(true);
         RecRef.Close();
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l2', 'D.Q.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l3', 'M.Q.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l4', 'B.Q.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l5', 'D.Q.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l6', 'M.Q.I r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l7', 'B.Q.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l8', 'D.Q.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Expect('l9', 'M.Q.AI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1200,6 +1844,17 @@ codeunit 78156 "LT XRM Apps Tests"
         Card.Close();
         ObserveLog(Observer);
         Observer.Observe('stored', Format(SpecEquip.Get('XRM5')) + ' ' + SpecEquip.Code + '/' + SpecEquip.Description);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.Q.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l2', 'D.Q.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l3', 'M.Q.BI r=XRM5// x=// lp=//');
+        Observer.Expect('l4', 'B.Q.I r=XRM5// x=// lp=//');
+        Observer.Expect('l5', 'D.Q.I r=XRM5// x=// lp=//');
+        Observer.Expect('l6', 'M.Q.I r=XRM5// x=// lp=//');
+        Observer.Expect('l7', 'B.Q.AI r=XRM5// x=// lp=//');
+        Observer.Expect('l8', 'D.Q.AI r=XRM5// x=// lp=//');
+        Observer.Expect('l9', 'M.Q.AI r=XRM5// x=// lp=//');
+        Observer.Expect('stored', 'Yes XRM5/P');
+        Observer.Verify();
     end;
 }

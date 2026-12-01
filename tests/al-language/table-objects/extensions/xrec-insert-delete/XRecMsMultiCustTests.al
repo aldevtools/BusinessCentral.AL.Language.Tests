@@ -8,6 +8,12 @@
 //   OnAfterOnInsert(var Customer; xCustomer) event hands the table trigger's xRec to a subscriber). Calls: Insert(true), Insert(),
 //   Insert(false), Delete(true), Delete(), Delete(false), DeleteAll(true) with SetRange; the extension's OnBefore trigger that writes
 //   Rec, assigns xRec := Rec or writes a field of xRec; a caller filter; RecordRef.Insert(true); TestPage.OpenNew.
+// Facts (BC 27.5, 28.5 and 29.0 gave the same values): order on Insert(true): OnBeforeInsertEvent subscriber, the extension's
+//   OnBeforeInsert, Customer's own OnInsert (its OnAfterOnInsert event), the extension's OnInsert, OnAfterInsert, OnAfterInsertEvent.
+//   xRec everywhere is the copy of Rec taken before the first trigger: Customer's OnInsert sets "Invoice Disc. Code" on Rec, and the
+//   extension's OnInsert and OnAfterInsert still see the old value in xRec. xRec.SystemId is null on a fresh insert and keeps the
+//   SystemId of the row the variable last read (after Get of another row). Delete(true) after Get and a field change: xRec holds the
+//   changed field. Writes to Rec and to xRec in the extension behave as on an own table.
 // Not measured: xRec in Customer's own OnDelete (no event of Customer hands the delete trigger's xRec out, and Microsoft's code
 //   cannot be changed); Insert and Delete of a normal (not temporary) record inside a TryFunction (the test session runs with
 //   DisableWriteInsideTryFunctions, so the write is an error before any trigger runs); Modify and Rename (other probes).
@@ -81,7 +87,15 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Insert(true);
         ObserveLog(Observer);
         Observer.Observe('caller', Log.Fmt(Cust."No.", Cust.Name, Cust."Invoice Disc. Code"));
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l2', 'E.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l3', 'T.AfterOnInsert r=XRM1/A/XRM1 x=XRM1/A/ xs0=Yes');
+        Observer.Expect('l4', 'E.I r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l5', 'E.AI r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l6', 'S.AI r=XRM1/A/XRM1 rt=Yes rp=XRM1/A/');
+        Observer.Expect('caller', 'XRM1/A/XRM1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -95,7 +109,11 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Insert();
         ObserveLog(Observer);
         ObserveStored(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('stored', 'XRM1/A/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -109,7 +127,11 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Insert(false);
         ObserveLog(Observer);
         ObserveStored(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('stored', 'XRM1/A/;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -125,7 +147,16 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Name := 'A';
         Cust.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.BI r=XRM9/OLD/ rt=No rp=XRM9/OLD/');
+        Observer.Expect('l2', 'S.AI r=XRM9/OLD/ rt=No rp=XRM9/OLD/');
+        Observer.Expect('l3', 'S.BI r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l4', 'E.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l5', 'T.AfterOnInsert r=XRM1/A/XRM1 x=XRM1/A/ xs0=No');
+        Observer.Expect('l6', 'E.I r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l7', 'E.AI r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l8', 'S.AI r=XRM1/A/XRM1 rt=Yes rp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -141,7 +172,16 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Delete(true);
         ObserveLog(Observer);
         ObserveStored(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l3', 'S.BD r=XRM1/CHG/ rt=Yes rp=XRM1/CHG/');
+        Observer.Expect('l4', 'E.BD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ rp=XRM1/CHG/');
+        Observer.Expect('l5', 'E.D r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ rp=XRM1/CHG/');
+        Observer.Expect('l6', 'E.AD r=XRM1/CHG/ x=XRM1/CHG/ lp=XRM1/CHG/ rp=XRM1/CHG/');
+        Observer.Expect('l7', 'S.AD r=XRM1/CHG/ rt=Yes rp=XRM1/CHG/');
+        Observer.Expect('stored', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -156,7 +196,16 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Delete(true);
         ObserveLog(Observer);
         ObserveStored(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l3', 'S.BD r=XRM1// rt=Yes rp=XRM1//');
+        Observer.Expect('l4', 'E.BD r=XRM1// x=XRM1// lp=XRM1// rp=XRM1//');
+        Observer.Expect('l5', 'E.D r=XRM1// x=XRM1// lp=XRM1// rp=XRM1//');
+        Observer.Expect('l6', 'E.AD r=XRM1// x=XRM1// lp=XRM1// rp=XRM1//');
+        Observer.Expect('l7', 'S.AD r=XRM1// rt=Yes rp=XRM1//');
+        Observer.Expect('stored', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -171,7 +220,13 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Delete();
         ObserveLog(Observer);
         ObserveStored(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l3', 'S.BD r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l4', 'S.AD r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('stored', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -186,7 +241,13 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Delete(false);
         ObserveLog(Observer);
         ObserveStored(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l3', 'S.BD r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l4', 'S.AD r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('stored', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -202,7 +263,23 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.DeleteAll(true);
         ObserveLog(Observer);
         ObserveStored(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '14');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l3', 'S.BI r=XRM2/B/ rt=No rp=XRM2/B/');
+        Observer.Expect('l4', 'S.AI r=XRM2/B/ rt=No rp=XRM2/B/');
+        Observer.Expect('l5', 'S.BD r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l6', 'E.BD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l7', 'E.D r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l8', 'E.AD r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l9', 'S.AD r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l10', 'S.BD r=XRM2/B/ rt=Yes rp=XRM2/B/');
+        Observer.Expect('l11', 'E.BD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/ rp=XRM2/B/');
+        Observer.Expect('l12', 'E.D r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/ rp=XRM2/B/');
+        Observer.Expect('l13', 'E.AD r=XRM2/B/ x=XRM2/B/ lp=XRM2/B/ rp=XRM2/B/');
+        Observer.Expect('l14', 'S.AD r=XRM2/B/ rt=Yes rp=XRM2/B/');
+        Observer.Expect('stored', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -217,7 +294,15 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Insert(true);
         ObserveLog(Observer);
         Observer.Observe('caller', Log.Fmt(Cust."No.", Cust.Name, Cust."Invoice Disc. Code"));
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l2', 'E.BI r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l3', 'T.AfterOnInsert r=XRM1/EXTW/XRM1 x=XRM1/A/ xs0=Yes');
+        Observer.Expect('l4', 'E.I r=XRM1/EXTW/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l5', 'E.AI r=XRM1/EXTW/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l6', 'S.AI r=XRM1/EXTW/XRM1 rt=Yes rp=XRM1/A/');
+        Observer.Expect('caller', 'XRM1/EXTW/XRM1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -232,7 +317,15 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Get('XRM1');
         Cust.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l3', 'S.BD r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l4', 'E.BD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l5', 'E.D r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l6', 'E.AD r=XRM1/EXTW/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/');
+        Observer.Expect('l7', 'S.AD r=XRM1/EXTW/ rt=Yes rp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -246,7 +339,14 @@ codeunit 78144 "LT XRM Cust Tests"
         NewCust(Cust, 'XRM1', 'A');
         Cust.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l2', 'E.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l3', 'T.AfterOnInsert r=XRM1/A/XRM1 x=XRM1/A/ xs0=No');
+        Observer.Expect('l4', 'E.I r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l5', 'E.AI r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xs0=No rs0=No se=Yes sref=No');
+        Observer.Expect('l6', 'S.AI r=XRM1/A/XRM1 rt=Yes rp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -260,7 +360,14 @@ codeunit 78144 "LT XRM Cust Tests"
         NewCust(Cust, 'XRM1', 'A');
         Cust.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l2', 'E.BI r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/ rp=XRM1/XW/');
+        Observer.Expect('l3', 'T.AfterOnInsert r=XRM1/A/XRM1 x=XRM1/XW/ xs0=Yes');
+        Observer.Expect('l4', 'E.I r=XRM1/A/XRM1 x=XRM1/XW/ lp=XRM1/XW/ rp=XRM1/XW/');
+        Observer.Expect('l5', 'E.AI r=XRM1/A/XRM1 x=XRM1/XW/ lp=XRM1/XW/ rp=XRM1/XW/');
+        Observer.Expect('l6', 'S.AI r=XRM1/A/XRM1 rt=Yes rp=XRM1/XW/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -275,7 +382,15 @@ codeunit 78144 "LT XRM Cust Tests"
         Cust.Get('XRM1');
         Cust.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l2', 'S.AI r=XRM1/A/ rt=No rp=XRM1/A/');
+        Observer.Expect('l3', 'S.BD r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l4', 'E.BD r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/ rp=XRM1/XW/');
+        Observer.Expect('l5', 'E.D r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/ rp=XRM1/XW/');
+        Observer.Expect('l6', 'E.AD r=XRM1/A/ x=XRM1/XW/ lp=XRM1/XW/ rp=XRM1/XW/');
+        Observer.Expect('l7', 'S.AD r=XRM1/A/ rt=Yes rp=XRM1/XW/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -289,7 +404,14 @@ codeunit 78144 "LT XRM Cust Tests"
         NewCust(Cust, 'XRM1', 'A');
         Cust.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S.BI r=XRM1/A/ rt=Yes rp=XRM1/A/');
+        Observer.Expect('l2', 'E.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l3', 'T.AfterOnInsert r=XRM1/A/XRM1 x=XRM1/A/ xs0=Yes');
+        Observer.Expect('l4', 'E.I r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l5', 'E.AI r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xs0=Yes rs0=No se=No sref=Yes');
+        Observer.Expect('l6', 'S.AI r=XRM1/A/XRM1 rt=Yes rp=XRM1/A/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -305,16 +427,13 @@ codeunit 78144 "LT XRM Cust Tests"
         NewCust(Cust, 'XRM1', 'A');
         Cust.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'E.BI r=XRM1/A/ x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xf=[No.: XRM1..XRM9] rf=[No.: XRM1..XRM9] xk=No. rk=No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l2', 'E.I r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xf=[No.: XRM1..XRM9] rf=[No.: XRM1..XRM9] xk=No. rk=No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l3', 'E.AI r=XRM1/A/XRM1 x=XRM1/A/ lp=XRM1/A/ rp=XRM1/A/ xf=[No.: XRM1..XRM9] rf=[No.: XRM1..XRM9] xk=No. rk=No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Insert_True_Customer_CallerFilter_Filters_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Insert_True_Customer_RecordRefOpen()
@@ -331,7 +450,14 @@ codeunit 78144 "LT XRM Cust Tests"
         RecRef.Insert(true);
         RecRef.Close();
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S.BI r=XRM1/R/ rt=Yes rp=XRM1/R/');
+        Observer.Expect('l2', 'E.BI r=XRM1/R/ x=XRM1/R/ lp=XRM1/R/ rp=XRM1/R/');
+        Observer.Expect('l3', 'T.AfterOnInsert r=XRM1/R/XRM1 x=XRM1/R/ xs0=Yes');
+        Observer.Expect('l4', 'E.I r=XRM1/R/XRM1 x=XRM1/R/ lp=XRM1/R/ rp=XRM1/R/');
+        Observer.Expect('l5', 'E.AI r=XRM1/R/XRM1 x=XRM1/R/ lp=XRM1/R/ rp=XRM1/R/');
+        Observer.Expect('l6', 'S.AI r=XRM1/R/XRM1 rt=Yes rp=XRM1/R/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -347,6 +473,14 @@ codeunit 78144 "LT XRM Cust Tests"
         Card.Close();
         ObserveLog(Observer);
         ObserveStored(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S.BI r=XRM5//XRM5 rt=Yes rp=//');
+        Observer.Expect('l2', 'E.BI r=XRM5//XRM5 x=// lp=// rp=//');
+        Observer.Expect('l3', 'T.AfterOnInsert r=XRM5//XRM5 x=// xs0=Yes');
+        Observer.Expect('l4', 'E.I r=XRM5//XRM5 x=// lp=// rp=//');
+        Observer.Expect('l5', 'E.AI r=XRM5//XRM5 x=// lp=// rp=//');
+        Observer.Expect('l6', 'S.AI r=XRM5//XRM5 rt=Yes rp=//');
+        Observer.Expect('stored', 'XRM5/P/XRM5;');
+        Observer.Verify();
     end;
 }
