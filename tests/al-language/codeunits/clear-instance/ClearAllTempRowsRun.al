@@ -345,7 +345,9 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Observer.Observe('in run', Book.Take());
         Pub.Ping();
         Observer.Observe('ping after run', Book.Take());
-        Observer.Finish();
+        Observer.Expect('in run', 'MT:2|after rows=3 filt= tag= cnt=0|M:3|rebind err The binding of codeunit 88013 was unsuccessful. The codeunit has already been bound.|M:3');
+        Observer.Expect('ping after run', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -359,7 +361,8 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Entry.Mode := 2;
         Codeunit.Run(Codeunit::"CTR Change Dims", Entry);
         Observer.Observe('in run', Book.Take());
-        Observer.Finish();
+        Observer.Expect('in run', 'after rows=3 filt= tag= cnt=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -377,7 +380,9 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Owner.Run(Entry);
         Observer.Observe('runs', Book.Take());
         Observer.Observe('owner after', Owner.State());
-        Observer.Finish();
+        Observer.Expect('runs', 'first rows=2 filt=Mode: 0 tag=T cnt=5|second before rows=2 filt=Mode: 0 tag=T cnt=5|second after rows=3 filt= tag= cnt=0');
+        Observer.Expect('owner after', 'rows=3 filt= tag= cnt=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -399,7 +404,12 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Observer.Observe('ping', Book.Take());
         Owner.ResetStateAsMicrosoft();
         Observer.Observe('after microsoft reset', Owner.State());
-        Observer.Finish();
+        Observer.Expect('before', 'rows=2 filt=Mode: 0 tag=P cnt=7');
+        Observer.Expect('after', 'rows=3 filt= tag= cnt=0');
+        Observer.Expect('fresh', 'rows=0 filt= tag=');
+        Observer.Expect('ping', '');
+        Observer.Expect('after microsoft reset', 'rows=0 filt= tag= cnt=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -418,7 +428,10 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Observer.Observe('after', Owner.State());
         Pub.Ping();
         Observer.Observe('ping after', Book.Take());
-        Observer.Finish();
+        Observer.Expect('ping before', 'MP:2');
+        Observer.Expect('after', 'rows=3 filt= tag= cnt=0');
+        Observer.Expect('ping after', 'M:3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -440,7 +453,13 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Observer.Observe('systemid same', Format(IdBefore = IdAfter));
         Observer.Observe('auto no on empty key', Format(Owner.AddAuto('C')));
         Observer.Observe('after add', Owner.MarkState());
-        Observer.Finish();
+        Observer.Expect('before', 'rows=2 marked=1 key=Txt asc=No buf=2/A filt= cnt=3');
+        Observer.Expect('after', 'rows=2 marked=0 key=Entry No. asc=Yes buf=0/ filt= cnt=0');
+        Observer.Expect('systemid null', 'Yes');
+        Observer.Expect('systemid same', 'Yes');
+        Observer.Expect('auto no on empty key', '0');
+        Observer.Expect('after add', 'rows=3 marked=0 key=Entry No. asc=Yes buf=0/C filt= cnt=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -458,7 +477,14 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         asserterror Owner.AddAuto('Z');
         Observer.ObserveError('insert after');
         Observer.Observe('after insert', Owner.State());
-        Observer.Finish();
+        Observer.Expect('first auto no', '0');
+        Observer.Expect('second insert before|text', 'The record in table CTR Entry already exists. Identification fields and values: Entry No.=''0''');
+        Observer.Expect('second insert before|code', 'DB:RecordExists');
+        Observer.Expect('after', 'rows=1 filt= tag= cnt=0');
+        Observer.Expect('insert after|text', 'The record in table CTR Entry already exists. Identification fields and values: Entry No.=''0''');
+        Observer.Expect('insert after|code', 'DB:RecordExists');
+        Observer.Expect('after insert', 'rows=1 filt= tag= cnt=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -471,7 +497,9 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Owner.Prepare();
         Observer.Observe('ok', Format(Owner.TryReset()));
         Observer.Observe('after', Owner.State());
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('after', 'rows=3 filt= tag= cnt=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -486,7 +514,10 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Observer.Observe('error', GetLastErrorText());
         ClearLastError();
         Observer.Observe('after', Owner.State());
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('error', 'stop after ClearAll');
+        Observer.Expect('after', 'rows=3 filt= tag= cnt=0');
+        Observer.Verify();
     end;
 
     local procedure Setup()
