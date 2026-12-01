@@ -17,6 +17,9 @@
 //     page from an action and from OnOpenPage (al-runner issue 9839's repro), or to a procedure of the part page;
 //   - a global record of the page, filtered and read the same way, is handed to a procedure of the same page;
 //   - (control) the same local record handed from the page's action to a by-value parameter of a codeunit procedure.
+//   - (review of the pull request) the routes: the Rec to the part from OnAfterGetRecord with the trigger's FlowFilter,
+//     and a local record to the Card's own procedure from OnOpenPage, with the Card opened by OpenView, OpenEdit,
+//     Page.RunModal under a ModalPageHandler and Page.Run under a PageHandler, besides Page.Run behind TestPage.Trap.
 //   Readings in the callee before it changes the copy: its filter group, key and order, its filters per filter group (-1
 //   to 6), Count and the No. it holds. Then the partner's sequence on the copy: SetFilter("Location Filter", 'L2'),
 //   CalcFields(Inventory), then SetFilter("Group Code", 'B') and Count. The caller's readings right after the call: its
@@ -595,5 +598,159 @@ codeunit 79057 "REC BVPP Tests"
         Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
         Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Route_OpenView_HostRecToPartProc_FromOnAfterGetRecord_FlowFilterSetInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(2);
+        Card.OpenView();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('get record'));
+        Observer.Observe('caller', Log.GetSlot('get record caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Location Filter: L1} 1={} 2={} 3={} 4={} 5={} 6={} n=5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Route_OpenEdit_HostRecToPartProc_FromOnAfterGetRecord_FlowFilterSetInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(2);
+        Card.OpenEdit();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('get record'));
+        Observer.Observe('caller', Log.GetSlot('get record caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Location Filter: L1} 1={} 2={} 3={} 4={} 5={} 6={} n=5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseCardModal')]
+    procedure ByValue_Route_RunModal_HostRecToPartProc_FromOnAfterGetRecord_FlowFilterSetInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+    begin
+        Initialize();
+        Log.Arm(2);
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Page.RunModal(Page::"REC BVPP Item Card", Item);
+        Observer.Observe('callee', Log.GetSlot('get record'));
+        Observer.Observe('caller', Log.GetSlot('get record caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={No.: I1, Location Filter: L1} 1={} 2={} 3={} 4={} 5={} 6={} n=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseCard')]
+    procedure ByValue_Route_RunPageHandler_HostRecToPartProc_FromOnAfterGetRecord_FlowFilterSetInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+    begin
+        Initialize();
+        Log.Arm(2);
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Page.Run(Page::"REC BVPP Item Card", Item);
+        Observer.Observe('callee', Log.GetSlot('get record'));
+        Observer.Observe('caller', Log.GetSlot('get record caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={No.: I1, Location Filter: L1} 1={} 2={} 3={} 4={} 5={} 6={} n=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Route_OpenView_PageLocalRecToOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(4);
+        Card.OpenView();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('open page local'));
+        Observer.Observe('caller', Log.GetSlot('open page local caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Route_OpenEdit_PageLocalRecToOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(4);
+        Card.OpenEdit();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('open page local'));
+        Observer.Observe('caller', Log.GetSlot('open page local caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseCardModal')]
+    procedure ByValue_Route_RunModal_PageLocalRecToOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+    begin
+        Initialize();
+        Log.Arm(4);
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Page.RunModal(Page::"REC BVPP Item Card", Item);
+        Observer.Observe('callee', Log.GetSlot('open page local'));
+        Observer.Observe('caller', Log.GetSlot('open page local caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseCard')]
+    procedure ByValue_Route_RunPageHandler_PageLocalRecToOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+    begin
+        Initialize();
+        Log.Arm(4);
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Page.Run(Page::"REC BVPP Item Card", Item);
+        Observer.Observe('callee', Log.GetSlot('open page local'));
+        Observer.Observe('caller', Log.GetSlot('open page local caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure CloseCardModal(var Card: TestPage "REC BVPP Item Card")
+    begin
+    end;
+
+    [PageHandler]
+    procedure CloseCard(var Card: TestPage "REC BVPP Item Card")
+    begin
     end;
 }
