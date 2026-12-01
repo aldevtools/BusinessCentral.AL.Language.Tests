@@ -702,8 +702,8 @@ codeunit 76666 "RVC Steps"
     // ('getbysystemid'),
     // a read that finds committed row 50 ('findlastall': FindLast without a filter, 'find=50': Find('=') at row 50, 'getbysystemid50':
     // GetBySystemId of row 50) or one that finds nothing ('findlastnone': FindLast filtered to 90..99, 'getbysystemidnone': an unknown
-    // SystemId), FindFirst of the filtered record ('findfirst'), RecordRef FindFirst and FindLast with a filter on Id = 3
-    // ('recreffindfirst', 'recreffindlast'; the record is read back with SetTable), or a read of another table, "RVC Other" with committed
+    // SystemId), FindFirst of the filtered record ('findfirst'), RecordRef FindFirst and FindLast with a filter Id 1..3
+    // ('recreffindfirst' finds row 1, 'recreffindlast' row 3; the record is read back with SetTable), or a read of another table, "RVC Other" with committed
     // row 7 ('otherfindlast', 'otherfindfirst') or empty ('otherfindlastnone'); then one more counter Modify (the marker), Commit(),
     // and a Get of each row. counter is the marker's version; read is the SystemRowVersion the read returned.
     procedure ReadSend(var Observer: Codeunit "Probe Observer"; Read: Text)
