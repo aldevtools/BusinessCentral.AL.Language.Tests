@@ -1720,3 +1720,6 @@ stem	area
 3874-integer-plus-assign-named-return-fieldref-value	recordref-fieldref
 3875-integer-plus-assign-var-fieldref-parameter-value	recordref-fieldref
 3876-page-run-recordref-named-return	recordref-fieldref
+3877-keyref-fieldcount-unused	recordref-fieldref
+3878-xmldocument-readfrom-outstream	xml
+3879-decimal-literal-product-overflows	types

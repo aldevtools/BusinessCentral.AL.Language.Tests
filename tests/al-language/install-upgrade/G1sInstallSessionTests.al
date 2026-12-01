@@ -21,10 +21,14 @@ codeunit 98482 "LT G1S Main Install"
         LoginItem: Record "LT G1S Login Item";
         CoItem: Record "LT G1S Company Item";
         Log: Codeunit "LT G1S XA Log";
+        ResourceFacts: Codeunit "LT NRS Facts";
     begin
         Log.Log('Main company other session', Log.SeenCompany(CoItem));
         Log.Log('Main other session', Log.Seen(Item));
         Log.Log('Main login item', Log.SeenLogin(LoginItem));
+        // NavAppResourceListJson.al: the NavApp resource reads of this app's install code (al-runner issue 9817). Reads in TryFunctions,
+        // writes only `if Insert() then;` into the DataPerCompany = false table "LT NRS Log".
+        ResourceFacts.StoreAll('company');
     end;
 }
 
