@@ -5,7 +5,7 @@
 //   names none of these tables (only the own table "LT SR Row", "LT SR Own Only") or one that grants Read on each of them; under it,
 //   each table is read with IsEmpty and with FindFirst inside asserterror, and the error text and code are observed: the own error
 //   'LT SR ok <result>' when the read went through, BC's permission error when it did not. SR_Rows reads, with the test's own
-//   permissions and before any mock, whether each table holds a row (not IsEmpty), the rows question of a denied read.
+//   permissions and before any mock, whether each table that denies holds a row (not IsEmpty).
 //   This file holds the tables a Cloud app can name; SystemTableReadsNarrowSetOnPrem.al in the OnPrem app holds the Scope = OnPrem
 //   ones. The tables, in the order of the cells (cell name t<last three digits of the id>_<name>):
 //      1 2000000004 Permission Set
@@ -67,8 +67,8 @@
 //     Installed App, Data Sensitivity, Tenant Web Service, Scheduled Task, OData Edm Type, Media Resources, Tenant Media, Published
 //     Application, Installed Application, Tenant Report Layout Selection, MCP Configuration, Agent Creation Control.
 //   - With Read granted, every read goes through.
-//   - SR_Rows: every denied table held a row; the tables that let a read through hold rows or not. The row reads depend on the
-//     database, so a difference there on another leg is a difference of its data, not of the platform.
+//   - SR_Rows reads only the tables that deny: each holds a row, so the denied reads above are measured with rows present. The
+//     tables that let a read through are not read for rows; whether they hold any depends on the database.
 //   Asserted from those readings for BC 28 and later; BC 27.5 observes them until CI has measured it.
 // BC versions: 27, 28, 29
 
@@ -162,166 +162,48 @@ codeunit 75453 "LT SR System Reads"
     var
         Mock: Codeunit "Permissions Mock";
 
-    // Under the test's own permissions (no mock): whether the table holds a row, as 'LT SR ok Yes' (rows) or 'LT SR ok No'.
+    // Under the test's own permissions (no mock): whether each table that denies under the narrow set holds a row, as 'LT SR ok Yes'
+    // (rows) or 'LT SR ok No'; the denied reads are measured with rows present. The other tables are not read here: their rows
+    // depend on the database.
     [Test]
     procedure SR_Rows()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        RowsCase(Observer, 't004_permission_set_rows', 1);
-        RowsCase(Observer, 't005_permission_rows', 2);
-        RowsCase(Observer, 't026_integer_rows', 3);
-        RowsCase(Observer, 't039_printer_rows', 4);
-        RowsCase(Observer, 't049_code_coverage_rows', 5);
-        RowsCase(Observer, 't050_language_selection_rows', 6);
-        RowsCase(Observer, 't053_access_control_rows', 7);
-        RowsCase(Observer, 't058_allobjwithcaption_rows', 8);
-        RowsCase(Observer, 't063_key_rows', 9);
-        RowsCase(Observer, 't068_record_link_rows', 10);
         RowsCase(Observer, 't073_user_personalization_rows', 11);
-        RowsCase(Observer, 't078_chart_rows', 12);
         RowsCase(Observer, 't080_page_data_personalization_rows', 13);
         RowsCase(Observer, 't110_active_session_rows', 14);
         RowsCase(Observer, 't120_user_rows', 15);
-        RowsCase(Observer, 't132_entity_text_rows', 16);
-        RowsCase(Observer, 't136_table_metadata_rows', 17);
-        RowsCase(Observer, 't137_codeunit_metadata_rows', 18);
-        RowsCase(Observer, 't138_page_metadata_rows', 19);
-        RowsCase(Observer, 't139_report_metadata_rows', 20);
-        RowsCase(Observer, 't140_event_subscription_rows', 21);
-        RowsCase(Observer, 't141_table_relations_metadata_rows', 22);
-        RowsCase(Observer, 't142_query_metadata_rows', 23);
         RowsCase(Observer, 't153_nav_app_installed_app_rows', 24);
-        RowsCase(Observer, 't165_tenant_permission_set_rows', 25);
-        RowsCase(Observer, 't166_tenant_permission_rows', 26);
-        RowsCase(Observer, 't167_aggregate_permission_set_rows', 27);
         RowsCase(Observer, 't168_tenant_web_service_rows', 28);
         RowsCase(Observer, 't175_scheduled_task_rows', 29);
-        RowsCase(Observer, 't178_all_profile_rows', 30);
         RowsCase(Observer, 't179_odata_edm_type_rows', 31);
         RowsCase(Observer, 't182_media_resources_rows', 32);
         RowsCase(Observer, 't184_tenant_media_rows', 33);
-        RowsCase(Observer, 't189_tenant_license_state_rows', 34);
-        RowsCase(Observer, 't196_object_options_rows', 35);
-        RowsCase(Observer, 't201_nav_app_setting_rows', 36);
-        RowsCase(Observer, 't203_report_data_items_rows', 37);
-        RowsCase(Observer, 't205_object_access_intent_override_rows', 38);
-        RowsCase(Observer, 't211_feature_key_rows', 39);
-        RowsCase(Observer, 't232_tenant_report_layout_rows', 40);
         RowsCase(Observer, 't233_tenant_report_layout_selection_rows', 41);
-        RowsCase(Observer, 't234_report_layout_list_rows', 42);
-        RowsCase(Observer, 't237_privacy_notice_rows', 43);
-        RowsCase(Observer, 't238_privacy_notice_approval_rows', 44);
-        RowsCase(Observer, 't250_metadata_permission_set_rows', 45);
-        RowsCase(Observer, 't252_metadata_permission_set_rel_rows', 46);
-        RowsCase(Observer, 't253_tenant_permission_set_rel_rows', 47);
-        RowsCase(Observer, 't255_signup_context_rows', 48);
-        RowsCase(Observer, 't280_xmlport_metadata_rows', 49);
-        RowsCase(Observer, 't288_code_coverage_test_lookup_rows', 50);
-        RowsCase(Observer, 't289_code_coverage_tests_run_rows', 51);
 #if BC28PLUS
-        Observer.Expect('t004_permission_set_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t004_permission_set_rows|code', 'Dialog');
-        Observer.Expect('t005_permission_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t005_permission_rows|code', 'Dialog');
-        Observer.Expect('t026_integer_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t026_integer_rows|code', 'Dialog');
-        Observer.Expect('t039_printer_rows|text', 'LT SR ok No');
-        Observer.Expect('t039_printer_rows|code', 'Dialog');
-        Observer.Expect('t049_code_coverage_rows|text', 'LT SR ok No');
-        Observer.Expect('t049_code_coverage_rows|code', 'Dialog');
-        Observer.Expect('t050_language_selection_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t050_language_selection_rows|code', 'Dialog');
-        Observer.Expect('t053_access_control_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t053_access_control_rows|code', 'Dialog');
-        Observer.Expect('t058_allobjwithcaption_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t058_allobjwithcaption_rows|code', 'Dialog');
-        Observer.Expect('t063_key_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t063_key_rows|code', 'Dialog');
-        Observer.Expect('t068_record_link_rows|text', 'LT SR ok No');
-        Observer.Expect('t068_record_link_rows|code', 'Dialog');
         Observer.Expect('t073_user_personalization_rows|text', 'LT SR ok Yes');
         Observer.Expect('t073_user_personalization_rows|code', 'Dialog');
-        Observer.Expect('t078_chart_rows|text', 'LT SR ok No');
-        Observer.Expect('t078_chart_rows|code', 'Dialog');
         Observer.Expect('t080_page_data_personalization_rows|text', 'LT SR ok Yes');
         Observer.Expect('t080_page_data_personalization_rows|code', 'Dialog');
         Observer.Expect('t110_active_session_rows|text', 'LT SR ok Yes');
         Observer.Expect('t110_active_session_rows|code', 'Dialog');
         Observer.Expect('t120_user_rows|text', 'LT SR ok Yes');
         Observer.Expect('t120_user_rows|code', 'Dialog');
-        Observer.Expect('t132_entity_text_rows|text', 'LT SR ok No');
-        Observer.Expect('t132_entity_text_rows|code', 'Dialog');
-        Observer.Expect('t136_table_metadata_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t136_table_metadata_rows|code', 'Dialog');
-        Observer.Expect('t137_codeunit_metadata_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t137_codeunit_metadata_rows|code', 'Dialog');
-        Observer.Expect('t138_page_metadata_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t138_page_metadata_rows|code', 'Dialog');
-        Observer.Expect('t139_report_metadata_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t139_report_metadata_rows|code', 'Dialog');
-        Observer.Expect('t140_event_subscription_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t140_event_subscription_rows|code', 'Dialog');
-        Observer.Expect('t141_table_relations_metadata_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t141_table_relations_metadata_rows|code', 'Dialog');
-        Observer.Expect('t142_query_metadata_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t142_query_metadata_rows|code', 'Dialog');
         Observer.Expect('t153_nav_app_installed_app_rows|text', 'LT SR ok Yes');
         Observer.Expect('t153_nav_app_installed_app_rows|code', 'Dialog');
-        Observer.Expect('t165_tenant_permission_set_rows|text', 'LT SR ok No');
-        Observer.Expect('t165_tenant_permission_set_rows|code', 'Dialog');
-        Observer.Expect('t166_tenant_permission_rows|text', 'LT SR ok No');
-        Observer.Expect('t166_tenant_permission_rows|code', 'Dialog');
-        Observer.Expect('t167_aggregate_permission_set_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t167_aggregate_permission_set_rows|code', 'Dialog');
         Observer.Expect('t168_tenant_web_service_rows|text', 'LT SR ok Yes');
         Observer.Expect('t168_tenant_web_service_rows|code', 'Dialog');
         Observer.Expect('t175_scheduled_task_rows|text', 'LT SR ok Yes');
         Observer.Expect('t175_scheduled_task_rows|code', 'Dialog');
-        Observer.Expect('t178_all_profile_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t178_all_profile_rows|code', 'Dialog');
         Observer.Expect('t179_odata_edm_type_rows|text', 'LT SR ok Yes');
         Observer.Expect('t179_odata_edm_type_rows|code', 'Dialog');
         Observer.Expect('t182_media_resources_rows|text', 'LT SR ok Yes');
         Observer.Expect('t182_media_resources_rows|code', 'Dialog');
         Observer.Expect('t184_tenant_media_rows|text', 'LT SR ok Yes');
         Observer.Expect('t184_tenant_media_rows|code', 'Dialog');
-        Observer.Expect('t189_tenant_license_state_rows|text', 'LT SR ok No');
-        Observer.Expect('t189_tenant_license_state_rows|code', 'Dialog');
-        Observer.Expect('t196_object_options_rows|text', 'LT SR ok No');
-        Observer.Expect('t196_object_options_rows|code', 'Dialog');
-        Observer.Expect('t201_nav_app_setting_rows|text', 'LT SR ok No');
-        Observer.Expect('t201_nav_app_setting_rows|code', 'Dialog');
-        Observer.Expect('t203_report_data_items_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t203_report_data_items_rows|code', 'Dialog');
-        Observer.Expect('t205_object_access_intent_override_rows|text', 'LT SR ok No');
-        Observer.Expect('t205_object_access_intent_override_rows|code', 'Dialog');
-        Observer.Expect('t211_feature_key_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t211_feature_key_rows|code', 'Dialog');
-        Observer.Expect('t232_tenant_report_layout_rows|text', 'LT SR ok No');
-        Observer.Expect('t232_tenant_report_layout_rows|code', 'Dialog');
         Observer.Expect('t233_tenant_report_layout_selection_rows|text', 'LT SR ok Yes');
         Observer.Expect('t233_tenant_report_layout_selection_rows|code', 'Dialog');
-        Observer.Expect('t234_report_layout_list_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t234_report_layout_list_rows|code', 'Dialog');
-        Observer.Expect('t237_privacy_notice_rows|text', 'LT SR ok No');
-        Observer.Expect('t237_privacy_notice_rows|code', 'Dialog');
-        Observer.Expect('t238_privacy_notice_approval_rows|text', 'LT SR ok No');
-        Observer.Expect('t238_privacy_notice_approval_rows|code', 'Dialog');
-        Observer.Expect('t250_metadata_permission_set_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t250_metadata_permission_set_rows|code', 'Dialog');
-        Observer.Expect('t252_metadata_permission_set_rel_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t252_metadata_permission_set_rel_rows|code', 'Dialog');
-        Observer.Expect('t253_tenant_permission_set_rel_rows|text', 'LT SR ok No');
-        Observer.Expect('t253_tenant_permission_set_rel_rows|code', 'Dialog');
-        Observer.Expect('t255_signup_context_rows|text', 'LT SR ok No');
-        Observer.Expect('t255_signup_context_rows|code', 'Dialog');
-        Observer.Expect('t280_xmlport_metadata_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t280_xmlport_metadata_rows|code', 'Dialog');
-        Observer.Expect('t288_code_coverage_test_lookup_rows|text', 'LT SR ok No');
-        Observer.Expect('t288_code_coverage_test_lookup_rows|code', 'Dialog');
-        Observer.Expect('t289_code_coverage_tests_run_rows|text', 'LT SR ok No');
-        Observer.Expect('t289_code_coverage_tests_run_rows|code', 'Dialog');
         Observer.Verify();
 #else
         Observer.Finish();

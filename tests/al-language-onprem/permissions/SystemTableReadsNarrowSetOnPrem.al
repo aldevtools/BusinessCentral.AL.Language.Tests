@@ -7,7 +7,7 @@
 //   names none of these tables (only the own table "LT SR Row", "LT SR Own Only") or one that grants Read on each of them; under it,
 //   each table is read with IsEmpty and with FindFirst inside asserterror, and the error text and code are observed: the own error
 //   'LT SR ok <result>' when the read went through, BC's permission error when it did not. SR_Rows reads, with the test's own
-//   permissions and before any mock, whether each table holds a row (not IsEmpty), the rows question of a denied read.
+//   permissions and before any mock, whether each table that denies holds a row (not IsEmpty).
 //   This file holds the Scope = OnPrem tables of the measured list; SystemTableReadsNarrowSet.al in the main app holds the others.
 //   The tables, in the order of the cells (cell name t<last three digits of the id>_<name>):
 //      1 2000000076 Web Service
@@ -42,8 +42,8 @@
 //     Installed App, Data Sensitivity, Tenant Web Service, Scheduled Task, OData Edm Type, Media Resources, Tenant Media, Published
 //     Application, Installed Application, Tenant Report Layout Selection, MCP Configuration, Agent Creation Control.
 //   - With Read granted, every read goes through.
-//   - SR_Rows: every denied table held a row; the tables that let a read through hold rows or not. The row reads depend on the
-//     database, so a difference there on another leg is a difference of its data, not of the platform.
+//   - SR_Rows reads only the tables that deny: each holds a row, so the denied reads above are measured with rows present. The
+//     tables that let a read through are not read for rows; whether they hold any depends on the database.
 //   Asserted from those readings for BC 28 and later; BC 27.5 observes them until CI has measured it.
 // BC versions: 27, 28, 29
 
@@ -87,7 +87,9 @@ codeunit 98003 "LT SR System Reads OnPrem"
     var
         Switch: Codeunit "SFP Mock Switch";
 
-    // Under the test's own permissions (no mock): whether the table holds a row, as 'LT SR ok Yes' (rows) or 'LT SR ok No'.
+    // Under the test's own permissions (no mock): whether each table that denies under the narrow set holds a row, as 'LT SR ok Yes'
+    // (rows) or 'LT SR ok No'; the denied reads are measured with rows present. The other tables are not read here: their rows
+    // depend on the database.
     [Test]
     procedure SR_Rows()
     var
@@ -95,75 +97,30 @@ codeunit 98003 "LT SR System Reads OnPrem"
     begin
         RowsCase(Observer, 't076_web_service_rows', 1);
         RowsCase(Observer, 't083_tenant_profile_setting_rows', 2);
-        RowsCase(Observer, 't095_api_webhook_subscription_rows', 3);
-        RowsCase(Observer, 't096_api_webhook_notification_rows', 4);
-        RowsCase(Observer, 't098_api_webhook_notification_aggr_rows', 5);
         RowsCase(Observer, 't112_server_instance_rows', 6);
-        RowsCase(Observer, 't114_document_service_rows', 7);
-        RowsCase(Observer, 't115_document_service_scenario_rows', 8);
         RowsCase(Observer, 't121_user_property_rows', 9);
-        RowsCase(Observer, 't130_device_rows', 10);
-        RowsCase(Observer, 't135_table_synch_setup_rows', 11);
-        RowsCase(Observer, 't146_intelligent_cloud_rows', 12);
-        RowsCase(Observer, 't157_nav_app_extra_rows', 13);
         RowsCase(Observer, 't159_data_sensitivity_rows', 14);
-        RowsCase(Observer, 't170_configuration_package_file_rows', 15);
-        RowsCase(Observer, 't187_tenant_profile_page_metadata_rows', 16);
-        RowsCase(Observer, 't194_webhook_notification_rows', 17);
-        RowsCase(Observer, 't199_webhook_subscription_rows', 18);
         RowsCase(Observer, 't206_published_application_rows', 19);
         RowsCase(Observer, 't212_installed_application_rows', 20);
-        RowsCase(Observer, 't228_report_settings_override_rows', 21);
         RowsCase(Observer, 't292_mcp_configuration_rows', 22);
-        RowsCase(Observer, 't293_mcp_configuration_tool_rows', 23);
         RowsCase(Observer, 't297_agent_creation_control_rows', 24);
 #if BC28PLUS
         Observer.Expect('t076_web_service_rows|text', 'LT SR ok Yes');
         Observer.Expect('t076_web_service_rows|code', 'Dialog');
         Observer.Expect('t083_tenant_profile_setting_rows|text', 'LT SR ok Yes');
         Observer.Expect('t083_tenant_profile_setting_rows|code', 'Dialog');
-        Observer.Expect('t095_api_webhook_subscription_rows|text', 'LT SR ok No');
-        Observer.Expect('t095_api_webhook_subscription_rows|code', 'Dialog');
-        Observer.Expect('t096_api_webhook_notification_rows|text', 'LT SR ok No');
-        Observer.Expect('t096_api_webhook_notification_rows|code', 'Dialog');
-        Observer.Expect('t098_api_webhook_notification_aggr_rows|text', 'LT SR ok No');
-        Observer.Expect('t098_api_webhook_notification_aggr_rows|code', 'Dialog');
         Observer.Expect('t112_server_instance_rows|text', 'LT SR ok Yes');
         Observer.Expect('t112_server_instance_rows|code', 'Dialog');
-        Observer.Expect('t114_document_service_rows|text', 'LT SR ok No');
-        Observer.Expect('t114_document_service_rows|code', 'Dialog');
-        Observer.Expect('t115_document_service_scenario_rows|text', 'LT SR ok No');
-        Observer.Expect('t115_document_service_scenario_rows|code', 'Dialog');
         Observer.Expect('t121_user_property_rows|text', 'LT SR ok Yes');
         Observer.Expect('t121_user_property_rows|code', 'Dialog');
-        Observer.Expect('t130_device_rows|text', 'LT SR ok No');
-        Observer.Expect('t130_device_rows|code', 'Dialog');
-        Observer.Expect('t135_table_synch_setup_rows|text', 'LT SR ok No');
-        Observer.Expect('t135_table_synch_setup_rows|code', 'Dialog');
-        Observer.Expect('t146_intelligent_cloud_rows|text', 'LT SR ok No');
-        Observer.Expect('t146_intelligent_cloud_rows|code', 'Dialog');
-        Observer.Expect('t157_nav_app_extra_rows|text', 'LT SR ok Yes');
-        Observer.Expect('t157_nav_app_extra_rows|code', 'Dialog');
         Observer.Expect('t159_data_sensitivity_rows|text', 'LT SR ok Yes');
         Observer.Expect('t159_data_sensitivity_rows|code', 'Dialog');
-        Observer.Expect('t170_configuration_package_file_rows|text', 'LT SR ok No');
-        Observer.Expect('t170_configuration_package_file_rows|code', 'Dialog');
-        Observer.Expect('t187_tenant_profile_page_metadata_rows|text', 'LT SR ok No');
-        Observer.Expect('t187_tenant_profile_page_metadata_rows|code', 'Dialog');
-        Observer.Expect('t194_webhook_notification_rows|text', 'LT SR ok No');
-        Observer.Expect('t194_webhook_notification_rows|code', 'Dialog');
-        Observer.Expect('t199_webhook_subscription_rows|text', 'LT SR ok No');
-        Observer.Expect('t199_webhook_subscription_rows|code', 'Dialog');
         Observer.Expect('t206_published_application_rows|text', 'LT SR ok Yes');
         Observer.Expect('t206_published_application_rows|code', 'Dialog');
         Observer.Expect('t212_installed_application_rows|text', 'LT SR ok Yes');
         Observer.Expect('t212_installed_application_rows|code', 'Dialog');
-        Observer.Expect('t228_report_settings_override_rows|text', 'LT SR ok No');
-        Observer.Expect('t228_report_settings_override_rows|code', 'Dialog');
         Observer.Expect('t292_mcp_configuration_rows|text', 'LT SR ok Yes');
         Observer.Expect('t292_mcp_configuration_rows|code', 'Dialog');
-        Observer.Expect('t293_mcp_configuration_tool_rows|text', 'LT SR ok No');
-        Observer.Expect('t293_mcp_configuration_tool_rows|code', 'Dialog');
         Observer.Expect('t297_agent_creation_control_rows|text', 'LT SR ok Yes');
         Observer.Expect('t297_agent_creation_control_rows|code', 'Dialog');
         Observer.Verify();
