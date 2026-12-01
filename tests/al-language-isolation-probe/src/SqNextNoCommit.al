@@ -12,9 +12,10 @@ using System.TestTools.TestRunner;
 // Probe (AL Runner issue 8002, a follow-up of corpus pull request 1624): the shapes SqNextFunction.al leaves open. Its E cells
 // commit in test a before the sequence call (Initialize), and take one Next. The shape of large suites is the No. Series
 // "Sequence" implementation: NumberSequence.Next, reached through a TryFunction, several times in one test, with no Commit().
-// Cells, each one test codeunit. Its sequence or key exists before the tests: install codeunit 79389 makes it when the app is
-// installed, outside any test isolation, as SeqNextHubFunction.al's install code does (a sequence or key made in OnRun is not
-// committed under every runner); OnRun then finds it ('found') and makes it only when it is missing:
+// Cells, each one test codeunit. Its sequence or key exists before the tests, outside any test isolation: the cell's OnRun makes it
+// when it is missing, and under a test runner the AL Test Tool's discovery runs OnRun first through "Test Runner - Get Methods"
+// (130452), which sets no TestIsolation (see SeqNextHubFunction.al's header); the run's own OnRun then finds it ('found'). No
+// install code: check-install-triggers.py allows none here.
 //   - N1, N2, N3: one, two and three NumberSequence.Next in test a, no Commit() in test a;
 //   - C1: test a takes Next, test b takes Next again and passes, test c reads (a chained third test), no Commit() in a or b;
 //   - T1: two Next calls through a [TryFunction], as the No. Series "Sequence" implementation makes them, no Commit();
@@ -26,8 +27,8 @@ using System.TestTools.TestRunner;
 // takes more than one number), b_start, b_taken, b_after; C1 adds b_changed and c_start, c_taken, c_after; sequence numbers are
 // relative to S, the Current value test a found; key states are 'v0', 'v1' or 'missing'. The sequences of N1-N3, C1, T1 and R1
 // are not company-specific (the CompanySpecific argument of NumberSequence is false).
-//   - D1, D2 (79390, 79391; install codeunit 79392): the No. Series "Sequence" implementation's own overloads, which take no
-//     CompanySpecific argument: Insert(Name, StartingNo - IncrementBy, IncrementBy) at install and Next(Name). Without that
+//   - D1, D2 (79390, 79391): the No. Series "Sequence" implementation's own overloads, which take no
+//     CompanySpecific argument: Insert(Name, StartingNo - IncrementBy, IncrementBy) in OnRun and Next(Name). Without that
 //     argument the sequence is company-specific (session-system/TestNumberSequence.al:15-30 pins it: Exists(Name, true) is true,
 //     Exists(Name, false) false). D1 takes two Nexts through a TryFunction, as T1, and D2 one; no Commit() in either.
 // Assertions: the last test of each cell builds its reading and "LT SQF Runner" (79393) asserts it for the test runner that runs
@@ -42,7 +43,7 @@ using System.TestTools.TestRunner;
 //     a_taken=S,S+1 (D1) or S (D2), and later passes S+1,S+2 or S+1; either reading is accepted, since which runner makes the first
 //     pass depends on the run order.
 // The cells run only in the Windows nightly, under the three runners of the 79350..79399 range.
-// Object ids 79380-79393.
+// Object ids 79380-79388, 79390, 79391 and 79393.
 // BC versions: 28.4 and 29 measured (BC on Linux); the Windows nightly's build checks them.
 
 // The calls the cells make that "LT SQN Seq" does not have.
@@ -686,33 +687,6 @@ codeunit 79388 "LT SQF K5 Company Key Set"
     end;
 }
 
-// Makes the cells' sequences (Insert(Name, 1, 1), Next twice; not company-specific) and sets their keys to v0 when the app is
-// installed, outside any test isolation, so they exist before the tests, as a No. Series sequence of the demo data does.
-codeunit 79389 "LT SQF Install"
-{
-    Subtype = Install;
-
-    trigger OnInstallAppPerCompany()
-    begin
-        Make('LTSQFN1');
-        Make('LTSQFN2');
-        Make('LTSQFN3');
-        Make('LTSQFC1');
-        Make('LTSQFT1');
-        Make('LTSQFR1');
-        IsolatedStorage.Set('LTSQFK4', 'v0', DataScope::Module);
-        IsolatedStorage.Set('LTSQFK5', 'v0', DataScope::Company);
-    end;
-
-    local procedure Make(Name: Text)
-    begin
-        if NumberSequence.Exists(Name, false) then
-            exit;
-        NumberSequence.Insert(Name, 1, 1, false);
-        if NumberSequence.Next(Name, false) = 0 then;
-        if NumberSequence.Next(Name, false) = 0 then;
-    end;
-}
 
 // D1: D1a: two Next(Name) through a TryFunction on a sequence made with the overloads without CompanySpecific, no Commit(); passes. D1b: reads and reports (observe round).
 codeunit 79390 "LT SQF D1 Default Two Nexts"
@@ -725,8 +699,13 @@ codeunit 79390 "LT SQF D1 Default Two Nexts"
         OnRunCalls += 1;
         if NumberSequence.Exists(Name()) then
             OnRunState := 'found'
-        else
-            OnRunState := 'absent';
+        else begin
+            // As the No. Series "Sequence" implementation's CreateNewSequence, StartingNo 1 and IncrementBy 1: no CompanySpecific
+            // argument and no Next.
+            NumberSequence.Insert(Name(), 1 - 1, 1);
+            Commit();
+            OnRunState := 'created';
+        end;
     end;
 
     var
@@ -828,8 +807,13 @@ codeunit 79391 "LT SQF D2 Default One Next"
         OnRunCalls += 1;
         if NumberSequence.Exists(Name()) then
             OnRunState := 'found'
-        else
-            OnRunState := 'absent';
+        else begin
+            // As the No. Series "Sequence" implementation's CreateNewSequence, StartingNo 1 and IncrementBy 1: no CompanySpecific
+            // argument and no Next.
+            NumberSequence.Insert(Name(), 1 - 1, 1);
+            Commit();
+            OnRunState := 'created';
+        end;
     end;
 
     var
@@ -919,26 +903,9 @@ codeunit 79391 "LT SQF D2 Default One Next"
     end;
 }
 
-// Makes the D cells' sequences as the No. Series "Sequence" implementation's CreateNewSequence does, with StartingNo 1 and
-// IncrementBy 1: Insert(Name, StartingNo - IncrementBy, IncrementBy), no CompanySpecific argument and no Next.
-codeunit 79392 "LT SQF Install Default"
-{
-    Subtype = Install;
 
-    trigger OnInstallAppPerCompany()
-    begin
-        Make('LTSQFD1');
-        Make('LTSQFD2');
-    end;
-
-    local procedure Make(Name: Text)
-    begin
-        if NumberSequence.Exists(Name) then
-            exit;
-        NumberSequence.Insert(Name, 1 - 1, 1);
-    end;
-}
-
+// singleinstance-shared-on-purpose: "LT SQF Runner" (79393) holds the test runner of the run, which is the subject of every
+// cell's assertion; it is noted again before each test codeunit, so no test codeunit reads a value another one left.
 // The test runner of the run: the "Test Runner Id" of the AL Test Suite that "Test Runner - Mgt" runs, noted before each test
 // codeunit (the nightly's command-line test tool and Test Suite Mgt.ChangeTestRunner set it). 0 when no suite runs the tests (the
 // TestRunnerHub of al runtests). Verify asserts a cell's reading for runner 61300 (TestIsolation = Function) or for 130450 and
