@@ -15,7 +15,21 @@
 //   and ends with an own error, so nothing stays behind. Neighbours already pinned: BiTp*.al (own table of this app, Customer,
 //   G/L Entry and Access Control permissions), Y24RunnerPerms.al (Data Type Buffer insert and read, a main-app table read and
 //   insert from this app, G/L Entry insert, a posting, lowering on top), QcRunnerSets.al (no Tests-TestLibraries).
-// Facts: see the Expect lines; written from the observation of BC (local BC 29.0 first, then the CI matrix).
+// Facts (local BC 29.0, a standalone app first and then this file, same values; 27.5 and 28.5 by the CI matrix):
+//   - TEST TABLES exists and grants its tables (Data Type Buffer) and those of "System Application Test Tables" (Test Table A):
+//     ReadPermission and WritePermission Yes, insert, modify and delete work.
+//   - A Tests-TestLibraries or System Application Test Library table no set names (Watch Employee, Email Related Record Test), and a
+//     dependency table no set names ("LT Y19 Row"): ReadPermission and WritePermission No; insert fails with DB:ClientInsertDenied
+//     and the text names the app of the code that does the insert. A table with InherentPermissions = RIMD (Record Link Test Cross
+//     Company, "LT P116 Inh RIMD") is fully usable; InherentPermissions = R gives read only.
+//   - Reads of an EMPTY table no set names raise nothing: FindFirst, IsEmpty, Count, Get (Record and RecordRef) return the empty
+//     result although ReadPermission is No (QcRunnerSets.al pins the denied read of a non-empty table).
+//   - Code of the dependency with Permissions = ri / m / d on the table does not lift it: IndirectInsert / IndirectModify /
+//     IndirectDelete denied (the session has no indirect permission); a table procedure called from that code: Insert denied.
+//     A procedure with [InherentPermissions] 'I' inserts; the same insert without it is denied.
+//   - permissionsetextension of D365 BASIC (dependency) and of D365 FULL ACCESS (this app): the table is fully usable.
+//   - G/L Entry: read Yes, WritePermission No; direct insert, modify, delete denied (ClientInsertDenied, ClientModifyDenied,
+//     ClientDeleteDenied). Tenant Media: read Yes, WritePermission No, insert denied.
 // BC versions: 27, 28, 29
 
 // A table of this app that this app's permissionsetextension of D365 FULL ACCESS grants.
@@ -240,7 +254,15 @@ codeunit 81659 "LT RS Runner Sets"
     begin
         Message('LT RS');
         Probe.ObserveTable(Observer, 'data_type_buffer', 135000);
-        Observer.Finish();
+        Observer.Expect('data_type_buffer_r', 'Yes');
+        Observer.Expect('data_type_buffer_w', 'Yes');
+        Observer.Expect('data_type_buffer_findfirst|text', 'LT RS none');
+        Observer.Expect('data_type_buffer_findfirst|code', 'Dialog');
+        Observer.Expect('data_type_buffer_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('data_type_buffer_isempty|code', 'Dialog');
+        Observer.Expect('data_type_buffer_imd|text', 'LT RS inserted modified deleted');
+        Observer.Expect('data_type_buffer_imd|code', 'Dialog');
+        Observer.Verify();
     end;
 
     // Tests-TestLibraries table 131322 "Watch Employee": no set names it.
@@ -253,7 +275,15 @@ codeunit 81659 "LT RS Runner Sets"
     begin
         Message('LT RS');
         Probe.ObserveTable(Observer, 'watch_employee', 131322);
-        Observer.Finish();
+        Observer.Expect('watch_employee_r', 'No');
+        Observer.Expect('watch_employee_w', 'No');
+        Observer.Expect('watch_employee_findfirst|text', 'LT RS none');
+        Observer.Expect('watch_employee_findfirst|code', 'Dialog');
+        Observer.Expect('watch_employee_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('watch_employee_isempty|code', 'Dialog');
+        Observer.Expect('watch_employee_imd|text', 'Sorry, the current permissions prevented the action. (TableData 131322 Watch Employee Insert: AL Language Coverage Tests (Test Libraries))');
+        Observer.Expect('watch_employee_imd|code', 'DB:ClientInsertDenied');
+        Observer.Verify();
     end;
 
     // System Application Test Library: 135036 "Test Table A" ("System Application Test Tables", included by TEST TABLES, names
@@ -270,7 +300,31 @@ codeunit 81659 "LT RS Runner Sets"
         Probe.ObserveTable(Observer, 'test_table_a', 135036);
         Probe.ObserveTable(Observer, 'email_related_record_test', 134684);
         Probe.ObserveTable(Observer, 'record_link_cross_company', 132514);
-        Observer.Finish();
+        Observer.Expect('test_table_a_r', 'Yes');
+        Observer.Expect('test_table_a_w', 'Yes');
+        Observer.Expect('test_table_a_findfirst|text', 'LT RS none');
+        Observer.Expect('test_table_a_findfirst|code', 'Dialog');
+        Observer.Expect('test_table_a_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('test_table_a_isempty|code', 'Dialog');
+        Observer.Expect('test_table_a_imd|text', 'LT RS inserted modified deleted');
+        Observer.Expect('test_table_a_imd|code', 'Dialog');
+        Observer.Expect('email_related_record_test_r', 'No');
+        Observer.Expect('email_related_record_test_w', 'No');
+        Observer.Expect('email_related_record_test_findfirst|text', 'LT RS none');
+        Observer.Expect('email_related_record_test_findfirst|code', 'Dialog');
+        Observer.Expect('email_related_record_test_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('email_related_record_test_isempty|code', 'Dialog');
+        Observer.Expect('email_related_record_test_imd|text', 'Sorry, the current permissions prevented the action. (TableData 134684 Email Related Record Test Insert: AL Language Coverage Tests (Test Libraries))');
+        Observer.Expect('email_related_record_test_imd|code', 'DB:ClientInsertDenied');
+        Observer.Expect('record_link_cross_company_r', 'Yes');
+        Observer.Expect('record_link_cross_company_w', 'Yes');
+        Observer.Expect('record_link_cross_company_findfirst|text', 'LT RS none');
+        Observer.Expect('record_link_cross_company_findfirst|code', 'Dialog');
+        Observer.Expect('record_link_cross_company_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('record_link_cross_company_isempty|code', 'Dialog');
+        Observer.Expect('record_link_cross_company_imd|text', 'LT RS inserted modified deleted');
+        Observer.Expect('record_link_cross_company_imd|code', 'Dialog');
+        Observer.Verify();
     end;
 
     // A table of the corpus main app (a dependency) that no set names: from this test, and through the main app's codeunits with a
@@ -285,7 +339,27 @@ codeunit 81659 "LT RS Runner Sets"
         Message('LT RS');
         Probe.ObserveTable(Observer, 'dep_row', Database::"LT Y19 Row");
         Probe.ObserveDependencyCode(Observer);
-        Observer.Finish();
+        Observer.Expect('dep_row_r', 'No');
+        Observer.Expect('dep_row_w', 'No');
+        Observer.Expect('dep_row_findfirst|text', 'LT RS none');
+        Observer.Expect('dep_row_findfirst|code', 'Dialog');
+        Observer.Expect('dep_row_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('dep_row_isempty|code', 'Dialog');
+        Observer.Expect('dep_row_imd|text', 'Sorry, the current permissions prevented the action. (TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests (Test Libraries))');
+        Observer.Expect('dep_row_imd|code', 'DB:ClientInsertDenied');
+        Observer.Expect('perm_prop_ri_insert|text', 'Sorry, the current permissions prevented the action. (TableData 91900 LT Y19 Row IndirectInsert: AL Language Coverage Tests)');
+        Observer.Expect('perm_prop_ri_insert|code', 'DB:ClientInsertDenied');
+        Observer.Expect('perm_prop_ri_table_proc_insert|text', 'Sorry, the current permissions prevented the action. (TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests)');
+        Observer.Expect('perm_prop_ri_table_proc_insert|code', 'DB:ClientInsertDenied');
+        Observer.Expect('perm_prop_m_modify|text', 'Sorry, the current permissions prevented the action. (TableData 91900 LT Y19 Row IndirectModify: AL Language Coverage Tests)');
+        Observer.Expect('perm_prop_m_modify|code', 'DB:ClientModifyDenied');
+        Observer.Expect('perm_prop_d_delete|text', 'Sorry, the current permissions prevented the action. (TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests)');
+        Observer.Expect('perm_prop_d_delete|code', 'DB:ClientDeleteDenied');
+        Observer.Expect('inherent_attr_i_insert|text', 'LT RS inserted');
+        Observer.Expect('inherent_attr_i_insert|code', 'Dialog');
+        Observer.Expect('plain_proc_insert|text', 'Sorry, the current permissions prevented the action. (TableData 94781 LT Y90 Guard Insert: AL Language Coverage Tests)');
+        Observer.Expect('plain_proc_insert|code', 'DB:ClientInsertDenied');
+        Observer.Verify();
     end;
 
     // The same empty dependency table, read through a Record variable: FindFirst, IsEmpty, Count, Get.
@@ -298,7 +372,15 @@ codeunit 81659 "LT RS Runner Sets"
     begin
         Message('LT RS');
         Probe.ObserveRecordReads(Observer);
-        Observer.Finish();
+        Observer.Expect('record_findfirst|text', 'LT RS findfirst No');
+        Observer.Expect('record_findfirst|code', 'Dialog');
+        Observer.Expect('record_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('record_isempty|code', 'Dialog');
+        Observer.Expect('record_count|text', 'LT RS count 0');
+        Observer.Expect('record_count|code', 'Dialog');
+        Observer.Expect('record_get|text', 'LT RS get No');
+        Observer.Expect('record_get|code', 'Dialog');
+        Observer.Verify();
     end;
 
     // A dependency table granted by the dependency's permissionsetextension of D365 BASIC, and an own table granted by this app's
@@ -313,7 +395,23 @@ codeunit 81659 "LT RS Runner Sets"
         Message('LT RS');
         Probe.ObserveTable(Observer, 'dep_basic_ext', Database::"LT Y19 Ext Row");
         Probe.ObserveTable(Observer, 'own_full_ext', Database::"LT RS Full Ext Row");
-        Observer.Finish();
+        Observer.Expect('dep_basic_ext_r', 'Yes');
+        Observer.Expect('dep_basic_ext_w', 'Yes');
+        Observer.Expect('dep_basic_ext_findfirst|text', 'LT RS none');
+        Observer.Expect('dep_basic_ext_findfirst|code', 'Dialog');
+        Observer.Expect('dep_basic_ext_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('dep_basic_ext_isempty|code', 'Dialog');
+        Observer.Expect('dep_basic_ext_imd|text', 'LT RS inserted modified deleted');
+        Observer.Expect('dep_basic_ext_imd|code', 'Dialog');
+        Observer.Expect('own_full_ext_r', 'Yes');
+        Observer.Expect('own_full_ext_w', 'Yes');
+        Observer.Expect('own_full_ext_findfirst|text', 'LT RS none');
+        Observer.Expect('own_full_ext_findfirst|code', 'Dialog');
+        Observer.Expect('own_full_ext_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('own_full_ext_isempty|code', 'Dialog');
+        Observer.Expect('own_full_ext_imd|text', 'LT RS inserted modified deleted');
+        Observer.Expect('own_full_ext_imd|code', 'Dialog');
+        Observer.Verify();
     end;
 
     // Dependency tables with InherentPermissions = RIMD and = R.
@@ -327,7 +425,23 @@ codeunit 81659 "LT RS Runner Sets"
         Message('LT RS');
         Probe.ObserveTable(Observer, 'dep_inh_rimd', Database::"LT P116 Inh RIMD");
         Probe.ObserveTable(Observer, 'dep_inh_r', Database::"LT P116 Inh R");
-        Observer.Finish();
+        Observer.Expect('dep_inh_rimd_r', 'Yes');
+        Observer.Expect('dep_inh_rimd_w', 'Yes');
+        Observer.Expect('dep_inh_rimd_findfirst|text', 'LT RS none');
+        Observer.Expect('dep_inh_rimd_findfirst|code', 'Dialog');
+        Observer.Expect('dep_inh_rimd_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('dep_inh_rimd_isempty|code', 'Dialog');
+        Observer.Expect('dep_inh_rimd_imd|text', 'LT RS inserted modified deleted');
+        Observer.Expect('dep_inh_rimd_imd|code', 'Dialog');
+        Observer.Expect('dep_inh_r_r', 'Yes');
+        Observer.Expect('dep_inh_r_w', 'No');
+        Observer.Expect('dep_inh_r_findfirst|text', 'LT RS none');
+        Observer.Expect('dep_inh_r_findfirst|code', 'Dialog');
+        Observer.Expect('dep_inh_r_isempty|text', 'LT RS isempty Yes');
+        Observer.Expect('dep_inh_r_isempty|code', 'Dialog');
+        Observer.Expect('dep_inh_r_imd|text', 'Sorry, the current permissions prevented the action. (TableData 70446 LT P116 Inh R Insert: AL Language Coverage Tests (Test Libraries))');
+        Observer.Expect('dep_inh_r_imd|code', 'DB:ClientInsertDenied');
+        Observer.Verify();
     end;
 
     // G/L Entry (D365 FULL ACCESS: read, indirect write): direct insert, and modify and delete of an existing entry.
@@ -341,7 +455,19 @@ codeunit 81659 "LT RS Runner Sets"
         Message('LT RS');
         Probe.ObserveTable(Observer, 'gl_entry', 17);
         Probe.ObserveExisting(Observer, 'gl_entry', 17);
-        Observer.Finish();
+        Observer.Expect('gl_entry_r', 'Yes');
+        Observer.Expect('gl_entry_w', 'No');
+        Observer.Expect('gl_entry_findfirst|text', 'LT RS found');
+        Observer.Expect('gl_entry_findfirst|code', 'Dialog');
+        Observer.Expect('gl_entry_isempty|text', 'LT RS isempty No');
+        Observer.Expect('gl_entry_isempty|code', 'Dialog');
+        Observer.Expect('gl_entry_imd|text', 'Sorry, the current permissions prevented the action. (TableData 17 G/L Entry Insert: AL Language Coverage Tests (Test Libraries))');
+        Observer.Expect('gl_entry_imd|code', 'DB:ClientInsertDenied');
+        Observer.Expect('gl_entry_modify_existing|text', 'Sorry, the current permissions prevented the action. (TableData 17 G/L Entry Modify: AL Language Coverage Tests (Test Libraries))');
+        Observer.Expect('gl_entry_modify_existing|code', 'DB:ClientModifyDenied');
+        Observer.Expect('gl_entry_delete_existing|text', 'Sorry, the current permissions prevented the action. (TableData 17 G/L Entry Delete: AL Language Coverage Tests (Test Libraries))');
+        Observer.Expect('gl_entry_delete_existing|code', 'DB:ClientDeleteDenied');
+        Observer.Verify();
     end;
 
     // System table 2000000184 Tenant Media.
@@ -354,7 +480,15 @@ codeunit 81659 "LT RS Runner Sets"
     begin
         Message('LT RS');
         Probe.ObserveTable(Observer, 'tenant_media', 2000000184);
-        Observer.Finish();
+        Observer.Expect('tenant_media_r', 'Yes');
+        Observer.Expect('tenant_media_w', 'No');
+        Observer.Expect('tenant_media_findfirst|text', 'LT RS found');
+        Observer.Expect('tenant_media_findfirst|code', 'Dialog');
+        Observer.Expect('tenant_media_isempty|text', 'LT RS isempty No');
+        Observer.Expect('tenant_media_isempty|code', 'Dialog');
+        Observer.Expect('tenant_media_imd|text', 'Sorry, the current permissions prevented the action. (TableData 2000000184 Tenant Media Insert: AL Language Coverage Tests (Test Libraries))');
+        Observer.Expect('tenant_media_imd|code', 'DB:ClientInsertDenied');
+        Observer.Verify();
     end;
 
     [MessageHandler]
