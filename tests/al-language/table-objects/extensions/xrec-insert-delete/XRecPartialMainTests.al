@@ -143,7 +143,11 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'M.BI r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l2', 'T.I r=1/410/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '410/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -169,7 +173,9 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -192,7 +198,10 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'T.D r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -215,7 +224,9 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -236,7 +247,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'T.D r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l2', 'T.D r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -262,7 +277,12 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'S.BIE r=1/10/NEW rt=Yes');
+        Observer.Expect('l2', 'M.BI r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'T.I r=1/1410/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '1410/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -285,7 +305,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BDE r=1/11/NEW rt=Yes');
+        Observer.Expect('l2', 'T.D r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -311,7 +335,11 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'T.I r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l2', 'M.I r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -337,7 +365,9 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -360,7 +390,10 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'T.D r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -383,7 +416,9 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -404,7 +439,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'T.D r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l2', 'T.D r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -430,7 +469,12 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'S.BIE r=1/10/NEW rt=Yes');
+        Observer.Expect('l2', 'T.I r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'M.I r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '1010/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -453,7 +497,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BDE r=1/11/NEW rt=Yes');
+        Observer.Expect('l2', 'T.D r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -479,7 +527,11 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'T.I r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l2', 'M.AI r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=1');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -505,7 +557,9 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -528,7 +582,10 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'T.D r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -551,7 +608,9 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -572,7 +631,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'T.D r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l2', 'T.D r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -598,7 +661,12 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'S.BIE r=1/10/NEW rt=Yes');
+        Observer.Expect('l2', 'T.I r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'M.AI r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=1');
+        Observer.Expect('stored', '1010/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -621,7 +689,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BDE r=1/11/NEW rt=Yes');
+        Observer.Expect('l2', 'T.D r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -647,7 +719,10 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'T.I r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -673,7 +748,9 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -696,7 +773,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'M.BD r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l2', 'T.D r=1/411/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -719,7 +800,9 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -740,7 +823,13 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'M.BD r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l2', 'T.D r=1/410/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l3', 'M.BD r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('l4', 'T.D r=2/420/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -766,7 +855,11 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BIE r=1/10/NEW rt=Yes');
+        Observer.Expect('l2', 'T.I r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '1010/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -789,7 +882,12 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'S.BDE r=1/11/NEW rt=Yes');
+        Observer.Expect('l2', 'M.BD r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'T.D r=1/1411/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -815,7 +913,10 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'T.I r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -841,7 +942,9 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -864,7 +967,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'T.D r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l2', 'M.D r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -887,7 +994,9 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -908,7 +1017,13 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'T.D r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l2', 'M.D r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l3', 'T.D r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('l4', 'M.D r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -934,7 +1049,11 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BIE r=1/10/NEW rt=Yes');
+        Observer.Expect('l2', 'T.I r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '1010/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -957,7 +1076,12 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'S.BDE r=1/11/NEW rt=Yes');
+        Observer.Expect('l2', 'T.D r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'M.D r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -983,7 +1107,10 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'T.I r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1009,7 +1136,9 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1032,7 +1161,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'T.D r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l2', 'M.AD r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1055,7 +1188,9 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1076,7 +1211,13 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'T.D r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l2', 'M.AD r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('l3', 'T.D r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('l4', 'M.AD r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1102,7 +1243,11 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BIE r=1/10/NEW rt=Yes');
+        Observer.Expect('l2', 'T.I r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '1010/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1125,7 +1270,12 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'S.BDE r=1/11/NEW rt=Yes');
+        Observer.Expect('l2', 'T.D r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'M.AD r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1151,7 +1301,10 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'T.I r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1177,7 +1330,9 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1200,7 +1355,10 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'T.D r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1223,7 +1381,9 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1244,7 +1404,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'T.D r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l2', 'T.D r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1270,7 +1434,11 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BIE r=1/10/NEW rt=Yes');
+        Observer.Expect('l2', 'T.I r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('stored', '1010/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1293,7 +1461,11 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.BDE r=1/11/NEW rt=Yes');
+        Observer.Expect('l2', 'T.D r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1319,7 +1491,13 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'M.BI r=1/10/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l2', 'T.I r=1/410/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'M.I r=1/410/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l4', 'M.AI r=1/410/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=1');
+        Observer.Expect('stored', '410/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1345,7 +1523,9 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', '10/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1368,7 +1548,13 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'M.BD r=1/11/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l2', 'T.D r=1/411/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'M.D r=1/411/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l4', 'M.AD r=1/411/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1391,7 +1577,9 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1412,7 +1600,17 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'M.BD r=1/10/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l2', 'T.D r=1/410/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l3', 'M.D r=1/410/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=2');
+        Observer.Expect('l4', 'M.AD r=1/410/A x=1/10/A xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('l5', 'M.BD r=2/20/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('l6', 'T.D r=2/420/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('l7', 'M.D r=2/420/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=1');
+        Observer.Expect('l8', 'M.AD r=2/420/B x=2/20/B xf=[Entry No.: 1..2] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1438,7 +1636,14 @@ codeunit 78290 "LT XRW Main Tests"
             Observer.Observe('stored', Format(Stored.Serial) + '/' + Stored.Name)
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'S.BIE r=1/10/NEW rt=Yes');
+        Observer.Expect('l2', 'M.BI r=1/1010/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'T.I r=1/1410/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l4', 'M.I r=1/1410/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l5', 'M.AI r=1/1410/NEW x=1/10/NEW xf=[Name: NEW] xk=Name xc=1');
+        Observer.Expect('stored', '1410/NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1461,6 +1666,13 @@ codeunit 78290 "LT XRW Main Tests"
         Log.SetMode('');
         ObserveLog(Observer);
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'S.BDE r=1/11/NEW rt=Yes');
+        Observer.Expect('l2', 'M.BD r=1/1011/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l3', 'T.D r=1/1411/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l4', 'M.D r=1/1411/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('l5', 'M.AD r=1/1411/NEW x=1/11/NEW xf=[Name: NEW] xk=Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 }

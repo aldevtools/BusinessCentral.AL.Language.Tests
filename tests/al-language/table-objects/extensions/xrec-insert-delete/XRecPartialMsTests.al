@@ -114,7 +114,11 @@ codeunit 78291 "LT XRW Ms Tests"
             Observer.Observe('stored', Stored.Name + '/' + Stored."Name 2" + '/' + Stored."Invoice Disc. Code")
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D.BI r=XRW1/NEW/ rd= x=XRW1/NEW/ xd= xf=[No.: XRW1] xk=Search Name xc=0');
+        Observer.Expect('l2', 'B.AI r=XRW1/NEW/D rd=XRW1 x=XRW1/NEW/ xd= xf=[No.: XRW1] xk=Search Name xc=1');
+        Observer.Expect('stored', 'NEW/D/XRW1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -139,7 +143,9 @@ codeunit 78291 "LT XRW Ms Tests"
             Observer.Observe('stored', Stored.Name + '/' + Stored."Name 2" + '/' + Stored."Invoice Disc. Code")
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', 'NEW//');
+        Observer.Verify();
     end;
 
     [Test]
@@ -162,7 +168,11 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter("No.", 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'C.BD r=XRW1/NEW/ rd= x=XRW1/NEW/ xd= xf=[No.: XRW1] xk=Search Name xc=1');
+        Observer.Expect('l2', 'D.AD r=XRW1/NEW/C rd= x=XRW1/NEW/ xd= xf=[No.: XRW1] xk=Search Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -185,7 +195,9 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter("No.", 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -207,7 +219,13 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter("No.", 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'C.BD r=XRW1/A/ rd= x=XRW1/A/ xd= xf=[No.: XRW1|XRW2] xk=Search Name xc=2');
+        Observer.Expect('l2', 'D.AD r=XRW1/A/C rd= x=XRW1/A/ xd= xf=[No.: XRW1|XRW2] xk=Search Name xc=1');
+        Observer.Expect('l3', 'C.BD r=XRW2/B/ rd= x=XRW2/B/ xd= xf=[No.: XRW1|XRW2] xk=Search Name xc=1');
+        Observer.Expect('l4', 'D.AD r=XRW2/B/C rd= x=XRW2/B/ xd= xf=[No.: XRW1|XRW2] xk=Search Name xc=0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -231,7 +249,10 @@ codeunit 78291 "LT XRW Ms Tests"
             Observer.Observe('stored', Stored.Description + '/' + Format(Stored."Last Modified Date Time" = 0DT))
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.AI r=XRW1/NEW/No x=XRW1/NEW/Yes xf=[Code: XRW1] xk=Code xc=1');
+        Observer.Expect('stored', 'NEW/No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -255,7 +276,9 @@ codeunit 78291 "LT XRW Ms Tests"
             Observer.Observe('stored', Stored.Description + '/' + Format(Stored."Last Modified Date Time" = 0DT))
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', 'NEW/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -277,7 +300,9 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter(Code, 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -299,7 +324,9 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter(Code, 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -320,7 +347,9 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter(Code, 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -344,7 +373,9 @@ codeunit 78291 "LT XRW Ms Tests"
             Observer.Observe('stored', Stored.Description + '/' + Format(Stored."Last Modified Date Time" = 0DT))
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', 'NEW/No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -368,7 +399,9 @@ codeunit 78291 "LT XRW Ms Tests"
             Observer.Observe('stored', Stored.Description + '/' + Format(Stored."Last Modified Date Time" = 0DT))
         else
             Observer.Observe('stored', 'none');
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('stored', 'NEW/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -390,7 +423,10 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter(Code, 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.BD r=XRW1/NEW/Yes x=XRW1/NEW/Yes xf=[Code: XRW1] xk=Code xc=1');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -412,7 +448,9 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter(Code, 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -433,6 +471,10 @@ codeunit 78291 "LT XRW Ms Tests"
         ObserveLog(Observer);
         Stored.SetFilter(Code, 'XRW*');
         Observer.Observe('rows', Format(Stored.Count()));
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.BD r=XRW1/A/Yes x=XRW1/A/Yes xf=[Code: XRW1|XRW2] xk=Code xc=2');
+        Observer.Expect('l2', 'B.BD r=XRW2/B/Yes x=XRW2/B/Yes xf=[Code: XRW1|XRW2] xk=Code xc=1');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 }
