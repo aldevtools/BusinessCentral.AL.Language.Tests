@@ -6,7 +6,14 @@
 //   procedure of the extension, through the table procedure ReadXRec, and in the table's own OnInsert and OnDelete after the
 //   OnBefore trigger of the extensions (and of OnBefore event subscribers) changed Rec. Each shape on a normal and a temporary
 //   record, with Insert(true) and Insert(false), Delete(true) and Delete(false), after Init, Get, an assignment and Validate.
-// Facts: OBSERVE (filled in by the observe run)
+// Facts: in every insert and delete trigger of the table, of each table extension, in a local procedure of an extension, in a table
+//   procedure they call and in OnBefore/OnAfter Insert/Delete event subscribers (Rec.ReadXRec()), xRec holds the record as it was at the
+//   Insert or Delete call (the caller's buffer, not the stored row), also after Init, Get, an assignment, Validate, Clear + Validate and
+//   an earlier Modify on the same variable. A change that an OnBefore trigger or subscriber makes to Rec is not in xRec: the table's
+//   own OnInsert/OnDelete and the later triggers see Rec changed and xRec at the call. xRec.SystemId is empty, xRec carries Rec's
+//   filters, marks and current key, xRec.Count equals Rec.Count. Same on temporary records and after ChangeCompany. With two extensions
+//   the order is every extension's OnBefore trigger, the table's trigger, then every extension's OnInsert/OnDelete, then OnAfter.
+//   Insert(false) and Delete(false) run no trigger but the OnBefore/OnAfter events with RunTrigger false. The same on BC 27.5, 28.5 and 29.0.
 // BC versions: 27, 28, 29
 
 codeunit 76399 "LT XRE Two Tests"
@@ -58,7 +65,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'T.OnInsert r=1/42/A x=1/42/A eq=Yes rp=1/42/A');
+        Observer.Expect('l4', 'A.OnInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.OnInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -75,7 +90,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'T.OnInsert r=1/42/A x=1/42/A eq=Yes rp=1/42/A');
+        Observer.Expect('l4', 'A.OnInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.OnInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -91,7 +114,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Validate(Serial, 42);
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Expect('l3', 'T.OnInsert r=1/42/ x=1/42/ eq=Yes rp=1/42/');
+        Observer.Expect('l4', 'A.OnInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Expect('l5', 'B.OnInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -108,7 +139,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Validate(Serial, 42);
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l3', 'T.OnInsert r=1/42/OLD x=1/42/OLD eq=Yes rp=1/42/OLD');
+        Observer.Expect('l4', 'A.OnInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l5', 'B.OnInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -125,7 +164,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row."Entry No." := 1;
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/0/ x=1/0/ eq=Yes lp=1/0/ rp=1/0/');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/0/ x=1/0/ eq=Yes lp=1/0/ rp=1/0/');
+        Observer.Expect('l3', 'T.OnInsert r=1/0/ x=1/0/ eq=Yes rp=1/0/');
+        Observer.Expect('l4', 'A.OnInsert r=1/0/ x=1/0/ eq=Yes lp=1/0/ rp=1/0/');
+        Observer.Expect('l5', 'B.OnInsert r=1/0/ x=1/0/ eq=Yes lp=1/0/ rp=1/0/');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/0/ x=1/0/ eq=Yes lp=1/0/ rp=1/0/');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/0/ x=1/0/ eq=Yes lp=1/0/ rp=1/0/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -142,7 +189,10 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Validate(Serial, 42);
         Row.Insert(false);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.OnBeforeInsertEvent rt=No r=1/42/ rp=1/42/');
+        Observer.Expect('l2', 'S.OnAfterInsertEvent rt=No r=1/42/ rp=1/42/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -160,7 +210,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'T.OnInsert r=1/88/EXTA x=1/42/A eq=No rp=1/42/A');
+        Observer.Expect('l4', 'A.OnInsert r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.OnInsert r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -177,7 +235,15 @@ codeunit 76399 "LT XRE Two Tests"
         TempRow.Name := 'T';
         TempRow.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l3', 'T.OnInsert r=1/42/T x=1/42/T eq=Yes rp=1/42/T');
+        Observer.Expect('l4', 'A.OnInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l5', 'B.OnInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Verify();
     end;
 
     [Test]
@@ -195,7 +261,15 @@ codeunit 76399 "LT XRE Two Tests"
         TempRow.Name := 'T';
         TempRow.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/EXTA x=1/42/T eq=No lp=1/42/T rp=1/42/T');
+        Observer.Expect('l3', 'T.OnInsert r=1/88/EXTA x=1/42/T eq=No rp=1/42/T');
+        Observer.Expect('l4', 'A.OnInsert r=1/88/EXTA x=1/42/T eq=No lp=1/42/T rp=1/42/T');
+        Observer.Expect('l5', 'B.OnInsert r=1/88/EXTA x=1/42/T eq=No lp=1/42/T rp=1/42/T');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/88/EXTA x=1/42/T eq=No lp=1/42/T rp=1/42/T');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/88/EXTA x=1/42/T eq=No lp=1/42/T rp=1/42/T');
+        Observer.Verify();
     end;
 
     [Test]
@@ -213,7 +287,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Validate(Serial, 42);
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l3', 'T.OnInsert r=1/88/EXTA x=1/42/ eq=No rp=1/42/');
+        Observer.Expect('l4', 'A.OnInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l5', 'B.OnInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -234,7 +316,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Validate(Serial, 42);
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l3', 'T.OnInsert r=1/88/EXTA x=1/42/ eq=No rp=1/42/');
+        Observer.Expect('l4', 'A.OnInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l5', 'B.OnInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -252,7 +342,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Validate(Serial, 42);
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/ x=1/42/ eq=Yes lp=1/42/ rp=1/42/');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l3', 'T.OnInsert r=1/88/EXTA x=1/42/ eq=No rp=1/42/');
+        Observer.Expect('l4', 'A.OnInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l5', 'B.OnInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/88/EXTA x=1/42/ eq=No lp=1/42/ rp=1/42/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -271,7 +369,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Validate(Serial, 42);
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l2', 'B.OnBeforeInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l3', 'T.OnInsert r=1/42/OLD x=1/42/OLD eq=Yes rp=1/42/OLD');
+        Observer.Expect('l4', 'A.OnInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l5', 'B.OnInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l6', 'A.OnAfterInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Expect('l7', 'B.OnAfterInsert r=1/42/OLD x=1/42/OLD eq=Yes lp=1/42/OLD rp=1/42/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -286,7 +392,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Get(1);
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'B.OnBeforeDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'T.OnDelete r=1/42/A x=1/42/A eq=Yes rp=1/42/A');
+        Observer.Expect('l4', 'A.OnDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.OnDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'A.OnAfterDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.OnAfterDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -303,7 +417,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Name := 'CHG';
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeDelete r=1/99/CHG x=1/99/CHG eq=Yes lp=1/99/CHG rp=1/99/CHG');
+        Observer.Expect('l2', 'B.OnBeforeDelete r=1/99/CHG x=1/99/CHG eq=Yes lp=1/99/CHG rp=1/99/CHG');
+        Observer.Expect('l3', 'T.OnDelete r=1/99/CHG x=1/99/CHG eq=Yes rp=1/99/CHG');
+        Observer.Expect('l4', 'A.OnDelete r=1/99/CHG x=1/99/CHG eq=Yes lp=1/99/CHG rp=1/99/CHG');
+        Observer.Expect('l5', 'B.OnDelete r=1/99/CHG x=1/99/CHG eq=Yes lp=1/99/CHG rp=1/99/CHG');
+        Observer.Expect('l6', 'A.OnAfterDelete r=1/99/CHG x=1/99/CHG eq=Yes lp=1/99/CHG rp=1/99/CHG');
+        Observer.Expect('l7', 'B.OnAfterDelete r=1/99/CHG x=1/99/CHG eq=Yes lp=1/99/CHG rp=1/99/CHG');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +441,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Validate(Serial, 99);
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l2', 'B.OnBeforeDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l3', 'T.OnDelete r=1/99/A x=1/99/A eq=Yes rp=1/99/A');
+        Observer.Expect('l4', 'A.OnDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l5', 'B.OnDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l6', 'A.OnAfterDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l7', 'B.OnAfterDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -337,7 +467,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Name := 'CHG';
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeDelete r=1/43/CHG x=1/43/CHG eq=Yes lp=1/43/CHG rp=1/43/CHG');
+        Observer.Expect('l2', 'B.OnBeforeDelete r=1/43/CHG x=1/43/CHG eq=Yes lp=1/43/CHG rp=1/43/CHG');
+        Observer.Expect('l3', 'T.OnDelete r=1/43/CHG x=1/43/CHG eq=Yes rp=1/43/CHG');
+        Observer.Expect('l4', 'A.OnDelete r=1/43/CHG x=1/43/CHG eq=Yes lp=1/43/CHG rp=1/43/CHG');
+        Observer.Expect('l5', 'B.OnDelete r=1/43/CHG x=1/43/CHG eq=Yes lp=1/43/CHG rp=1/43/CHG');
+        Observer.Expect('l6', 'A.OnAfterDelete r=1/43/CHG x=1/43/CHG eq=Yes lp=1/43/CHG rp=1/43/CHG');
+        Observer.Expect('l7', 'B.OnAfterDelete r=1/43/CHG x=1/43/CHG eq=Yes lp=1/43/CHG rp=1/43/CHG');
+        Observer.Verify();
     end;
 
     [Test]
@@ -353,7 +491,10 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Get(1);
         Row.Delete(false);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S.OnBeforeDeleteEvent rt=No r=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'S.OnAfterDeleteEvent rt=No r=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -369,7 +510,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Get(1);
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'B.OnBeforeDelete r=1/42/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'T.OnDelete r=1/88/EXTA x=1/42/A eq=No rp=1/42/A');
+        Observer.Expect('l4', 'A.OnDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.OnDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'A.OnAfterDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.OnAfterDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -389,7 +538,15 @@ codeunit 76399 "LT XRE Two Tests"
         TempRow.Serial := 99;
         TempRow.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeDelete r=1/99/T x=1/99/T eq=Yes lp=1/99/T rp=1/99/T');
+        Observer.Expect('l2', 'B.OnBeforeDelete r=1/99/EXTA x=1/99/T eq=No lp=1/99/T rp=1/99/T');
+        Observer.Expect('l3', 'T.OnDelete r=1/88/EXTA x=1/99/T eq=No rp=1/99/T');
+        Observer.Expect('l4', 'A.OnDelete r=1/88/EXTA x=1/99/T eq=No lp=1/99/T rp=1/99/T');
+        Observer.Expect('l5', 'B.OnDelete r=1/88/EXTA x=1/99/T eq=No lp=1/99/T rp=1/99/T');
+        Observer.Expect('l6', 'A.OnAfterDelete r=1/88/EXTA x=1/99/T eq=No lp=1/99/T rp=1/99/T');
+        Observer.Expect('l7', 'B.OnAfterDelete r=1/88/EXTA x=1/99/T eq=No lp=1/99/T rp=1/99/T');
+        Observer.Verify();
     end;
 
     [Test]
@@ -407,7 +564,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.FindFirst();
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'B.OnBeforeDelete r=1/42/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'T.OnDelete r=1/88/EXTA x=1/42/A eq=No rp=1/42/A');
+        Observer.Expect('l4', 'A.OnDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.OnDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'A.OnAfterDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.OnAfterDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -424,7 +589,15 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Get(1);
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'A.OnBeforeDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'B.OnBeforeDelete r=1/42/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'T.OnDelete r=1/88/EXTA x=1/42/A eq=No rp=1/42/A');
+        Observer.Expect('l4', 'A.OnDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'B.OnDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'A.OnAfterDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'B.OnAfterDelete r=1/88/EXTA x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -442,7 +615,17 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.OnBeforeInsertEvent rt=Yes r=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'A.OnBeforeInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'B.OnBeforeInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'T.OnInsert r=1/42/A x=1/42/A eq=Yes rp=1/42/A');
+        Observer.Expect('l5', 'A.OnInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'B.OnInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'A.OnAfterInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'B.OnAfterInsert r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'S.OnAfterInsertEvent rt=Yes r=1/42/A rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -461,7 +644,17 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Name := 'A';
         Row.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.OnBeforeInsertEvent rt=Yes r=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'A.OnBeforeInsert r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'B.OnBeforeInsert r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'T.OnInsert r=1/42/SUBW x=1/42/A eq=No rp=1/42/A');
+        Observer.Expect('l5', 'A.OnInsert r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'B.OnInsert r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'A.OnAfterInsert r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'B.OnAfterInsert r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'S.OnAfterInsertEvent rt=Yes r=1/42/SUBW rp=1/42/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -479,7 +672,17 @@ codeunit 76399 "LT XRE Two Tests"
         TempRow.Name := 'T';
         TempRow.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.OnBeforeInsertEvent rt=Yes r=1/42/T rp=1/42/T');
+        Observer.Expect('l2', 'A.OnBeforeInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l3', 'B.OnBeforeInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l4', 'T.OnInsert r=1/42/T x=1/42/T eq=Yes rp=1/42/T');
+        Observer.Expect('l5', 'A.OnInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l6', 'B.OnInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l7', 'A.OnAfterInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l8', 'B.OnAfterInsert r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
+        Observer.Expect('l9', 'S.OnAfterInsertEvent rt=Yes r=1/42/T rp=1/42/T');
+        Observer.Verify();
     end;
 
     [Test]
@@ -496,7 +699,17 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Serial := 99;
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.OnBeforeDeleteEvent rt=Yes r=1/99/A rp=1/99/A');
+        Observer.Expect('l2', 'A.OnBeforeDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l3', 'B.OnBeforeDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l4', 'T.OnDelete r=1/99/A x=1/99/A eq=Yes rp=1/99/A');
+        Observer.Expect('l5', 'A.OnDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l6', 'B.OnDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l7', 'A.OnAfterDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l8', 'B.OnAfterDelete r=1/99/A x=1/99/A eq=Yes lp=1/99/A rp=1/99/A');
+        Observer.Expect('l9', 'S.OnAfterDeleteEvent rt=Yes r=1/99/A rp=1/99/A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -513,6 +726,16 @@ codeunit 76399 "LT XRE Two Tests"
         Row.Get(1);
         Row.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.OnBeforeDeleteEvent rt=Yes r=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'A.OnBeforeDelete r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l3', 'B.OnBeforeDelete r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'T.OnDelete r=1/42/SUBW x=1/42/A eq=No rp=1/42/A');
+        Observer.Expect('l5', 'A.OnDelete r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l6', 'B.OnDelete r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l7', 'A.OnAfterDelete r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l8', 'B.OnAfterDelete r=1/42/SUBW x=1/42/A eq=No lp=1/42/A rp=1/42/A');
+        Observer.Expect('l9', 'S.OnAfterDeleteEvent rt=Yes r=1/42/SUBW rp=1/42/A');
+        Observer.Verify();
     end;
 }
