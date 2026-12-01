@@ -36,7 +36,7 @@
 //   Not measured here: two properties other than SystemMetadata and Verbose set together, other values of the open-valued
 //   properties, ErrorInfo.Create with a record, and the failure text read in a TestRunner's OnAfterTestRun (a test cannot run a
 //   TestRunner codeunit, see ErrorInfoInternalText.al).
-// BC versions: 29.1 locally; the CI run of the pull request that adds this file gives 27.5, 28.5 and 29.0.
+// BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally).
 
 codeunit 77480 "LT EIP Internal Props"
 {
@@ -551,7 +551,7 @@ codeunit 77480 "LT EIP Internal Props"
         Observer.Verify();
     end;
 
-    // No property set (Kind 0): the paths of the *_EveryPath tests on the shape of ErrorInfoInternalText.al.
+    // The *_EveryPath tests: one Kind of Build each, on every path of ObservePaths.
     [Test]
     procedure DataClassification_ToBeClassified_EveryPath()
     var

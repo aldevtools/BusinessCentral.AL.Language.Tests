@@ -20,7 +20,7 @@
 //     name, ': ' and that Message.
 //   - After asserterror: the class is Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException, InnerException is null,
 //     GetBaseException() is the same class with the same Message.
-// BC versions: 29.1 locally; the CI run of the pull request that adds this file gives 27.5, 28.5 and 29.0.
+// BC versions: 27, 28, 29 (the same values on 27.5, 28.5 and 29.0 in corpus CI, and on 29.1 locally).
 dotnet
 {
     assembly("mscorlib")
