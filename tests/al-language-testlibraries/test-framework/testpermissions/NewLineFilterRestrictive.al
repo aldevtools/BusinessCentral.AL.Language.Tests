@@ -4,13 +4,19 @@
 //   only), pages 81553 and 81554, test codeunit 81565
 // Corpus issue 1767. The same list-page shapes as tests/al-language/pages/triggers/NewLineFilterRefreshWithoutGetRecord.al (codeunit
 //   91328, which has TestPermissions = Disabled), but here the test codeunit has the default TestPermissions (Restrictive) and Tests-TestLibraries is installed, as in a Windows
-//   container made with BcContainerHelper. Before each test method that is not Disabled, Microsoft's test runner runs codeunit 130302
+//   container made with BcContainerHelper (the permission mechanism of corpus issue 658). Before each test method that is not Disabled, Microsoft's test runner runs codeunit 130302
 //   "Set State Test Run" of Tests-TestLibraries, which lowers the session to the permission set 'D365 Full Access'. Table 81551 of this app
 //   is granted by no permission set, so the session cannot write it. The Disabled variants (method attribute) run with full permissions.
 // Facts: a List page with DelayedInsert over an empty table, opened with OpenEdit. A filter control's OnValidate (or TestPage.Filter.SetFilter)
 //   changes a filter on Rec, then CurrPage.Update(false). What the new-row line shows afterwards, which page triggers run (OnNewRecord,
 //   OnAfterGetRecord, OnAfterGetCurrRecord) and how often, on open and after the refresh.
-// Probe: observed on the CI job test-testlibraries; every literal asserted below is what BC produced.
+// Result (Restrictive, Tests-TestLibraries installed): the session can neither read nor write table 81551 ('perm' No/No). The page opens with
+//   OnNewRecord (where declared) and OnAfterGetCurrRecord once each, not twice. After the filter change and CurrPage.Update(false) they run once
+//   again, the new line stays empty (the filtered field too: 'kind' is empty) and OnAfterGetRecord never runs. With the method attribute
+//   TestPermissions = Disabled the same pages give the full-permission values of codeunit 91328 (both triggers twice on open and twice after the
+//   refresh, the new line shows the filter value C, no row stored).
+// Probe: every literal asserted below is what BC produced in the test-testlibraries job setup, measured on a local copy of that setup before
+//   the pull request run.
 // al-runtime-rs: corpus issue 1767, MsDyn365Bc.On.Linux issue 246.
 // BC versions: 27, 28, 29
 enum 81550 "NLR Kind"
@@ -201,7 +207,13 @@ codeunit 81565 "NLR Restrictive"
         Observer.Observe('descr', P.Descr.Value);
         Observer.Observe('log', Log.Get());
         Observer.Observe('perm', Perm());
-        Observer.Finish();
+        Observer.Expect('open', 'Open;Curr A//;');
+        Observer.Expect('item', '');
+        Observer.Expect('kind', '');
+        Observer.Expect('descr', '');
+        Observer.Expect('log', 'Curr C//;');
+        Observer.Expect('perm', 'No/No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -225,7 +237,14 @@ codeunit 81565 "NLR Restrictive"
         Observer.Observe('log', Log.Get());
         Observer.Observe('perm', Perm());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', 'Open;Curr A//;Curr A//;');
+        Observer.Expect('item', '');
+        Observer.Expect('kind', 'C');
+        Observer.Expect('descr', '');
+        Observer.Expect('log', 'Curr C//;Curr C//;');
+        Observer.Expect('perm', 'Yes/Yes');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -246,7 +265,13 @@ codeunit 81565 "NLR Restrictive"
         Observer.Observe('descr', P.Descr.Value);
         Observer.Observe('log', Log.Get());
         Observer.Observe('perm', Perm());
-        Observer.Finish();
+        Observer.Expect('open', 'Open;New A///Yes;Curr A//;');
+        Observer.Expect('item', '');
+        Observer.Expect('kind', '');
+        Observer.Expect('descr', '');
+        Observer.Expect('log', 'New C///Yes;Curr C//;');
+        Observer.Expect('perm', 'No/No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -270,7 +295,14 @@ codeunit 81565 "NLR Restrictive"
         Observer.Observe('log', Log.Get());
         Observer.Observe('perm', Perm());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', 'Open;New A///Yes;Curr A//;New A///Yes;Curr A//;');
+        Observer.Expect('item', '');
+        Observer.Expect('kind', 'C');
+        Observer.Expect('descr', '');
+        Observer.Expect('log', 'New C///Yes;Curr C//;New C///Yes;Curr C//;');
+        Observer.Expect('perm', 'Yes/Yes');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -291,7 +323,13 @@ codeunit 81565 "NLR Restrictive"
         Observer.Observe('descr', P.Descr.Value);
         Observer.Observe('log', Log.Get());
         Observer.Observe('perm', Perm());
-        Observer.Finish();
+        Observer.Expect('open', 'Open;New A///Yes;Curr A//;');
+        Observer.Expect('item', '');
+        Observer.Expect('kind', '');
+        Observer.Expect('descr', '');
+        Observer.Expect('log', 'New C///Yes;Curr C//;');
+        Observer.Expect('perm', 'No/No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -315,7 +353,14 @@ codeunit 81565 "NLR Restrictive"
         Observer.Observe('log', Log.Get());
         Observer.Observe('perm', Perm());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('open', 'Open;New A///Yes;Curr A//;New A///Yes;Curr A//;');
+        Observer.Expect('item', '');
+        Observer.Expect('kind', 'C');
+        Observer.Expect('descr', '');
+        Observer.Expect('log', 'New C///Yes;Curr C//;New C///Yes;Curr C//;');
+        Observer.Expect('perm', 'Yes/Yes');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [MessageHandler]
