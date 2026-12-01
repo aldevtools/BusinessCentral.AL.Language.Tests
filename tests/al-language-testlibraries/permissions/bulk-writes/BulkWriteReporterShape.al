@@ -1,26 +1,27 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modifyall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); Permissions Mock (131006) from the dependency.
+// Fixtures used: Probe Observer (69160); "PRM BW Mock Calls" (77744, tests/al-language/permissions/bulk-writes/BulkWriteMockCalls.al),
+//   which makes the Permissions Mock (131006) calls; Microsoft's Tests-TestLibraries and Data Archive apps installed (CI job
+//   "BC TestLibraries").
 // local object: the reporter's own tables and permission set are what the test checks (no DataClassification, Code keys).
 // Probe (al-runner issue 8068, the reporter's shape): the reporter measured on BC 28.5 that a ModifyAll matching no row, in the
 //   OnDelete trigger of "Repro Parent" reached by Delete(true), is not denied, with the mock started, Set('D365 BASIC') then
 //   Assign of a set with RIMD on the parent and R on the target, one unrelated target row, Code primary keys, no
 //   DataClassification, and no asserterror. The corpus (record/Y19PermNoMatchTriggers.al, Y19PermNoMatchShapes.al) measured a
-//   denial with Integer target keys, Set of one set, TestPermissions = Disabled and asserterror. The tables here copy the
+//   denial with Integer target keys, Set of one set, TestPermissions = Disabled and asserterror, in the main corpus app (no
+//   database trigger flags set; see BulkWriteMatchCounts.al, "Why this app"). The tables here copy the
 //   reporter's ("PRM BW Rep Parent", "PRM BW Rep Other"); each cell changes one point:
 //   intkey = the target's key is one Integer field; dataclass = both tables have DataClassification = SystemMetadata;
 //   setonly = Set('PRM BW REP EDIT') alone; rows0 / rows2 = no or two target rows; direct = the ModifyAll called in a codeunit
 //   (the reporter's control 4); intkey_setonly(_direct) = two points at once (the corpus' shape).
 //   Plain tests run the same steps without asserterror. The codeunits "PRM BW Rep TP ..." repeat the reporter's shape with
-//   TestPermissions not set, Restrictive and NonRestrictive (this app has no Tests-TestLibraries, whose per-test reset reads
-//   TestPermissions).
-// Expected values: observed on Business Central on Windows (official BC containers) 27.5, 28.5 and 29.0; all three agree. On
-//   those hosts a write whose filter matches no row is not denied in any place or set, and the pinned no-match cases of
-//   record/Y19PermNoMatchShapes.al and Y19PermNoMatchTriggers.al (denied on the Linux corpus CI) are not denied either. Windows
-//   is the reference: a Linux CI failure of the no-match cells here is a BC on Linux difference.
+//   TestPermissions not set, Restrictive and NonRestrictive (Tests-TestLibraries is installed here, as in the reporter's
+//   environment; its per-test reset reads TestPermissions).
+// Expected values: observed on BC on Linux with Tests-TestLibraries and Data Archive installed; they match Business Central on
+//   Windows (official BC containers) 27.5, 28.5 and 29.0 for the same cells.
 // BC versions: 27, 28, 29
 
-table 77770 "PRM BW Rep Parent"
+table 81603 "PRM BW Rep Parent"
 {
     fields
     {
@@ -39,7 +40,7 @@ table 77770 "PRM BW Rep Parent"
     end;
 }
 
-table 77771 "PRM BW Rep Other"
+table 81604 "PRM BW Rep Other"
 {
     fields
     {
@@ -50,7 +51,7 @@ table 77771 "PRM BW Rep Other"
 }
 
 // One point changed: the target's primary key is one Integer field.
-table 77772 "PRM BW Rep Parent Int"
+table 81605 "PRM BW Rep Parent Int"
 {
     fields { field(1; Code; Code[10]) { } }
     keys { key(PK; Code) { Clustered = true; } }
@@ -64,7 +65,7 @@ table 77772 "PRM BW Rep Parent Int"
     end;
 }
 
-table 77773 "PRM BW Rep Other Int"
+table 81606 "PRM BW Rep Other Int"
 {
     fields
     {
@@ -75,7 +76,7 @@ table 77773 "PRM BW Rep Other Int"
 }
 
 // One point changed: both tables have DataClassification = SystemMetadata.
-table 77774 "PRM BW Rep Parent DC"
+table 81607 "PRM BW Rep Parent DC"
 {
     DataClassification = SystemMetadata;
     fields { field(1; Code; Code[10]) { } }
@@ -90,7 +91,7 @@ table 77774 "PRM BW Rep Parent DC"
     end;
 }
 
-table 77775 "PRM BW Rep Other DC"
+table 81608 "PRM BW Rep Other DC"
 {
     DataClassification = SystemMetadata;
     fields
@@ -102,7 +103,7 @@ table 77775 "PRM BW Rep Other DC"
 }
 
 // The reporter's set: RIMD on the parent tables, R on the targets.
-permissionset 77776 "PRM BW REP EDIT"
+permissionset 81603 "PRM BW REP EDIT"
 {
     Assignable = true;
     Permissions = tabledata "PRM BW Rep Parent" = RIMD, tabledata "PRM BW Rep Other" = R,
@@ -111,10 +112,10 @@ permissionset 77776 "PRM BW REP EDIT"
 }
 
 // The reporter's steps, shared by the test codeunits below (TestPermissions differs per codeunit).
-codeunit 77777 "PRM BW Rep Steps"
+codeunit 81659 "PRM BW Rep Steps"
 {
     var
-        Mock: Codeunit "Permissions Mock";
+        Mock: Codeunit "PRM BW Mock Calls";
         WasStarted: Boolean;
 
     procedure StartMock()
@@ -265,7 +266,7 @@ codeunit 77777 "PRM BW Rep Steps"
     end;
 }
 
-codeunit 77780 "PRM BW Rep Shapes"
+codeunit 81572 "PRM BW Rep Shapes"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -287,27 +288,7 @@ codeunit 77780 "PRM BW Rep Shapes"
         Cell('intkey_setonly', 'int', 1, 'set', 'trigger');
         Cell('intkey_setonly_direct', 'int', 1, 'set', 'direct');
         Cell('dataclass_direct', 'dc', 1, 'basic+assign', 'direct');
-        Observer.Expect('r0|text', 'PRM BW ok');
-        Observer.Expect('r0|code', 'Dialog');
-        Observer.Expect('intkey|text', 'PRM BW ok');
-        Observer.Expect('intkey|code', 'Dialog');
-        Observer.Expect('dataclass|text', 'PRM BW ok');
-        Observer.Expect('dataclass|code', 'Dialog');
-        Observer.Expect('setonly|text', 'PRM BW ok');
-        Observer.Expect('setonly|code', 'Dialog');
-        Observer.Expect('rows0|text', 'PRM BW ok');
-        Observer.Expect('rows0|code', 'Dialog');
-        Observer.Expect('rows2|text', 'PRM BW ok');
-        Observer.Expect('rows2|code', 'Dialog');
-        Observer.Expect('direct|text', 'PRM BW ok');
-        Observer.Expect('direct|code', 'Dialog');
-        Observer.Expect('intkey_setonly|text', 'PRM BW ok');
-        Observer.Expect('intkey_setonly|code', 'Dialog');
-        Observer.Expect('intkey_setonly_direct|text', 'PRM BW ok');
-        Observer.Expect('intkey_setonly_direct|code', 'Dialog');
-        Observer.Expect('dataclass_direct|text', 'PRM BW ok');
-        Observer.Expect('dataclass_direct|code', 'Dialog');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -320,9 +301,7 @@ codeunit 77780 "PRM BW Rep Shapes"
         Observer.Observe('plain run', 'no error');
         Observer.Observe('state', Steps.State());
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Expect('state', 'parent P1 exists=No;target rows X=1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -335,9 +314,7 @@ codeunit 77780 "PRM BW Rep Shapes"
         Observer.Observe('plain run', 'no error');
         Observer.Observe('state', Steps.State());
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Expect('state', 'parent P1 exists=Yes;target rows X=1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -350,9 +327,7 @@ codeunit 77780 "PRM BW Rep Shapes"
         Observer.Observe('plain run', 'no error');
         Observer.Observe('state', Steps.State());
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Expect('state', 'parent P1 exists=No;target rows X=1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -364,8 +339,7 @@ codeunit 77780 "PRM BW Rep Shapes"
         Steps.Op('int', 'trigger');
         Observer.Observe('plain run', 'no error');
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -377,8 +351,7 @@ codeunit 77780 "PRM BW Rep Shapes"
         Steps.Op('int', 'trigger');
         Observer.Observe('plain run', 'no error');
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -390,8 +363,7 @@ codeunit 77780 "PRM BW Rep Shapes"
         Steps.Op('dc', 'trigger');
         Observer.Observe('plain run', 'no error');
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     local procedure Cell(Name: Text; Table: Text; OtherRows: Integer; Sets: Text; Where: Text)
@@ -411,7 +383,7 @@ codeunit 77780 "PRM BW Rep Shapes"
     end;
 }
 
-codeunit 77781 "PRM BW Rep TP Default"
+codeunit 81573 "PRM BW Rep TP Default"
 {
     Subtype = Test;
 
@@ -424,11 +396,7 @@ codeunit 77781 "PRM BW Rep TP Default"
     begin
         Cell('r0', 'code', 1, 'basic+assign', 'trigger');
         Cell('direct', 'code', 1, 'basic+assign', 'direct');
-        Observer.Expect('r0|text', 'PRM BW ok');
-        Observer.Expect('r0|code', 'Dialog');
-        Observer.Expect('direct|text', 'PRM BW ok');
-        Observer.Expect('direct|code', 'Dialog');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -441,9 +409,7 @@ codeunit 77781 "PRM BW Rep TP Default"
         Observer.Observe('plain run', 'no error');
         Observer.Observe('state', Steps.State());
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Expect('state', 'parent P1 exists=No;target rows X=1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     local procedure Cell(Name: Text; Table: Text; OtherRows: Integer; Sets: Text; Where: Text)
@@ -463,7 +429,7 @@ codeunit 77781 "PRM BW Rep TP Default"
     end;
 }
 
-codeunit 77782 "PRM BW Rep TP Restrictive"
+codeunit 81584 "PRM BW Rep TP Restrictive"
 {
     Subtype = Test;
     TestPermissions = Restrictive;
@@ -477,11 +443,7 @@ codeunit 77782 "PRM BW Rep TP Restrictive"
     begin
         Cell('r0', 'code', 1, 'basic+assign', 'trigger');
         Cell('direct', 'code', 1, 'basic+assign', 'direct');
-        Observer.Expect('r0|text', 'PRM BW ok');
-        Observer.Expect('r0|code', 'Dialog');
-        Observer.Expect('direct|text', 'PRM BW ok');
-        Observer.Expect('direct|code', 'Dialog');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -494,9 +456,7 @@ codeunit 77782 "PRM BW Rep TP Restrictive"
         Observer.Observe('plain run', 'no error');
         Observer.Observe('state', Steps.State());
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Expect('state', 'parent P1 exists=No;target rows X=1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     local procedure Cell(Name: Text; Table: Text; OtherRows: Integer; Sets: Text; Where: Text)
@@ -516,7 +476,7 @@ codeunit 77782 "PRM BW Rep TP Restrictive"
     end;
 }
 
-codeunit 77783 "PRM BW Rep TP NonRestrictive"
+codeunit 81591 "PRM BW Rep TP NonRestrictive"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
@@ -530,11 +490,7 @@ codeunit 77783 "PRM BW Rep TP NonRestrictive"
     begin
         Cell('r0', 'code', 1, 'basic+assign', 'trigger');
         Cell('direct', 'code', 1, 'basic+assign', 'direct');
-        Observer.Expect('r0|text', 'PRM BW ok');
-        Observer.Expect('r0|code', 'Dialog');
-        Observer.Expect('direct|text', 'PRM BW ok');
-        Observer.Expect('direct|code', 'Dialog');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -547,9 +503,7 @@ codeunit 77783 "PRM BW Rep TP NonRestrictive"
         Observer.Observe('plain run', 'no error');
         Observer.Observe('state', Steps.State());
         Steps.StopMock();
-        Observer.Expect('plain run', 'no error');
-        Observer.Expect('state', 'parent P1 exists=No;target rows X=1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     local procedure Cell(Name: Text; Table: Text; OtherRows: Integer; Sets: Text; Where: Text)
