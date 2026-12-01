@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-interfaces-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 93564-93579, test codeunit 93591
+// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 93564-93571, test codeunit 93591
 // Facts: al-runner issue 9865, second round: overloads of one member name in an interface family that compile.
 //   Same name with zero and with one parameter in two bases; Code[10] and Text parameter;
 //   the same member declared in two different bases of the two direct bases; two bases of the bases with the same name and other

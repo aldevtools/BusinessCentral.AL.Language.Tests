@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-interfaces-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); interfaces and codeunits of IxMultiExtends.al (objects 93550-93559); self-contained objects 93560-93579, test codeunits 93590 and 93591
+// Fixtures used: Probe Observer (codeunit 69160); interfaces and codeunits of IxMultiExtends.al (objects 93550-93559); self-contained objects 93560-93563, test codeunit 93590
 // Facts: al-runner issue 9865, second round: what the first file (IxMultiExtends.al) left open for an interface that extends a list.
 //   Split implementation: a codeunit that implements the bases directly (`implements IFirst, ISecond`) but not the derived interface, and
 //   one that implements the derived interface and a base (`implements IBoth, IFirst`): `is`, `as`, calls.
@@ -8,8 +8,7 @@
 //   return value, as an internal procedure.
 //   Interface as parameter, as var parameter, as return value and as List item, with the DERIVED interface as the declared type;
 //   a failing `as` against a three-base interface and against a variable that holds nothing.
-//   Overloads that compile in a family: the same name with zero and one parameter, `var` and non-`var`, Code and Text parameters, the
-//   same member reached through two bases of the bases, a derived interface that adds an overload of a base member.
+//   Overloads (the same name with other parameters, which overload a call picks) are in IxMultiExtendsOverloads.al, test codeunit 93591.
 //   Compile-time halves: must-not-compile cases 3896 and later.
 // Probe: values measured on BC 27.5, 28.5 and 29.0, first in a standalone app, then in this app.
 // BC versions: 27, 28, 29

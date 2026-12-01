@@ -1,17 +1,32 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-interfaces-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 93580-93589, test codeunit 93592
+// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 93580-93587, test codeunit 93592
 // Facts: al-runner issue 9865, second round: default interface methods (an interface member with a body, runtime 18.0, BC 29) in a
 //   family of interfaces that extend a list. A default body in a base interface and in the derived interface; the implementing codeunit
 //   omits the member, overrides it, or overrides only some; calls through the derived interface and through each base; a codeunit that
 //   implements the bases directly; an enum that implements the derived interface; an interface that extends the derived interface.
+//   A derived interface whose bases have only required members and that has default members of its own (omitted, overridden, and one
+//   that calls the required members through `this`): called through the derived variable and through each base variable; a codeunit
+//   that omits them and one that overrides them (cells `OwnDefault_...`).
 //   NOT a test, because it breaks the test: when a base interface has a default member (also with ONE base: `extends IBase`), a call of
 //   a default member that the codeunit omits, through a variable of the DERIVED interface, raises "Unexpected CLR exception" ("C#
 //   compilation has failed for the application object ... error CS0103: The name 'BaseDef' does not exist in the current context");
 //   the test fails, an asserterror does not catch it. It holds for the inherited default members, for a default member of the derived
 //   interface itself, for an interface that extends the derived interface, and for an enum. The same call through a variable of a BASE
-//   interface works, and so does a call of a member the codeunit overrides, through the derived variable (both below). A derived
-//   interface whose bases have only required members can have default members of its own and call them.
+//   interface works, and so does a call of a member the codeunit overrides, through the derived variable (both below). The crash needs
+//   a default member in a BASE: with default members only in the derived interface, the calls work (cells `OwnDefault_...`).
+//   Seen on Windows (BC online 29.1, Base Application 29.1.57326.58765: HTTP 500, CS0103 for `BaseDef`, the call through the base
+//   variable returns the default) and on Linux 29.0 (standalone app and this app). BC 29.0 on Windows is not measured.
+//   Repro (not run here; a call in a test would end the run):
+//     interface IBase { procedure Req(): Text; procedure BaseDef(): Text begin exit('base default'); end; }
+//     interface IDerived extends IBase { procedure DerivedReq(): Text; }
+//     codeunit 50100 Impl implements IDerived { procedure Req(): Text begin exit('r'); end; procedure DerivedReq(): Text begin exit('d'); end; }
+//     codeunit 50101 Tests { Subtype = Test; [Test] procedure P() var I: Codeunit Impl; D: Interface IDerived; begin D := I; D.BaseDef(); end; }
+//     `Base: Interface IBase; Base := I; Base.BaseDef();` returns 'base default'.
+//   Not measured, so a runner must refuse these shapes: a default member that calls an omitted default member of another base through
+//   `this`; a default member on an interface that extends an interface of another app; a Variant, Dictionary or List holding the
+//   derived interface of this family; an extension app that adds an implementation of a default member; the crash on BC 29.0 on
+//   Windows.
 //   Runtime 17.1 and earlier refuse a body in an interface, so the whole file is BC29PLUS. Compile-time halves: must-not-compile
 //   cases 3896 and later (the same default member in two bases, a derived interface that declares a default member of its base again).
 // Probe: values measured on BC 29.0, first in a standalone app, then in this app.
@@ -171,6 +186,80 @@ enum 93585 "LT IX Def Kind" implements "LT IX IDefBoth"
     {
         Implementation = "LT IX IDefBoth" = "LT IX Impl Def Override";
     }
+}
+
+interface "LT IX IReqA"
+{
+    procedure ReqA(): Text;
+}
+
+interface "LT IX IReqB"
+{
+    procedure ReqB(): Text;
+}
+
+interface "LT IX IOwnDef" extends "LT IX IReqA", "LT IX IReqB"
+{
+    procedure OwnDef(): Text
+    begin
+        exit('own default');
+    end;
+
+    procedure OwnOverridden(): Text
+    begin
+        exit('own overridden default');
+    end;
+
+    procedure OwnCall(): Text
+    begin
+        exit('own calls ' + this.ReqA() + ' and ' + this.ReqB() + ' and ' + this.OwnDef());
+    end;
+}
+
+codeunit 93586 "LT IX Impl Own Omit" implements "LT IX IOwnDef"
+{
+    procedure ReqA(): Text
+    begin
+        exit('own omit a');
+    end;
+
+    procedure ReqB(): Text
+    begin
+        exit('own omit b');
+    end;
+
+    procedure OwnOverridden(): Text
+    begin
+        exit('own omit overrides');
+    end;
+}
+
+codeunit 93587 "LT IX Impl Own Override" implements "LT IX IOwnDef"
+{
+    procedure ReqA(): Text
+    begin
+        exit('own override a');
+    end;
+
+    procedure ReqB(): Text
+    begin
+        exit('own override b');
+    end;
+
+    procedure OwnDef(): Text
+    begin
+        exit('own override def');
+    end;
+
+    procedure OwnOverridden(): Text
+    begin
+        exit('own override overridden');
+    end;
+
+    procedure OwnCall(): Text
+    begin
+        exit('own override call');
+    end;
 }
 
 codeunit 93592 "LT IX Multi Defaults"
@@ -340,6 +429,61 @@ codeunit 93592 "LT IX Multi Defaults"
         Observer.Expect('omit derived req', 'omit derived req');
         Observer.Expect('override base default', 'override base def');
         Observer.Expect('override derived call', 'override derived call');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OwnDefault_BasesHaveOnlyRequiredMembers_Omitted()
+    var
+        Observer: Codeunit "Probe Observer";
+        Impl: Codeunit "LT IX Impl Own Omit";
+        D: Interface "LT IX IOwnDef";
+        A: Interface "LT IX IReqA";
+        B: Interface "LT IX IReqB";
+    begin
+        D := Impl;
+        Observer.Observe('own default', D.OwnDef());
+        Observer.Observe('own call', D.OwnCall());
+        Observer.Observe('own overridden', D.OwnOverridden());
+        Observer.Observe('req a via derived', D.ReqA());
+        Observer.Observe('req b via derived', D.ReqB());
+        A := D;
+        B := D;
+        Observer.Observe('req a via base', A.ReqA());
+        Observer.Observe('req b via base', B.ReqB());
+        A := Impl;
+        Observer.Observe('req a from codeunit', A.ReqA());
+        Observer.Observe('derived is derived', Format(A is "LT IX IOwnDef"));
+        Observer.Expect('own default', 'own default');
+        Observer.Expect('own call', 'own calls own omit a and own omit b and own default');
+        Observer.Expect('own overridden', 'own omit overrides');
+        Observer.Expect('req a via derived', 'own omit a');
+        Observer.Expect('req b via derived', 'own omit b');
+        Observer.Expect('req a via base', 'own omit a');
+        Observer.Expect('req b via base', 'own omit b');
+        Observer.Expect('req a from codeunit', 'own omit a');
+        Observer.Expect('derived is derived', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OwnDefault_BasesHaveOnlyRequiredMembers_Overridden()
+    var
+        Observer: Codeunit "Probe Observer";
+        Impl: Codeunit "LT IX Impl Own Override";
+        D: Interface "LT IX IOwnDef";
+        A: Interface "LT IX IReqA";
+    begin
+        D := Impl;
+        Observer.Observe('own default', D.OwnDef());
+        Observer.Observe('own call', D.OwnCall());
+        Observer.Observe('own overridden', D.OwnOverridden());
+        A := D;
+        Observer.Observe('req a via base', A.ReqA());
+        Observer.Expect('own default', 'own override def');
+        Observer.Expect('own call', 'own override call');
+        Observer.Expect('own overridden', 'own override overridden');
+        Observer.Expect('req a via base', 'own override a');
         Observer.Verify();
     end;
 }
