@@ -23,6 +23,8 @@
 //   - (review round 2) every other place on the same four routes (the Rec to the part from an action and from OnOpenPage, a
 //     local and a global record to the Card's own procedure and a local record to the part from an action), and the
 //     FlowFilter cell's OnAfterGetRecord after TestPage.Next.
+//   - (review round 3 of runner PR 9868) a local record handed to a global procedure of the Card (the shape of al-runner
+//     issue 9839's repro) from an action and from OnOpenPage, behind TestPage.Trap and on the four other routes.
 //   Readings in the callee before it changes the copy: its filter group, key and order, its filters per filter group (-1
 //   to 6), Count and the No. it holds. Then the partner's sequence on the copy: SetFilter("Location Filter", 'L2'),
 //   CalcFields(Inventory), then SetFilter("Group Code", 'B') and Count. The caller's readings right after the call: its
@@ -251,6 +253,21 @@ page 79055 "REC BVPP Item Card"
                     Log.SetSlot('global to own caller', Callee.CallerView(GlobalItem));
                 end;
             }
+            action(LocalToGlobalOwn)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Callee: Codeunit "REC BVPP Callee";
+                    LocalItem: Record "REC BVPP Item";
+                begin
+                    LocalItem.SetFilter("Group Code", 'A');
+                    LocalItem.FindSet();
+                    Log.SetSlot('global own', DescribeOwnGlobal(LocalItem));
+                    Log.SetSlot('global own caller', Callee.CallerView(LocalItem));
+                end;
+            }
             action(LocalToCodeunit)
             {
                 ApplicationArea = All;
@@ -297,6 +314,13 @@ page 79055 "REC BVPP Item Card"
                     CurrPage.Lines.Page.DescribeItem(Rec);
                     Log.SetSlot('open page caller', Callee.CallerView(Rec));
                 end;
+            9:
+                begin
+                    LocalItem.SetFilter("Group Code", 'A');
+                    LocalItem.FindSet();
+                    Log.SetSlot('open page global own', DescribeOwnGlobal(LocalItem));
+                    Log.SetSlot('open page global own caller', Callee.CallerView(LocalItem));
+                end;
             4:
                 begin
                     LocalItem.SetFilter("Group Code", 'A');
@@ -331,6 +355,14 @@ page 79055 "REC BVPP Item Card"
     var
         Log: Codeunit "REC BVPP Log";
         GlobalItem: Record "REC BVPP Item";
+
+    // A global procedure of the Card, the shape of al-runner issue 9839's repro.
+    procedure DescribeOwnGlobal(Copy: Record "REC BVPP Item"): Text
+    var
+        Callee: Codeunit "REC BVPP Callee";
+    begin
+        exit(Callee.Describe(Copy));
+    end;
 
     local procedure DescribeOwn(Copy: Record "REC BVPP Item"): Text
     var
@@ -1185,6 +1217,212 @@ codeunit 79057 "REC BVPP Tests"
 
     [PageHandler]
     procedure RunPageHandlerOpen(var Card: TestPage "REC BVPP Item Card")
+    begin
+    end;
+
+    [Test]
+    procedure ByValue_Global_RunTrap_LocalToGlobalOwnProc_FromOnAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Card.Trap();
+        Page.Run(Page::"REC BVPP Item Card", Item);
+        Card.LocalToGlobalOwn.Invoke();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('global own'));
+        Observer.Observe('caller', Log.GetSlot('global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Global_OpenView_LocalToGlobalOwnProc_FromOnAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.LocalToGlobalOwn.Invoke();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('global own'));
+        Observer.Observe('caller', Log.GetSlot('global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Global_OpenEdit_LocalToGlobalOwnProc_FromOnAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.LocalToGlobalOwn.Invoke();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('global own'));
+        Observer.Observe('caller', Log.GetSlot('global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunModalGlobalLocalToGlobalOwn')]
+    procedure ByValue_Global_RunModal_LocalToGlobalOwnProc_FromOnAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+    begin
+        Initialize();
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Page.RunModal(Page::"REC BVPP Item Card", Item);
+        Observer.Observe('callee', Log.GetSlot('global own'));
+        Observer.Observe('caller', Log.GetSlot('global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunPageHandlerGlobalLocalToGlobalOwn')]
+    procedure ByValue_Global_RunPageHandler_LocalToGlobalOwnProc_FromOnAction()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+    begin
+        Initialize();
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Page.Run(Page::"REC BVPP Item Card", Item);
+        Observer.Observe('callee', Log.GetSlot('global own'));
+        Observer.Observe('caller', Log.GetSlot('global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Global_RunTrap_LocalToGlobalOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(9);
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Card.Trap();
+        Page.Run(Page::"REC BVPP Item Card", Item);
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('open page global own'));
+        Observer.Observe('caller', Log.GetSlot('open page global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Global_OpenView_LocalToGlobalOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(9);
+        Card.OpenView();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('open page global own'));
+        Observer.Observe('caller', Log.GetSlot('open page global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_Global_OpenEdit_LocalToGlobalOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(9);
+        Card.OpenEdit();
+        Card.Close();
+        Observer.Observe('callee', Log.GetSlot('open page global own'));
+        Observer.Observe('caller', Log.GetSlot('open page global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunModalGlobalOpen')]
+    procedure ByValue_Global_RunModal_LocalToGlobalOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+    begin
+        Initialize();
+        Log.Arm(9);
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Page.RunModal(Page::"REC BVPP Item Card", Item);
+        Observer.Observe('callee', Log.GetSlot('open page global own'));
+        Observer.Observe('caller', Log.GetSlot('open page global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunPageHandlerGlobalOpen')]
+    procedure ByValue_Global_RunPageHandler_LocalToGlobalOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "REC BVPP Item";
+    begin
+        Initialize();
+        Log.Arm(9);
+        Item.Get('I1');
+        Item.SetRange("No.", 'I1');
+        Page.Run(Page::"REC BVPP Item Card", Item);
+        Observer.Observe('callee', Log.GetSlot('open page global own'));
+        Observer.Observe('caller', Log.GetSlot('open page global own caller'));
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure RunModalGlobalLocalToGlobalOwn(var Card: TestPage "REC BVPP Item Card")
+    begin
+        Card.LocalToGlobalOwn.Invoke();
+    end;
+
+    [PageHandler]
+    procedure RunPageHandlerGlobalLocalToGlobalOwn(var Card: TestPage "REC BVPP Item Card")
+    begin
+        Card.LocalToGlobalOwn.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure RunModalGlobalOpen(var Card: TestPage "REC BVPP Item Card")
+    begin
+    end;
+
+    [PageHandler]
+    procedure RunPageHandlerGlobalOpen(var Card: TestPage "REC BVPP Item Card")
     begin
     end;
 }
