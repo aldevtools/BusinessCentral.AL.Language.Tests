@@ -4,26 +4,27 @@
 //   REC BVPP Log, REC BVPP Callee, REC BVPP Item Card, REC BVPP Lines Part, REC BVPP Tests)
 // local object: a page that hands a record by value to a procedure of its own part page, or to a procedure of its own,
 //   is what is under test; the item table carries a FlowFilter and a FlowField over the entry table, as Item does.
-// Probe (follow-up of ByValuePageProcedureView.al, corpus pull request 1691, which measured a page's own Rec handed to the
-//   page's own procedure and Rec.Proc(Rec); AL Runner issue 9839): the view a by-value record parameter of a page procedure
-//   holds when
-//   - the host page's Rec is handed to a procedure of the host's part page, CurrPage.Lines.Page.DescribeItem(Rec), from the
-//     host's OnAfterGetRecord (host opened by Page.Run(page, Item) after Item.Get, without a filter, and after
-//     SetRange("No."), and the trigger itself setting the FlowFilter "Location Filter" in filter group 0 first) and from an
-//     action's OnAction trigger. A partner's item page hands its Rec this way to a procedure of its ListPart, whose source
-//     table is temporary, and the procedure sets FlowFilters on the copy and calls CalcFields;
+// Probe (follow-up of ByValuePageProcedureView.al, corpus pull request 1691, which measured a page's own Rec handed to
+//   the page's own procedure and Rec.Proc(Rec); AL Runner issue 9839): the view a by-value record parameter of a page
+//   procedure holds when
+//   - the host page's Rec is handed to a procedure of the host's part page, CurrPage.Lines.Page.DescribeItem(Rec), from
+//     the host's OnAfterGetRecord (host opened by Page.Run(page, Item) after Item.Get, without a filter, and after
+//     SetRange("No."), and the trigger itself setting the FlowFilter "Location Filter" in filter group 0 first), from
+//     an action's OnAction trigger and from its OnOpenPage trigger. A partner's item page hands its Rec this way to a
+//     procedure of its ListPart, whose source table is temporary; the procedure sets FlowFilters on the copy and calls
+//     CalcFields;
 //   - a local record of the page, filtered in filter group 0 and read with FindSet, is handed to a procedure of the same
-//     page (al-runner issue 9839's repro) or to a procedure of the part page;
+//     page from an action and from OnOpenPage (al-runner issue 9839's repro), or to a procedure of the part page;
 //   - a global record of the page, filtered and read the same way, is handed to a procedure of the same page;
 //   - (control) the same local record handed from the page's action to a by-value parameter of a codeunit procedure.
-//   Readings in the callee before it changes the copy: its filter group, key and order, its filters per filter group (-1 to
-//   6), Count and the No. it holds. Then the partner's sequence on the copy: SetFilter("Location Filter", 'L2'),
-//   CalcFields(Inventory), then SetFilter("Group Code", 'B') and Count. The caller's readings right after the call: its filter
-//   group, filters per group and Count. Each reading goes to a slot of the SingleInstance log (the last call wins), so a
-//   trigger that runs more than once logs its last run.
-// Facts: in every cell the copy has the view of a fresh record (filter group 0, the primary key, ascending, no filter in any
-//   group, Count over all five rows) and keeps the No. the caller's record held; the caller keeps its own view. The partner's
-//   sequence then sums the L2 entries of I1 (7) and counts the two B rows.
+//   Readings in the callee before it changes the copy: its filter group, key and order, its filters per filter group (-1
+//   to 6), Count and the No. it holds. Then the partner's sequence on the copy: SetFilter("Location Filter", 'L2'),
+//   CalcFields(Inventory), then SetFilter("Group Code", 'B') and Count. The caller's readings right after the call: its
+//   filter group, filters per group and Count. Each reading goes to a slot of the SingleInstance log (the last call wins),
+//   so a trigger that runs more than once logs its last run.
+// Facts: in every cell the copy has the view of a fresh record (filter group 0, the primary key, ascending, no filter in
+//   any group, Count over all five rows) and keeps the No. the caller's record held; the caller keeps its own view. The
+//   partner's sequence then sums the L2 entries of I1 (7) and counts the two B rows.
 // Skipped cells: a filter in another filter group, a secondary key, descending order, marks, SetLoadFields or
 //   SetAutoCalcFields on the caller's record, and other page types and triggers (ByValuePageProcedureView.al measures
 //   several of them for a page's own Rec); the reported shapes have none of them.
@@ -277,6 +278,28 @@ page 79055 "REC BVPP Item Card"
             }
         }
     }
+
+    trigger OnOpenPage()
+    var
+        Callee: Codeunit "REC BVPP Callee";
+        LocalItem: Record "REC BVPP Item";
+    begin
+        case Log.GetMode() of
+            3:
+                begin
+                    CurrPage.Lines.Page.SetSlot('open page');
+                    CurrPage.Lines.Page.DescribeItem(Rec);
+                    Log.SetSlot('open page caller', Callee.CallerView(Rec));
+                end;
+            4:
+                begin
+                    LocalItem.SetFilter("Group Code", 'A');
+                    LocalItem.FindSet();
+                    Log.SetSlot('open page local', DescribeOwn(LocalItem));
+                    Log.SetSlot('open page local caller', Callee.CallerView(LocalItem));
+                end;
+        end;
+    end;
 
     trigger OnAfterGetRecord()
     var
@@ -534,6 +557,40 @@ codeunit 79057 "REC BVPP Tests"
         Card.LocalToCodeunit.Invoke();
         Observer.Observe('callee', Log.GetSlot('local to codeunit'));
         Observer.Observe('caller', Log.GetSlot('local to codeunit caller'));
+        Card.Close();
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_HostRecToPartProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(3);
+        OpenCard(Card, true);
+        Observer.Observe('callee', Log.GetSlot('open page'));
+        Observer.Observe('caller', Log.GetSlot('open page caller'));
+        Card.Close();
+        Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
+        Observer.Expect('caller', 'grp=0 -1={} 0={No.: I1} 1={} 2={} 3={} 4={} 5={} 6={} n=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_PageLocalRecToOwnProc_FromOnOpenPage()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "REC BVPP Item Card";
+    begin
+        Initialize();
+        Log.Arm(4);
+        OpenCard(Card, true);
+        Observer.Observe('callee', Log.GetSlot('open page local'));
+        Observer.Observe('caller', Log.GetSlot('open page local caller'));
         Card.Close();
         Observer.Expect('callee', 'grp=0 key=No. asc=Yes -1={} 0={} 1={} 2={} 3={} 4={} 5={} 6={} n=5 holds=I1 inv=7 nB=2');
         Observer.Expect('caller', 'grp=0 -1={} 0={Group Code: A} 1={} 2={} 3={} 4={} 5={} 6={} n=3');
