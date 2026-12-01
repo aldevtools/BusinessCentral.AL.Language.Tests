@@ -25,7 +25,8 @@
 //   - "LT DO Cell C": control without an OnRun trigger; observes the state it would have created (nothing).
 //   - "LT DO Reader": a test codeunit with no OnRun that runs after the cells in the same suite and reads what is left (after the
 //     cells' codeunit runs ended under 130450).
-// Measured on the CI legs 27.5, 28.5 and 29.0 (Linux): see the Expect lines.
+// The expected values are the readings of the observe round (the failure messages of Observer.Finish()), turned into Expect and Verify
+// by convert.py, verbatim; 27.5, 28.5 and 29.0 read the same, so no cell has a version guard. si_in_onrun, si_now and a_si are ignored.
 // Facts in plain words: the discovery run made the sequence and the key before the run ('found' in the run's OnRun), took the number 1,
 // so the run's OnRun took 2: exactly one discovery OnRun per suite fill, one OnRun in the run. The discovery's row, sequence and key
 // are committed, with or without a Commit in OnRun. The test sees two rows (the discovery's and the run's OnRun); after the codeunit ran,
@@ -163,7 +164,16 @@ codeunit 74672 "LT DO Cell A"
         Observer.Observe('seqcur', Probe.SeqCurrent('A'));
         Observer.Observe('is_now', Probe.KeyThere('A'));
         Observer.Observe('si_now', Probe.SiCurrent('A'));
-        Observer.Finish();
+        Observer.Expect('onrun_calls', '1');
+        Observer.Expect('seq', 'found');
+        Observer.Expect('taken', '2');
+        Observer.Expect('is', 'found');
+        Observer.Ignore('si_in_onrun');
+        Observer.Expect('rows', '2');
+        Observer.Expect('seqcur', '2');
+        Observer.Expect('is_now', 'Yes');
+        Observer.Ignore('si_now');
+        Observer.Verify();
     end;
 
     [Test]
@@ -175,7 +185,11 @@ codeunit 74672 "LT DO Cell A"
         Observer.Observe('rows', Probe.Rows('A'));
         Observer.Observe('seqcur', Probe.SeqCurrent('A'));
         Observer.Observe('is_now', Probe.KeyThere('A'));
-        Observer.Finish();
+        Observer.Expect('onrun_calls', '1');
+        Observer.Expect('rows', '2');
+        Observer.Expect('seqcur', '2');
+        Observer.Expect('is_now', 'Yes');
+        Observer.Verify();
     end;
 
     var
@@ -216,7 +230,15 @@ codeunit 74673 "LT DO Cell B"
         Observer.Observe('seqcur', Probe.SeqCurrent('B'));
         Observer.Observe('is_now', Probe.KeyThere('B'));
         Observer.Observe('marker_rows', Probe.Rows('B-t1'));
-        Observer.Finish();
+        Observer.Expect('onrun_calls', '1');
+        Observer.Expect('seq', 'found');
+        Observer.Expect('taken', '2');
+        Observer.Expect('is', 'found');
+        Observer.Expect('rows', '2');
+        Observer.Expect('seqcur', '2');
+        Observer.Expect('is_now', 'Yes');
+        Observer.Expect('marker_rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -227,7 +249,10 @@ codeunit 74673 "LT DO Cell B"
         Observer.Observe('onrun_calls', Format(OnRunCalls));
         Observer.Observe('rows', Probe.Rows('B'));
         Observer.Observe('marker_rows', Probe.Rows('B-t1'));
-        Observer.Finish();
+        Observer.Expect('onrun_calls', '1');
+        Observer.Expect('rows', '2');
+        Observer.Expect('marker_rows', '1');
+        Observer.Verify();
     end;
 
     var
@@ -252,7 +277,11 @@ codeunit 74674 "LT DO Cell C"
         Observer.Observe('seqcur', Probe.SeqCurrent('C'));
         Observer.Observe('is_now', Probe.KeyThere('C'));
         Observer.Observe('si_now', Probe.SiCurrent('C'));
-        Observer.Finish();
+        Observer.Expect('rows', '0');
+        Observer.Expect('seqcur', 'missing');
+        Observer.Expect('is_now', 'No');
+        Observer.Expect('si_now', '0');
+        Observer.Verify();
     end;
 
     var
@@ -279,7 +308,18 @@ codeunit 74675 "LT DO Reader"
         Observer.Observe('c_rows', Probe.Rows('C'));
         Observer.Observe('c_seqcur', Probe.SeqCurrent('C'));
         Observer.Observe('c_is', Probe.KeyThere('C'));
-        Observer.Finish();
+        Observer.Expect('a_rows', '1');
+        Observer.Expect('a_seqcur', '2');
+        Observer.Expect('a_is', 'Yes');
+        Observer.Ignore('a_si');
+        Observer.Expect('b_rows', '1');
+        Observer.Expect('b_seqcur', '2');
+        Observer.Expect('b_is', 'Yes');
+        Observer.Expect('b_marker_rows', '0');
+        Observer.Expect('c_rows', '0');
+        Observer.Expect('c_seqcur', 'missing');
+        Observer.Expect('c_is', 'No');
+        Observer.Verify();
     end;
 
     var
