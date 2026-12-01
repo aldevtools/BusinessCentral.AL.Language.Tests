@@ -1,20 +1,20 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-tables
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); the target tables of FieldRelationFieldNo.al: 75920 "RFN Target One" (key Code[20]),
-//   75927 "RFN Target Int Code" (key Integer, Code[20]) and 75928 "RFN Target Code Int" (key Code[20], Integer); own objects 75935
-//   (MD RelFieldNo IntKey Src), 75936 (MD RelFieldNo IntKey Tests) and, at the end, the key-field tables 75937-75943
+// Fixtures used: Probe Observer (69160); of FieldRelationFieldNo.al: 75920 "RFN Target One" (key Code[20]), 75921 "RFN Target Key
+//   Five" (key Integer, field 5), 75927 "RFN Target Int Code" (key Integer, Code[20]), 75928 "RFN Target Code Int" (key Code[20],
+//   Integer); own objects 75935 (MD RelFieldNo IntKey Src), 75936 (MD RelFieldNo IntKey Tests), 75937-75943 (key-field tables)
 // Probe (AL Runner issue 8592, a follow-up of corpus pull requests 1546 and 1688): Field.RelationTableNo and RelationFieldNo, read
-//   as in FieldRelationFieldNo.al ('<RelationTableNo>/<RelationFieldNo>' from the Field table), of fields whose SOURCE table is
-//   keyed by one Integer field. FieldRelationFieldNo.al measures the mixed-type targets only from a source keyed by (Integer,
-//   Code[20]) ("RFN Source Keyed") and from sources keyed by (Code[20], Integer) or Code[20]; from the Integer-keyed "RFN Source" it
-//   measures only one-field and (Code[10], Code[10]) targets. Cells, each in a test of its own:
+//   as in FieldRelationFieldNo.al ('<RelationTableNo>/<RelationFieldNo>'), of fields whose SOURCE table is keyed by one Integer
+//   field. FieldRelationFieldNo.al measures the mixed-type targets only from sources keyed by (Integer, Code[20]), (Code[20],
+//   Integer) or Code[20]; from the Integer-keyed "RFN Source" only one-field and (Code[10], Code[10]) targets. Cells, one test each:
 //   - a Code[20] field whose TableRelation names a table and no field, onto the (Integer, Code[20]) and the (Code[20], Integer)
-//     target;
-//   - controls: the same onto the one-field Code[20] target, and relations that name a field of each mixed-type target (K2 of
-//     (Integer, Code[20]), K1 of (Code[20], Integer));
-//   - neighbors: an Integer field and a Code[10] field, with no field named, onto both mixed-type targets.
-//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings, both 27.5 legs alike,
-//   so they hold on every version with no version guard.
+//     target; controls: the same onto the one-field Code[20] target, and relations that name K2 of (Integer, Code[20]) and K1 of
+//     (Code[20], Integer); neighbors: an Integer and a Code[10] field, no field named, onto both mixed-type targets;
+//   - key fields (tables 75937-75943, at the end): the table's only key field, related with no field named: an Integer key onto
+//     75927 and 75928, plain and NotBlank; an Integer key onto 75921 (the control); a Code[20] key onto 75927 and 75928. Each reads
+//     RelationFieldNo 0: 75927/0 and 75928/0, and 75921/0 for the control.
+//   Measured on a local BC 29.0.54011.57673 (Linux, W1, en-US session). CI on 27.5 gave the same readings, both 27.5 legs alike, so
+//   they hold on every version with no version guard.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the source table keyed by one Integer field; its related fields are what is under test.
