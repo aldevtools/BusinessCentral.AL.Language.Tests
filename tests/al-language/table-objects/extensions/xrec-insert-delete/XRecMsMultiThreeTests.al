@@ -69,6 +69,16 @@ codeunit 78138 "LT XRM Three Tests"
             Observer.Observe('l' + Format(i), Log.Line(i));
     end;
 
+    // Lines FromLine to ToLine of the log: one test's observation must stay below the 1800 characters a failure message keeps.
+    local procedure ObserveLogRange(var Observer: Codeunit "Probe Observer"; FromLine: Integer; ToLine: Integer)
+    var
+        i: Integer;
+    begin
+        for i := FromLine to ToLine do
+            if i <= Log.Count() then
+                Observer.Observe('l' + Format(i), Log.Line(i));
+    end;
+
     local procedure ObserveStored(var Observer: Codeunit "Probe Observer")
     var
         Row: Record "LT XRM Three";
@@ -346,6 +356,7 @@ codeunit 78138 "LT XRM Three Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT XRM Three";
     begin
+        // The first deleted row (lines 1 to 10); DeleteAll_True_ThreeExt_SetFilter_Filters_Row2 observes the second row.
         Start();
         SeedRow(1, 10, 'A');
         SeedRow(2, 20, 'BX');
@@ -353,8 +364,8 @@ codeunit 78138 "LT XRM Three Tests"
         Log.SetMode('filters');
         Row.SetFilter(Name, 'B*');
         Row.DeleteAll(true);
-        ObserveLog(Observer);
-        ObserveStored(Observer);
+        Observer.Observe('lines', Format(Log.Count()));
+        ObserveLogRange(Observer, 1, 10);
         Observer.Expect('lines', '20');
         Observer.Expect('l1', 'E1.BD r=2/20/BX x=2/20/BX lp=2/20/BX rp=2/20/BX xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
         Observer.Expect('l2', 'E2.BD r=2/20/BX x=2/20/BX lp=2/20/BX rp=2/20/BX xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
@@ -366,10 +377,38 @@ codeunit 78138 "LT XRM Three Tests"
         Observer.Expect('l8', 'E1.AD r=2/20/BX x=2/20/BX lp=2/20/BX rp=2/20/BX xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
         Observer.Expect('l9', 'E2.AD r=2/20/BX x=2/20/BX lp=2/20/BX rp=2/20/BX xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
         Observer.Expect('l10', 'E3.AD r=2/20/BX x=2/20/BX lp=2/20/BX rp=2/20/BX xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DeleteAll_True_ThreeExt_SetFilter_Filters_Row2()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        // Same call as DeleteAll_True_ThreeExt_SetFilter_Filters; the second deleted row (lines 11 to 20) and the stored rows.
+        Start();
+        SeedRow(1, 10, 'A');
+        SeedRow(2, 20, 'BX');
+        SeedRow(3, 30, 'BY');
+        Log.SetMode('filters');
+        Row.SetFilter(Name, 'B*');
+        Row.DeleteAll(true);
+        Observer.Observe('lines', Format(Log.Count()));
+        ObserveLogRange(Observer, 11, 20);
+        ObserveStored(Observer);
+        Observer.Expect('lines', '20');
         Observer.Expect('l11', 'E1.BD r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
         Observer.Expect('l12', 'E2.BD r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
         Observer.Expect('l13', 'E3.BD r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
-        Observer.Expect('l14', 'T.D r=3/30/BY x=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*]');
+        Observer.Expect('l14', 'T.D r=3/30/BY x=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes xg=0');
+        Observer.Expect('l15', 'E1.D r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l16', 'E2.D r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l17', 'E3.D r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l18', 'E1.AD r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l19', 'E2.AD r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('l20', 'E3.AD r=3/30/BY x=3/30/BY lp=3/30/BY rp=3/30/BY xf=[Name: B*] rf=[Name: B*] xk=Entry No. rk=Entry No. xa=Yes ra=Yes xg=0 rg=0 x2=[]');
+        Observer.Expect('stored', '1/10/A;');
         Observer.Verify();
     end;
 
