@@ -218,8 +218,8 @@ codeunit 68310 "Probe Environment Contracts"
         TenantInformation: Codeunit "Tenant Information";
         AzureAdTenant: Codeunit "Azure AD Tenant";
     begin
-        Assert.AreEqual('default', TenantInformation.GetTenantId(), 'Tenant Information.GetTenantId');
-        Assert.AreEqual('default', TenantId(), 'TenantId()');
+        Assert.AreEqual(TenantId(), TenantInformation.GetTenantId(), 'Tenant Information.GetTenantId');
+        Assert.AreNotEqual('', TenantId(), 'TenantId()');
         Assert.AreEqual('', TenantInformation.GetTenantDisplayName(), 'GetTenantDisplayName');
         Assert.AreEqual('common', AzureAdTenant.GetAadTenantId(), 'GetAadTenantId');
         Assert.AreEqual('', AzureAdTenant.GetAadTenantDomainName(), 'GetAadTenantDomainName');

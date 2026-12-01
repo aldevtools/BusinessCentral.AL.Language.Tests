@@ -53,6 +53,12 @@ codeunit 72843 "LT FM Eval DateTime"
             O.Observe(Name, 'err:' + GetLastErrorCode() + '|' + Format(V, 0, 9));
     end;
 
+    // A date typed without a year gets the year of today (the evaluated text has a day of 26 and no year to take): not 2026 in any other year.
+    local procedure CurrentYear(): Text
+    begin
+        exit(Format(Date2DMY(Today(), 3)));
+    end;
+
     [Test]
     procedure Evaluate_DateTime_1()
     var
@@ -341,9 +347,9 @@ codeunit 72843 "LT FM Eval DateTime"
         O.Expect(' 01/01/26|b0', 'Yes|2026-01-01T00:00:00Z');
         O.Expect(' 01/01/26|b9', 'No|2000-01-01T07:08:09Z');
         O.Expect(' 01/01/26|st', 'ok|2026-01-01T00:00:00Z');
-        O.Expect('01/xx/26|b0', 'Yes|2026-01-26T00:00:00Z');
+        O.Expect('01/xx/26|b0', 'Yes|' + CurrentYear() + '-01-26T00:00:00Z');
         O.Expect('01/xx/26|b9', 'No|2000-01-01T07:08:09Z');
-        O.Expect('01/xx/26|st', 'ok|2026-01-26T00:00:00Z');
+        O.Expect('01/xx/26|st', 'ok|' + CurrentYear() + '-01-26T00:00:00Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|b0', 'No|2000-01-01T07:08:09Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|b9', 'No|2000-01-01T07:08:09Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|st', 'err:Evaluate|2000-01-01T07:08:09Z');
@@ -449,9 +455,9 @@ codeunit 72843 "LT FM Eval DateTime"
         O.Expect(' 01/01/26|b0', 'Ja|2026-01-01T00:00:00Z');
         O.Expect(' 01/01/26|b9', 'Nein|2000-01-01T07:08:09Z');
         O.Expect(' 01/01/26|st', 'ok|2026-01-01T00:00:00Z');
-        O.Expect('01/xx/26|b0', 'Ja|2026-01-26T00:00:00Z');
+        O.Expect('01/xx/26|b0', 'Ja|' + CurrentYear() + '-01-26T00:00:00Z');
         O.Expect('01/xx/26|b9', 'Nein|2000-01-01T07:08:09Z');
-        O.Expect('01/xx/26|st', 'ok|2026-01-26T00:00:00Z');
+        O.Expect('01/xx/26|st', 'ok|' + CurrentYear() + '-01-26T00:00:00Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|b0', 'Nein|2000-01-01T07:08:09Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|b9', 'Nein|2000-01-01T07:08:09Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|st', 'err:Evaluate|2000-01-01T07:08:09Z');
