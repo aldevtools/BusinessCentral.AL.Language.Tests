@@ -10,12 +10,22 @@
 //   OnAfterGetRecord reads another table with a filter (FindFirst), calculates a FlowField, assigns a Text global and calls a
 //   codeunit. Repeater controls with OnValidate and OnDrillDown (never invoked).
 //   Opened by a procedure of a codeunit: a local TEMPORARY record of the source table filled with N rows (some Blocked), then
-//   Page.Run(0, TempRec) (Id 0: the LookupPageId), Page.Run(Page::X, TempRec) or Page.RunModal(0, TempRec); a PageHandler or
-//   ModalPageHandler (the PageHandler closes the page; the ModalPageHandler returns without closing it): no read, a Caption read,
-//   or a walk over the repeater rows. The caller's record is on its last inserted row, or on its first row (FindFirst) before the open.
+//   Page.Run(0, TempRec) (Id 0: the LookupPageId), Page.Run(Page::X, TempRec), Page.RunModal(0, TempRec) or
+//   Page.RunModal(Page::X, TempRec); a PageHandler or ModalPageHandler (the PageHandler closes the page; the ModalPageHandler
+//   returns without closing it): no read, a Caption read, a walk over the repeater rows, or (CaptionMove) Caption twice, then
+//   Caption after Next, after Last and after First. The caller's record is on its last inserted row, or on its first row (FindFirst) before the open.
 //   The same opens with a NON-temporary record (rows in the database), and with a temporary record while the database holds other rows.
 // Facts: for each cell, the log of the page triggers, the handler's reads and the caller's record after the run, and the row count of
 //   the database table, on Pure and on Plain; the Caption read shows what the expression gives.
+//   Round 2 cells: Page.Run(Page::X) and RunModal(0) with 0, 1 and 5 rows (2 filtered), RunModal(Page::X) with 0, 1, 5 and 5 rows
+//   (2 filtered), the caller on the first row for Run(Page::X) and RunModal(Page::X), and CaptionMove for Run(0), Run(Page::X),
+//   RunModal(0) and RunModal(Page::X).
+//   What BC did: every open form gives the same log and caption for the same rows. The handler starts after OnAfterGetRecord
+//   of the opening row, so no Caption read happens before the first row is fetched. The caption is the current row's: reading
+//   it twice gives the same text; Next on the last row returns false and keeps it; Last and First move it.
+// Not asserted: P.Close() inside a ModalPageHandler (RunModal(0, TempRec), 5 rows) raises "The RunModal procedure could not
+//   close the page <page id> as it has already been closed." (measured with the page id of a standalone copy; error code
+//   TestCodeUnit); it is not a caption fact.
 // Results: see the Expect lines of each test.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -304,7 +314,8 @@ codeunit 87315 "DCR Mgt"
     end;
 }
 
-// How: 0 = Page.Run(0, R), 1 = Page.Run(Page::X, R), 2 = Page.RunModal(0, R).
+// How: 0 = Page.Run(0, R), 1 = Page.Run(Page::X, R), 2 = Page.RunModal(0, R), 3 = Page.RunModal(Page::X, R).
+// RunP and RunQ, FillP and FillQ, OpenP and OpenQ are copies for the twin tables: keep them identical.
 codeunit 87318 "DCR Opener"
 {
     procedure RunP(Rows: Integer; BlockedRows: Integer; Temp: Boolean; How: Integer; DbOtherRows: Integer; FirstPos: Boolean)
@@ -358,6 +369,8 @@ codeunit 87318 "DCR Opener"
                 Page.Run(Page::"DCR Ws Pure", R);
             2:
                 Page.RunModal(0, R);
+            3:
+                Page.RunModal(Page::"DCR Ws Pure", R);
         end;
         Log.Add('after run: count=' + Format(R.Count()) + ' filters=' + R.GetFilters() + ' no=' + R."No.");
     end;
@@ -413,6 +426,8 @@ codeunit 87318 "DCR Opener"
                 Page.Run(Page::"DCR Ws Plain", R);
             2:
                 Page.RunModal(0, R);
+            3:
+                Page.RunModal(Page::"DCR Ws Plain", R);
         end;
         Log.Add('after run: count=' + Format(R.Count()) + ' filters=' + R.GetFilters() + ' no=' + R."No.");
     end;
@@ -523,6 +538,66 @@ codeunit 87319 "DCR Tests"
             repeat
                 Log.Add('row ' + P.NoCtl.Value() + ' ' + P.InfoCtl.Value() + ' ' + P.AmountCtl.Value());
             until not P.Next();
+    end;
+
+    // Caption twice, then after Next, after Last and after First.
+    [PageHandler]
+    procedure PageCaptionMovePure(var P: TestPage "DCR Ws Pure")
+    begin
+        Log.Add('handler');
+        Log.Add('caption=' + P.Caption());
+        Log.Add('caption again=' + P.Caption());
+        Log.Add('next=' + Format(P.Next()));
+        Log.Add('caption after Next=' + P.Caption());
+        Log.Add('last=' + Format(P.Last()));
+        Log.Add('caption after Last=' + P.Caption());
+        Log.Add('first=' + Format(P.First()));
+        Log.Add('caption after First=' + P.Caption());
+        P.Close();
+    end;
+
+    [ModalPageHandler]
+    procedure ModalCaptionMovePure(var P: TestPage "DCR Ws Pure")
+    begin
+        Log.Add('handler');
+        Log.Add('caption=' + P.Caption());
+        Log.Add('caption again=' + P.Caption());
+        Log.Add('next=' + Format(P.Next()));
+        Log.Add('caption after Next=' + P.Caption());
+        Log.Add('last=' + Format(P.Last()));
+        Log.Add('caption after Last=' + P.Caption());
+        Log.Add('first=' + Format(P.First()));
+        Log.Add('caption after First=' + P.Caption());
+    end;
+
+    // Caption twice, then after Next, after Last and after First.
+    [PageHandler]
+    procedure PageCaptionMovePlain(var P: TestPage "DCR Ws Plain")
+    begin
+        Log.Add('handler');
+        Log.Add('caption=' + P.Caption());
+        Log.Add('caption again=' + P.Caption());
+        Log.Add('next=' + Format(P.Next()));
+        Log.Add('caption after Next=' + P.Caption());
+        Log.Add('last=' + Format(P.Last()));
+        Log.Add('caption after Last=' + P.Caption());
+        Log.Add('first=' + Format(P.First()));
+        Log.Add('caption after First=' + P.Caption());
+        P.Close();
+    end;
+
+    [ModalPageHandler]
+    procedure ModalCaptionMovePlain(var P: TestPage "DCR Ws Plain")
+    begin
+        Log.Add('handler');
+        Log.Add('caption=' + P.Caption());
+        Log.Add('caption again=' + P.Caption());
+        Log.Add('next=' + Format(P.Next()));
+        Log.Add('caption after Next=' + P.Caption());
+        Log.Add('last=' + Format(P.Last()));
+        Log.Add('caption after Last=' + P.Caption());
+        Log.Add('first=' + Format(P.First()));
+        Log.Add('caption after First=' + P.Caption());
     end;
 
     local procedure Reset()
@@ -1463,4 +1538,579 @@ codeunit 87319 "DCR Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    [HandlerFunctions('PageCaptionPure')]
+    procedure RunId_Pure_Rows0_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(0, 0, true, 1, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=0 temp=Yes | handler | caption=DCR Ws | OnClosePage | after run: count=0 filters= no=');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionPlain')]
+    procedure RunId_Plain_Rows0_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(0, 0, true, 1, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=0 temp=Yes | handler | caption=DCR Ws | OnClosePage | after run: count=0 filters= no=');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionPure')]
+    procedure RunId_Pure_Rows1_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(1, 0, true, 1, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=1 temp=Yes | AGR E1/1 | handler | caption=DCR Ws - X1 | OnClosePage | after run: count=1 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionPlain')]
+    procedure RunId_Plain_Rows1_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(1, 0, true, 1, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=1 temp=Yes | AGR E1/1 | handler | caption=DCR Ws | OnClosePage | after run: count=1 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionPure')]
+    procedure RunId_Pure_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 2, true, 1, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws - X5 | AGR E5/1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionPlain')]
+    procedure RunId_Plain_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 2, true, 1, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws | AGR E5/1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionPure')]
+    procedure RunIdFirst_Pure_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 2, true, 1, 0, true);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E3/2 | AGR E4/0 | AGR E5/1 | AGR E3/2 | handler | caption=DCR Ws - X3 | OnClosePage | after run: count=5 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionPlain')]
+    procedure RunIdFirst_Plain_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 2, true, 1, 0, true);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E3/2 | AGR E4/0 | AGR E5/1 | AGR E3/2 | handler | caption=DCR Ws | OnClosePage | after run: count=5 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPure')]
+    procedure Modal0_Pure_Rows0_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(0, 0, true, 2, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=0 temp=Yes | handler | caption=DCR Ws | OnClosePage | after run: count=0 filters= no=');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPlain')]
+    procedure Modal0_Plain_Rows0_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(0, 0, true, 2, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=0 temp=Yes | handler | caption=DCR Ws | OnClosePage | after run: count=0 filters= no=');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPure')]
+    procedure Modal0_Pure_Rows1_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(1, 0, true, 2, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=1 temp=Yes | AGR E1/1 | handler | caption=DCR Ws - X1 | OnClosePage | after run: count=1 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPlain')]
+    procedure Modal0_Plain_Rows1_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(1, 0, true, 2, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=1 temp=Yes | AGR E1/1 | handler | caption=DCR Ws | OnClosePage | after run: count=1 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPure')]
+    procedure Modal0_Pure_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 2, true, 2, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws - X5 | AGR E5/1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPlain')]
+    procedure Modal0_Plain_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 2, true, 2, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws | AGR E5/1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPure')]
+    procedure ModalId_Pure_Rows0_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(0, 0, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=0 temp=Yes | handler | caption=DCR Ws | OnClosePage | after run: count=0 filters= no=');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPlain')]
+    procedure ModalId_Plain_Rows0_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(0, 0, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=0 temp=Yes | handler | caption=DCR Ws | OnClosePage | after run: count=0 filters= no=');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPure')]
+    procedure ModalId_Pure_Rows1_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(1, 0, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=1 temp=Yes | AGR E1/1 | handler | caption=DCR Ws - X1 | OnClosePage | after run: count=1 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPlain')]
+    procedure ModalId_Plain_Rows1_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(1, 0, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=1 temp=Yes | AGR E1/1 | handler | caption=DCR Ws | OnClosePage | after run: count=1 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPure')]
+    procedure ModalId_Pure_Rows5_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 0, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | AGR E2/0 | AGR E1/1 | handler | caption=DCR Ws - X5 | AGR E5/1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPlain')]
+    procedure ModalId_Plain_Rows5_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 0, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | AGR E2/0 | AGR E1/1 | handler | caption=DCR Ws | AGR E5/1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPure')]
+    procedure ModalId_Pure_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 2, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws - X5 | AGR E5/1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPlain')]
+    procedure ModalId_Plain_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 2, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws | AGR E5/1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPure')]
+    procedure ModalIdFirst_Pure_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 2, true, 3, 0, true);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E3/2 | AGR E4/0 | AGR E5/1 | AGR E3/2 | handler | caption=DCR Ws - X3 | OnClosePage | after run: count=5 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionPlain')]
+    procedure ModalIdFirst_Plain_Rows5Blocked2_Caption()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 2, true, 3, 0, true);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E3/2 | AGR E4/0 | AGR E5/1 | AGR E3/2 | handler | caption=DCR Ws | OnClosePage | after run: count=5 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionMovePure')]
+    procedure Run0_Pure_Rows5_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 0, true, 0, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | AGR E2/0 | AGR E1/1 | handler | caption=DCR Ws - X5 | caption again=DCR Ws - X5 | next=No | caption after Next=DCR Ws - X5 | last=Yes | caption after Last=DCR Ws - X5 | first=Yes | caption after First=DCR Ws - X1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionMovePlain')]
+    procedure Run0_Plain_Rows5_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 0, true, 0, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | AGR E2/0 | AGR E1/1 | handler | caption=DCR Ws | caption again=DCR Ws | next=No | caption after Next=DCR Ws | last=Yes | caption after Last=DCR Ws | first=Yes | caption after First=DCR Ws | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionMovePure')]
+    procedure Run0First_Pure_Rows5Blocked2_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 2, true, 0, 0, true);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E3/2 | AGR E4/0 | AGR E5/1 | AGR E3/2 | handler | caption=DCR Ws - X3 | caption again=DCR Ws - X3 | next=Yes | caption after Next=DCR Ws - X4 | last=Yes | caption after Last=DCR Ws - X5 | first=Yes | caption after First=DCR Ws - X3 | OnClosePage | after run: count=5 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionMovePlain')]
+    procedure Run0First_Plain_Rows5Blocked2_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 2, true, 0, 0, true);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E3/2 | AGR E4/0 | AGR E5/1 | AGR E3/2 | handler | caption=DCR Ws | caption again=DCR Ws | next=Yes | caption after Next=DCR Ws | last=Yes | caption after Last=DCR Ws | first=Yes | caption after First=DCR Ws | OnClosePage | after run: count=5 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionMovePure')]
+    procedure RunId_Pure_Rows5Blocked2_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 2, true, 1, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws - X5 | caption again=DCR Ws - X5 | next=No | caption after Next=DCR Ws - X5 | last=Yes | caption after Last=DCR Ws - X5 | first=Yes | caption after First=DCR Ws - X3 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionMovePlain')]
+    procedure RunId_Plain_Rows5Blocked2_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 2, true, 1, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws | caption again=DCR Ws | next=No | caption after Next=DCR Ws | last=Yes | caption after Last=DCR Ws | first=Yes | caption after First=DCR Ws | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionMovePure')]
+    procedure Modal0_Pure_Rows5_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 0, true, 2, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | AGR E2/0 | AGR E1/1 | handler | caption=DCR Ws - X5 | caption again=DCR Ws - X5 | next=No | caption after Next=DCR Ws - X5 | last=Yes | caption after Last=DCR Ws - X5 | first=Yes | caption after First=DCR Ws - X1 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionMovePlain')]
+    procedure Modal0_Plain_Rows5_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 0, true, 2, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | AGR E2/0 | AGR E1/1 | handler | caption=DCR Ws | caption again=DCR Ws | next=No | caption after Next=DCR Ws | last=Yes | caption after Last=DCR Ws | first=Yes | caption after First=DCR Ws | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionMovePure')]
+    procedure ModalId_Pure_Rows5Blocked2_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(5, 2, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws - X5 | caption again=DCR Ws - X5 | next=No | caption after Next=DCR Ws - X5 | last=Yes | caption after Last=DCR Ws - X5 | first=Yes | caption after First=DCR Ws - X3 | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCaptionMovePlain')]
+    procedure ModalId_Plain_Rows5Blocked2_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(5, 2, true, 3, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=5 temp=Yes | AGR E5/1 | AGR E4/0 | AGR E3/2 | handler | caption=DCR Ws | caption again=DCR Ws | next=No | caption after Next=DCR Ws | last=Yes | caption after Last=DCR Ws | first=Yes | caption after First=DCR Ws | OnClosePage | after run: count=5 filters= no=E5');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionMovePure')]
+    procedure Run0_Pure_Rows1_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunP(1, 0, true, 0, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsP());
+        Observer.Expect('log', 'OnOpenPage rows=1 temp=Yes | AGR E1/1 | handler | caption=DCR Ws - X1 | caption again=DCR Ws - X1 | next=No | caption after Next=DCR Ws - X1 | last=Yes | caption after Last=DCR Ws - X1 | first=Yes | caption after First=DCR Ws - X1 | OnClosePage | after run: count=1 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageCaptionMovePlain')]
+    procedure Run0_Plain_Rows1_CaptionMove()
+    var
+        Observer: Codeunit "Probe Observer";
+        Opener: Codeunit "DCR Opener";
+    begin
+        Reset();
+        Opener.RunQ(1, 0, true, 0, 0, false);
+        Observer.Observe('log', Log.Joined());
+        Observer.Observe('db rows', DbRowsQ());
+        Observer.Expect('log', 'OnOpenPage rows=1 temp=Yes | AGR E1/1 | handler | caption=DCR Ws | caption again=DCR Ws | next=No | caption after Next=DCR Ws | last=Yes | caption after Last=DCR Ws | first=Yes | caption after First=DCR Ws | OnClosePage | after run: count=1 filters= no=E1');
+        Observer.Expect('db rows', '0');
+        Observer.Verify();
+    end;
 }
