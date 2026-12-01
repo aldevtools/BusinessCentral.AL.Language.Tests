@@ -34,6 +34,17 @@
 //     22 2000000292 MCP Configuration
 //     23 2000000293 MCP Configuration Tool
 //     24 2000000297 Agent Creation Control
+// Facts (BC 29.0.54011.57673, BC on Linux; the same denied tables as an earlier BC 28.4 measurement):
+//   - Under the narrow set, each table either lets both reads through (IsEmpty and FindFirst end in 'LT SR ok', code Dialog) or
+//     denies both with DB:ClientReadDenied 'Sorry, the current permissions prevented the action. (TableData <id> <name> Read:
+//     <app name>)'. IsEmpty and FindFirst never differ. Of the 75 tables of the two files, 20 deny: User Personalization, Web
+//     Service, Page Data Personalization, Tenant Profile Setting, Active Session, Server Instance, User, User Property, NAV App
+//     Installed App, Data Sensitivity, Tenant Web Service, Scheduled Task, OData Edm Type, Media Resources, Tenant Media, Published
+//     Application, Installed Application, Tenant Report Layout Selection, MCP Configuration, Agent Creation Control.
+//   - With Read granted, every read goes through.
+//   - SR_Rows: every denied table held a row; the tables that let a read through hold rows or not. The row reads depend on the
+//     database, so a difference there on another leg is a difference of its data, not of the platform.
+//   Asserted from those readings for BC 28 and later; BC 27.5 observes them until CI has measured it.
 // BC versions: 27, 28, 29
 
 // local object: Read on every system table of this file, and the own table.
@@ -50,7 +61,7 @@ permissionset 98002 "LT SR Grant OnPrem"
         tabledata "Document Service" = R,
         tabledata "Document Service Scenario" = R,
         tabledata "User Property" = R,
-        tabledata Device = R,
+        tabledata "Device" = R,
         tabledata "Table Synch. Setup" = R,
         tabledata "Intelligent Cloud" = R,
         tabledata "NAV App Extra" = R,
@@ -106,7 +117,59 @@ codeunit 98003 "LT SR System Reads OnPrem"
         RowsCase(Observer, 't292_mcp_configuration_rows', 22);
         RowsCase(Observer, 't293_mcp_configuration_tool_rows', 23);
         RowsCase(Observer, 't297_agent_creation_control_rows', 24);
+#if BC28PLUS
+        Observer.Expect('t076_web_service_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t076_web_service_rows|code', 'Dialog');
+        Observer.Expect('t083_tenant_profile_setting_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t083_tenant_profile_setting_rows|code', 'Dialog');
+        Observer.Expect('t095_api_webhook_subscription_rows|text', 'LT SR ok No');
+        Observer.Expect('t095_api_webhook_subscription_rows|code', 'Dialog');
+        Observer.Expect('t096_api_webhook_notification_rows|text', 'LT SR ok No');
+        Observer.Expect('t096_api_webhook_notification_rows|code', 'Dialog');
+        Observer.Expect('t098_api_webhook_notification_aggr_rows|text', 'LT SR ok No');
+        Observer.Expect('t098_api_webhook_notification_aggr_rows|code', 'Dialog');
+        Observer.Expect('t112_server_instance_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t112_server_instance_rows|code', 'Dialog');
+        Observer.Expect('t114_document_service_rows|text', 'LT SR ok No');
+        Observer.Expect('t114_document_service_rows|code', 'Dialog');
+        Observer.Expect('t115_document_service_scenario_rows|text', 'LT SR ok No');
+        Observer.Expect('t115_document_service_scenario_rows|code', 'Dialog');
+        Observer.Expect('t121_user_property_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t121_user_property_rows|code', 'Dialog');
+        Observer.Expect('t130_device_rows|text', 'LT SR ok No');
+        Observer.Expect('t130_device_rows|code', 'Dialog');
+        Observer.Expect('t135_table_synch_setup_rows|text', 'LT SR ok No');
+        Observer.Expect('t135_table_synch_setup_rows|code', 'Dialog');
+        Observer.Expect('t146_intelligent_cloud_rows|text', 'LT SR ok No');
+        Observer.Expect('t146_intelligent_cloud_rows|code', 'Dialog');
+        Observer.Expect('t157_nav_app_extra_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t157_nav_app_extra_rows|code', 'Dialog');
+        Observer.Expect('t159_data_sensitivity_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t159_data_sensitivity_rows|code', 'Dialog');
+        Observer.Expect('t170_configuration_package_file_rows|text', 'LT SR ok No');
+        Observer.Expect('t170_configuration_package_file_rows|code', 'Dialog');
+        Observer.Expect('t187_tenant_profile_page_metadata_rows|text', 'LT SR ok No');
+        Observer.Expect('t187_tenant_profile_page_metadata_rows|code', 'Dialog');
+        Observer.Expect('t194_webhook_notification_rows|text', 'LT SR ok No');
+        Observer.Expect('t194_webhook_notification_rows|code', 'Dialog');
+        Observer.Expect('t199_webhook_subscription_rows|text', 'LT SR ok No');
+        Observer.Expect('t199_webhook_subscription_rows|code', 'Dialog');
+        Observer.Expect('t206_published_application_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t206_published_application_rows|code', 'Dialog');
+        Observer.Expect('t212_installed_application_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t212_installed_application_rows|code', 'Dialog');
+        Observer.Expect('t228_report_settings_override_rows|text', 'LT SR ok No');
+        Observer.Expect('t228_report_settings_override_rows|code', 'Dialog');
+        Observer.Expect('t292_mcp_configuration_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t292_mcp_configuration_rows|code', 'Dialog');
+        Observer.Expect('t293_mcp_configuration_tool_rows|text', 'LT SR ok No');
+        Observer.Expect('t293_mcp_configuration_tool_rows|code', 'Dialog');
+        Observer.Expect('t297_agent_creation_control_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t297_agent_creation_control_rows|code', 'Dialog');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -139,7 +202,59 @@ codeunit 98003 "LT SR System Reads OnPrem"
         RunCase(Observer, 't293_mcp_configuration_tool_denied_isempty', 23, 0, 'LT SR Own Only');
         RunCase(Observer, 't297_agent_creation_control_denied_isempty', 24, 0, 'LT SR Own Only');
         Switch.Restore();
+#if BC28PLUS
+        Observer.Expect('t076_web_service_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000076 Web Service Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t076_web_service_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t083_tenant_profile_setting_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000083 Tenant Profile Setting Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t083_tenant_profile_setting_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t095_api_webhook_subscription_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t095_api_webhook_subscription_denied_isempty|code', 'Dialog');
+        Observer.Expect('t096_api_webhook_notification_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t096_api_webhook_notification_denied_isempty|code', 'Dialog');
+        Observer.Expect('t098_api_webhook_notification_aggr_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t098_api_webhook_notification_aggr_denied_isempty|code', 'Dialog');
+        Observer.Expect('t112_server_instance_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000112 Server Instance Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t112_server_instance_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t114_document_service_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t114_document_service_denied_isempty|code', 'Dialog');
+        Observer.Expect('t115_document_service_scenario_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t115_document_service_scenario_denied_isempty|code', 'Dialog');
+        Observer.Expect('t121_user_property_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000121 User Property Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t121_user_property_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t130_device_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t130_device_denied_isempty|code', 'Dialog');
+        Observer.Expect('t135_table_synch_setup_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t135_table_synch_setup_denied_isempty|code', 'Dialog');
+        Observer.Expect('t146_intelligent_cloud_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t146_intelligent_cloud_denied_isempty|code', 'Dialog');
+        Observer.Expect('t157_nav_app_extra_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t157_nav_app_extra_denied_isempty|code', 'Dialog');
+        Observer.Expect('t159_data_sensitivity_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000159 Data Sensitivity Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t159_data_sensitivity_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t170_configuration_package_file_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t170_configuration_package_file_denied_isempty|code', 'Dialog');
+        Observer.Expect('t187_tenant_profile_page_metadata_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t187_tenant_profile_page_metadata_denied_isempty|code', 'Dialog');
+        Observer.Expect('t194_webhook_notification_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t194_webhook_notification_denied_isempty|code', 'Dialog');
+        Observer.Expect('t199_webhook_subscription_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t199_webhook_subscription_denied_isempty|code', 'Dialog');
+        Observer.Expect('t206_published_application_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000206 Published Application Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t206_published_application_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t212_installed_application_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000212 Installed Application Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t212_installed_application_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t228_report_settings_override_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t228_report_settings_override_denied_isempty|code', 'Dialog');
+        Observer.Expect('t292_mcp_configuration_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000292 MCP Configuration Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t292_mcp_configuration_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t293_mcp_configuration_tool_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t293_mcp_configuration_tool_denied_isempty|code', 'Dialog');
+        Observer.Expect('t297_agent_creation_control_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000297 Agent Creation Control Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t297_agent_creation_control_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -172,7 +287,59 @@ codeunit 98003 "LT SR System Reads OnPrem"
         RunCase(Observer, 't293_mcp_configuration_tool_denied_findfirst', 23, 1, 'LT SR Own Only');
         RunCase(Observer, 't297_agent_creation_control_denied_findfirst', 24, 1, 'LT SR Own Only');
         Switch.Restore();
+#if BC28PLUS
+        Observer.Expect('t076_web_service_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000076 Web Service Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t076_web_service_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t083_tenant_profile_setting_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000083 Tenant Profile Setting Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t083_tenant_profile_setting_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t095_api_webhook_subscription_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t095_api_webhook_subscription_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t096_api_webhook_notification_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t096_api_webhook_notification_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t098_api_webhook_notification_aggr_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t098_api_webhook_notification_aggr_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t112_server_instance_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000112 Server Instance Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t112_server_instance_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t114_document_service_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t114_document_service_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t115_document_service_scenario_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t115_document_service_scenario_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t121_user_property_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000121 User Property Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t121_user_property_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t130_device_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t130_device_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t135_table_synch_setup_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t135_table_synch_setup_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t146_intelligent_cloud_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t146_intelligent_cloud_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t157_nav_app_extra_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t157_nav_app_extra_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t159_data_sensitivity_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000159 Data Sensitivity Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t159_data_sensitivity_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t170_configuration_package_file_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t170_configuration_package_file_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t187_tenant_profile_page_metadata_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t187_tenant_profile_page_metadata_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t194_webhook_notification_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t194_webhook_notification_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t199_webhook_subscription_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t199_webhook_subscription_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t206_published_application_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000206 Published Application Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t206_published_application_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t212_installed_application_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000212 Installed Application Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t212_installed_application_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t228_report_settings_override_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t228_report_settings_override_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t292_mcp_configuration_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000292 MCP Configuration Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t292_mcp_configuration_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t293_mcp_configuration_tool_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t293_mcp_configuration_tool_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t297_agent_creation_control_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000297 Agent Creation Control Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('t297_agent_creation_control_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -205,7 +372,59 @@ codeunit 98003 "LT SR System Reads OnPrem"
         RunCase(Observer, 't293_mcp_configuration_tool_granted_isempty', 23, 0, 'LT SR Grant OnPrem');
         RunCase(Observer, 't297_agent_creation_control_granted_isempty', 24, 0, 'LT SR Grant OnPrem');
         Switch.Restore();
+#if BC28PLUS
+        Observer.Expect('t076_web_service_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t076_web_service_granted_isempty|code', 'Dialog');
+        Observer.Expect('t083_tenant_profile_setting_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t083_tenant_profile_setting_granted_isempty|code', 'Dialog');
+        Observer.Expect('t095_api_webhook_subscription_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t095_api_webhook_subscription_granted_isempty|code', 'Dialog');
+        Observer.Expect('t096_api_webhook_notification_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t096_api_webhook_notification_granted_isempty|code', 'Dialog');
+        Observer.Expect('t098_api_webhook_notification_aggr_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t098_api_webhook_notification_aggr_granted_isempty|code', 'Dialog');
+        Observer.Expect('t112_server_instance_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t112_server_instance_granted_isempty|code', 'Dialog');
+        Observer.Expect('t114_document_service_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t114_document_service_granted_isempty|code', 'Dialog');
+        Observer.Expect('t115_document_service_scenario_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t115_document_service_scenario_granted_isempty|code', 'Dialog');
+        Observer.Expect('t121_user_property_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t121_user_property_granted_isempty|code', 'Dialog');
+        Observer.Expect('t130_device_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t130_device_granted_isempty|code', 'Dialog');
+        Observer.Expect('t135_table_synch_setup_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t135_table_synch_setup_granted_isempty|code', 'Dialog');
+        Observer.Expect('t146_intelligent_cloud_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t146_intelligent_cloud_granted_isempty|code', 'Dialog');
+        Observer.Expect('t157_nav_app_extra_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t157_nav_app_extra_granted_isempty|code', 'Dialog');
+        Observer.Expect('t159_data_sensitivity_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t159_data_sensitivity_granted_isempty|code', 'Dialog');
+        Observer.Expect('t170_configuration_package_file_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t170_configuration_package_file_granted_isempty|code', 'Dialog');
+        Observer.Expect('t187_tenant_profile_page_metadata_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t187_tenant_profile_page_metadata_granted_isempty|code', 'Dialog');
+        Observer.Expect('t194_webhook_notification_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t194_webhook_notification_granted_isempty|code', 'Dialog');
+        Observer.Expect('t199_webhook_subscription_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t199_webhook_subscription_granted_isempty|code', 'Dialog');
+        Observer.Expect('t206_published_application_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t206_published_application_granted_isempty|code', 'Dialog');
+        Observer.Expect('t212_installed_application_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t212_installed_application_granted_isempty|code', 'Dialog');
+        Observer.Expect('t228_report_settings_override_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t228_report_settings_override_granted_isempty|code', 'Dialog');
+        Observer.Expect('t292_mcp_configuration_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t292_mcp_configuration_granted_isempty|code', 'Dialog');
+        Observer.Expect('t293_mcp_configuration_tool_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t293_mcp_configuration_tool_granted_isempty|code', 'Dialog');
+        Observer.Expect('t297_agent_creation_control_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t297_agent_creation_control_granted_isempty|code', 'Dialog');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -238,7 +457,59 @@ codeunit 98003 "LT SR System Reads OnPrem"
         RunCase(Observer, 't293_mcp_configuration_tool_granted_findfirst', 23, 1, 'LT SR Grant OnPrem');
         RunCase(Observer, 't297_agent_creation_control_granted_findfirst', 24, 1, 'LT SR Grant OnPrem');
         Switch.Restore();
+#if BC28PLUS
+        Observer.Expect('t076_web_service_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t076_web_service_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t083_tenant_profile_setting_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t083_tenant_profile_setting_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t095_api_webhook_subscription_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t095_api_webhook_subscription_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t096_api_webhook_notification_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t096_api_webhook_notification_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t098_api_webhook_notification_aggr_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t098_api_webhook_notification_aggr_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t112_server_instance_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t112_server_instance_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t114_document_service_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t114_document_service_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t115_document_service_scenario_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t115_document_service_scenario_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t121_user_property_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t121_user_property_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t130_device_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t130_device_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t135_table_synch_setup_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t135_table_synch_setup_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t146_intelligent_cloud_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t146_intelligent_cloud_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t157_nav_app_extra_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t157_nav_app_extra_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t159_data_sensitivity_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t159_data_sensitivity_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t170_configuration_package_file_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t170_configuration_package_file_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t187_tenant_profile_page_metadata_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t187_tenant_profile_page_metadata_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t194_webhook_notification_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t194_webhook_notification_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t199_webhook_subscription_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t199_webhook_subscription_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t206_published_application_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t206_published_application_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t212_installed_application_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t212_installed_application_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t228_report_settings_override_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t228_report_settings_override_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t292_mcp_configuration_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t292_mcp_configuration_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t293_mcp_configuration_tool_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t293_mcp_configuration_tool_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t297_agent_creation_control_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t297_agent_creation_control_granted_findfirst|code', 'Dialog');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     local procedure RowsCase(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer)
@@ -266,7 +537,7 @@ codeunit 98003 "LT SR System Reads OnPrem"
         R7: Record "Document Service";
         R8: Record "Document Service Scenario";
         R9: Record "User Property";
-        R10: Record Device;
+        R10: Record "Device";
         R11: Record "Table Synch. Setup";
         R12: Record "Intelligent Cloud";
         R13: Record "NAV App Extra";
@@ -348,7 +619,7 @@ codeunit 98003 "LT SR System Reads OnPrem"
         R7: Record "Document Service";
         R8: Record "Document Service Scenario";
         R9: Record "User Property";
-        R10: Record Device;
+        R10: Record "Device";
         R11: Record "Table Synch. Setup";
         R12: Record "Intelligent Cloud";
         R13: Record "NAV App Extra";

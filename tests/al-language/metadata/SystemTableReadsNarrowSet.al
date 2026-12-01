@@ -59,6 +59,17 @@
 //     49 2000000280 XmlPort Metadata
 //     50 2000000288 Code Coverage Test Lookup
 //     51 2000000289 Code Coverage Tests Run
+// Facts (BC 29.0.54011.57673, BC on Linux; the same denied tables as an earlier BC 28.4 measurement):
+//   - Under the narrow set, each table either lets both reads through (IsEmpty and FindFirst end in 'LT SR ok', code Dialog) or
+//     denies both with DB:ClientReadDenied 'Sorry, the current permissions prevented the action. (TableData <id> <name> Read:
+//     <app name>)'. IsEmpty and FindFirst never differ. Of the 75 tables of the two files, 20 deny: User Personalization, Web
+//     Service, Page Data Personalization, Tenant Profile Setting, Active Session, Server Instance, User, User Property, NAV App
+//     Installed App, Data Sensitivity, Tenant Web Service, Scheduled Task, OData Edm Type, Media Resources, Tenant Media, Published
+//     Application, Installed Application, Tenant Report Layout Selection, MCP Configuration, Agent Creation Control.
+//   - With Read granted, every read goes through.
+//   - SR_Rows: every denied table held a row; the tables that let a read through hold rows or not. The row reads depend on the
+//     database, so a difference there on another leg is a difference of its data, not of the platform.
+//   Asserted from those readings for BC 28 and later; BC 27.5 observes them until CI has measured it.
 // BC versions: 27, 28, 29
 
 // local object: the own table the narrow sets grant, so a set grants something besides the system tables.
@@ -90,20 +101,20 @@ permissionset 75452 "LT SR Grant Read"
     Assignable = true;
     Permissions =
         tabledata "Permission Set" = R,
-        tabledata Permission = R,
-        tabledata Integer = R,
-        tabledata Printer = R,
+        tabledata "Permission" = R,
+        tabledata "Integer" = R,
+        tabledata "Printer" = R,
         tabledata "Code Coverage" = R,
         tabledata "Language Selection" = R,
         tabledata "Access Control" = R,
-        tabledata AllObjWithCaption = R,
-        tabledata Key = R,
+        tabledata "AllObjWithCaption" = R,
+        tabledata "Key" = R,
         tabledata "Record Link" = R,
         tabledata "User Personalization" = R,
-        tabledata Chart = R,
+        tabledata "Chart" = R,
         tabledata "Page Data Personalization" = R,
         tabledata "Active Session" = R,
-        tabledata User = R,
+        tabledata "User" = R,
         tabledata "Entity Text" = R,
         tabledata "Table Metadata" = R,
         tabledata "CodeUnit Metadata" = R,
@@ -208,7 +219,113 @@ codeunit 75453 "LT SR System Reads"
         RowsCase(Observer, 't280_xmlport_metadata_rows', 49);
         RowsCase(Observer, 't288_code_coverage_test_lookup_rows', 50);
         RowsCase(Observer, 't289_code_coverage_tests_run_rows', 51);
+#if BC28PLUS
+        Observer.Expect('t004_permission_set_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t004_permission_set_rows|code', 'Dialog');
+        Observer.Expect('t005_permission_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t005_permission_rows|code', 'Dialog');
+        Observer.Expect('t026_integer_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t026_integer_rows|code', 'Dialog');
+        Observer.Expect('t039_printer_rows|text', 'LT SR ok No');
+        Observer.Expect('t039_printer_rows|code', 'Dialog');
+        Observer.Expect('t049_code_coverage_rows|text', 'LT SR ok No');
+        Observer.Expect('t049_code_coverage_rows|code', 'Dialog');
+        Observer.Expect('t050_language_selection_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t050_language_selection_rows|code', 'Dialog');
+        Observer.Expect('t053_access_control_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t053_access_control_rows|code', 'Dialog');
+        Observer.Expect('t058_allobjwithcaption_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t058_allobjwithcaption_rows|code', 'Dialog');
+        Observer.Expect('t063_key_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t063_key_rows|code', 'Dialog');
+        Observer.Expect('t068_record_link_rows|text', 'LT SR ok No');
+        Observer.Expect('t068_record_link_rows|code', 'Dialog');
+        Observer.Expect('t073_user_personalization_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t073_user_personalization_rows|code', 'Dialog');
+        Observer.Expect('t078_chart_rows|text', 'LT SR ok No');
+        Observer.Expect('t078_chart_rows|code', 'Dialog');
+        Observer.Expect('t080_page_data_personalization_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t080_page_data_personalization_rows|code', 'Dialog');
+        Observer.Expect('t110_active_session_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t110_active_session_rows|code', 'Dialog');
+        Observer.Expect('t120_user_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t120_user_rows|code', 'Dialog');
+        Observer.Expect('t132_entity_text_rows|text', 'LT SR ok No');
+        Observer.Expect('t132_entity_text_rows|code', 'Dialog');
+        Observer.Expect('t136_table_metadata_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t136_table_metadata_rows|code', 'Dialog');
+        Observer.Expect('t137_codeunit_metadata_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t137_codeunit_metadata_rows|code', 'Dialog');
+        Observer.Expect('t138_page_metadata_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t138_page_metadata_rows|code', 'Dialog');
+        Observer.Expect('t139_report_metadata_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t139_report_metadata_rows|code', 'Dialog');
+        Observer.Expect('t140_event_subscription_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t140_event_subscription_rows|code', 'Dialog');
+        Observer.Expect('t141_table_relations_metadata_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t141_table_relations_metadata_rows|code', 'Dialog');
+        Observer.Expect('t142_query_metadata_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t142_query_metadata_rows|code', 'Dialog');
+        Observer.Expect('t153_nav_app_installed_app_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t153_nav_app_installed_app_rows|code', 'Dialog');
+        Observer.Expect('t165_tenant_permission_set_rows|text', 'LT SR ok No');
+        Observer.Expect('t165_tenant_permission_set_rows|code', 'Dialog');
+        Observer.Expect('t166_tenant_permission_rows|text', 'LT SR ok No');
+        Observer.Expect('t166_tenant_permission_rows|code', 'Dialog');
+        Observer.Expect('t167_aggregate_permission_set_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t167_aggregate_permission_set_rows|code', 'Dialog');
+        Observer.Expect('t168_tenant_web_service_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t168_tenant_web_service_rows|code', 'Dialog');
+        Observer.Expect('t175_scheduled_task_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t175_scheduled_task_rows|code', 'Dialog');
+        Observer.Expect('t178_all_profile_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t178_all_profile_rows|code', 'Dialog');
+        Observer.Expect('t179_odata_edm_type_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t179_odata_edm_type_rows|code', 'Dialog');
+        Observer.Expect('t182_media_resources_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t182_media_resources_rows|code', 'Dialog');
+        Observer.Expect('t184_tenant_media_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t184_tenant_media_rows|code', 'Dialog');
+        Observer.Expect('t189_tenant_license_state_rows|text', 'LT SR ok No');
+        Observer.Expect('t189_tenant_license_state_rows|code', 'Dialog');
+        Observer.Expect('t196_object_options_rows|text', 'LT SR ok No');
+        Observer.Expect('t196_object_options_rows|code', 'Dialog');
+        Observer.Expect('t201_nav_app_setting_rows|text', 'LT SR ok No');
+        Observer.Expect('t201_nav_app_setting_rows|code', 'Dialog');
+        Observer.Expect('t203_report_data_items_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t203_report_data_items_rows|code', 'Dialog');
+        Observer.Expect('t205_object_access_intent_override_rows|text', 'LT SR ok No');
+        Observer.Expect('t205_object_access_intent_override_rows|code', 'Dialog');
+        Observer.Expect('t211_feature_key_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t211_feature_key_rows|code', 'Dialog');
+        Observer.Expect('t232_tenant_report_layout_rows|text', 'LT SR ok No');
+        Observer.Expect('t232_tenant_report_layout_rows|code', 'Dialog');
+        Observer.Expect('t233_tenant_report_layout_selection_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t233_tenant_report_layout_selection_rows|code', 'Dialog');
+        Observer.Expect('t234_report_layout_list_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t234_report_layout_list_rows|code', 'Dialog');
+        Observer.Expect('t237_privacy_notice_rows|text', 'LT SR ok No');
+        Observer.Expect('t237_privacy_notice_rows|code', 'Dialog');
+        Observer.Expect('t238_privacy_notice_approval_rows|text', 'LT SR ok No');
+        Observer.Expect('t238_privacy_notice_approval_rows|code', 'Dialog');
+        Observer.Expect('t250_metadata_permission_set_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t250_metadata_permission_set_rows|code', 'Dialog');
+        Observer.Expect('t252_metadata_permission_set_rel_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t252_metadata_permission_set_rel_rows|code', 'Dialog');
+        Observer.Expect('t253_tenant_permission_set_rel_rows|text', 'LT SR ok No');
+        Observer.Expect('t253_tenant_permission_set_rel_rows|code', 'Dialog');
+        Observer.Expect('t255_signup_context_rows|text', 'LT SR ok No');
+        Observer.Expect('t255_signup_context_rows|code', 'Dialog');
+        Observer.Expect('t280_xmlport_metadata_rows|text', 'LT SR ok Yes');
+        Observer.Expect('t280_xmlport_metadata_rows|code', 'Dialog');
+        Observer.Expect('t288_code_coverage_test_lookup_rows|text', 'LT SR ok No');
+        Observer.Expect('t288_code_coverage_test_lookup_rows|code', 'Dialog');
+        Observer.Expect('t289_code_coverage_tests_run_rows|text', 'LT SR ok No');
+        Observer.Expect('t289_code_coverage_tests_run_rows|code', 'Dialog');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -274,7 +391,113 @@ codeunit 75453 "LT SR System Reads"
         Mock.ClearAssignments();
         if not WasStarted then
             Mock.Stop();
+#if BC28PLUS
+        Observer.Expect('t004_permission_set_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t004_permission_set_denied_isempty|code', 'Dialog');
+        Observer.Expect('t005_permission_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t005_permission_denied_isempty|code', 'Dialog');
+        Observer.Expect('t026_integer_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t026_integer_denied_isempty|code', 'Dialog');
+        Observer.Expect('t039_printer_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t039_printer_denied_isempty|code', 'Dialog');
+        Observer.Expect('t049_code_coverage_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t049_code_coverage_denied_isempty|code', 'Dialog');
+        Observer.Expect('t050_language_selection_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t050_language_selection_denied_isempty|code', 'Dialog');
+        Observer.Expect('t053_access_control_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t053_access_control_denied_isempty|code', 'Dialog');
+        Observer.Expect('t058_allobjwithcaption_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t058_allobjwithcaption_denied_isempty|code', 'Dialog');
+        Observer.Expect('t063_key_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t063_key_denied_isempty|code', 'Dialog');
+        Observer.Expect('t068_record_link_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t068_record_link_denied_isempty|code', 'Dialog');
+        Observer.Expect('t073_user_personalization_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000073 User Personalization Read: AL Language Coverage Tests)');
+        Observer.Expect('t073_user_personalization_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t078_chart_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t078_chart_denied_isempty|code', 'Dialog');
+        Observer.Expect('t080_page_data_personalization_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000080 Page Data Personalization Read: AL Language Coverage Tests)');
+        Observer.Expect('t080_page_data_personalization_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t110_active_session_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000110 Active Session Read: AL Language Coverage Tests)');
+        Observer.Expect('t110_active_session_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t120_user_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: AL Language Coverage Tests)');
+        Observer.Expect('t120_user_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t132_entity_text_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t132_entity_text_denied_isempty|code', 'Dialog');
+        Observer.Expect('t136_table_metadata_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t136_table_metadata_denied_isempty|code', 'Dialog');
+        Observer.Expect('t137_codeunit_metadata_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t137_codeunit_metadata_denied_isempty|code', 'Dialog');
+        Observer.Expect('t138_page_metadata_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t138_page_metadata_denied_isempty|code', 'Dialog');
+        Observer.Expect('t139_report_metadata_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t139_report_metadata_denied_isempty|code', 'Dialog');
+        Observer.Expect('t140_event_subscription_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t140_event_subscription_denied_isempty|code', 'Dialog');
+        Observer.Expect('t141_table_relations_metadata_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t141_table_relations_metadata_denied_isempty|code', 'Dialog');
+        Observer.Expect('t142_query_metadata_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t142_query_metadata_denied_isempty|code', 'Dialog');
+        Observer.Expect('t153_nav_app_installed_app_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000153 NAV App Installed App Read: AL Language Coverage Tests)');
+        Observer.Expect('t153_nav_app_installed_app_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t165_tenant_permission_set_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t165_tenant_permission_set_denied_isempty|code', 'Dialog');
+        Observer.Expect('t166_tenant_permission_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t166_tenant_permission_denied_isempty|code', 'Dialog');
+        Observer.Expect('t167_aggregate_permission_set_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t167_aggregate_permission_set_denied_isempty|code', 'Dialog');
+        Observer.Expect('t168_tenant_web_service_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000168 Tenant Web Service Read: AL Language Coverage Tests)');
+        Observer.Expect('t168_tenant_web_service_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t175_scheduled_task_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000175 Scheduled Task Read: AL Language Coverage Tests)');
+        Observer.Expect('t175_scheduled_task_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t178_all_profile_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t178_all_profile_denied_isempty|code', 'Dialog');
+        Observer.Expect('t179_odata_edm_type_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000179 OData Edm Type Read: AL Language Coverage Tests)');
+        Observer.Expect('t179_odata_edm_type_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t182_media_resources_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000182 Media Resources Read: AL Language Coverage Tests)');
+        Observer.Expect('t182_media_resources_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t184_tenant_media_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000184 Tenant Media Read: AL Language Coverage Tests)');
+        Observer.Expect('t184_tenant_media_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t189_tenant_license_state_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t189_tenant_license_state_denied_isempty|code', 'Dialog');
+        Observer.Expect('t196_object_options_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t196_object_options_denied_isempty|code', 'Dialog');
+        Observer.Expect('t201_nav_app_setting_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t201_nav_app_setting_denied_isempty|code', 'Dialog');
+        Observer.Expect('t203_report_data_items_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t203_report_data_items_denied_isempty|code', 'Dialog');
+        Observer.Expect('t205_object_access_intent_override_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t205_object_access_intent_override_denied_isempty|code', 'Dialog');
+        Observer.Expect('t211_feature_key_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t211_feature_key_denied_isempty|code', 'Dialog');
+        Observer.Expect('t232_tenant_report_layout_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t232_tenant_report_layout_denied_isempty|code', 'Dialog');
+        Observer.Expect('t233_tenant_report_layout_selection_denied_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000233 Tenant Report Layout Selection Read: AL Language Coverage Tests)');
+        Observer.Expect('t233_tenant_report_layout_selection_denied_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('t234_report_layout_list_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t234_report_layout_list_denied_isempty|code', 'Dialog');
+        Observer.Expect('t237_privacy_notice_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t237_privacy_notice_denied_isempty|code', 'Dialog');
+        Observer.Expect('t238_privacy_notice_approval_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t238_privacy_notice_approval_denied_isempty|code', 'Dialog');
+        Observer.Expect('t250_metadata_permission_set_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t250_metadata_permission_set_denied_isempty|code', 'Dialog');
+        Observer.Expect('t252_metadata_permission_set_rel_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t252_metadata_permission_set_rel_denied_isempty|code', 'Dialog');
+        Observer.Expect('t253_tenant_permission_set_rel_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t253_tenant_permission_set_rel_denied_isempty|code', 'Dialog');
+        Observer.Expect('t255_signup_context_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t255_signup_context_denied_isempty|code', 'Dialog');
+        Observer.Expect('t280_xmlport_metadata_denied_isempty|text', 'LT SR ok No');
+        Observer.Expect('t280_xmlport_metadata_denied_isempty|code', 'Dialog');
+        Observer.Expect('t288_code_coverage_test_lookup_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t288_code_coverage_test_lookup_denied_isempty|code', 'Dialog');
+        Observer.Expect('t289_code_coverage_tests_run_denied_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t289_code_coverage_tests_run_denied_isempty|code', 'Dialog');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -340,7 +563,113 @@ codeunit 75453 "LT SR System Reads"
         Mock.ClearAssignments();
         if not WasStarted then
             Mock.Stop();
+#if BC28PLUS
+        Observer.Expect('t004_permission_set_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t004_permission_set_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t005_permission_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t005_permission_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t026_integer_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t026_integer_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t039_printer_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t039_printer_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t049_code_coverage_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t049_code_coverage_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t050_language_selection_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t050_language_selection_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t053_access_control_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t053_access_control_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t058_allobjwithcaption_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t058_allobjwithcaption_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t063_key_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t063_key_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t068_record_link_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t068_record_link_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t073_user_personalization_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000073 User Personalization Read: AL Language Coverage Tests)');
+        Observer.Expect('t073_user_personalization_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t078_chart_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t078_chart_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t080_page_data_personalization_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000080 Page Data Personalization Read: AL Language Coverage Tests)');
+        Observer.Expect('t080_page_data_personalization_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t110_active_session_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000110 Active Session Read: AL Language Coverage Tests)');
+        Observer.Expect('t110_active_session_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t120_user_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: AL Language Coverage Tests)');
+        Observer.Expect('t120_user_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t132_entity_text_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t132_entity_text_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t136_table_metadata_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t136_table_metadata_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t137_codeunit_metadata_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t137_codeunit_metadata_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t138_page_metadata_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t138_page_metadata_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t139_report_metadata_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t139_report_metadata_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t140_event_subscription_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t140_event_subscription_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t141_table_relations_metadata_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t141_table_relations_metadata_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t142_query_metadata_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t142_query_metadata_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t153_nav_app_installed_app_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000153 NAV App Installed App Read: AL Language Coverage Tests)');
+        Observer.Expect('t153_nav_app_installed_app_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t165_tenant_permission_set_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t165_tenant_permission_set_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t166_tenant_permission_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t166_tenant_permission_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t167_aggregate_permission_set_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t167_aggregate_permission_set_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t168_tenant_web_service_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000168 Tenant Web Service Read: AL Language Coverage Tests)');
+        Observer.Expect('t168_tenant_web_service_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t175_scheduled_task_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000175 Scheduled Task Read: AL Language Coverage Tests)');
+        Observer.Expect('t175_scheduled_task_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t178_all_profile_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t178_all_profile_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t179_odata_edm_type_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000179 OData Edm Type Read: AL Language Coverage Tests)');
+        Observer.Expect('t179_odata_edm_type_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t182_media_resources_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000182 Media Resources Read: AL Language Coverage Tests)');
+        Observer.Expect('t182_media_resources_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t184_tenant_media_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000184 Tenant Media Read: AL Language Coverage Tests)');
+        Observer.Expect('t184_tenant_media_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t189_tenant_license_state_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t189_tenant_license_state_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t196_object_options_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t196_object_options_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t201_nav_app_setting_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t201_nav_app_setting_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t203_report_data_items_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t203_report_data_items_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t205_object_access_intent_override_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t205_object_access_intent_override_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t211_feature_key_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t211_feature_key_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t232_tenant_report_layout_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t232_tenant_report_layout_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t233_tenant_report_layout_selection_denied_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000233 Tenant Report Layout Selection Read: AL Language Coverage Tests)');
+        Observer.Expect('t233_tenant_report_layout_selection_denied_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('t234_report_layout_list_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t234_report_layout_list_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t237_privacy_notice_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t237_privacy_notice_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t238_privacy_notice_approval_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t238_privacy_notice_approval_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t250_metadata_permission_set_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t250_metadata_permission_set_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t252_metadata_permission_set_rel_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t252_metadata_permission_set_rel_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t253_tenant_permission_set_rel_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t253_tenant_permission_set_rel_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t255_signup_context_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t255_signup_context_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t280_xmlport_metadata_denied_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t280_xmlport_metadata_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t288_code_coverage_test_lookup_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t288_code_coverage_test_lookup_denied_findfirst|code', 'Dialog');
+        Observer.Expect('t289_code_coverage_tests_run_denied_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t289_code_coverage_tests_run_denied_findfirst|code', 'Dialog');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -406,7 +735,113 @@ codeunit 75453 "LT SR System Reads"
         Mock.ClearAssignments();
         if not WasStarted then
             Mock.Stop();
+#if BC28PLUS
+        Observer.Expect('t004_permission_set_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t004_permission_set_granted_isempty|code', 'Dialog');
+        Observer.Expect('t005_permission_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t005_permission_granted_isempty|code', 'Dialog');
+        Observer.Expect('t026_integer_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t026_integer_granted_isempty|code', 'Dialog');
+        Observer.Expect('t039_printer_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t039_printer_granted_isempty|code', 'Dialog');
+        Observer.Expect('t049_code_coverage_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t049_code_coverage_granted_isempty|code', 'Dialog');
+        Observer.Expect('t050_language_selection_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t050_language_selection_granted_isempty|code', 'Dialog');
+        Observer.Expect('t053_access_control_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t053_access_control_granted_isempty|code', 'Dialog');
+        Observer.Expect('t058_allobjwithcaption_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t058_allobjwithcaption_granted_isempty|code', 'Dialog');
+        Observer.Expect('t063_key_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t063_key_granted_isempty|code', 'Dialog');
+        Observer.Expect('t068_record_link_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t068_record_link_granted_isempty|code', 'Dialog');
+        Observer.Expect('t073_user_personalization_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t073_user_personalization_granted_isempty|code', 'Dialog');
+        Observer.Expect('t078_chart_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t078_chart_granted_isempty|code', 'Dialog');
+        Observer.Expect('t080_page_data_personalization_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t080_page_data_personalization_granted_isempty|code', 'Dialog');
+        Observer.Expect('t110_active_session_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t110_active_session_granted_isempty|code', 'Dialog');
+        Observer.Expect('t120_user_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t120_user_granted_isempty|code', 'Dialog');
+        Observer.Expect('t132_entity_text_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t132_entity_text_granted_isempty|code', 'Dialog');
+        Observer.Expect('t136_table_metadata_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t136_table_metadata_granted_isempty|code', 'Dialog');
+        Observer.Expect('t137_codeunit_metadata_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t137_codeunit_metadata_granted_isempty|code', 'Dialog');
+        Observer.Expect('t138_page_metadata_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t138_page_metadata_granted_isempty|code', 'Dialog');
+        Observer.Expect('t139_report_metadata_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t139_report_metadata_granted_isempty|code', 'Dialog');
+        Observer.Expect('t140_event_subscription_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t140_event_subscription_granted_isempty|code', 'Dialog');
+        Observer.Expect('t141_table_relations_metadata_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t141_table_relations_metadata_granted_isempty|code', 'Dialog');
+        Observer.Expect('t142_query_metadata_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t142_query_metadata_granted_isempty|code', 'Dialog');
+        Observer.Expect('t153_nav_app_installed_app_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t153_nav_app_installed_app_granted_isempty|code', 'Dialog');
+        Observer.Expect('t165_tenant_permission_set_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t165_tenant_permission_set_granted_isempty|code', 'Dialog');
+        Observer.Expect('t166_tenant_permission_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t166_tenant_permission_granted_isempty|code', 'Dialog');
+        Observer.Expect('t167_aggregate_permission_set_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t167_aggregate_permission_set_granted_isempty|code', 'Dialog');
+        Observer.Expect('t168_tenant_web_service_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t168_tenant_web_service_granted_isempty|code', 'Dialog');
+        Observer.Expect('t175_scheduled_task_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t175_scheduled_task_granted_isempty|code', 'Dialog');
+        Observer.Expect('t178_all_profile_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t178_all_profile_granted_isempty|code', 'Dialog');
+        Observer.Expect('t179_odata_edm_type_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t179_odata_edm_type_granted_isempty|code', 'Dialog');
+        Observer.Expect('t182_media_resources_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t182_media_resources_granted_isempty|code', 'Dialog');
+        Observer.Expect('t184_tenant_media_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t184_tenant_media_granted_isempty|code', 'Dialog');
+        Observer.Expect('t189_tenant_license_state_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t189_tenant_license_state_granted_isempty|code', 'Dialog');
+        Observer.Expect('t196_object_options_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t196_object_options_granted_isempty|code', 'Dialog');
+        Observer.Expect('t201_nav_app_setting_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t201_nav_app_setting_granted_isempty|code', 'Dialog');
+        Observer.Expect('t203_report_data_items_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t203_report_data_items_granted_isempty|code', 'Dialog');
+        Observer.Expect('t205_object_access_intent_override_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t205_object_access_intent_override_granted_isempty|code', 'Dialog');
+        Observer.Expect('t211_feature_key_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t211_feature_key_granted_isempty|code', 'Dialog');
+        Observer.Expect('t232_tenant_report_layout_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t232_tenant_report_layout_granted_isempty|code', 'Dialog');
+        Observer.Expect('t233_tenant_report_layout_selection_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t233_tenant_report_layout_selection_granted_isempty|code', 'Dialog');
+        Observer.Expect('t234_report_layout_list_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t234_report_layout_list_granted_isempty|code', 'Dialog');
+        Observer.Expect('t237_privacy_notice_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t237_privacy_notice_granted_isempty|code', 'Dialog');
+        Observer.Expect('t238_privacy_notice_approval_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t238_privacy_notice_approval_granted_isempty|code', 'Dialog');
+        Observer.Expect('t250_metadata_permission_set_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t250_metadata_permission_set_granted_isempty|code', 'Dialog');
+        Observer.Expect('t252_metadata_permission_set_rel_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t252_metadata_permission_set_rel_granted_isempty|code', 'Dialog');
+        Observer.Expect('t253_tenant_permission_set_rel_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t253_tenant_permission_set_rel_granted_isempty|code', 'Dialog');
+        Observer.Expect('t255_signup_context_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t255_signup_context_granted_isempty|code', 'Dialog');
+        Observer.Expect('t280_xmlport_metadata_granted_isempty|text', 'LT SR ok No');
+        Observer.Expect('t280_xmlport_metadata_granted_isempty|code', 'Dialog');
+        Observer.Expect('t288_code_coverage_test_lookup_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t288_code_coverage_test_lookup_granted_isempty|code', 'Dialog');
+        Observer.Expect('t289_code_coverage_tests_run_granted_isempty|text', 'LT SR ok Yes');
+        Observer.Expect('t289_code_coverage_tests_run_granted_isempty|code', 'Dialog');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     [Test]
@@ -472,7 +907,113 @@ codeunit 75453 "LT SR System Reads"
         Mock.ClearAssignments();
         if not WasStarted then
             Mock.Stop();
+#if BC28PLUS
+        Observer.Expect('t004_permission_set_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t004_permission_set_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t005_permission_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t005_permission_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t026_integer_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t026_integer_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t039_printer_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t039_printer_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t049_code_coverage_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t049_code_coverage_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t050_language_selection_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t050_language_selection_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t053_access_control_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t053_access_control_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t058_allobjwithcaption_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t058_allobjwithcaption_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t063_key_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t063_key_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t068_record_link_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t068_record_link_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t073_user_personalization_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t073_user_personalization_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t078_chart_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t078_chart_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t080_page_data_personalization_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t080_page_data_personalization_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t110_active_session_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t110_active_session_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t120_user_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t120_user_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t132_entity_text_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t132_entity_text_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t136_table_metadata_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t136_table_metadata_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t137_codeunit_metadata_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t137_codeunit_metadata_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t138_page_metadata_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t138_page_metadata_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t139_report_metadata_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t139_report_metadata_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t140_event_subscription_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t140_event_subscription_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t141_table_relations_metadata_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t141_table_relations_metadata_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t142_query_metadata_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t142_query_metadata_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t153_nav_app_installed_app_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t153_nav_app_installed_app_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t165_tenant_permission_set_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t165_tenant_permission_set_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t166_tenant_permission_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t166_tenant_permission_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t167_aggregate_permission_set_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t167_aggregate_permission_set_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t168_tenant_web_service_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t168_tenant_web_service_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t175_scheduled_task_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t175_scheduled_task_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t178_all_profile_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t178_all_profile_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t179_odata_edm_type_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t179_odata_edm_type_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t182_media_resources_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t182_media_resources_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t184_tenant_media_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t184_tenant_media_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t189_tenant_license_state_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t189_tenant_license_state_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t196_object_options_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t196_object_options_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t201_nav_app_setting_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t201_nav_app_setting_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t203_report_data_items_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t203_report_data_items_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t205_object_access_intent_override_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t205_object_access_intent_override_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t211_feature_key_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t211_feature_key_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t232_tenant_report_layout_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t232_tenant_report_layout_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t233_tenant_report_layout_selection_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t233_tenant_report_layout_selection_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t234_report_layout_list_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t234_report_layout_list_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t237_privacy_notice_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t237_privacy_notice_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t238_privacy_notice_approval_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t238_privacy_notice_approval_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t250_metadata_permission_set_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t250_metadata_permission_set_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t252_metadata_permission_set_rel_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t252_metadata_permission_set_rel_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t253_tenant_permission_set_rel_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t253_tenant_permission_set_rel_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t255_signup_context_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t255_signup_context_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t280_xmlport_metadata_granted_findfirst|text', 'LT SR ok Yes');
+        Observer.Expect('t280_xmlport_metadata_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t288_code_coverage_test_lookup_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t288_code_coverage_test_lookup_granted_findfirst|code', 'Dialog');
+        Observer.Expect('t289_code_coverage_tests_run_granted_findfirst|text', 'LT SR ok No');
+        Observer.Expect('t289_code_coverage_tests_run_granted_findfirst|code', 'Dialog');
+        Observer.Verify();
+#else
         Observer.Finish();
+#endif
     end;
 
     local procedure RowsCase(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer)
@@ -493,20 +1034,20 @@ codeunit 75453 "LT SR System Reads"
     local procedure Rows(Which: Integer)
     var
         R1: Record "Permission Set";
-        R2: Record Permission;
-        R3: Record Integer;
-        R4: Record Printer;
+        R2: Record "Permission";
+        R3: Record "Integer";
+        R4: Record "Printer";
         R5: Record "Code Coverage";
         R6: Record "Language Selection";
         R7: Record "Access Control";
-        R8: Record AllObjWithCaption;
-        R9: Record Key;
+        R8: Record "AllObjWithCaption";
+        R9: Record "Key";
         R10: Record "Record Link";
         R11: Record "User Personalization";
-        R12: Record Chart;
+        R12: Record "Chart";
         R13: Record "Page Data Personalization";
         R14: Record "Active Session";
-        R15: Record User;
+        R15: Record "User";
         R16: Record "Entity Text";
         R17: Record "Table Metadata";
         R18: Record "CodeUnit Metadata";
@@ -656,20 +1197,20 @@ codeunit 75453 "LT SR System Reads"
     local procedure Op(Which: Integer; Verb: Integer)
     var
         R1: Record "Permission Set";
-        R2: Record Permission;
-        R3: Record Integer;
-        R4: Record Printer;
+        R2: Record "Permission";
+        R3: Record "Integer";
+        R4: Record "Printer";
         R5: Record "Code Coverage";
         R6: Record "Language Selection";
         R7: Record "Access Control";
-        R8: Record AllObjWithCaption;
-        R9: Record Key;
+        R8: Record "AllObjWithCaption";
+        R9: Record "Key";
         R10: Record "Record Link";
         R11: Record "User Personalization";
-        R12: Record Chart;
+        R12: Record "Chart";
         R13: Record "Page Data Personalization";
         R14: Record "Active Session";
-        R15: Record User;
+        R15: Record "User";
         R16: Record "Entity Text";
         R17: Record "Table Metadata";
         R18: Record "CodeUnit Metadata";
