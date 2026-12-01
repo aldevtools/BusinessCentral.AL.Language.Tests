@@ -87,6 +87,7 @@ codeunit 50867 "PG Trapped Card Edit Tests"
     var
         Card: TestPage "PG Trapped Card";
         ErrorText: Text;
+        ExpectedErrorLbl: Label 'Validation error for Field: Choice,  Message = ''The field Target of table PG Trapped Card Header contains a value (OTHER) that cannot be found in the related table (PG Trapped Card Target). (Select Refresh to discard errors)''', Locked = true;
     begin
         Initialize();
         AddTarget('OTHER', Enum::"PG Trapped Card Kind"::Other);
@@ -97,8 +98,8 @@ codeunit 50867 "PG Trapped Card Edit Tests"
 
         asserterror Card.Choice.SetValue('OTHER');
         ErrorText := GetLastErrorText();
-        if StrPos(ErrorText, 'OTHER') = 0 then
-            Error('Expected validation to reject OTHER. Actual %1.', ErrorText);
+        if ErrorText <> ExpectedErrorLbl then
+            Error('Expected <%1>. Actual <%2>.', ExpectedErrorLbl, ErrorText);
         Card.Close();
     end;
 
