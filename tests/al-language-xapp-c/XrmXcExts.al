@@ -2,7 +2,9 @@
 // Scope: in-scope
 // Table extensions of the xRec probe on three and four table extensions from different apps (main app test
 // XRecMsMultiAppsTests.al, al-runner issues 6924, 9180, 9206): every insert and delete trigger logs Rec, xRec, a local
-// procedure's xRec (lp) and, for XApp A's tables, Rec.ReadXRec() (rp) into "XA XRM Log" of XApp A.
+// procedure's xRec (lp) and, for XApp A's tables, Rec.ReadXRec() (rp) into "XA XRM Log" of XApp A. Base Application tables
+// extended: Standard Text (by B, C, D and the main app), Warehouse Class (by B and the main app), Special Equipment (by B, D
+// and the main app).
 
 tableextension 78170 "XC XRM Multi4 Ext" extends "XA XRM Multi4"
 {

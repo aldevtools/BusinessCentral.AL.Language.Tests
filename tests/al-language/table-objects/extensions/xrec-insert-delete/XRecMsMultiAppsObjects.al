@@ -1,9 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
 // Main-app objects of XRecMsMultiAppsTests.al (al-runner issues 6924, 9180, 9206): the main app's table extensions of XApp A's
-// "XA XRM Multi3" and "XA XRM Multi4" and of Base Application's Standard Text, subscribers and card pages. They log into
-// "XA XRM Log" of XApp A. The main app's extensions write in OnBeforeInsert and OnBeforeDelete in the modes extwrite (Name or
-// Description), assign (xRec := Rec) and xwrite (xRec.Name or xRec.Description).
+// "XA XRM Multi3" and "XA XRM Multi4" and of Base Application's Standard Text (four extensions: B, C, D and this app), Warehouse
+// Class (two extensions: B and this app) and Special Equipment (three extensions: B, D and this app), subscribers and card pages.
+// They log into "XA XRM Log" of XApp A. The main app's extensions write in OnBeforeInsert and OnBeforeDelete in the modes
+// extwrite (Name or Description), assign (xRec := Rec) and xwrite (xRec.Name or xRec.Description).
 
 tableextension 78150 "LT XRM StdText Ext" extends "Standard Text"
 {
@@ -251,6 +252,170 @@ tableextension 78152 "LT XRM Multi4 Ext" extends "XA XRM Multi4"
     end;
 }
 
+tableextension 78157 "LT XRM WhseClass Ext" extends "Warehouse Class"
+{
+    trigger OnBeforeInsert()
+    begin
+        WriteStep();
+        LogTrigger('M.W.BI');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('M.W.I');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('M.W.AI');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        WriteStep();
+        LogTrigger('M.W.BD');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('M.W.D');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('M.W.AD');
+    end;
+
+    local procedure WriteStep()
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        case Log.GetMode() of
+            'extwrite':
+                Description := 'EXTW';
+            'assign':
+                xRec := Rec;
+            'xwrite':
+                xRec.Description := 'XW';
+        end;
+    end;
+
+    local procedure LocalXRec(): Text
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        exit(Log.Fmt(xRec.Code, xRec.Description, ''));
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "XA XRM Log";
+        Line: Text;
+        Group: Integer;
+    begin
+        Line := TriggerName + ' r=' + Log.Fmt(Code, Description, '') + ' x=' + Log.Fmt(xRec.Code, xRec.Description, '') + ' lp=' + LocalXRec();
+        case Log.GetMode() of
+            'sid', 'assign':
+                Line += ' xs0=' + Format(IsNullGuid(xRec.SystemId)) + ' rs0=' + Format(IsNullGuid(SystemId)) + ' se=' + Format(xRec.SystemId = SystemId) +
+                    ' sref=' + Format(xRec.SystemId = Log.GetRef());
+            'filters':
+                begin
+                    Line += ' xf=[' + xRec.GetFilters() + '] rf=[' + GetFilters() + '] xk=' + xRec.CurrentKey() + ' rk=' + CurrentKey() +
+                        ' xa=' + Format(xRec.Ascending()) + ' ra=' + Format(Ascending()) + ' xg=' + Format(xRec.FilterGroup()) + ' rg=' + Format(FilterGroup());
+                    Group := xRec.FilterGroup();
+                    xRec.FilterGroup(2);
+                    Line += ' x2=[' + xRec.GetFilters() + ']';
+                    xRec.FilterGroup(Group);
+                end;
+            'count':
+                Line += ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
+        end;
+        Log.Add(Line);
+    end;
+}
+
+tableextension 78158 "LT XRM SpecEquip Ext" extends "Special Equipment"
+{
+    trigger OnBeforeInsert()
+    begin
+        WriteStep();
+        LogTrigger('M.Q.BI');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('M.Q.I');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('M.Q.AI');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        WriteStep();
+        LogTrigger('M.Q.BD');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('M.Q.D');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('M.Q.AD');
+    end;
+
+    local procedure WriteStep()
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        case Log.GetMode() of
+            'extwrite':
+                Description := 'EXTW';
+            'assign':
+                xRec := Rec;
+            'xwrite':
+                xRec.Description := 'XW';
+        end;
+    end;
+
+    local procedure LocalXRec(): Text
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        exit(Log.Fmt(xRec.Code, xRec.Description, ''));
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "XA XRM Log";
+        Line: Text;
+        Group: Integer;
+    begin
+        Line := TriggerName + ' r=' + Log.Fmt(Code, Description, '') + ' x=' + Log.Fmt(xRec.Code, xRec.Description, '') + ' lp=' + LocalXRec();
+        case Log.GetMode() of
+            'sid', 'assign':
+                Line += ' xs0=' + Format(IsNullGuid(xRec.SystemId)) + ' rs0=' + Format(IsNullGuid(SystemId)) + ' se=' + Format(xRec.SystemId = SystemId) +
+                    ' sref=' + Format(xRec.SystemId = Log.GetRef());
+            'filters':
+                begin
+                    Line += ' xf=[' + xRec.GetFilters() + '] rf=[' + GetFilters() + '] xk=' + xRec.CurrentKey() + ' rk=' + CurrentKey() +
+                        ' xa=' + Format(xRec.Ascending()) + ' ra=' + Format(Ascending()) + ' xg=' + Format(xRec.FilterGroup()) + ' rg=' + Format(FilterGroup());
+                    Group := xRec.FilterGroup();
+                    xRec.FilterGroup(2);
+                    Line += ' x2=[' + xRec.GetFilters() + ']';
+                    xRec.FilterGroup(Group);
+                end;
+            'count':
+                Line += ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
+        end;
+        Log.Add(Line);
+    end;
+}
+
 page 78154 "LT XRM StdText Card"
 {
     PageType = Card;
@@ -282,6 +447,40 @@ page 78155 "LT XRM Multi4 Card"
             field("Entry No."; Rec."Entry No.") { ApplicationArea = All; }
             field(Serial; Rec.Serial) { ApplicationArea = All; }
             field(Name; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+}
+
+page 78145 "LT XRM WhseClass Card"
+{
+    PageType = Card;
+    SourceTable = "Warehouse Class";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Description; Rec.Description) { ApplicationArea = All; }
+        }
+    }
+}
+
+page 78146 "LT XRM SpecEquip Card"
+{
+    PageType = Card;
+    SourceTable = "Special Equipment";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field("Code"; Rec."Code") { ApplicationArea = All; }
+            field(Description; Rec.Description) { ApplicationArea = All; }
         }
     }
 }
@@ -358,5 +557,77 @@ codeunit 78153 "LT XRM Apps Subs"
     begin
         if Log.GetSubs() then
             Log.Add('SS.AD r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Warehouse Class", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SWBI(var Rec: Record "Warehouse Class"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        if Log.GetSubs() then
+            Log.Add('SW.BI r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Warehouse Class", 'OnAfterInsertEvent', '', false, false)]
+    local procedure SWAI(var Rec: Record "Warehouse Class"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        if Log.GetSubs() then
+            Log.Add('SW.AI r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Warehouse Class", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure SWBD(var Rec: Record "Warehouse Class"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        if Log.GetSubs() then
+            Log.Add('SW.BD r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Warehouse Class", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure SWAD(var Rec: Record "Warehouse Class"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        if Log.GetSubs() then
+            Log.Add('SW.AD r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Special Equipment", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SQBI(var Rec: Record "Special Equipment"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        if Log.GetSubs() then
+            Log.Add('SQ.BI r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Special Equipment", 'OnAfterInsertEvent', '', false, false)]
+    local procedure SQAI(var Rec: Record "Special Equipment"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        if Log.GetSubs() then
+            Log.Add('SQ.AI r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Special Equipment", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure SQBD(var Rec: Record "Special Equipment"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        if Log.GetSubs() then
+            Log.Add('SQ.BD r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Special Equipment", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure SQAD(var Rec: Record "Special Equipment"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        if Log.GetSubs() then
+            Log.Add('SQ.AD r=' + Log.Fmt(Rec.Code, Rec.Description, '') + ' rt=' + Format(RunTrigger));
     end;
 }

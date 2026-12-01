@@ -11,6 +11,8 @@
 //   TransferFields and := before the call; the call made by another table's OnInsert and OnDelete, by an event subscriber and by a
 //   codeunit procedure; a temporary record inside a TryFunction; RecordRef.Insert(true) after Open and after GetTable,
 //   RecordRef.Delete(true); TestPage.OpenNew.
+// Not measured: Insert and Delete of a normal (not temporary) record inside a TryFunction (the test session runs with
+//   DisableWriteInsideTryFunctions, so the write is an error before any trigger runs); Modify and Rename (other probes).
 // BC versions: 27, 28, 29
 
 codeunit 78138 "LT XRM Three Tests"

@@ -8,6 +8,9 @@
 //   OnAfterOnInsert(var Customer; xCustomer) event hands the table trigger's xRec to a subscriber). Calls: Insert(true), Insert(),
 //   Insert(false), Delete(true), Delete(), Delete(false), DeleteAll(true) with SetRange; the extension's OnBefore trigger that writes
 //   Rec, assigns xRec := Rec or writes a field of xRec; a caller filter; RecordRef.Insert(true); TestPage.OpenNew.
+// Not measured: xRec in Customer's own OnDelete (no event of Customer hands the delete trigger's xRec out, and Microsoft's code
+//   cannot be changed); Insert and Delete of a normal (not temporary) record inside a TryFunction (the test session runs with
+//   DisableWriteInsideTryFunctions, so the write is an error before any trigger runs); Modify and Rename (other probes).
 // BC versions: 27, 28, 29
 
 codeunit 78144 "LT XRM Cust Tests"
