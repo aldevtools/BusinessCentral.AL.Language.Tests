@@ -10,7 +10,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `crud/`: Insert, Modify, Delete, Rename, Get, Find*, TransferFields, Copy and Init (45 AL files).
 - `curr-field-no/`: CurrFieldNo passed on (1 AL file).
 - `events/`: record and table events seen from the record (2 AL files).
-- `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (35 AL files).
+- `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (62 AL files).
 - `flowfields/`: FlowFields, CalcFields, CalcSums, CalcFormula and AutoCalcFields (20 AL files).
 - `keys-sorting/`: keys, SetCurrentKey, SetAscending and sort order (11 AL files).
 - `load-fields/`: SetLoadFields, AddLoadFields and AreFieldsLoaded (12 AL files).
