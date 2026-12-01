@@ -1,0 +1,912 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own objects in XRecMsMultiThreeObjects.al (78130-78137)
+// Probe (al-runner issues 6924, 9180, 9206): what xRec holds in the insert and delete triggers of a table with three table
+//   extensions of one app, in the table's own OnInsert and OnDelete, in a local procedure of an extension (lp), in a table
+//   procedure the triggers call (rp) and in OnBefore/OnAfter InsertEvent and DeleteEvent subscribers. Calls: Insert(true), Insert(),
+//   Insert(false), Delete(true), Delete(), Delete(false), DeleteAll(true) without and with SetRange and SetFilter, DeleteAll(false);
+//   an extension's OnBefore trigger that writes Rec, that assigns xRec := Rec, that writes a field of xRec; xRec.SystemId with and
+//   without Insert(true, true); xRec's filters, key, order and filter groups read in the triggers (SetFilter, filter group 2,
+//   descending, a key that is not declared) and in a table procedure; xRec.Count; ChangeCompany to another company; SetLoadFields;
+//   TransferFields and := before the call; the call made by another table's OnInsert and OnDelete, by an event subscriber and by a
+//   codeunit procedure; a temporary record inside a TryFunction; RecordRef.Insert(true) after Open and after GetTable,
+//   RecordRef.Delete(true); TestPage.OpenNew.
+// BC versions: 27, 28, 29
+
+codeunit 78138 "LT XRM Three Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Log: Codeunit "LT XRM Three Log";
+        Subs: Codeunit "LT XRM Three Subs";
+
+    local procedure Start()
+    var
+        Row: Record "LT XRM Three";
+        Driver: Record "LT XRM Three Driver";
+    begin
+        Row.DeleteAll();
+        Driver.DeleteAll();
+        Log.Reset();
+    end;
+
+    local procedure SeedRow(EntryNo: Integer; Serial: Integer; Name: Text[30])
+    var
+        Row: Record "LT XRM Three";
+    begin
+        Row."Entry No." := EntryNo;
+        Row.Serial := Serial;
+        Row.Name := Name;
+        Row.Insert(false);
+    end;
+
+    local procedure NewRow(var Row: Record "LT XRM Three"; EntryNo: Integer; Serial: Integer; Name: Text[30])
+    begin
+        Row.Init();
+        Row."Entry No." := EntryNo;
+        Row.Serial := Serial;
+        Row.Name := Name;
+    end;
+
+    local procedure ObserveLog(var Observer: Codeunit "Probe Observer")
+    var
+        i: Integer;
+    begin
+        Observer.Observe('lines', Format(Log.Count()));
+        for i := 1 to Log.Count() do
+            Observer.Observe('l' + Format(i), Log.Line(i));
+    end;
+
+    local procedure ObserveStored(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "LT XRM Three";
+        Rows: Text;
+    begin
+        if Row.FindSet() then
+            repeat
+                Rows += Log.Fmt(Format(Row."Entry No."), Format(Row.Serial), Row.Name) + ';';
+            until Row.Next() = 0;
+        Observer.Observe('stored', Rows);
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_Subscribers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetSubs(true);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_NoArg_ThreeExt_Subscribers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetSubs(true);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert();
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_False_ThreeExt_Subscribers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetSubs(true);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(false);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_AfterGetAssign()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Row.Get(1);
+        Row.Name := 'CHG';
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_Subscribers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Log.SetSubs(true);
+        Row.Get(1);
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_NoArg_ThreeExt_Subscribers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Log.SetSubs(true);
+        Row.Get(1);
+        Row.Delete();
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_False_ThreeExt_Subscribers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Log.SetSubs(true);
+        Row.Get(1);
+        Row.Delete(false);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DeleteAll_True_ThreeExt_NoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 10, 'A');
+        SeedRow(2, 20, 'B');
+        Row.DeleteAll(true);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DeleteAll_True_ThreeExt_SetRange()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 10, 'A');
+        SeedRow(2, 20, 'B');
+        SeedRow(3, 30, 'C');
+        Row.SetRange(Serial, 15, 35);
+        Row.DeleteAll(true);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DeleteAll_True_ThreeExt_SetFilter_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 10, 'A');
+        SeedRow(2, 20, 'BX');
+        SeedRow(3, 30, 'BY');
+        Log.SetMode('filters');
+        Row.SetFilter(Name, 'B*');
+        Row.DeleteAll(true);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DeleteAll_True_ThreeExt_SetFilter_Filters_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure DeleteAll_False_ThreeExt_Subscribers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 10, 'A');
+        SeedRow(2, 20, 'B');
+        Log.SetSubs(true);
+        Row.DeleteAll(false);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DeleteAll_True_ThreeExt_Subscribers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 10, 'A');
+        SeedRow(2, 20, 'B');
+        Log.SetSubs(true);
+        Row.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DeleteAll_True_ThreeExt_Subscribers_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_ExtWritesName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('extwrite');
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Observe('caller', Log.Fmt(Format(Row."Entry No."), Format(Row.Serial), Row.Name));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_ExtWritesName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Log.SetMode('extwrite');
+        Row.Get(1);
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Observe('caller', Log.Fmt(Format(Row."Entry No."), Format(Row.Serial), Row.Name));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_ExtAssignsXRecFromRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('assign');
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_ExtAssignsXRecFromRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Log.SetMode('assign');
+        Row.Get(1);
+        Log.SetRef(Row.SystemId);
+        Row.Name := 'CHG';
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_ExtWritesXRecField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('xwrite');
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_ExtWritesXRecField()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Log.SetMode('xwrite');
+        Row.Get(1);
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_SystemId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('sid');
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_TrueWithSystemId_ThreeExt_SystemId()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+        Id: Guid;
+    begin
+        Start();
+        Log.SetMode('sid');
+        Id := CreateGuid();
+        Log.SetRef(Id);
+        NewRow(Row, 1, 42, 'A');
+        Row.SystemId := Id;
+        Row.Insert(true, true);
+        ObserveLog(Observer);
+        Observer.Observe('stored id is the given one', Format(Row.SystemId = Id));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_TableProcReadsXRecView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(9, 45, 'OLD');
+        Log.SetMode('pview');
+        Row.SetRange(Serial, 40, 50);
+        Row.SetCurrentKey(Name);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_TableProcReadsXRecView()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        SeedRow(9, 45, 'OLD');
+        Log.SetMode('pview');
+        Row.SetRange(Serial, 40, 50);
+        Row.SetCurrentKey(Name);
+        Row.FindFirst();
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_XRecCount()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(9, 45, 'OLD');
+        Log.SetMode('count');
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_SetFilter_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('filters');
+        Row.SetFilter(Serial, '>%1|%2', 40, 5);
+        Row.SetFilter(Name, 'A*');
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_SetFilter_Filters_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_FilterGroup2_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('filters');
+        Row.FilterGroup(2);
+        Row.SetRange(Serial, 40, 50);
+        Row.FilterGroup(0);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_FilterGroup2_Filters_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_LeftInFilterGroup2_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('filters');
+        Row.FilterGroup(2);
+        Row.SetRange(Serial, 40, 50);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_LeftInFilterGroup2_Filters_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_Descending_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('filters');
+        Row.SetCurrentKey(Name);
+        Row.Ascending(false);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_Descending_Filters_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_KeyNotDeclared_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Log.SetMode('filters');
+        Row.SetCurrentKey(Serial);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_KeyNotDeclared_Filters_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_FilterGroup2_Filters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Log.SetMode('filters');
+        Row.FilterGroup(2);
+        Row.SetRange(Serial, 40, 50);
+        Row.FilterGroup(0);
+        Row.FindFirst();
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_FilterGroup2_Filters_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    local procedure OtherCompany(var Name: Text[30]): Boolean
+    var
+        Company: Record Company;
+    begin
+        Company.SetFilter(Name, '<>%1', CompanyName());
+        if not Company.FindFirst() then
+            exit(false);
+        Name := CopyStr(Company.Name, 1, MaxStrLen(Name));
+        exit(true);
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_ChangeCompanyOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+        Here: Record "LT XRM Three";
+        Other: Text[30];
+    begin
+        Start();
+        Observer.Observe('other company', Format(OtherCompany(Other)));
+        Row.ChangeCompany(Other);
+        Row.DeleteAll();
+        Log.SetSubs(true);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Observe('stored there', Format(Row.Get(1)));
+        Observer.Observe('stored here', Format(Here.Get(1)));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_ChangeCompanyOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+        Other: Text[30];
+    begin
+        Start();
+        Observer.Observe('other company', Format(OtherCompany(Other)));
+        Row.ChangeCompany(Other);
+        Row.DeleteAll();
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(false);
+        Log.SetSubs(true);
+        Row.Get(1);
+        Row.Name := 'CHG';
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Observe('stored there', Format(Row.Get(1)));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_SetLoadFieldsName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Row.SetLoadFields(Name);
+        Row.Get(1);
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_SetLoadFieldsName()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+    begin
+        Start();
+        Row.SetLoadFields(Name);
+        NewRow(Row, 1, 42, 'A');
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_AfterTransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+        Driver: Record "LT XRM Three Driver";
+    begin
+        Start();
+        Driver."Entry No." := 1;
+        Driver.Serial := 42;
+        Driver.Name := 'TF';
+        Driver.Insert(false);
+        Driver.Get(1);
+        Log.SetMode('sid');
+        Log.SetRef(Driver.SystemId);
+        Row.TransferFields(Driver);
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_AfterAssignFromStoredRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+        Stored: Record "LT XRM Three";
+    begin
+        Start();
+        SeedRow(9, 45, 'OLD');
+        Stored.Get(9);
+        Log.SetMode('sid');
+        Log.SetRef(Stored.SystemId);
+        Row := Stored;
+        Row."Entry No." := 1;
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Observe('new id differs', Format(Row.SystemId <> Stored.SystemId));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_FromTableOnInsert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Driver: Record "LT XRM Three Driver";
+    begin
+        Start();
+        Driver."Entry No." := 1;
+        Driver.Serial := 42;
+        Driver.Name := 'DRV';
+        Driver.Insert(true);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_FromTableOnDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+        Driver: Record "LT XRM Three Driver";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Driver."Entry No." := 1;
+        Driver.Name := 'DRV';
+        Driver.Insert(false);
+        Driver.Delete(true);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_FromEventSubscriber()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Subs.OnRowRequest(1, 42, 'SUB', false);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_FromEventSubscriber()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        Subs.OnRowRequest(1, 0, 'SUB', true);
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_FromCodeunitProcedure()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Subs.InsertRow(1, 42, 'PROC');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryInsertTemp(var TempRow: Record "LT XRM Three" temporary)
+    begin
+        TempRow.Insert(true);
+    end;
+
+    [TryFunction]
+    local procedure TryDeleteTemp(var TempRow: Record "LT XRM Three" temporary)
+    begin
+        TempRow.Delete(true);
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_TemporaryInTryFunction()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempRow: Record "LT XRM Three" temporary;
+    begin
+        Start();
+        NewRow(TempRow, 1, 42, 'T');
+        Observer.Observe('try', Format(TryInsertTemp(TempRow)));
+        ObserveLog(Observer);
+        Observer.Observe('temp rows', Format(TempRow.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_TemporaryInTryFunction()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempRow: Record "LT XRM Three" temporary;
+    begin
+        Start();
+        NewRow(TempRow, 1, 42, 'T');
+        TempRow.Insert(false);
+        TempRow.Name := 'CHG';
+        Observer.Observe('try', Format(TryDeleteTemp(TempRow)));
+        ObserveLog(Observer);
+        Observer.Observe('temp rows', Format(TempRow.Count()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_RecordRefOpen()
+    var
+        Observer: Codeunit "Probe Observer";
+        RecRef: RecordRef;
+    begin
+        Start();
+        RecRef.Open(Database::"LT XRM Three");
+        RecRef.Init();
+        RecRef.Field(1).Value := 1;
+        RecRef.Field(2).Value := 42;
+        RecRef.Field(3).Value := 'R';
+        RecRef.Insert(true);
+        RecRef.Close();
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_True_ThreeExt_RecordRefGetTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRM Three";
+        RecRef: RecordRef;
+    begin
+        Start();
+        NewRow(Row, 1, 42, 'G');
+        RecRef.GetTable(Row);
+        RecRef.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_ThreeExt_RecordRef()
+    var
+        Observer: Codeunit "Probe Observer";
+        RecRef: RecordRef;
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        RecRef.Open(Database::"LT XRM Three");
+        RecRef.Field(1).SetRange(1);
+        RecRef.FindFirst();
+        RecRef.Field(3).Value := 'CHG';
+        RecRef.Delete(true);
+        RecRef.Close();
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_ThreeExt_TestPageOpenNew()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "LT XRM Three Card";
+    begin
+        Start();
+        Card.OpenNew();
+        Card."Entry No.".SetValue(5);
+        Card.Serial.SetValue(42);
+        Card.Name.SetValue('P');
+        Card.Close();
+        ObserveLog(Observer);
+        ObserveStored(Observer);
+        Observer.Finish();
+    end;
+}
