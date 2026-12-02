@@ -99,6 +99,11 @@
 //       1/v1/10 into U); TransferFields(other, false) into a temporary record keeps its own key (9) and takes the name.
 //     ClearInit: Clear empties the fields and removes the filters (0//[]); Init keeps the key and clears the rest (1//0);
 //       Clear on a temporary record keeps its rows (count 1).
+//   Not measured, so a runner must refuse these shapes: Rename and ModifyAll after a write kind; the Round kind on held globals (the
+//     Round cells write globals of the run codeunit, which is where codeunit 90 keeps them; HeldDb is every kind but Round); holders
+//     more than two codeunits below the run codeunit, and interface or list holders; the Credit Memo and Return Order cards
+//     (ConsistentGuardedRunWriteHolders.al covers them with None and AllDb only); each write kind alone inside a trigger (the
+//     Rec cells run all kinds together on Rec).
 // local object: the tests must commit (a guarded Codeunit.Run commits), and the preview flow is the code under test.
 // BC versions: 27.5, 28.5, 29.0
 
