@@ -20,12 +20,18 @@ on:
   # started about 46 push runs in about 26 hours (from 2026-12-01 06:05): 12 finished, 32 were cancelled by the next push. Master is
   # now tested in batches, by the schedule below. The checks of a merge are those of its pull request (the ruleset).
   #
-  # The scheduled full run (CONTRIBUTING.md, "Scheduled full runs"), four times a day, 6 hours apart: every leg runs
-  # every test of master's newest commit, the job manifest writes the results manifest, and the job "Nightly comparison"
-  # compares the results with those of the latest green scheduled run before it. al-runtime-rs takes the newest green
-  # scheduled run as its oracle; it looks for the comparison among the schedule runs of this workflow (its ADR-077,
-  # decisions 5 and 6). When master's newest commit already has a green scheduled run, the run cancels itself in the
-  # job prepare (nothing new to test). 01:30 UTC ends before the Windows nightly starts (03:00, nightly-windows.yml).
+  # The full master run (CONTRIBUTING.md, "Scheduled full runs"): every leg runs every test of master's newest commit,
+  # the job manifest writes the results manifest, and the job "Nightly comparison" compares the results with those of
+  # the latest green full master run before it. A full master run is a scheduled run, or a workflow_dispatch on master
+  # without inputs (owner, 2026-12-02, "Cron plus a run per bump": the al-runtime-rs orchestrator starts one when it
+  # prepares a corpus bump and master's head has no green full run; agents never start one). al-runtime-rs takes the
+  # newest green full master run as its oracle and reads the comparison from these runs (its ADR-077, decisions 5 and 6).
+  # When a green full master run already tested master's newest commit with the same BC builds, a scheduled run cancels
+  # itself in the job prepare (nothing new to test).
+  #
+  # The cron times are nominal. GitHub starts scheduled runs late on this repository: the last 13 runs of the former
+  # 01:30 cron started 7 to 16 hours late (between 08:28 and 17:47 UTC, measured 2026-12-02), and GitHub may drop a
+  # delayed schedule event. Expect one or two scheduled runs a day at no fixed time; the run by hand covers a bump.
   schedule:
     - cron: '30 1,7,13,19 * * *'
   pull_request:
@@ -45,24 +51,33 @@ on:
         required: false
         default: ''
 
-# Supersede a run that no longer answers a question anyone is asking.
+# Supersede a run that no longer answers a question anyone is asking, but never cancel a full master run that started.
 #
-# THE GROUP KEY includes the event name as well as the ref:
+# THE GROUP KEY:
 #
+#   * full master run   -> one group, 'full-master': every scheduled run, and a workflow_dispatch on master without
+#                          inputs (the run by hand before a corpus bump). cancel-in-progress is false for this group, so a
+#                          running full master run always finishes; GitHub keeps at most one more waiting, the newest
+#                          (a newer one replaces the waiting one, which never started). Scheduled runs start hours late
+#                          (comment at `on:`), so with cancel-in-progress true a late run could be cancelled by the next
+#                          one again and again, and master would go untested. The waiting run starts after the running
+#                          one ends; when that one tested the same commit and builds green, the waiting run cancels
+#                          itself in prepare.
 #   * pull_request      -> refs/pull/<n>/merge, already unique per PR. A new push to a PR branch makes its older run
 #                          useless, so it is cancelled.
-#   * schedule          -> refs/heads/master. The next scheduled run (6 hours later) cancels one that still runs: the
-#                          newer run tests a newer commit.
-#   * workflow_dispatch -> its own group, so a manual run (someone bisecting a red master with the bc_version override,
-#                          or the corpus CI batcher on its al-runtime-rs-batch-* branches) never cancels a scheduled run,
-#                          and the reverse.
+#   * any other dispatch -> its own group per ref (someone bisecting a red master with the bc_version override on a
+#                          branch, or the corpus CI batcher on its al-runtime-rs-batch-* branches), cancelled by the next
+#                          dispatch of the same ref; it never cancels a full master run, and the reverse.
+#
+# The full master condition is written twice, here and in the prepare output full_master (a self-test checks they are
+# the same; the workflow-level concurrency cannot read job outputs).
 #
 # GitHub Actions concurrency is per ACCOUNT, not per repository: legs of a superseded run would sit in front of the
-# other workflows of the account. Until 2026-12-02 master also ran on every push (with cancel-in-progress false, so a
-# running master run always finished); see the comment at `on:` for why that stopped.
+# other workflows of the account. Until 2026-12-02 master also ran on every push; see the comment at `on:` for why that
+# stopped.
 #
-# A red scheduled run can cover several merges. Recovering the per-commit answer costs one workflow_dispatch on a
-# branch pointing at the suspect commit, which the group key above keeps apart from the scheduled runs. The object-ids
+# A red full master run can cover several merges. Recovering the per-commit answer costs one workflow_dispatch on a
+# branch pointing at the suspect commit, which the group key above keeps apart from the full master runs. The object-ids
 # job below checks the one cross-PR interaction that per-PR CI cannot see (two PRs declaring the same object id), per
 # PR against every other open PR and again as an advisory sweep in every scheduled run.
 #
@@ -75,8 +90,8 @@ on:
 # leg whose app has nothing affected (CONTRIBUTING.md, "Shards in CI"). ci.yml is the only workflow
 # registered here (the object-id gate is a job inside it), so this block covers everything.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.bc_version == '' && inputs.select_base == '' && inputs.select_codeunits == '')) && 'full-master' || format('{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ !(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.bc_version == '' && inputs.select_base == '' && inputs.select_codeunits == '')) }}
 
 jobs:
   # Every self-test under .github/scripts/, discovered BY GLOB rather than named.
@@ -221,9 +236,11 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-      # actions: write lets the first step cancel this run (a scheduled run of a commit already tested)
+      # actions: write lets a step cancel this run (a scheduled run of a commit and builds already tested)
       actions: write
     outputs:
+      # 'true' on a full master run (the comment at `concurrency:`): the jobs manifest and "Nightly comparison" run.
+      full_master: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.bc_version == '' && inputs.select_base == '' && inputs.select_codeunits == '') }}
       matrix: ${{ steps.set.outputs.matrix }}
       # {test app dir: "id,id,..."}: the test codeunits each test job runs. {} (or a missing key) = the job's full
       # codeunit_range. The job names and the required checks do not change; only the codeunits each leg runs.
@@ -233,31 +250,6 @@ jobs:
       # reports success without starting BC. {} (the step failed): each leg runs its codeunit_range as one shard.
       shards: ${{ steps.shards.outputs.shards || '{}' }}
     steps:
-      # A scheduled run of a commit that already has a green scheduled (or, before 2026-12-02, push) run on master has
-      # nothing new to test: it cancels itself here, before any leg starts. Cancelled, not skipped: a run whose jobs are
-      # all skipped ends green without a results manifest, and al-runtime-rs would take it for a scheduled run that
-      # compared nothing. A run that ended red, or green only in the comparison, does not count: the next scheduled run
-      # tests the same commit again. A failed lookup runs the tests (never a red check, never a lost run).
-      - name: Cancel when master's newest commit already has a green scheduled run
-        if: github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=master&head_sha=$GITHUB_SHA&status=success&per_page=100" \
-            --jq '[.workflow_runs[] | select(.event == "schedule" or .event == "push") | .id] | first // empty') \
-            || { echo "::warning title=Scheduled run::could not list the runs of $GITHUB_SHA; running the tests"; exit 0; }
-          if [ -z "$green" ]; then
-            echo "No green scheduled run of $GITHUB_SHA yet: every leg runs." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          echo "Run $green already tested $GITHUB_SHA green: this run cancels itself." | tee -a "$GITHUB_STEP_SUMMARY"
-          gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
-          # The cancel stops this job within seconds; the sleep keeps the next steps (and so the legs) from starting.
-          sleep 600
-          echo "::error::the run was not cancelled within 10 minutes"
-          exit 1
-
       # depth 2: a pull request's merge commit and its first parent, the base branch the diff is taken from
       - uses: actions/checkout@v4
         with:
@@ -329,6 +321,49 @@ jobs:
           # fails this job, so no leg starts.
           JSON=$(python3 .github/scripts/provenance.py resolve --versions "$JSON" --github) || exit 1
           echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
+
+      # A scheduled run has nothing new to test when a green full master run (scheduled, by hand, or a push run from
+      # before 2026-12-02) of the same commit already tested the same BC builds (provenance.py tested-by: its manifest
+      # counts, every version of this run's matrix is in it with the same bc_build, full and identical). It cancels
+      # itself here, after the builds are resolved and before any leg starts. A new BC build at an unchanged commit is
+      # tested. Cancelled, not skipped: a run whose jobs are all skipped ends green without a results manifest, and
+      # al-runtime-rs would take it for a full run that compared nothing. A run that ended red, green only after "Re-run
+      # failed jobs" on the comparison (its manifest is of an earlier attempt), or without a manifest does not count:
+      # this run tests the commit again. A failed lookup or a failed cancel runs the tests (never a red check, never a
+      # lost run).
+      - name: Cancel when a green full master run already tested this commit and these builds
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MATRIX: ${{ steps.set.outputs.matrix }}
+        run: |
+          set -uo pipefail
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=master&head_sha=$GITHUB_SHA&status=success&per_page=100" \
+            --jq '[.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch" or .event == "push")]') \
+            || { echo "::warning title=Scheduled run::could not list the runs of $GITHUB_SHA; running the tests"; exit 0; }
+          green=''
+          for id in $(jq -r '.[].id' <<< "$runs"); do
+            d="$RUNNER_TEMP/tested-by-$id"
+            jq ".[] | select(.id == $id)" <<< "$runs" > "$d.json"
+            GITHUB_RUN_ID=$id bash .github/scripts/run-artifacts.sh results-manifest "$d" > /dev/null 2>&1 || true
+            m=$(ls -d "$d"/*/results-manifest.json 2>/dev/null | tail -1)
+            if [ -z "$m" ]; then echo "Run $id: no results manifest." >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if why=$(python3 .github/scripts/provenance.py tested-by --manifest "$m" --run-json "$d.json" --versions "$MATRIX"); then
+              green=$id; break
+            fi
+            printf 'Run %s:\n%s\n' "$id" "$why" >> "$GITHUB_STEP_SUMMARY"
+          done
+          if [ -z "$green" ]; then
+            echo "No green full master run tested $GITHUB_SHA with these BC builds: every leg runs." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "Run $green already tested $GITHUB_SHA green with these BC builds: this run cancels itself." | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" \
+            || { echo "::warning title=Scheduled run::gh run cancel failed; running the tests"; exit 0; }
+          # The cancel was accepted; it stops this job within seconds, and the sleep keeps the legs from starting.
+          sleep 600
+          echo "::error::the cancel was accepted, but the run was not cancelled within 10 minutes"
+          exit 1
 
       # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in three or four containers.
       # The selection file is missing when select-tests.py failed: then a full run, as above.
@@ -801,18 +836,18 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
-  # The results manifest of a green scheduled master run (CONTRIBUTING.md, "BC build and result provenance"): one JSON
+  # The results manifest of a green full master run (scheduled, or by hand without inputs) (CONTRIBUTING.md, "BC build and result provenance"): one JSON
   # file, the artifact results-manifest, that names the run, its commit and, per BC version, the build and the codeunits
   # of each leg. al-runtime-rs reads it when it takes this run's JUnit files as its oracle. It runs only when every leg
-  # succeeded, on scheduled runs (push runs wrote it too until 2026-12-02); the job "Nightly comparison" then adds the
+  # succeeded, on full master runs (push runs wrote it too until 2026-12-02); the job "Nightly comparison" then adds the
   # comparison to it. A full run's manifest has base_run null.
   # A later attempt of the run (a re-run) replaces the legs' files and, when it ends red, skips this job, so the
   # manifest of the earlier attempt stays: a manifest counts only for the run's latest attempt with conclusion success
-  # (provenance.py check-manifest). Pull request runs and dispatched runs do not write it.
+  # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
     needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session]
-    if: ${{ github.event_name == 'schedule' && success() }}
+    if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -850,13 +885,13 @@ jobs:
           # a re-run of this job replaces the manifest of the earlier attempt
           overwrite: true
 
-  # The comparison of every scheduled run (CONTRIBUTING.md, "Scheduled full runs"; named "Nightly comparison" from the
+  # The comparison of every full master run (CONTRIBUTING.md, "Scheduled full runs"; named "Nightly comparison" from the
   # time when the nightly was the only scheduled run). For each BC version it compares this run's fresh results with
-  # the results of the latest green master run (scheduled, or push before 2026-12-02) at or before this commit (the
+  # the results of the latest green full master run (or push run before 2026-12-02) at or before this commit (the
   # base run), for the codeunits a master run at this commit would have taken from the base run, key by key
   # (compare-results.py). It writes versions.<v>.comparison ("identical", "differs" or "incomplete") into this run's
   # results manifest and uploads it again under the same name. Unless every version is "identical" this job fails after the upload: it is then the run's
-  # only failed job, and al-runtime-rs still takes this run's results (all fresh) but no other run's until a scheduled run
+  # only failed job, and al-runtime-rs still takes this run's results (all fresh) but no other run's until a full master run
   # says "identical" again (its ADR-077, decisions 5 and 6). The job name is the one al-runtime-rs looks for. When the
   # comparison cannot run, the job fails and the manifest keeps no comparison. Never use "Re-run failed jobs" for this
   # job: the run moves to a new attempt while the manifest keeps the attempt of the job "Results manifest", and
@@ -864,7 +899,7 @@ jobs:
   nightly-comparison:
     name: Nightly comparison
     needs: [prepare, manifest]
-    if: ${{ github.event_name == 'schedule' && success() }}
+    if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

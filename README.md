@@ -81,7 +81,7 @@ Working backlog: [AL Language Coverage Gaps](docs/al-language-coverage-gaps.md)
 
 ## Contributing
 
-CI on a pull request runs only the test codeunits the change can affect; master runs all of them four times a day (CONTRIBUTING.md, "Scheduled full runs"). The rules are in [CONTRIBUTING.md, Test selection in CI](CONTRIBUTING.md#test-selection-in-ci).
+CI on a pull request runs only the test codeunits the change can affect; master runs all of them on a schedule, nominally four times a day (CONTRIBUTING.md, "Scheduled full runs"). The rules are in [CONTRIBUTING.md, Test selection in CI](CONTRIBUTING.md#test-selection-in-ci).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, including:
 

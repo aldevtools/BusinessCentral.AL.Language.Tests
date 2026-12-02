@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The nightly comparison: a scheduled full run's fresh results against the results of the latest green master run
 (CONTRIBUTING.md, "Scheduled full runs"). "Nightly" is the name from the time when the 01:30 run was the only scheduled
-run; since 2026-12-02 every scheduled run (four a day) compares, and "the nightly" below means the scheduled run.
+run; since 2026-12-02 every full master run compares (a scheduled run, or a workflow_dispatch on master without
+inputs), and "the nightly" below means that run.
 
     compare-results.py nightly --repo REPO --head SHA --manifest-dir DIR --legs DIR --work DIR --out FILE [--github]
 
@@ -13,7 +14,7 @@ and 6).
 
 What is compared, per BC version: the codeunits that a master run at the nightly's commit would have reused from the
 base run (reuse_rule), each test of them key by key (leg, codeunit, test name -> list of outcomes). The base run is the
-newest green master run of this workflow (a scheduled run, or a push run from before 2026-12-02, when master
+newest green master run of this workflow (a full master run, or a push run from before 2026-12-02, when master
 stopped running on push) whose commit is the nightly's commit or an ancestor of it and whose
 results manifest counts (provenance.py check-manifest). A reused codeunit without a base result is a difference. A
 compared codeunit that the base run has and the nightly lacks is dropped (counted, not a difference) only when the base commit is not
@@ -46,9 +47,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NOT_PASSED = ('failure', 'error', 'skipped')
 # How many green master runs of each event (BASE_EVENTS) the base search reads, newest first.
 BASE_CANDIDATES = 30
-# The events of the runs that write a results manifest (ci.yml, job "Results manifest"): schedule, and push until
-# 2026-12-02. A run never takes itself as its base: the base search lists only completed green runs.
-BASE_EVENTS = ('schedule', 'push')
+# The events of the runs that write a results manifest (ci.yml, job "Results manifest"): the full master runs (schedule,
+# and workflow_dispatch on master without inputs since 2026-12-02; a dispatch with an input writes none, and the base
+# search passes over a run without a manifest), and push until 2026-12-02. A run never takes itself as its base: the
+# base search lists only completed green runs.
+BASE_EVENTS = ('schedule', 'workflow_dispatch', 'push')
 
 
 def _load(name, file):
