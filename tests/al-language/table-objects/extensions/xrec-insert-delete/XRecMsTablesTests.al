@@ -16,7 +16,25 @@
 //   xRec of its table extension procedure, and one that calls Validate on an extension field whose OnValidate does that.
 //   Each log line reads: trigger tag, r= (Rec: key, the field the caller validated, whether a field the table sets itself is still empty),
 //   x= (the same for xRec, read in a local procedure), f= (Format(xRec) = Format(Rec)), rp= (xRec read in a table extension procedure).
-// Facts: see the assertions; BC 27.5, 28.5 and 29.0.
+// Facts (BC 27.5, 28.5 and 29.0 gave the same values in a standalone app with all extensions in one app; the corpus run differs only in
+//   the order of apps: XApp B, then XApp D, then XApp C, then this app):
+//   - In every insert and delete trigger of every extension (OnBeforeInsert, OnInsert, OnAfterInsert, OnBeforeDelete, OnDelete,
+//     OnAfterDelete) xRec holds the record as the caller passed it to Insert(true) or as Get read it for Delete(true): key, the field the
+//     caller validated and a field the table's own trigger sets later. Read inline, in a local procedure and in a table extension
+//     procedure, it is the same. The table's own OnInsert and OnDelete does not change it: on Sales Header, Purchase Header, Item and Vendor
+//     the table sets a date in Rec (r shows No from OnInsert on, x keeps Yes and Format(xRec) = Format(Rec) turns No), on Sales Line,
+//     Location and Sales Invoice Header it sets nothing the log shows.
+//   - The same holds with one to eight and ten extensions (XA XSM Many8 and Many10; Rec and xRec equal at every trigger), with a single
+//     value SetRange on the caller's record, and from the OnRun of a codeunit started by Codeunit.Run, from the OnInsert and OnDelete
+//     of another table, from an event subscriber and after TransferFields.
+//   - A record method on Rec in the table's own OnInsert or OnDelete (Validate, TestField, GetFilter, LockTable, CalcFields, SetRange,
+//     a table procedure) changes Rec only (Validate: r shows the new Aux, x keeps the old); xRec stays the caller's record. Get of another
+//     row into Rec in the table's own OnDelete makes the later triggers see the other row in Rec and still the caller's row in xRec (the
+//     same Get in OnInsert would insert that row again: not probed, a duplicate key raises only at the end of the test).
+//     Modify in the table's own OnInsert raises DB:RecordNotFound after the extensions' OnBeforeInsert ran; in OnDelete it raises nothing.
+//   - A Location extension that passes Rec from OnAfterInsert or OnAfterDelete to a codeunit procedure reading xRec through a table
+//     extension procedure, or validates an extension field whose OnValidate does that, reads the caller's xRec.
+//   - Sales Invoice Header: Delete(true) raises the Dialog error about Allow Document Deletion Before after OnBeforeDelete ran.
 // Not measured: Modify, Rename and ModifyAll of these tables (other probes); extensions of Microsoft apps on these tables (no such extension in
 //   the corpus app set); RecordRef, pages and reports as caller; TryFunction callers (the test session runs with DisableWriteInsideTryFunctions);
 //   Insert and Delete with other open modes of the extensions' triggers than the ones above; the order of apps beyond what the log shows;
@@ -100,7 +118,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Your Reference", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'D.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'M.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'B.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'M.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'B.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'C.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'M.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -119,7 +146,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get(R."Document Type"::Order, 'XSM100');
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'M.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'B.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'M.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'B.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'C.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'M.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -136,7 +171,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Your Reference", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'D.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'M.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'B.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'M.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'B.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'C.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'M.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -156,7 +200,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get(R."Document Type"::Order, 'XSM100');
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'M.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'B.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'M.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'B.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'C.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'M.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -174,7 +226,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Description", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'D.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'M.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'B.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'M.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'B.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'C.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'M.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -195,7 +256,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get(R."Document Type"::Order, 'XSM100', 10000);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'M.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'B.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'M.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'B.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'C.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'M.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -211,7 +280,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Description", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'D.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'M.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'B.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'M.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'B.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'C.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'M.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -230,7 +308,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get('XSM100');
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l2', 'M.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'B.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'M.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'B.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'C.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'M.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +333,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Description", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'D.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'M.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'B.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'M.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'B.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'C.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'M.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -267,7 +362,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get('XSM100');
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l2', 'M.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'B.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'M.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'B.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'C.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'M.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -283,7 +386,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Name", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l4', 'B.LO.I r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l5', 'M.LO.I r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -302,7 +414,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get('XSM1');
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.LO.BD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l2', 'M.LO.BD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l3', 'B.LO.D r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l4', 'M.LO.D r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l5', 'B.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l6', 'C.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l7', 'M.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +439,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Name", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l4', 'B.LO.I r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l5', 'M.LO.I r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -339,7 +468,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get('XSM1');
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.LO.BD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l2', 'M.LO.BD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l3', 'B.LO.D r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l4', 'M.LO.D r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l5', 'B.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l6', 'C.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l7', 'M.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -355,7 +492,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Your Reference", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'D.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'M.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'B.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'M.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'B.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'C.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'M.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -374,7 +520,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get(R."Document Type"::Order, 'XSM100');
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'M.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'B.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'M.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'B.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'C.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'M.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -390,7 +544,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Name", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.VE.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'D.VE.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'M.VE.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'B.VE.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'M.VE.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'B.VE.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'C.VE.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'M.VE.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -409,7 +572,15 @@ codeunit 54200 "LT XSM Tests"
         R.Get('XSM100');
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.VE.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l2', 'M.VE.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'B.VE.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'M.VE.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'B.VE.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'C.VE.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'M.VE.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -425,7 +596,16 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Your Reference", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l2', 'D.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l3', 'M.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l4', 'B.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l5', 'M.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l6', 'B.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l7', 'C.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l8', 'M.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -445,7 +625,12 @@ codeunit 54200 "LT XSM Tests"
         asserterror R.Delete(true);
         Observer.ObserveError('delete');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('delete|text', 'The date Allow Document Deletion Before must be set on the page Sales & Receivables Setup before deleting sales documents.');
+        Observer.Expect('delete|code', 'Dialog');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.SI.BD r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l2', 'M.SI.BD r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -461,7 +646,25 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R.Name, 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '17');
+        Observer.Expect('l1', 'B8a.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l2', 'B8b.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l3', 'D8a.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l4', 'D8b.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l5', 'C8a.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l6', 'C8b.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l7', 'M8a.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l8', 'M8b.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l9', 'T8.I r=1|CALLER x=1|CALLER');
+        Observer.Expect('l10', 'B8a.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l11', 'B8b.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l12', 'D8a.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l13', 'D8b.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l14', 'C8a.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l15', 'C8b.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l16', 'M8a.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l17', 'M8b.AI r=1|CALLER x=1|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -480,7 +683,17 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'T8.D r=1|CALLER x=1|CALLER');
+        Observer.Expect('l2', 'B8a.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l3', 'B8b.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l4', 'D8a.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l5', 'D8b.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l6', 'C8a.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l7', 'C8b.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l8', 'M8a.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l9', 'M8b.AD r=1|CALLER x=1|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -496,7 +709,29 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R.Name, 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '21');
+        Observer.Expect('l1', 'B10a.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l2', 'B10b.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l3', 'B10c.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l4', 'D10a.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l5', 'D10b.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l6', 'C10a.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l7', 'C10b.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l8', 'M10a.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l9', 'M10b.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l10', 'M10c.BI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l11', 'T10.I r=1|CALLER x=1|CALLER');
+        Observer.Expect('l12', 'B10a.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l13', 'B10b.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l14', 'B10c.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l15', 'D10a.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l16', 'D10b.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l17', 'C10a.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l18', 'C10b.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l19', 'M10a.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l20', 'M10b.AI r=1|CALLER x=1|CALLER');
+        Observer.Expect('l21', 'M10c.AI r=1|CALLER x=1|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -515,7 +750,19 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '11');
+        Observer.Expect('l1', 'T10.D r=1|CALLER x=1|CALLER');
+        Observer.Expect('l2', 'B10a.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l3', 'B10b.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l4', 'B10c.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l5', 'D10a.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l6', 'D10b.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l7', 'C10a.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l8', 'C10b.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l9', 'M10a.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l10', 'M10b.AD r=1|CALLER x=1|CALLER');
+        Observer.Expect('l11', 'M10c.AD r=1|CALLER x=1|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -534,7 +781,16 @@ codeunit 54200 "LT XSM Tests"
         R.Aux := 'AUX0';
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l4', 'OI.post r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l5', 'B.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l6', 'M.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l7', 'B.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l8', 'M.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -551,7 +807,16 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.post r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l5', 'B.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l6', 'M.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l7', 'B.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l8', 'M.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -570,7 +835,16 @@ codeunit 54200 "LT XSM Tests"
         R.Aux := 'AUX0';
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l4', 'OI.post r=1|CALLER|AUXV x=1|CALLER|AUX0');
+        Observer.Expect('l5', 'B.OW.I r=1|CALLER|AUXV x=1|CALLER|AUX0');
+        Observer.Expect('l6', 'M.OW.I r=1|CALLER|AUXV x=1|CALLER|AUX0');
+        Observer.Expect('l7', 'B.OW.AI r=1|CALLER|AUXV x=1|CALLER|AUX0');
+        Observer.Expect('l8', 'M.OW.AI r=1|CALLER|AUXV x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -587,7 +861,16 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.post r=1|CALLER|AUXV x=1|CALLER|');
+        Observer.Expect('l5', 'B.OW.D r=1|CALLER|AUXV x=1|CALLER|');
+        Observer.Expect('l6', 'M.OW.D r=1|CALLER|AUXV x=1|CALLER|');
+        Observer.Expect('l7', 'B.OW.AD r=1|CALLER|AUXV x=1|CALLER|');
+        Observer.Expect('l8', 'M.OW.AD r=1|CALLER|AUXV x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -606,7 +889,16 @@ codeunit 54200 "LT XSM Tests"
         R.Aux := 'AUX0';
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l4', 'OI.post r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l5', 'B.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l6', 'M.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l7', 'B.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l8', 'M.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -623,7 +915,16 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.post r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l5', 'B.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l6', 'M.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l7', 'B.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l8', 'M.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -643,7 +944,17 @@ codeunit 54200 "LT XSM Tests"
         R.Aux := 'AUX0';
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l4', 'OI.gf=1..5');
+        Observer.Expect('l5', 'OI.post r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l6', 'B.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l7', 'M.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l8', 'B.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l9', 'M.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -661,7 +972,17 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.gf=1..5');
+        Observer.Expect('l5', 'OD.post r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l6', 'B.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l7', 'M.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l8', 'B.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l9', 'M.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -680,7 +1001,16 @@ codeunit 54200 "LT XSM Tests"
         R.Aux := 'AUX0';
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l4', 'OI.post r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l5', 'B.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l6', 'M.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l7', 'B.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l8', 'M.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -697,7 +1027,16 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.post r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l5', 'B.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l6', 'M.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l7', 'B.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l8', 'M.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -716,7 +1055,16 @@ codeunit 54200 "LT XSM Tests"
         R.Aux := 'AUX0';
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l4', 'OI.post r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l5', 'B.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l6', 'M.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l7', 'B.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l8', 'M.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -733,7 +1081,16 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.post r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l5', 'B.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l6', 'M.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l7', 'B.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l8', 'M.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -752,7 +1109,16 @@ codeunit 54200 "LT XSM Tests"
         R.Aux := 'AUX0';
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l4', 'OI.post r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l5', 'B.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l6', 'M.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l7', 'B.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l8', 'M.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -769,7 +1135,16 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.post r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l5', 'B.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l6', 'M.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l7', 'B.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l8', 'M.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -788,7 +1163,17 @@ codeunit 54200 "LT XSM Tests"
         R.Aux := 'AUX0';
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l4', 'OI.rp=1|CALLER|AUX0');
+        Observer.Expect('l5', 'OI.post r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l6', 'B.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l7', 'M.OW.I r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l8', 'B.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l9', 'M.OW.AI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -805,26 +1190,17 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Own_Getother_Insert()
-    var
-        R: Record "XA XSM Own";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Start();
-        Seed(900, 'SEED');
-        Log.Reset();
-        Log.SetMode('getother');
-        R.Init();
-        R."Entry No." := 1;
-        R.Name := 'CALLER';
-        R.Aux := 'AUX0';
-        R.Insert(true);
-        ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.rp=1|CALLER|');
+        Observer.Expect('l5', 'OD.post r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l6', 'B.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l7', 'M.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l8', 'B.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l9', 'M.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -841,7 +1217,16 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.post r=900|SEED| x=1|CALLER|');
+        Observer.Expect('l5', 'B.OW.D r=900|SEED| x=1|CALLER|');
+        Observer.Expect('l6', 'M.OW.D r=900|SEED| x=1|CALLER|');
+        Observer.Expect('l7', 'B.OW.AD r=900|SEED| x=1|CALLER|');
+        Observer.Expect('l8', 'M.OW.AD r=900|SEED| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -861,7 +1246,13 @@ codeunit 54200 "LT XSM Tests"
         asserterror R.Insert(true);
         Observer.ObserveError('insert');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('insert|text', 'The XA XSM Own does not exist. Identification fields and values: Entry No.=''1''');
+        Observer.Expect('insert|code', 'DB:RecordNotFound');
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'B.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l2', 'M.OW.BI r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Expect('l3', 'OI.pre r=1|CALLER|AUX0 x=1|CALLER|AUX0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -878,7 +1269,16 @@ codeunit 54200 "LT XSM Tests"
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l2', 'M.OW.BD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l3', 'OD.pre r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l4', 'OD.post r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l5', 'B.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l6', 'M.OW.D r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l7', 'B.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Expect('l8', 'M.OW.AD r=1|CALLER| x=1|CALLER|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -890,7 +1290,16 @@ codeunit 54200 "LT XSM Tests"
         Log.SetMode('inslo');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l4', 'B.LO.I r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l5', 'M.LO.I r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -905,7 +1314,15 @@ codeunit 54200 "LT XSM Tests"
         Log.SetMode('dello');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.LO.BD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l2', 'M.LO.BD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l3', 'B.LO.D r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l4', 'M.LO.D r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l5', 'B.LO.AD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l6', 'C.LO.AD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l7', 'M.LO.AD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -917,7 +1334,16 @@ codeunit 54200 "LT XSM Tests"
         Log.SetMode('inssh');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'D.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'M.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'B.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'M.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'B.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'C.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'M.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -932,7 +1358,15 @@ codeunit 54200 "LT XSM Tests"
         Log.SetMode('delsh');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'M.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'B.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'M.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'B.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'C.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'M.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -945,7 +1379,16 @@ codeunit 54200 "LT XSM Tests"
         Par."Entry No." := 1;
         Par.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l4', 'B.LO.I r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l5', 'M.LO.I r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -960,7 +1403,15 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Par.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.LO.BD r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l2', 'M.LO.BD r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l3', 'B.LO.D r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l4', 'M.LO.D r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l5', 'B.LO.AD r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l6', 'C.LO.AD r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Expect('l7', 'M.LO.AD r=XSMP|CALLER|Yes x=XSMP|CALLER|Yes f=Yes rp=XSMP|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -972,7 +1423,16 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Events.Raise('inslo');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l4', 'B.LO.I r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l5', 'M.LO.I r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -986,7 +1446,15 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Events.Raise('dello');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '7');
+        Observer.Expect('l1', 'B.LO.BD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l2', 'M.LO.BD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l3', 'B.LO.D r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l4', 'M.LO.D r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l5', 'B.LO.AD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l6', 'C.LO.AD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Expect('l7', 'M.LO.AD r=XSM3|CALLER|Yes x=XSM3|CALLER|Yes f=Yes rp=XSM3|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -998,7 +1466,16 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Events.Raise('inssh');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'D.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'M.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'B.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'M.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'B.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'C.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'M.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1019,7 +1496,16 @@ codeunit 54200 "LT XSM Tests"
         SI.TransferFields(SH);
         SI.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l2', 'D.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l3', 'M.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l4', 'B.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l5', 'M.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l6', 'B.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l7', 'C.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l8', 'M.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1035,7 +1521,17 @@ codeunit 54200 "LT XSM Tests"
         Loc.Validate(Loc.Name, 'CALLER');
         Loc.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l4', 'B.LO.I r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l5', 'M.LO.I r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l9', 'chain1 rp=XSM1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1051,7 +1547,17 @@ codeunit 54200 "LT XSM Tests"
         Loc.Validate(Loc.Name, 'CALLER');
         Loc.Insert(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'B.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l2', 'D.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l3', 'M.LO.BI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l4', 'B.LO.I r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l5', 'M.LO.I r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l6', 'B.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l7', 'C.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l8', 'M.LO.AI r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l9', 'chain2 rp=XSM1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1070,7 +1576,16 @@ codeunit 54200 "LT XSM Tests"
         Loc.Get('XSM1');
         Loc.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l2', 'M.LO.BD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l3', 'B.LO.D r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l4', 'M.LO.D r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l5', 'B.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l6', 'C.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l7', 'M.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l8', 'chain1 rp=XSM1|CALLER|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1089,6 +1604,15 @@ codeunit 54200 "LT XSM Tests"
         Loc.Get('XSM1');
         Loc.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'B.LO.BD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l2', 'M.LO.BD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l3', 'B.LO.D r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l4', 'M.LO.D r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l5', 'B.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l6', 'C.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l7', 'M.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
+        Observer.Expect('l8', 'chain2 rp=XSM1|CALLER|Yes');
+        Observer.Verify();
     end;
 }
