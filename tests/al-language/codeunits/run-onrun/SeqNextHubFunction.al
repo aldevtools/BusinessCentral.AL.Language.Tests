@@ -895,6 +895,10 @@ codeunit 73339 "LT SQH Install"
         MakeDefault('LTSQTL5F');
         MakeDefault('LTSQTL6');
         MakeDefault('LTSQTL6F');
+        MakeDefault('LTSQTL4T');
+        MakeDefault('LTSQTL4TF');
+        MakeDefault('LTSQTL6T');
+        MakeDefault('LTSQTL6TF');
     end;
 
     local procedure MakeDefault(Name: Text)

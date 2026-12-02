@@ -14,6 +14,7 @@
 //   - L4: two Next, then an Error, all inside the TryFunction; the try fails, test a handles it and passes (default and Function);
 //   - L5: three Next called directly, no TryFunction (default and Function);
 //   - L6: two Next, then an Error, inside asserterror (default and Function).
+//   - L4T, L6T (74588-74591): L4 and L6 with three Next calls instead of two (default and Function); the sequences are LTSQTL4T, LTSQTL4TF, LTSQTL6T and LTSQTL6TF.
 // Numbers are relative to the first number test a took (S): Next of a fresh sequence hands out its seed first, but a repeated pass of a codeunit
 // would start higher, so the absolute first number is observed and not asserted. 'cur=' is Current, 'error' would be a Current that raises.
 // Measured on a local BC 27.5, 28.5 and 29.0 (a standalone app with the same objects), the same on all three, in every cell and variant:
@@ -21,7 +22,10 @@
 //     S+2 (the last number test a took) and Next gives the number after it; the next Current is that number.
 //   - A TryFunction that fails after its Next calls (L4) and an asserterror around them (L6) keep the numbers taken too: no Next is undone.
 //   - RequiredTestIsolation (none, Function, Disabled, Codeunit) changes nothing in these readings; the codeunit's globals survive test a.
-// Object ids 74573-74587.
+//   - L4T and L6T (three Next, then an Error inside the TryFunction or asserterror) read like L4 and L6: cur=S+2, Next gives S+3, no Next undone.
+//   - The same shapes under the runner codeunits 61300 (Function), 61301 (Codeunit), 130450, 130451 (Disabled) and 61304 (Disabled, custom) are cells T1-T6 of
+//     tests/al-language-isolation-probe/src/SqNextThree.al (Windows nightly app; measured on a remote 27.5, 28.5 and 29.0 container): the same readings, no Next undone.
+// Object ids 74573-74591.
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 74573 "LT SQT Seq"
@@ -991,5 +995,267 @@ codeunit 74587 "LT SQT L6 Two Asserterror F"
     local procedure Name(): Text
     begin
         exit('LTSQTL6F');
+    end;
+}
+
+// L4 (three Next): 3 NumberSequence.Next, then an Error, all in one [TryFunction]; the try fails and test a passes; no RequiredTestIsolation (default).
+// Test a takes the numbers and passes. Test b reads Current, takes Next and observes. Sequence 'LTSQTL4T' (default overloads, company-specific)
+// is made by install code with Insert(Name, 1, 1) and no Next.
+codeunit 74588 "LT SQT L4 Three Then Error"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQT Seq";
+        Values: List of [BigInteger];
+        IsInitialized: Boolean;
+        Ok: Boolean;
+        TryError: Text;
+
+    [Test]
+    procedure A_TakesNextAndPasses()
+    begin
+        IsInitialized := true;
+        Ok := Seq.TryNexts(Name(), 3, true, Values);
+        if Ok then
+            Error('the TryFunction was expected to fail');
+        TryError := GetLastErrorText();
+        ClearLastError();
+    end;
+
+    [Test]
+    procedure B_ReadsAndObserves()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: BigInteger;
+    begin
+        Observer.Observe('initialized', Format(IsInitialized));
+        Observer.Observe('a_count', Format(Values.Count()));
+        Observer.Observe('a_taken', Seq.RelList(Values));
+        Observer.Observe('a_first_absolute', Format(FirstOf()));
+        Observer.Observe('a_try_ok', Format(Ok));
+        Observer.Observe('a_error', TryError);
+        First := FirstOf();
+        Observer.Observe('b_current', Seq.RelCurrent(Name(), First));
+        Observer.Observe('b_taken', Seq.RelNext(Name(), First));
+        Observer.Observe('b_after', Seq.RelCurrent(Name(), First));
+        Observer.Expect('initialized', 'Yes');
+        Observer.Expect('a_count', '3');
+        Observer.Expect('a_taken', 'S,S+1,S+2');
+        Observer.Ignore('a_first_absolute'); // observed, not asserted: a repeated pass starts higher
+        Observer.Expect('a_try_ok', 'No');
+        Observer.Expect('a_error', 'raised after the Next calls');
+        Observer.Expect('b_current', 'cur=S+2');
+        Observer.Expect('b_taken', 'S+3');
+        Observer.Expect('b_after', 'cur=S+3');
+        Observer.Verify();
+    end;
+
+    local procedure FirstOf(): BigInteger
+    begin
+        if Values.Count() = 0 then
+            exit(0);
+        exit(Values.Get(1));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQTL4T');
+    end;
+}
+
+// L4 Function (three Next): 3 NumberSequence.Next, then an Error, all in one [TryFunction]; the try fails and test a passes; RequiredTestIsolation = Function.
+// Test a takes the numbers and passes. Test b reads Current, takes Next and observes. Sequence 'LTSQTL4TF' (default overloads, company-specific)
+// is made by install code with Insert(Name, 1, 1) and no Next.
+codeunit 74589 "LT SQT L4 Three Then Error F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "LT SQT Seq";
+        Values: List of [BigInteger];
+        IsInitialized: Boolean;
+        Ok: Boolean;
+        TryError: Text;
+
+    [Test]
+    procedure A_TakesNextAndPasses()
+    begin
+        IsInitialized := true;
+        Ok := Seq.TryNexts(Name(), 3, true, Values);
+        if Ok then
+            Error('the TryFunction was expected to fail');
+        TryError := GetLastErrorText();
+        ClearLastError();
+    end;
+
+    [Test]
+    procedure B_ReadsAndObserves()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: BigInteger;
+    begin
+        Observer.Observe('initialized', Format(IsInitialized));
+        Observer.Observe('a_count', Format(Values.Count()));
+        Observer.Observe('a_taken', Seq.RelList(Values));
+        Observer.Observe('a_first_absolute', Format(FirstOf()));
+        Observer.Observe('a_try_ok', Format(Ok));
+        Observer.Observe('a_error', TryError);
+        First := FirstOf();
+        Observer.Observe('b_current', Seq.RelCurrent(Name(), First));
+        Observer.Observe('b_taken', Seq.RelNext(Name(), First));
+        Observer.Observe('b_after', Seq.RelCurrent(Name(), First));
+        Observer.Expect('initialized', 'Yes');
+        Observer.Expect('a_count', '3');
+        Observer.Expect('a_taken', 'S,S+1,S+2');
+        Observer.Ignore('a_first_absolute'); // observed, not asserted: a repeated pass starts higher
+        Observer.Expect('a_try_ok', 'No');
+        Observer.Expect('a_error', 'raised after the Next calls');
+        Observer.Expect('b_current', 'cur=S+2');
+        Observer.Expect('b_taken', 'S+3');
+        Observer.Expect('b_after', 'cur=S+3');
+        Observer.Verify();
+    end;
+
+    local procedure FirstOf(): BigInteger
+    begin
+        if Values.Count() = 0 then
+            exit(0);
+        exit(Values.Get(1));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQTL4TF');
+    end;
+}
+
+// L6 (three Next): 3 NumberSequence.Next, then an Error inside asserterror; no RequiredTestIsolation (default).
+// Test a takes the numbers and passes. Test b reads Current, takes Next and observes. Sequence 'LTSQTL6T' (default overloads, company-specific)
+// is made by install code with Insert(Name, 1, 1) and no Next.
+codeunit 74590 "LT SQT L6 Three Asserterror"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQT Seq";
+        Values: List of [BigInteger];
+        IsInitialized: Boolean;
+        Ok: Boolean;
+        TryError: Text;
+
+    [Test]
+    procedure A_TakesNextAndPasses()
+    begin
+        IsInitialized := true;
+        asserterror Seq.NextsThenError(Name(), 3, Values);
+        TryError := GetLastErrorText();
+        ClearLastError();
+    end;
+
+    [Test]
+    procedure B_ReadsAndObserves()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: BigInteger;
+    begin
+        Observer.Observe('initialized', Format(IsInitialized));
+        Observer.Observe('a_count', Format(Values.Count()));
+        Observer.Observe('a_taken', Seq.RelList(Values));
+        Observer.Observe('a_first_absolute', Format(FirstOf()));
+        Observer.Observe('a_error', TryError);
+        First := FirstOf();
+        Observer.Observe('b_current', Seq.RelCurrent(Name(), First));
+        Observer.Observe('b_taken', Seq.RelNext(Name(), First));
+        Observer.Observe('b_after', Seq.RelCurrent(Name(), First));
+        Observer.Expect('initialized', 'Yes');
+        Observer.Expect('a_count', '3');
+        Observer.Expect('a_taken', 'S,S+1,S+2');
+        Observer.Ignore('a_first_absolute'); // observed, not asserted: a repeated pass starts higher
+        Observer.Expect('a_error', 'raised after the Next calls');
+        Observer.Expect('b_current', 'cur=S+2');
+        Observer.Expect('b_taken', 'S+3');
+        Observer.Expect('b_after', 'cur=S+3');
+        Observer.Verify();
+    end;
+
+    local procedure FirstOf(): BigInteger
+    begin
+        if Values.Count() = 0 then
+            exit(0);
+        exit(Values.Get(1));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQTL6T');
+    end;
+}
+
+// L6 Function (three Next): 3 NumberSequence.Next, then an Error inside asserterror; RequiredTestIsolation = Function.
+// Test a takes the numbers and passes. Test b reads Current, takes Next and observes. Sequence 'LTSQTL6TF' (default overloads, company-specific)
+// is made by install code with Insert(Name, 1, 1) and no Next.
+codeunit 74591 "LT SQT L6 Three Asserterror F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "LT SQT Seq";
+        Values: List of [BigInteger];
+        IsInitialized: Boolean;
+        Ok: Boolean;
+        TryError: Text;
+
+    [Test]
+    procedure A_TakesNextAndPasses()
+    begin
+        IsInitialized := true;
+        asserterror Seq.NextsThenError(Name(), 3, Values);
+        TryError := GetLastErrorText();
+        ClearLastError();
+    end;
+
+    [Test]
+    procedure B_ReadsAndObserves()
+    var
+        Observer: Codeunit "Probe Observer";
+        First: BigInteger;
+    begin
+        Observer.Observe('initialized', Format(IsInitialized));
+        Observer.Observe('a_count', Format(Values.Count()));
+        Observer.Observe('a_taken', Seq.RelList(Values));
+        Observer.Observe('a_first_absolute', Format(FirstOf()));
+        Observer.Observe('a_error', TryError);
+        First := FirstOf();
+        Observer.Observe('b_current', Seq.RelCurrent(Name(), First));
+        Observer.Observe('b_taken', Seq.RelNext(Name(), First));
+        Observer.Observe('b_after', Seq.RelCurrent(Name(), First));
+        Observer.Expect('initialized', 'Yes');
+        Observer.Expect('a_count', '3');
+        Observer.Expect('a_taken', 'S,S+1,S+2');
+        Observer.Ignore('a_first_absolute'); // observed, not asserted: a repeated pass starts higher
+        Observer.Expect('a_error', 'raised after the Next calls');
+        Observer.Expect('b_current', 'cur=S+2');
+        Observer.Expect('b_taken', 'S+3');
+        Observer.Expect('b_after', 'cur=S+3');
+        Observer.Verify();
+    end;
+
+    local procedure FirstOf(): BigInteger
+    begin
+        if Values.Count() = 0 then
+            exit(0);
+        exit(Values.Get(1));
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQTL6TF');
     end;
 }
