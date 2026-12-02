@@ -75,7 +75,8 @@
 //     changes from run to run. On 28.5 and 29.0 it reads missing in every run.
 //   - TestRunnerHub with RequiredTestIsolation = Disabled (the D cells): the failed test's row is gone, but every sequence stays
 //     as the test left it, also after a row write (DP: cur=1) and after the codeunit ended (later: DZ, DP, DC cur=1, DN3
-//     cur=500, DP3 cur=2 with its OnRun row).
+//     cur=500, DP3 cur=2 with its OnRun row). The hub acts on the property: on all three versions "LT SQR Reader D Dis"
+//     passes there and "LT SQR Reader D Cu" fails with exactly these readings; runners 130450 and 61301 ignore it.
 // BC versions: 27.5, 28.5, 29.0 (no difference between them under runner 130450 or 61304).
 
 table 76950 "LT SQR Row"
