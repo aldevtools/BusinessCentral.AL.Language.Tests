@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-method
 // Scope: in-scope
-// Fixtures used: own objects 97400-97403 and 97410-97419 (WsGetUrlCurrent.al, WsGetUrlCurrentMore.al); Base Application
+// Fixtures used: own objects 97400, 97401, 97410-97419, 97428 and 97429 (WsGetUrlCurrent.al, WsGetUrlCurrentMore.al); Base Application
 // The cells of WsGetUrlCurrent.al and WsGetUrlCurrentMore.al as asserts, generated from the observed cells (the leg log of the
 //   observe commit; never typed by hand). Each cell is measured in a web-service session (its web service called as an ODataV4
 //   unbound action, and again inside a test method) on local BC 27.5, 28.5 and 29.0, the same on each (al-runner issue 9707).
@@ -8,7 +8,7 @@
 //   cell (the Web part is the server's own web address and is left out; the scheme and host name are <host>).
 // How to run: in a web-service session only: the job "BC WebService" of ci.yml (.github/scripts/run-webservice-tests.sh), which lists
 //   this app (the ODataV4 unbound action LTWSTestRunner_RunTests of tests/al-language-webservice-runner runs the tests), or on a
-//   local BC: codeunit 97414 RunTests (called over OData) runs this codeunit under the test runner codeunit 97403. The other legs
+//   local BC: codeunit 97414 RunTests (called over OData) runs this codeunit under the test runner codeunit 97428. The other legs
 //   and the Windows nightly cannot run it (their sessions have a client, where ClientType::Current is Web).
 // BC versions: 27, 28, 29
 
@@ -63,6 +63,7 @@ codeunit 97416 "LT WSU GetUrl Tests"
         Expect(Cell('codeunit_row_inserted'), '|');
         Expect(Cell('codeunit_web_service_row'), '|');
         Expect(Cell('page_web_service_row'), '<host>:7048/BC/ODataV4/Company(''CRONUS%20International%20Ltd.'')/AccountantPortalActivityCues|<host>:7048/BC/ODataV4/Company(''CRONUS%20International%20Ltd.'')/AccountantPortalActivityCues');
+        Expect(Cell('page_row_inserted'), '<host>:7048/BC/ODataV4/Company(''CRONUS%20International%20Ltd.'')/LTWSUInsertedCard|<host>:7048/BC/ODataV4/Company(''CRONUS%20International%20Ltd.'')/LTWSUInsertedCard');
     end;
 
     [Test]
@@ -123,6 +124,17 @@ codeunit 97416 "LT WSU GetUrl Tests"
         Expect(Cell('other_company_xmlport'), '|');
         Expect(Cell('other_company_page'), '|');
         Expect(Cell('other_company_report'), '|');
+    end;
+
+    [Test]
+    procedure WSU_Cells_ServiceRows()
+    begin
+        Expect(Cell('service_row_page_1314_empty_company'), '<host>:7048/BC/ODataV4/AccountantPortalActivityCues|<host>:7048/BC/ODataV4/AccountantPortalActivityCues');
+        Expect(Cell('service_row_page_1314_other_company'), '<host>:7048/BC/ODataV4/Company(''My%20Company'')/AccountantPortalActivityCues|<host>:7048/BC/ODataV4/Company(''My%20Company'')/AccountantPortalActivityCues');
+        Expect(Cell('service_row_query_100_empty_company'), '<host>:7048/BC/ODataV4/TopCustomerOverview|<host>:7048/BC/ODataV4/TopCustomerOverview');
+        Expect(Cell('service_row_query_100_other_company'), '<host>:7048/BC/ODataV4/Company(''My%20Company'')/TopCustomerOverview|<host>:7048/BC/ODataV4/Company(''My%20Company'')/TopCustomerOverview');
+        Expect(Cell('service_row_codeunit_1801_empty_company'), '|');
+        Expect(Cell('service_row_codeunit_1801_other_company'), '|');
     end;
 
     [Test]
