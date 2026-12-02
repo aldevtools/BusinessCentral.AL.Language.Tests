@@ -53,6 +53,14 @@ codeunit 72843 "LT FM Eval DateTime"
             O.Observe(Name, 'err:' + GetLastErrorCode() + '|' + Format(V, 0, 9));
     end;
 
+    // A date typed without a year gets the year of WorkDate (the evaluated text has a day of 26 and no year to take). Measured with a
+    // standalone app on BC 27.5, 28.5 and 29.0 (2026-12-02): WorkDate 2020-05-05 gives 2020-01-26, WorkDate 2031-11-11 gives 2031-01-26,
+    // the default WorkDate 2026-11-01 gives 2026-01-26; Today (2026-12-02) plays no part.
+    local procedure WorkDateYear(): Text
+    begin
+        exit(Format(Date2DMY(WorkDate(), 3)));
+    end;
+
     [Test]
     procedure Evaluate_DateTime_1()
     var
@@ -341,9 +349,9 @@ codeunit 72843 "LT FM Eval DateTime"
         O.Expect(' 01/01/26|b0', 'Yes|2026-01-01T00:00:00Z');
         O.Expect(' 01/01/26|b9', 'No|2000-01-01T07:08:09Z');
         O.Expect(' 01/01/26|st', 'ok|2026-01-01T00:00:00Z');
-        O.Expect('01/xx/26|b0', 'Yes|2026-01-26T00:00:00Z');
+        O.Expect('01/xx/26|b0', 'Yes|' + WorkDateYear() + '-01-26T00:00:00Z');
         O.Expect('01/xx/26|b9', 'No|2000-01-01T07:08:09Z');
-        O.Expect('01/xx/26|st', 'ok|2026-01-26T00:00:00Z');
+        O.Expect('01/xx/26|st', 'ok|' + WorkDateYear() + '-01-26T00:00:00Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|b0', 'No|2000-01-01T07:08:09Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|b9', 'No|2000-01-01T07:08:09Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|st', 'err:Evaluate|2000-01-01T07:08:09Z');
@@ -449,9 +457,9 @@ codeunit 72843 "LT FM Eval DateTime"
         O.Expect(' 01/01/26|b0', 'Ja|2026-01-01T00:00:00Z');
         O.Expect(' 01/01/26|b9', 'Nein|2000-01-01T07:08:09Z');
         O.Expect(' 01/01/26|st', 'ok|2026-01-01T00:00:00Z');
-        O.Expect('01/xx/26|b0', 'Ja|2026-01-26T00:00:00Z');
+        O.Expect('01/xx/26|b0', 'Ja|' + WorkDateYear() + '-01-26T00:00:00Z');
         O.Expect('01/xx/26|b9', 'Nein|2000-01-01T07:08:09Z');
-        O.Expect('01/xx/26|st', 'ok|2026-01-26T00:00:00Z');
+        O.Expect('01/xx/26|st', 'ok|' + WorkDateYear() + '-01-26T00:00:00Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|b0', 'Nein|2000-01-01T07:08:09Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|b9', 'Nein|2000-01-01T07:08:09Z');
         O.Expect('Mon, 01 Jan 2026 12:00:00 GMT|st', 'err:Evaluate|2000-01-01T07:08:09Z');

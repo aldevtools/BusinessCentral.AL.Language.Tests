@@ -14,7 +14,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `bare-page-methods/`: page methods called without CurrPage (2 AL files).
 - `client-features/`: client-only features seen in a test session (role centers, camera) (1 AL file).
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape (6 AL files).
-- `controls/`: page controls and their properties (27 AL files).
+- `controls/`: page controls and their properties (28 AL files).
 - `cue-visible/`: visibility of cues (1 AL file).
 - `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (33 AL files).
 - `deleted-rows/`: a page that is open when its rows are deleted (1 AL file).
@@ -45,6 +45,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `page-summary/`: page summary (1 AL file).
 - `pages-xmlports-upload-members/`: members of pages, xmlports, reports and Upload (7 AL files).
 - `parts/`: page parts and subpages (46 AL files).
+- `trapped-card-edit/` covers `New()`, relinking and nested validation on a trapped Card with multiple parts.
 - `properties/`: page properties (80 AL files).
 - `readonly-repeater/`: read-only repeaters (1 AL file).
 - `record-changed-by-other-user/`: the error when another user changed the record (asserterror on save and edit) (3 AL files).
@@ -68,7 +69,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 323 files
+- codeunit 69160 "Probe Observer": 324 files
 - table 60000 "ALT Universal": 4 files
 - enum 60009 "ALT Status": 1 file
 - page 60016 "ALT List Page": 1 file

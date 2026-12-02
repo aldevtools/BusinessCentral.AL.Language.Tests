@@ -7,7 +7,7 @@ Codeunit.Run, OnRun, SingleInstance, TableNo, interfaces, procedures and overloa
 - (area folder itself): 102 AL files that are about the area as a whole or were not given a topic yet.
 - `call-depth/`: call depth (3 AL files).
 - `code-coverage/`: code coverage (3 AL files).
-- `interfaces/`: interfaces (12 AL files).
+- `interfaces/`: interfaces (18 AL files).
 - `procedures/`: procedures, overloads, var parameters (5 AL files).
 - `run-onrun/`: Codeunit.Run, OnRun and commit behavior (9 AL files).
 
