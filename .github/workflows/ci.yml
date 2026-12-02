@@ -419,10 +419,11 @@ jobs:
       # can use, so a new id block never needs an edit here (the runner reads the Subtype = Test codeunits of the test
       # app's own .app and intersects them with this range; the other apps' ids in the span cost nothing). Left out:
       # 75020..75024, Subtype = Test codeunits WITHOUT test methods (fixtures whose TestType and RequiredTestIsolation
-      # metadata codeunit/lt-x-object-props/XObjectProps.al reads); a codeunit in the range that reports no result at all
+      # metadata codeunit/lt-x-object-props/XObjectProps.al reads) and 54940 ("WS Other Test", a test codeunit used as a
+      # variable, ClearSharedCodeunitWalkShapesCall.al); a codeunit in the range that reports no result at all
       # fails the leg ("5 codeunit(s) produced NO result", run 39203765648). On a pull request the prepare job may pass
       # only the selected codeunits instead (CONTRIBUTING.md, "Test selection in CI"); the same holds for the jobs below.
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language'] || '50000..75019|75025..99999' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language'] || '50000..54939|54941..75019|75025..99999' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
