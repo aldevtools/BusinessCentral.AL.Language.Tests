@@ -10,18 +10,18 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `crud/`: Insert, Modify, Delete, Rename, Get, Find*, TransferFields, Copy and Init (45 AL files).
 - `curr-field-no/`: CurrFieldNo passed on (1 AL file).
 - `events/`: record and table events seen from the record (2 AL files).
-- `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (35 AL files).
+- `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (72 AL files).
 - `flowfields/`: FlowFields, CalcFields, CalcSums, CalcFormula and AutoCalcFields (20 AL files).
 - `keys-sorting/`: keys, SetCurrentKey, SetAscending and sort order (11 AL files).
 - `load-fields/`: SetLoadFields, AddLoadFields and AreFieldsLoaded (12 AL files).
 - `stale-find/`: Find on stale record buffers (1 AL file).
-- `system-fields/`: SystemId, SystemCreatedAt and the other system fields, timestamps (10 AL files).
+- `system-fields/`: SystemId, SystemCreatedAt and the other system fields, timestamps (12 AL files).
 - `table-globals-record-arrays/`: table globals of arrays of records (1 AL file).
 - `table-properties/`: table and field properties seen through a record (12 AL files).
 - `table-relation/`: TableRelation and its conditions (9 AL files).
 - `temporary/`: temporary records and tables (6 AL files).
 - `testfield/`: TestField and FieldError (29 AL files).
-- `transferfields-cross-app/`: TransferFields between tables of different apps, and between fields of different apps (3 AL files).
+- `transferfields-cross-app/`: TransferFields between tables of different apps, and between fields of different apps (4 AL files).
 - `validate/`: Validate of a field with values of other types, through a Variant; the xRec a table or table extension procedure reads when the field trigger, a codeunit or an event subscriber calls it, whoever calls the Validate and with two subscribers on the event (5 AL files).
 - `views/`: SetView and GetView (5 AL files).
 
@@ -29,7 +29,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 258 files
+- codeunit 69160 "Probe Observer": 259 files
 - table 60000 "ALT Universal": 51 files
 - table 60003 "ALT Trigger Log": 19 files
 - table 60002 "ALT Triggered": 15 files
@@ -61,5 +61,5 @@ These files assert line numbers or call stacks. Only append at the end of the co
 2. Add `[Test]` procedures at the end of the existing codeunit of the topic. Make a new codeunit only for a new topic.
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
-5. Never renumber a codeunit or rename a test. Read the standing rules in `CONTRIBUTING.md` first.
+5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 `qualified-enum-filters/`: enum-qualified const/filter in CalcFormula and SourceTableView, with a plain-const control.

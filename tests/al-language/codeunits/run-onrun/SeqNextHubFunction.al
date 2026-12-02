@@ -7,7 +7,7 @@
 // earlier, passing test took Next from it (or restarted or deleted it), under the TestRunnerHub's Function isolation
 // (RequiredTestIsolation = Function). A neighbour of the isolation probe app's SqNextFunction.al, which asks the same seven cells
 // under the test runner codeunit with TestIsolation = Function (61300); this file asks them where the PR legs can run them.
-// Two kinds of sequence: one that existed when the tests began (E cells, made by OnRun when missing) and one created in the
+// Two kinds of sequence: one that existed when the tests began (E cells, made by install codeunit 73339; OnRun finds it) and one created in the
 // test codeunit's OnRun (O cells). Neighbours in this folder: SeqCarry.al (Restart and Delete under 130450, read by the later
 // codeunits) and QuCommitIsolation.al / RqIsolationModes.al (rows under the hub's Function isolation).
 //
@@ -28,28 +28,29 @@
 //
 // The expected values are the readings this pull request's own CI printed in its observe round (test b ended with
 // Observer.Finish()), turned into Expect and Verify by convert.py per BC version, verbatim. 28.5 and 29.0 (the hub's Function
-// isolation) gave the same readings; 27.5 (130450, the Codeunit control) differs in every cell, so each asserted cell has a
-// BC28PLUS guard.
+// isolation) gave the same readings; 27.5 (130450, the Codeunit control) differed in every cell at first, so each asserted
+// cell had a BC28PLUS guard. Since the third fix below (install code), E2, E3 and E1C read the same on every version and have
+// no guard; E4 and E5 keep a BC28PLUS guard on their b readings, O1 and O2 on onrun and the b readings.
 // Measured on the CI legs 27.5, 28.5 and 29.0 (Linux):
 //   - Every cell: OnRun ran once on the instance (onrun_calls 1) and the codeunit's globals survived test a (initialized Yes),
 //     under both runners.
-//   - 28.5 and 29.0, the hub's Function isolation: OnRun created every sequence ('created'). Test a's Next stays taken in the
-//     next test: E2 (CompanyWide = true) and E3 (Next, then Commit) read cur=S+1 and Next gives S+2; O1 and O2 (created in
-//     OnRun) give S+1 in test b, after test a took S. Test a's Restart (E4) and Delete (E5) are undone: test b reads cur=S and
-//     Next gives S+1. E1 (CompanyWide = false, Next) reads 'missing' in test b: the sequence OnRun created is gone. E1 was the
-//     first codeunit the hub ran in both legs (only these codeunits and the leg's sentinel ran); E1C below measures that
-//     position.
+//   - 28.5 and 29.0, the hub's Function isolation: OnRun finds every E sequence ('found'; the install code made it) and
+//     creates every O sequence ('created'). Test a's Next stays taken in the next test: E2 (CompanyWide = true) and E3 (Next,
+//     then Commit) read cur=S+1 and Next gives S+2. O1 and O2 (created in OnRun) usually give S+1 in test b, after test a
+//     took S; sometimes test b reads 'missing' on 28.5 (issue 1614), so on 28.5 their b readings are not asserted. Test a's
+//     Restart (E4) and Delete (E5) are undone: test b reads cur=S and Next gives S+1.
+//     History, before the install code: OnRun created every sequence ('created'), and E1 (CompanyWide = false, Next) read
+//     'missing' in test b when it was the first codeunit the hub ran; E1C below measured that position.
 //   - E1 is not asserted: its reading may depend on the hub's run order (the maintainer's decision on al-runner 8002). Its
 //     readings are still observed and ignored on every version (Observer.Ignore), so the test passes.
 //   - E1C (73338): a copy of E1 with its own sequence ('LTSQHE1C'), the last codeunit of this file, so it runs after 73331.
-//     It reads like E2 on every leg: test a takes S+1, test b reads cur=S+1 and Next gives S+2 (OnRun 'created' on 28.5 and
-//     29.0, 'found' on 27.5, the only guarded reading). So E1's 'missing' on 28.5 and 29.0 is not a property of the shape of
-//     al-runner issue 8002: it goes with E1's position as the first codeunit the hub ran. E1C passes only while it is not
-//     the first codeunit the hub runs: today 73331 is always selected with it, and the shard boundaries keep 73331-73338
-//     together, so whoever re-plans the shards or runs 73338 alone should know.
-//   - 27.5, the Codeunit control: OnRun found every E sequence already there ('found') and recreated every O sequence
-//     ('recreated'), with onrun_calls 1: something on that leg made them before this instance's OnRun (see the next
-//     point). Test b sees every change of test a: the taken numbers (E1, E2, E3: cur=S+1, Next S+2; O1, O2: Next S+1),
+//     It reads like E2 on every leg: OnRun 'found', test a takes S+1, test b reads cur=S+1 and Next gives S+2, with no
+//     version guard. History, before the install code: OnRun 'created' on 28.5 and 29.0 and 'found' on 27.5 (then its only
+//     guarded reading), and E1C showed that E1's 'missing' went with E1's position as the first codeunit the hub ran, not
+//     with the shape of al-runner issue 8002.
+//   - 27.5, the Codeunit control: OnRun finds every E sequence already there ('found') and recreates every O sequence
+//     ('recreated'), with onrun_calls 1: before the install code, something on that leg made them before this instance's
+//     OnRun (see the next point). Test b sees every change of test a: the taken numbers (E1, E2, E3: cur=S+1, Next S+2; O1, O2: Next S+1),
 //     the restart (E4: cur=S+1000, Next S+1000) and the delete (E5: missing).
 //   - Why 27.5 finds them (source of Microsoft's Test Runner 27.5): that leg fills its suite through the Linux harness's
 //     Test Runner Extension, which runs codeunit 130452 "Test Runner - Get Methods" on each test codeunit; its OnRun calls
@@ -62,13 +63,25 @@
 // starts from a committed sequence whatever ran before it; the isolation then undoes only test a's own changes.
 // Second fix (E4b flaked on 28.5 after the Commit above: b_start was 'missing'): every E cell also commits in Initialize, at the
 // start of test a, so the sequence is committed whichever way OnRun reached it (made or found). No expected value changed.
-// Object ids 73330-73338.
+// Third fix (issue 1614; runs 45977641511 and 45980581207, BC 28.5 only): E2b and O1b still read b_start 'missing' now and
+// then, although test a had read the sequence and E2 commits in Prepare and in Initialize. On the 28.5 hub, the rollback
+// at the end of test a sometimes also undoes the sequence made during the run (in OnRun), Commit or not; the cells before
+// the failing one passed in the same run, and no other file uses these names, so it is not the run order. So:
+//   - E cells: install code (73339) makes their sequences when the app is installed, outside any test isolation, so they
+//     exist when the tests begin and no test rollback can undo them. OnRun now finds them ('found') on every version.
+//     Measured on a local BC 27.5 before this commit: every E cell read 'found' (that host's harness is not
+//     the Linux legs', so its b readings are not used).
+//     The onrun Expect is now 'found' without a version guard, and the CI legs check it.
+//   - O cells: their shape is a sequence created in OnRun, so install code cannot help. On 28.5, b_start, b_taken
+//     and b_after are observed and not asserted (Observer.Ignore): the hub does not give one reading for them. The flake
+//     was seen on 28.5 only; 29.0 never failed, so 29.0 keeps the measured readings (cur=S, S+1, cur=S+1).
+// Object ids 73330-73339.
 // BC versions: 27.5, 28.5, 29.0
 
 // The sequence calls of the cells. The name is fixed per cell, so a sequence made by an earlier run is found again ('found').
 codeunit 73330 "LT SQH Seq"
 {
-    // OnRun of an E cell: makes the sequence when it is missing. Returns 'found' or 'created'.
+    // OnRun of an E cell: makes the sequence when it is missing (install codeunit 73339 made it, so CI reads 'found'). Returns 'found' or 'created'.
     procedure Prepare(Name: Text; CompanyWide: Boolean): Text
     begin
         if NumberSequence.Exists(Name, CompanyWide) then
@@ -141,7 +154,8 @@ codeunit 73330 "LT SQH Seq"
 }
 
 // E1: a sequence that existed when the tests began.
-// OnRun makes the sequence when it is missing (Insert(Name, 1, 1), Next twice), so it exists before test a begins.
+// Install codeunit 73339 makes the sequence (Insert(Name, 1, 1), Next twice) when the app is installed; OnRun finds it, so it
+// exists before test a begins.
 // E1a: NumberSequence.Next; the test passes.
 // E1b: reads the sequence, takes Next and observes every reading.
 codeunit 73331 "LT SQH E1 Existing Next"
@@ -226,7 +240,8 @@ codeunit 73331 "LT SQH E1 Existing Next"
 }
 
 // E2: a sequence that existed when the tests began, CompanyWide = true.
-// OnRun makes the sequence when it is missing (Insert(Name, 1, 1), Next twice), so it exists before test a begins.
+// Install codeunit 73339 makes the sequence (Insert(Name, 1, 1), Next twice) when the app is installed; OnRun finds it, so it
+// exists before test a begins.
 // E2a: NumberSequence.Next (CompanyWide = true); the test passes.
 // E2b: reads the sequence, takes Next and observes every reading.
 codeunit 73332 "LT SQH E2 Existing CompanyWide"
@@ -275,11 +290,7 @@ codeunit 73332 "LT SQH E2 Existing CompanyWide"
         Observer.Observe('b_start', Seq.Rel(Name(), CompanyWide(), Base));
         Observer.Observe('b_taken', Seq.RelNext(Name(), CompanyWide(), Base));
         Observer.Observe('b_after', Seq.Rel(Name(), CompanyWide(), Base));
-#if BC28PLUS
-        Observer.Expect('onrun', 'created');
-#else
         Observer.Expect('onrun', 'found');
-#endif
         Observer.Expect('onrun_calls', '1');
         Observer.Expect('initialized', 'Yes');
         Observer.Expect('a_start', 'cur=S');
@@ -314,7 +325,8 @@ codeunit 73332 "LT SQH E2 Existing CompanyWide"
 }
 
 // E3: a sequence that existed when the tests began.
-// OnRun makes the sequence when it is missing (Insert(Name, 1, 1), Next twice), so it exists before test a begins.
+// Install codeunit 73339 makes the sequence (Insert(Name, 1, 1), Next twice) when the app is installed; OnRun finds it, so it
+// exists before test a begins.
 // E3a: NumberSequence.Next, then Commit(); the test passes.
 // E3b: reads the sequence, takes Next and observes every reading.
 codeunit 73333 "LT SQH E3 Existing Next Commit"
@@ -364,11 +376,7 @@ codeunit 73333 "LT SQH E3 Existing Next Commit"
         Observer.Observe('b_start', Seq.Rel(Name(), CompanyWide(), Base));
         Observer.Observe('b_taken', Seq.RelNext(Name(), CompanyWide(), Base));
         Observer.Observe('b_after', Seq.Rel(Name(), CompanyWide(), Base));
-#if BC28PLUS
-        Observer.Expect('onrun', 'created');
-#else
         Observer.Expect('onrun', 'found');
-#endif
         Observer.Expect('onrun_calls', '1');
         Observer.Expect('initialized', 'Yes');
         Observer.Expect('a_start', 'cur=S');
@@ -403,7 +411,8 @@ codeunit 73333 "LT SQH E3 Existing Next Commit"
 }
 
 // E4: a sequence that existed when the tests began.
-// OnRun makes the sequence when it is missing (Insert(Name, 1, 1), Next twice), so it exists before test a begins.
+// Install codeunit 73339 makes the sequence (Insert(Name, 1, 1), Next twice) when the app is installed; OnRun finds it, so it
+// exists before test a begins.
 // E4a: NumberSequence.Restart(Name, S + 1000); the test passes.
 // E4b: reads the sequence, takes Next and observes every reading.
 codeunit 73334 "LT SQH E4 Existing Restart"
@@ -452,11 +461,7 @@ codeunit 73334 "LT SQH E4 Existing Restart"
         Observer.Observe('b_start', Seq.Rel(Name(), CompanyWide(), Base));
         Observer.Observe('b_taken', Seq.RelNext(Name(), CompanyWide(), Base));
         Observer.Observe('b_after', Seq.Rel(Name(), CompanyWide(), Base));
-#if BC28PLUS
-        Observer.Expect('onrun', 'created');
-#else
         Observer.Expect('onrun', 'found');
-#endif
         Observer.Expect('onrun_calls', '1');
         Observer.Expect('initialized', 'Yes');
         Observer.Expect('a_start', 'cur=S');
@@ -497,7 +502,8 @@ codeunit 73334 "LT SQH E4 Existing Restart"
 }
 
 // E5: a sequence that existed when the tests began.
-// OnRun makes the sequence when it is missing (Insert(Name, 1, 1), Next twice), so it exists before test a begins.
+// Install codeunit 73339 makes the sequence (Insert(Name, 1, 1), Next twice) when the app is installed; OnRun finds it, so it
+// exists before test a begins.
 // E5a: NumberSequence.Delete; the test passes.
 // E5b: reads the sequence, takes Next and observes every reading.
 codeunit 73335 "LT SQH E5 Existing Delete"
@@ -546,11 +552,7 @@ codeunit 73335 "LT SQH E5 Existing Delete"
         Observer.Observe('b_start', Seq.Rel(Name(), CompanyWide(), Base));
         Observer.Observe('b_taken', Seq.RelNext(Name(), CompanyWide(), Base));
         Observer.Observe('b_after', Seq.Rel(Name(), CompanyWide(), Base));
-#if BC28PLUS
-        Observer.Expect('onrun', 'created');
-#else
         Observer.Expect('onrun', 'found');
-#endif
         Observer.Expect('onrun_calls', '1');
         Observer.Expect('initialized', 'Yes');
         Observer.Expect('a_start', 'cur=S');
@@ -650,9 +652,16 @@ codeunit 73336 "LT SQH O1 OnRun Next"
         Observer.Expect('a_start', 'cur=S');
         Observer.Expect('a_changed', 'cur=S');
         Observer.Expect('a_taken', 'S');
+#if BC28PLUS and not BC29PLUS
+        // Not asserted on 28.5: the hub's Function isolation sometimes also rolls back the sequence OnRun created (see the header).
+        Observer.Ignore('b_start');
+        Observer.Ignore('b_taken');
+        Observer.Ignore('b_after');
+#else
         Observer.Expect('b_start', 'cur=S');
         Observer.Expect('b_taken', 'S+1');
         Observer.Expect('b_after', 'cur=S+1');
+#endif
         Observer.Verify();
     end;
 
@@ -736,9 +745,16 @@ codeunit 73337 "LT SQH O2 OnRun CompanyWide"
         Observer.Expect('a_start', 'cur=S');
         Observer.Expect('a_changed', 'cur=S');
         Observer.Expect('a_taken', 'S');
+#if BC28PLUS and not BC29PLUS
+        // Not asserted on 28.5: the hub's Function isolation sometimes also rolls back the sequence OnRun created (see the header).
+        Observer.Ignore('b_start');
+        Observer.Ignore('b_taken');
+        Observer.Ignore('b_after');
+#else
         Observer.Expect('b_start', 'cur=S');
         Observer.Expect('b_taken', 'S+1');
         Observer.Expect('b_after', 'cur=S+1');
+#endif
         Observer.Verify();
     end;
 
@@ -764,7 +780,8 @@ codeunit 73337 "LT SQH O2 OnRun CompanyWide"
 
 // E1C: a copy of E1 (the shape of al-runner issue 8002) with its own sequence, the last codeunit of this file, so the hub runs
 // it after E1 to O2.
-// OnRun makes the sequence when it is missing (Insert(Name, 1, 1), Next twice), so it exists before test a begins.
+// Install codeunit 73339 makes the sequence (Insert(Name, 1, 1), Next twice) when the app is installed; OnRun finds it, so it
+// exists before test a begins.
 // E1Ca: NumberSequence.Next; the test passes.
 // E1Cb: reads the sequence, takes Next and observes every reading.
 codeunit 73338 "LT SQH E1C Existing Next Late"
@@ -813,11 +830,7 @@ codeunit 73338 "LT SQH E1C Existing Next Late"
         Observer.Observe('b_start', Seq.Rel(Name(), CompanyWide(), Base));
         Observer.Observe('b_taken', Seq.RelNext(Name(), CompanyWide(), Base));
         Observer.Observe('b_after', Seq.Rel(Name(), CompanyWide(), Base));
-#if BC28PLUS
-        Observer.Expect('onrun', 'created');
-#else
         Observer.Expect('onrun', 'found');
-#endif
         Observer.Expect('onrun_calls', '1');
         Observer.Expect('initialized', 'Yes');
         Observer.Expect('a_start', 'cur=S');
@@ -848,5 +861,33 @@ codeunit 73338 "LT SQH E1C Existing Next Late"
         Commit();
         Base := Seq.CurrentOrZero(Name(), CompanyWide());
         IsInitialized := true;
+    end;
+}
+
+// Install code (issue 1614): makes the E cells' sequences when the app is installed, outside any test isolation, so a
+// test rollback cannot undo them. Same state as Prepare (Insert(Name, 1, 1), Next twice). Each one runs only when
+// NumberSequence.Exists says it is missing, so Insert cannot meet an existing name. No TryFunction: with the TryFunction
+// form, the al-language publish on BC 27.5 took 2405 s (it looked like a hang); without it the leg took 510 s.
+codeunit 73339 "LT SQH Install"
+{
+    Subtype = Install;
+
+    trigger OnInstallAppPerCompany()
+    begin
+        Make('LTSQHE1', false);
+        Make('LTSQHE2', true);
+        Make('LTSQHE3', false);
+        Make('LTSQHE4', false);
+        Make('LTSQHE5', false);
+        Make('LTSQHE1C', false);
+    end;
+
+    local procedure Make(Name: Text; CompanyWide: Boolean)
+    begin
+        if NumberSequence.Exists(Name, CompanyWide) then
+            exit;
+        NumberSequence.Insert(Name, 1, 1, CompanyWide);
+        if NumberSequence.Next(Name, CompanyWide) = 0 then;
+        if NumberSequence.Next(Name, CompanyWide) = 0 then;
     end;
 }

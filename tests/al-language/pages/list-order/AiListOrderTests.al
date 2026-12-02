@@ -854,7 +854,12 @@ codeunit 78861 "LT AI List Navigation Order"
         Log: Codeunit "LT AI Log Mgt";
         P: TestPage "LT AI List Pos";
     begin
+        // The reads of an open that is not the first one of the page in the session start with a find (F:), as after the tests above: open it once first.
         Log.Seed(6);
+        Log.SetStartKey('R1004');
+        P.OpenView();
+        Log.SetStartKey('');
+        P.Close();
         Log.SetStartKey('R1006');
         Log.Clear();
         P.OpenView();
@@ -874,7 +879,12 @@ codeunit 78861 "LT AI List Navigation Order"
         Log: Codeunit "LT AI Log Mgt";
         P: TestPage "LT AI List Pos";
     begin
+        // The reads of an open that is not the first one of the page in the session start with a find (F:), as after the tests above: open it once first.
         Log.Seed(6);
+        Log.SetStartKey('R1004');
+        P.OpenView();
+        Log.SetStartKey('');
+        P.Close();
         Log.SetStartKey('R1005');
         Log.Clear();
         P.OpenView();
