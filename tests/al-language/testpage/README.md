@@ -8,6 +8,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (8 AL files).
 - `lifecycle/`: opening, closing and page variables (6 AL files).
 - `notifications-and-control-values/`: notification handlers, control values read as decimal or text, role center TestPage (3 AL files).
+- `new-write-setvalue/`: writes between TestPage.New and SetValue, and when the new row is stored (1 AL file).
 - `parts/`: page parts and subpages (47 AL files).
 - `no-source-controls/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
 
@@ -15,7 +16,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 137 files
+- codeunit 69160 "Probe Observer": 138 files
 - table 60000 "ALT Universal": 7 files
 - page 60016 "ALT List Page": 3 files
 - enum 60009 "ALT Status": 2 files
