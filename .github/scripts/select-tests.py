@@ -24,8 +24,11 @@ What is selected, per test job of .github/workflows/ci.yml:
     than MAX_PUBLISHER_USERS test codeunits use, a name the scan cannot resolve) means a full run. A publisher name is
     resolved from the corpus source when Graph.binds_to_corpus holds, else against the Microsoft symbol packages.
   * a dependency app (in app_dirs, in no test_app_dirs) that only gains .al files and idRanges entries: its new objects
-    are selected like those of a test app, plus the test codeunits that read objects by package (dependency_additions).
-    Any other change of a dependency app means a full run.
+    are selected like those of a test app (dependency_additions). Any other change of a dependency app means a full run.
+  * metadata listings: a test codeunit that lists AllObj, Field or another metadata table without a filter that pins
+    its rows to named objects sees a changed object without naming it. When the change touches an object, the users of
+    every listing whose rows can hold that object's kind run, and the users of what an install codeunit or an
+    any-session subscriber that runs such a listing writes (select_metadata_listings).
   * shared fixtures (CONTRIBUTING.md, standing rule 3): a change to a file the base already has under
     tests/<app>/_fixtures/ (an edit, a deletion, a move out) means a full run. A new fixture file is selected as usual.
   * every job also runs one small test codeunit outside any #if (the sentinel): the reusable workflow fails a leg that
@@ -137,8 +140,6 @@ GLOBAL_EVENT = re.compile(r'install|upgrade', re.I)
 # fixture publishers ("ALT Triggered", "ALT Event Publisher", "ALT Subscribed Table", ...) by 255 to 258, mostly
 # through "ALTFixtureCleanup". 40 is three times the largest narrow one and far below the shared ones.
 MAX_PUBLISHER_USERS = 40
-# Fields of the platform metadata tables (AllObj, AllObjWithCaption, Field, ...) that hold the package of an object.
-PACKAGE_READ = re.compile(r'"App (?:Runtime )?Package ID"', re.I)
 PREPROCESSOR_IF = re.compile(r'^\s*#if\b', re.I | re.M)
 
 
@@ -480,7 +481,36 @@ class Head:
         self.graph = Graph(self.objs, index, self.runnable,
                            lambda: microsoft_names(self.git, self.head, self.all_files, self.ci_apps),
                            app_dependencies(self.git, self.head, self.ci_apps))
+        self._by_key = self._listings = None
         return self
+
+    def by_key(self):
+        """{key: [object index]}: the objects a name or id stands for."""
+        if self._by_key is None:
+            self._by_key = {}
+            for n, o in enumerate(self.objs):
+                for k in o.keys():
+                    self._by_key.setdefault(k, []).append(n)
+        return self._by_key
+
+    def metadata_readers(self, kinds):
+        """{object index: (table, why)} for the objects that list a metadata table (metadata_listings) whose rows a
+        change of an object of one of kinds can alter."""
+        if self._listings is None:
+            self._listings = {}
+            for n, o in enumerate(self.objs):
+                if o.text and (META_VAR.search(o.text) or META_OTHER.search(o.text) or META_OPEN_ID.search(o.text)):
+                    found = metadata_listings(o)
+                    if found:
+                        self._listings[n] = found
+        out = {}
+        for n, found in self._listings.items():
+            for table, why in sorted(found.items()):
+                rows = METADATA_ROWS.get(table, ALL)
+                if rows is ALL or rows & kinds:
+                    out[n] = (table, why)
+                    break
+        return out
 
 
 def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, loaded=None):
@@ -564,6 +594,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     base_texts = git.read(base, [f for f in relevant if f.endswith('.al')])
     seeds = []  # (description, keys, head object indices, needs_coverage, follow_events)
     why = {}  # every test codeunit declared in a changed file runs, changed or not
+    changed_kinds = set()  # the kinds of the objects this change adds, removes or edits
     for f in relevant:
         if f.endswith('.al'):
             here = by_path.get(f, []) if f in texts else []
@@ -579,6 +610,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 base_sig, head_sig = {sig(o) for o in base_objs}, {sig(objs[n]) for n in here}
             changed_here = [n for n in here if sig(objs[n]) not in base_sig]
             changed_base = [o for o in base_objs if sig(o) not in head_sig]
+            changed_kinds.update(o.kind for o in [objs[n] for n in changed_here] + changed_base if o.kind)
             for o in [objs[n] for n in changed_here] + changed_base:
                 if o.kind is None:
                     reasons.append(('unreadable', 'an object in %s could not be read' % f))
@@ -627,15 +659,9 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
         for n, v in tests.items():
             if n not in why:
                 why[n] = describe(objs, v, desc)
+    reasons.extend(select_metadata_listings(h, changed_kinds, why))
     if reasons:
         return full(result, *reasons)
-    if result.get('dependency_additions'):
-        # A test that counts or lists the objects of an app by its package id sees a new object of a dependency app
-        # without naming it (for example "LT Y79 Install Unrelated", which compares the AllObj rows per package during the
-        # installs of XApp A, B and D with those of the test session): run every such test codeunit too.
-        for n in range(len(objs)):
-            if runnable(n) and n not in why and PACKAGE_READ.search(objs[n].text):
-                why[n] = 'reads object metadata by app package id, and a dependency app gained objects'
     if range_edit:
         # a test codeunit the CI range edit brings into its job's range has never run in CI: run it too
         base_ranges = {}
@@ -649,6 +675,47 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     if not why:
         return full(result, ('nothing-to-select', 'nothing selected'))
     return sentinel_only(result, h, test_apps, why)
+
+
+def select_metadata_listings(h, kinds, why):
+    """Adds to why every test codeunit that can see a change of an object of kinds without naming it: the users of a
+    metadata listing (Head.metadata_readers), and the users of what an install codeunit or any-session subscriber that
+    runs such a listing writes (escape_observers). Returns the full-run reasons for an escape whose writes cannot be
+    followed.
+    Example: "LT Y79 Install Unrelated" compares the AllObj rows per package that the installs of XApp A, B and D
+    logged with those of the test session; a new object in any app changes both."""
+    if not kinds:
+        return []
+    objs, runnable, graph = h.objs, h.runnable, h.graph
+    changed = '/'.join(sorted(kinds))
+    readers = h.metadata_readers(kinds)
+    reached, escapes = graph.closure(set(), sorted(readers), True)
+    reasons, done = [], set()
+
+    def reader_of(n):
+        while reached.get(n) is not None and reached[n][1] is not None:
+            n = reached[n][1]
+        return n
+    for n, via in reached.items():
+        if runnable(n) and n not in why:
+            r = reader_of(n)
+            why[n] = describe(objs, via, '%s lists %s (%s), whose rows a change of a %s can alter' % (
+                objs[r].label(), readers[r][0], readers[r][1], changed))
+    for n, _ in escapes:
+        if n in done:
+            continue
+        done.add(n)
+        observed, cause = escape_observers(h, n)
+        if cause:
+            reasons.append(('metadata-escape', '%s (%s) runs a metadata listing a change of a %s can alter, and its '
+                            'effect cannot be followed: %s' % (objs[n].label(), objs[n].path, changed, cause)))
+            continue
+        more, _ = graph.closure(set(), observed, False)
+        for m, via in more.items():
+            if runnable(m) and m not in why:
+                why[m] = describe(objs, via, 'observes what %s writes; it runs a metadata listing a change of a %s can '
+                                  'alter' % (objs[n].label(), changed))
+    return reasons
 
 
 def sentinel_only(result, h, test_apps, why=None):
@@ -686,12 +753,10 @@ def dependency_additions(git, base, head, files, ci_apps, app_resources):
     any test or an object no test uses means a full run.
 
     Why an additive change is safe there: a new object changes nothing a test can see unless the test (or what it runs)
-    names it, runs an event it subscribes to, or lists objects through metadata. Names and events are followed. Listing
-    by id range is a check-id-ranges.py gate (standing rule 10); a test codeunit that reads objects by package id runs
-    (select, PACKAGE_READ). Listing without a filter, and metadata read by install code or by a subscriber to a platform
-    event, is the gap CONTRIBUTING.md names under "What a subset run can miss", the same gap as for a new object of a test
-    app. The idRanges of app.json are read by the compiler only (an object outside them does not compile). Everything else in a dependency app (an edit,
-    a deletion, a move, a resource, a symbol package, any other app.json change) means a full run, as before."""
+    names it, runs an event it subscribes to, or lists objects through metadata. Names and events are followed, and so
+    are metadata listings (select_metadata_listings), as for a new object of a test app. The idRanges of app.json are
+    read by the compiler only (an object outside them does not compile). Everything else in a dependency app (an edit, a
+    deletion, a move, a resource, a symbol package, any other app.json change) means a full run, as before."""
     base_texts = git.read(base, files)
     head_texts = git.read(head, files)
     added, reasons = [], []
@@ -997,6 +1062,166 @@ def describe(objs, via, seed):
     if o.target and key == o.target:
         return 'uses "%s", which %s extends; %s' % (key, o.label(), seed)
     return 'uses %s; %s' % (o.label(), seed)
+
+
+# ---------- metadata listings ----------
+
+# Platform tables whose rows describe the objects of the published apps, and the object kinds whose change (an object
+# added, removed, renamed or edited) can change their rows. ALL: any kind. A test that lists such a table without a filter
+# that pins its rows to named objects sees an object the change adds, without naming it, so the name scan cannot follow it.
+# Empty: the rows describe apps, not objects (Published Application, NAV App Installed App, ...). An object change alters
+# no column a run can compare there: the package id is new on every publish. Adding or removing an app changes app.json
+# and ci.yml, which are full runs. Tenant Permission rows are written by the tests themselves. Expanded Permission and the
+# like stay ALL: a permission on object id 0 covers every object of its type.
+ALL = None
+TABLE_KINDS, PAGE_KINDS = {'table', 'tableextension'}, {'page', 'pageextension', 'pagecustomization'}
+METADATA_ROWS = {
+    'allobj': ALL, 'allobjwithcaption': ALL, 'object': ALL, 'object metadata': ALL, 'application object metadata': ALL,
+    'nav app object metadata': ALL, 'expanded permission': ALL, 'aggregate permission': ALL, 'metadata permission': ALL,
+    'permission': PERMISSION_KINDS, 'tenant permission': set(),
+    'nav app': set(), 'nav app installed app': set(), 'installed application': set(), 'published application': set(),
+    'nav app setting': set(), 'nav app resource': set(), 'installed nav app': set(),
+    'table metadata': TABLE_KINDS, 'table information': TABLE_KINDS, 'field': TABLE_KINDS, 'key': TABLE_KINDS,
+    'codeunit metadata': {'codeunit'}, 'event subscription': {'codeunit'},
+    'page metadata': PAGE_KINDS, 'page control field': PAGE_KINDS,
+    'report metadata': {'report', 'reportextension'}, 'report layout list': {'report', 'reportextension'},
+    'object options': {'report', 'reportextension'},
+    'xmlport metadata': {'xmlport'}, 'query metadata': {'query'}, 'enum metadata': {'enum', 'enumextension'},
+    'all profile': {'profile', 'pagecustomization'}, 'tenant profile': {'profile', 'pagecustomization'},
+    'profile': {'profile', 'pagecustomization'},
+}
+# RecordRef.Open(<id>) of a platform table by number; ids that are no metadata table (Integer, Date, Company, User,
+# ...) are not listings of objects. Any other id in 2000000000..2000000999 counts as every-kind metadata.
+NOT_METADATA_IDS = {'2000000026', '2000000007', '2000000006', '2000000004', '2000000120', '2000000073'}
+_META_NAME = '|'.join(r'"%s"' % re.escape(t) if ' ' in t else r'"?%s"?' % re.escape(t)
+                      for t in sorted(METADATA_ROWS, key=len, reverse=True))
+META_VAR = re.compile(r'("[^"]+"|\w+)\s*:\s*Record\s+(%s)(?![\w"])(\s+temporary\b)?' % _META_NAME, re.I)
+# Uses the per-variable scan does not decide: a page, report or query over the table, a FlowField or TableRelation on it,
+# a RecordRef opened on it. Each counts as a listing.
+META_OTHER = re.compile(r'(?:\bSourceTable\s*=\s*|\bDatabase\s*::\s*|\bDataItem\s*\(\s*\w+\s*;\s*|'
+                        r'\b(?:count|lookup|exist|sum|min|max|average)\s*\(\s*|\bTableRelation\s*=\s*)'
+                        r'(%s)(?![\w"])' % _META_NAME, re.I)
+META_OPEN_ID = re.compile(r'\.\s*Open\s*\(\s*(2000000\d{3})\b', re.I)
+BODY_SPLIT = re.compile(r'\b(?:procedure|trigger)\b', re.I)
+META_READS = {'find', 'findfirst', 'findlast', 'findset', 'next', 'count', 'isempty', 'countapprox', 'calcsums',
+              'calcfields', 'passed'}
+META_UNPIN = {'reset', 'clearfilters', 'copyfilters', 'copy', 'filtergroup', 'setview'}
+# Fields that name one object (or one field, one app): a filter on one of them with fixed values pins the rows to
+# objects the test names. A range on an id field is gated by check-id-ranges.py (standing rule 10).
+PIN_FIELDS = {'object id', 'id', 'tableno', 'table no.', 'no.', 'object no.', 'table id', 'object name', 'name',
+              'tablename', 'table name', 'fieldname', 'field name', 'field no.', 'object id to run'}
+LITERAL_ARG = re.compile(r"""(?:(?:\w+|"[^"]*")\s*\.\s*)?(?:\w+|"[^"]*")\s*::\s*(?:\w+|"[^"]*")|'(?:[^']|'')*'|\d+""")
+
+
+def _call_args(text, start):
+    """The argument text of the call whose '(' ends just before start."""
+    i, depth = start, 1
+    while i < len(text) and depth:
+        depth += {'(': 1, ')': -1}.get(text[i], 0)
+        i += 1
+    return text[start:i - 1]
+
+
+def _pins(call, args):
+    """True when V.<call>(args) (SetRange or SetFilter) restricts V to rows of objects the test names: a pin field with
+    fixed values. Every value is a literal or a Kind::Name reference, and a SetFilter text has no wildcard."""
+    m = re.match(r'\s*("[^"]+"|\w+)\s*,\s*(.*)$', args, re.S)
+    if not m or m.group(1).strip('"').lower() not in PIN_FIELDS:
+        return False
+    values = [a.strip() for a in m.group(2).split(',')]
+    if not all(LITERAL_ARG.fullmatch(a) for a in values):
+        return False
+    return call == 'setrange' or (values[0].startswith("'") and not re.search(r'[*?@]', values[0]))
+
+
+def metadata_listings(o):
+    """{metadata table: why} for the tables of METADATA_ROWS that object o reads without a filter that pins the rows to
+    objects it names. Per procedure or trigger, each read of a non-temporary record variable of such a table (Find*,
+    Next, Count, IsEmpty, CalcFields, the variable passed on) needs a pin filter (_pins) set after the last Reset,
+    ClearFilters, CopyFilters, FilterGroup or non-pinning filter call before it. A Get pins when every key is a literal
+    or a Kind::Name reference; a computed key does not. Any other use of the table (META_OTHER) counts as a listing.
+    A literal id or name the test filters on is a token, so a change to that object selects the test anyway."""
+    text = o.text or ''
+    out = {}
+    for m in META_OTHER.finditer(text):
+        out.setdefault(m.group(1).strip('"').lower(), m.group(0))
+    for m in META_OPEN_ID.finditer(text):
+        if m.group(1) not in NOT_METADATA_IDS:
+            out.setdefault('allobj', 'RecordRef.Open(%s)' % m.group(1))
+    tables = {}
+    for v, table, temporary in META_VAR.findall(text):
+        if not temporary:
+            tables.setdefault(v.strip('"'), table.strip('"').lower())
+    for body in BODY_SPLIT.split(text) if tables else ():
+        for v, table in tables.items():
+            if table in out:
+                continue
+            var = r'(?:"%s"|\b%s\b)' % (re.escape(v), re.escape(v))
+            uses = [(m.start(), m.group(1).lower(), _call_args(body, m.end()))
+                    for m in re.finditer(var + r'\s*\.\s*(\w+)\s*\(', body, re.I)]
+            uses += [(m.start(), 'passed', '') for m in re.finditer(r'[(,]\s*' + var + r'\s*[,)]', body, re.I)]
+            pinned = False
+            for _, call, args in sorted(uses):
+                if call in ('setrange', 'setfilter'):
+                    if _pins(call, args):
+                        pinned = True
+                    elif args.split(',')[0].strip().strip('"').lower() in PIN_FIELDS:
+                        pinned = False  # the pin field's filter replaced or cleared
+                elif call in META_UNPIN:
+                    pinned = False
+                elif call == 'get' and (not args.strip() or not all(LITERAL_ARG.fullmatch(a.strip())
+                                                                     for a in args.split(','))):
+                    out[table] = '%s.Get(%s) with a computed key' % (v, args.strip()[:60])
+                    break
+                elif call in META_READS and not pinned:
+                    out[table] = '%s %s without a filter that pins its rows to named objects' % (
+                        v, 'passed on' if call == 'passed' else '.%s' % call)
+                    break
+    return out
+
+
+DECLARED_RECORD = re.compile(r'("[^"]+"|\w+)\s*:\s*Record\s+("[^"]+"|\w+)(\s+temporary\b)?', re.I)
+RECORDREF_VAR = re.compile(r'("[^"]+"|\w+)\s*:\s*RecordRef\b', re.I)
+WRITE_CALL = r'(?:insert|modify|modifyall|delete|deleteall|rename)'
+
+
+def _writes(text, var):
+    """True when text calls a write method on the variable var."""
+    v = re.escape(var.strip('"'))
+    return bool(re.search(r'(?:"%s"|\b%s\b)\s*\.\s*%s\s*\(' % (v, v, WRITE_CALL), text, re.I))
+UNFOLLOWED_STORE = re.compile(r'\b(?:IsolatedStorage|SessionStorage|NavApp\s*\.\s*SetArchive\w*)\b', re.I)
+
+
+def escape_observers(h, n):
+    """(objects whose users observe what escape objs[n] does, None) or ([], why). An install or upgrade codeunit, or a
+    subscriber that can run in any session, runs code no test names. What it leaves behind for a test is rows of the
+    tables it writes (a write call on a non-temporary record variable of the table) and the state of SingleInstance
+    codeunits. Everything it may run is found by following the names it uses, through every object but test codeunits.
+    An error it raises fails every leg that starts BC, and a selected codeunit always starts one. A RecordRef write or
+    isolated storage cannot be followed: why says so."""
+    objs, by_key = h.objs, h.by_key()
+    seen, work = {n}, [n]
+    while work:
+        x = work.pop()
+        for t in objs[x].tokens:
+            for y in by_key.get(t, ()):
+                if y not in seen and not h.runnable(y):
+                    seen.add(y)
+                    work.append(y)
+    out = set()
+    for x in seen:
+        o, text = objs[x], objs[x].text or ''
+        if o.single:
+            out.add(x)
+        for v in RECORDREF_VAR.findall(text):
+            if _writes(text, v):
+                return [], '%s writes through a RecordRef' % o.label()
+        if UNFOLLOWED_STORE.search(text):
+            return [], '%s uses %s' % (o.label(), UNFOLLOWED_STORE.search(text).group(0))
+        for v, table, temporary in DECLARED_RECORD.findall(text):
+            if not temporary and _writes(text, v):
+                out.update(y for y in by_key.get(unquote(table), ()) if objs[y].kind == 'table')
+    return sorted(out), None
 
 
 def sentinel(objs, candidates):

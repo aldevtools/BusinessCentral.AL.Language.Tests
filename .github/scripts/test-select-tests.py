@@ -445,6 +445,60 @@ def dependency_additions():
               [r['reason_kinds'], r['reasons']])
 
 
+def unit(cid, name, var, body, test=True):
+    """A codeunit with one procedure A (a [Test] in a Subtype = Test codeunit when test) declaring var, running body."""
+    return ('codeunit %d "%s"\n{\n%s    procedure A()\n    var %s;\n    begin %s end;\n}\n'
+            % (cid, name, '    Subtype = Test;\n    [Test]\n' if test else '', var, body))
+
+
+META_BASE = dict(BASE_FILES)
+META_BASE.update({
+    'tests/fixture/app.json': json.dumps({'id': 'f1', 'name': 'Fix'}),
+    'tests/main/Meta.al': (
+        unit(50040, 'Counts Objects', 'O: Record AllObj', 'O.SetRange("Object Type", O."Object Type"::Codeunit); O.Count();')
+        + unit(50041, 'Gets One Object', 'O: Record AllObj', 'O.Get(O."Object Type"::Codeunit, Codeunit::"Probe Helper");')
+        + unit(50042, 'Pins Then Finds', 'O: Record AllObj', 'O.SetRange("Object ID", 50002); O.FindFirst();')
+        + unit(50043, 'Lists Pages', 'P: Record "Page Metadata"', 'P.FindSet();')
+        + unit(50044, 'Pin Reset', 'O: Record AllObj', 'O.SetRange("Object ID", 50002); O.Reset(); O.FindFirst();')
+        + unit(50006, 'Field Lister', 'F: Record Field', 'F.FindSet();', test=False)
+        + unit(50045, 'Uses Field Lister', 'L: Codeunit "Field Lister"', 'L.A();')
+        + unit(50046, 'Temp Rows', 'O: Record AllObj temporary', 'O.FindSet();')
+        + unit(50047, 'Reads Inst Log', 'L: Record "Inst Log"', 'L.FindFirst();')
+        + unit(50050, 'Lists Apps', 'A: Record "Published Application"', 'A.FindSet();')
+        + unit(50051, 'Pins A Variable', 'O: Record AllObj; Id: Integer', 'O.SetRange("Object ID", Id); O.FindFirst();')),
+    'tests/fixture/Inst.al': (
+        'table 70005 "Inst Log"\n{\n    fields { field(1; N; Integer) { } }\n}\n'
+        'codeunit 70006 "Inst Counter"\n{\n    Subtype = Install;\n    trigger OnInstallAppPerDatabase()\n'
+        '    var O: Record AllObj; L: Record "Inst Log";\n    begin L.N := O.Count(); L.Insert(); end;\n}\n'),
+})
+NEW_CODEUNIT_TEST = unit(50048, 'New Probe', 'H: Codeunit "Probe Helper"', 'H.Make();')
+
+
+def metadata_listings_cases():
+    """A test that lists object metadata (AllObj, Field, ...) without a filter that pins its rows to named objects sees an
+    object a change adds or removes without naming it. Such tests run when a change touches an object of a kind whose
+    rows the table holds, and so do the tests that read what an install codeunit that lists metadata writes."""
+    r = make({'tests/main/New.al': NEW_CODEUNIT_TEST}, META_BASE)
+    check('metadata: a new codeunit runs the AllObj listings, a pin reset by Reset() or set to a variable, and the '
+          'install log readers; '
+          'not a Get or a pin on a named object, not Page Metadata, not Field, not a temporary record, not an app table',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50040, 50044, 50047, 50048, 50051], r.get('reasons') or r['apps'])
+    r = make({'tests/main/NewTable.al': 'table 50007 "New Rows"\n{\n    fields { field(1; N; Integer) { } }\n}\n'
+              + unit(50049, 'Uses New Rows', 'R: Record "New Rows"', 'R.Insert();')}, META_BASE)
+    check('metadata: a new table also runs the users of a Field listing in a helper', r['mode'] == 'subset'
+          and ids(r, 'tests/main') == [50040, 50044, 50045, 50047, 50049, 50051], r.get('reasons') or r['apps'])
+    r = make({'tests/main/T1.al': BASE_FILES['tests/main/T1.al'] + '\n// only a comment\n'}, META_BASE)
+    check('metadata: a comment-only change runs no listing', r['mode'] == 'subset' and ids(r, 'tests/main') == [50010],
+          r.get('reasons') or r['apps'])
+    ref = dict(META_BASE)
+    ref['tests/fixture/Inst.al'] = META_BASE['tests/fixture/Inst.al'].replace(
+        'L: Record "Inst Log";\n    begin L.N := O.Count(); L.Insert(); end;',
+        'R: RecordRef;\n    begin R.Open(Database::"Inst Log"); R.Insert(); O.FindSet(); end;')
+    r = make({'tests/main/New.al': NEW_CODEUNIT_TEST}, ref)
+    check('metadata: an install codeunit that lists metadata and writes through a RecordRef is a full run',
+          r['mode'] == 'full' and r['reason_kinds'] == ['metadata-escape'], r['reasons'])
+
+
 def no_bc_input():
     """A change that no BC leg reads (docs, scripts only the light jobs run, an app no BC leg builds): every leg runs its
     sentinel only, so no BC container starts. A script the prepare job or a BC leg runs is still a full run."""
@@ -621,6 +675,7 @@ def main():
     subscribers()
     corpus_publishers()
     dependency_additions()
+    metadata_listings_cases()
     no_bc_input()
     light_job_scripts_are_not_read_by_bc_legs()
     given_cases()

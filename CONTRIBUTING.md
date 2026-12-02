@@ -356,9 +356,20 @@ The "Run AL tests" step of a full `al-language` leg takes about 50 minutes (in t
 
 - every test codeunit declared in a changed file;
 - every test codeunit that uses an object the change touches, directly or through other objects. A codeunit uses an object when its source code names the object by name or by id (an object's own id and name in its header do not count). A changed extension object (`tableextension`, `pageextension`, `enumextension`, `reportextension`) also counts as a change to the object it extends;
-- for a changed file that is not AL code (a report layout, an add-in script), the objects that name the file, and the test codeunits that use those objects.
+- for a changed file that is not AL code (a report layout, an add-in script), the objects that name the file, and the test codeunits that use those objects;
+- every test codeunit that can see a changed object without naming it, through a metadata listing (see "Metadata listings" below).
 
 An object the change touches is one whose code changed. An object in a changed file whose code is the same before and after (comments and line breaks do not count) is not one, unless the file's `namespace`, `using` or `#define` lines changed. If only comments changed in a file, the test codeunits that use its objects run.
+
+#### Metadata listings
+
+A test that lists the rows of a metadata table (`AllObj`, `AllObjWithCaption`, `Object Metadata`, `Field`, `Table Metadata`, `Codeunit Metadata`, `Page Metadata`, `Event Subscription`, `Expanded Permission`, ...) sees an object that a change adds, removes or edits, without naming it. When a change touches an object, these test codeunits run too:
+
+- every test codeunit that lists such a table, directly or through other objects, when the table's rows can describe an object of the changed kind. `Field` and `Table Metadata` hold tables and table extensions, `Page Metadata` pages, `Codeunit Metadata` and `Event Subscription` codeunits, and so on; `AllObj` and the like hold every kind. App tables (`Published Application`, `NAV App Installed App`, ...) hold no object rows and do not count.
+- A read does not count as a listing when a filter pins it to objects the test names: a `Get` with literal keys, or a `SetRange`/`SetFilter` on the id or name field with fixed values, set after the last `Reset` in the same procedure. The test then names that object, so a change to it selects the test anyway. A range on an id field is checked by `check-id-ranges.py` (standing rule 10). A filter on the package id, the object type or any other field, a computed key, a record passed to another procedure, a `RecordRef`, a page or report over the table, and a FlowField or `TableRelation` on it all count as a listing.
+- An `Install` or `Upgrade` codeunit, or a subscriber that can run in any session, that runs such a listing: the test codeunits that use a table it writes or a `SingleInstance` codeunit it can run. One that writes through a `RecordRef` or uses isolated storage cannot be followed, and the run is full.
+
+`select-tests.py` (`metadata_listings`, `select_metadata_listings`) has the rules in detail.
 
 #### Event subscribers
 
@@ -382,7 +393,7 @@ Every test codeunit runs when one of these is true:
 - The change touches one of these:
   - a file under `.github/` (workflows and the scripts CI runs). Exceptions: a change to `ci.yml` that edits only the values of `codeunit_range` lines (a "CI range edit") is selected as usual, plus every test codeunit the edit brings into its job's range; the scripts only the light jobs run (`test-*.py`, `facts.py`, `check-object-ids.py`, `check-id-ranges.py`, `check-install-triggers.py`, `check-cross-pr-object-ids.py`; `LIGHT_JOB_SCRIPTS` in `select-tests.py`, and its self-test checks that no BC leg or prepare step loads them) and `.github/pull_request_template.md` do not count. Any other line changed in `ci.yml`, a comment included, means a full run;
   - an `app.json`, the symbols in an app's `.alpackages/` folder, or an app's resource folder (`NavApp.ListResources` sees every resource);
-  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n`, `-t`, `-e`, `-m` and `-f`; the other apps depend on the fixture and on A, B and C). One exception: a change that only adds `.al` files to a dependency app, and only adds entries to its `idRanges`, is selected like new files of a test app (every rule of this section applies to the new objects), and every test codeunit that reads `"App Package ID"` or `"App Runtime Package ID"` runs too (it can count the objects of an app without naming them). An edit, a deletion, a move, a new file that is not AL code, a symbol package, a resource or any other `app.json` change of a dependency app is a full run;
+  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n`, `-t`, `-e`, `-m` and `-f`; the other apps depend on the fixture and on A, B and C). One exception: a change that only adds `.al` files to a dependency app, and only adds entries to its `idRanges`, is selected like new files of a test app (every rule of this section applies to the new objects, metadata listings included). An edit, a deletion, a move, a new file that is not AL code, a symbol package, a resource or any other `app.json` change of a dependency app is a full run;
   - an event subscriber that can run during any test, when the change touches it, removes it, or touches an object it uses. That is an automatic subscriber whose publisher is:
     - not an object of the test apps (a platform, System Application or Base Application object, for example `Global Triggers`, `Company Triggers`, `Caption Class`, or a table event of `Customer`);
     - an install or upgrade event (the event name contains `Install` or `Upgrade`);
@@ -407,7 +418,6 @@ To force a full run on a pull request, add the label `full-run` and then push a 
 
 - A test that depends on data an earlier codeunit left in the database. A full run executes all codeunits one after the other on one database; a subset run skips most of them.
 - A reference the scan cannot see, for example an object id computed at run time.
-- A test that lists objects through metadata (`AllObj`, `Field`, ...) filtered by package or not filtered at all, when a change adds objects. A filter on an id range is caught by `check-id-ranges.py` (standing rule 10); a filter on `"App Package ID"` is selected when a dependency app gains objects. Code that reads metadata in an install trigger or in a subscriber to a platform event is not followed.
 
 The full run on master after the merge covers both, and so does the nightly full run.
 
