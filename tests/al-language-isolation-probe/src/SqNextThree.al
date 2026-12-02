@@ -495,8 +495,9 @@ codeunit 79377 "LT SQT3 T7"
         Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
             OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
-        // OBSERVE
-        Error('readings: %1', Readings);
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450 and 130451: no Next is undone.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1,S+2; a_ok=No; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
@@ -547,8 +548,9 @@ codeunit 79378 "LT SQT3 T8"
         Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
             OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
-        // OBSERVE
-        Error('readings: %1', Readings);
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450 and 130451: no Next is undone.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1,S+2; a_ok=Yes; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
@@ -599,8 +601,9 @@ codeunit 79379 "LT SQT3 T9"
         Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
             OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
-        // OBSERVE
-        Error('readings: %1', Readings);
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450 and 130451: no Next is undone.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1,S+2; a_ok=Yes; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
@@ -655,8 +658,9 @@ codeunit 79380 "LT SQT3 T10"
         Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
             OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
-        // OBSERVE
-        Error('readings: %1', Readings);
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450 and 130451: no Next is undone.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1,S+2; a_ok=Yes; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
