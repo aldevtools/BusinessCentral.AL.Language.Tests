@@ -10,7 +10,7 @@ namespace ALLanguage.IsolationProbe;
 // (cells L1-L6, measured under the TestRunnerHub on 28.5 and 29.0 and under 130450 on 27.5). That file cannot run a custom runner; this one is
 // run by the Windows nightly (and by a remote BC container through a runner codeunit) only. The sequence exists before test a: OnRun makes it
 // with Insert(Name, 1, 1) and commits when it is missing. Test a takes the numbers and passes; test b reports every reading in its failure
-// message (observe round, as SqNextFunction.al). Readings: onrun = 'found' or 'created'; initialized = the codeunit's globals survived test a;
+// message when they differ from what BC gave (every runner gave the same readings). Readings: onrun = 'found' or 'created'; initialized = the codeunit's globals survived test a;
 // a_taken = the numbers test a took relative to the first, S; a_ok = whether the TryFunction returned true; b_start, b_taken, b_after =
 // Current, the number Next hands out and Current again in test b, relative to S.
 // Cells T1-T6 are L1, L2, L3, L4, L5, L6 of SeqNextTryDefault.al with the same shapes.
@@ -93,7 +93,7 @@ codeunit 79368 "LT SQT3 Seq"
 }
 
 // T1: 3 Next inside a succeeding TryFunction.
-// T1a takes the numbers and passes; T1b reports every reading in its failure message (observe round).
+// T1a takes the numbers and passes; T1b asserts the readings.
 codeunit 79369 "LT SQT3 T1"
 {
     Subtype = Test;
@@ -122,15 +122,19 @@ codeunit 79369 "LT SQT3 T1"
     end;
 
     [Test]
-    procedure T1b_ReadsAndReports()
+    procedure T1b_ReadsAndAsserts()
     var
         Base: BigInteger;
+        Readings: Text;
     begin
         if Values.Count() > 0 then
             Base := Values.Get(1);
-        Error('OBSERVE onrun=%1; onrun_calls=%2; initialized=%3; a_taken=%4; a_ok=%5; b_start=%6; b_taken=%7; b_after=%8',
-            OnRunState, OnRunCalls, IsInitialized, Seq.RelList(Values), Ok,
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450, 130451 and 61304: the same under every runner.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1,S+2; a_ok=Yes; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
@@ -140,7 +144,7 @@ codeunit 79369 "LT SQT3 T1"
 }
 
 // T2: 1 Next inside a succeeding TryFunction.
-// T2a takes the numbers and passes; T2b reports every reading in its failure message (observe round).
+// T2a takes the numbers and passes; T2b asserts the readings.
 codeunit 79370 "LT SQT3 T2"
 {
     Subtype = Test;
@@ -169,15 +173,19 @@ codeunit 79370 "LT SQT3 T2"
     end;
 
     [Test]
-    procedure T2b_ReadsAndReports()
+    procedure T2b_ReadsAndAsserts()
     var
         Base: BigInteger;
+        Readings: Text;
     begin
         if Values.Count() > 0 then
             Base := Values.Get(1);
-        Error('OBSERVE onrun=%1; onrun_calls=%2; initialized=%3; a_taken=%4; a_ok=%5; b_start=%6; b_taken=%7; b_after=%8',
-            OnRunState, OnRunCalls, IsInitialized, Seq.RelList(Values), Ok,
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450, 130451 and 61304: the same under every runner.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S; a_ok=Yes; b_start=cur=S; b_taken=S+1; b_after=cur=S+1' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
@@ -187,7 +195,7 @@ codeunit 79370 "LT SQT3 T2"
 }
 
 // T3: 2 Next inside a succeeding TryFunction.
-// T3a takes the numbers and passes; T3b reports every reading in its failure message (observe round).
+// T3a takes the numbers and passes; T3b asserts the readings.
 codeunit 79371 "LT SQT3 T3"
 {
     Subtype = Test;
@@ -216,15 +224,19 @@ codeunit 79371 "LT SQT3 T3"
     end;
 
     [Test]
-    procedure T3b_ReadsAndReports()
+    procedure T3b_ReadsAndAsserts()
     var
         Base: BigInteger;
+        Readings: Text;
     begin
         if Values.Count() > 0 then
             Base := Values.Get(1);
-        Error('OBSERVE onrun=%1; onrun_calls=%2; initialized=%3; a_taken=%4; a_ok=%5; b_start=%6; b_taken=%7; b_after=%8',
-            OnRunState, OnRunCalls, IsInitialized, Seq.RelList(Values), Ok,
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450, 130451 and 61304: the same under every runner.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1; a_ok=Yes; b_start=cur=S+1; b_taken=S+2; b_after=cur=S+2' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
@@ -234,7 +246,7 @@ codeunit 79371 "LT SQT3 T3"
 }
 
 // T4: 3 Next, then an Error, all inside the TryFunction (the try fails, test a passes).
-// T4a takes the numbers and passes; T4b reports every reading in its failure message (observe round).
+// T4a takes the numbers and passes; T4b asserts the readings.
 codeunit 79372 "LT SQT3 T4"
 {
     Subtype = Test;
@@ -263,15 +275,19 @@ codeunit 79372 "LT SQT3 T4"
     end;
 
     [Test]
-    procedure T4b_ReadsAndReports()
+    procedure T4b_ReadsAndAsserts()
     var
         Base: BigInteger;
+        Readings: Text;
     begin
         if Values.Count() > 0 then
             Base := Values.Get(1);
-        Error('OBSERVE onrun=%1; onrun_calls=%2; initialized=%3; a_taken=%4; a_ok=%5; b_start=%6; b_taken=%7; b_after=%8',
-            OnRunState, OnRunCalls, IsInitialized, Seq.RelList(Values), Ok,
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450, 130451 and 61304: the same under every runner.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1,S+2; a_ok=No; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
@@ -281,7 +297,7 @@ codeunit 79372 "LT SQT3 T4"
 }
 
 // T5: 3 Next called directly, no TryFunction.
-// T5a takes the numbers and passes; T5b reports every reading in its failure message (observe round).
+// T5a takes the numbers and passes; T5b asserts the readings.
 codeunit 79373 "LT SQT3 T5"
 {
     Subtype = Test;
@@ -310,15 +326,19 @@ codeunit 79373 "LT SQT3 T5"
     end;
 
     [Test]
-    procedure T5b_ReadsAndReports()
+    procedure T5b_ReadsAndAsserts()
     var
         Base: BigInteger;
+        Readings: Text;
     begin
         if Values.Count() > 0 then
             Base := Values.Get(1);
-        Error('OBSERVE onrun=%1; onrun_calls=%2; initialized=%3; a_taken=%4; a_ok=%5; b_start=%6; b_taken=%7; b_after=%8',
-            OnRunState, OnRunCalls, IsInitialized, Seq.RelList(Values), Ok,
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450, 130451 and 61304: the same under every runner.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1,S+2; a_ok=Yes; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
@@ -328,7 +348,7 @@ codeunit 79373 "LT SQT3 T5"
 }
 
 // T6: 3 Next, then an Error, inside asserterror (test a passes).
-// T6a takes the numbers and passes; T6b reports every reading in its failure message (observe round).
+// T6a takes the numbers and passes; T6b asserts the readings.
 codeunit 79374 "LT SQT3 T6"
 {
     Subtype = Test;
@@ -357,15 +377,19 @@ codeunit 79374 "LT SQT3 T6"
     end;
 
     [Test]
-    procedure T6b_ReadsAndReports()
+    procedure T6b_ReadsAndAsserts()
     var
         Base: BigInteger;
+        Readings: Text;
     begin
         if Values.Count() > 0 then
             Base := Values.Get(1);
-        Error('OBSERVE onrun=%1; onrun_calls=%2; initialized=%3; a_taken=%4; a_ok=%5; b_start=%6; b_taken=%7; b_after=%8',
-            OnRunState, OnRunCalls, IsInitialized, Seq.RelList(Values), Ok,
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
             Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // Measured on 27.5, 28.5 and 29.0 under 61300, 61301, 130450, 130451 and 61304: the same under every runner.
+        if Readings <> 'onrun=found; initialized=Yes; a_taken=S,S+1,S+2; a_ok=No; b_start=cur=S+2; b_taken=S+3; b_after=cur=S+3' then
+            Error('readings differ: %1', Readings);
     end;
 
     local procedure Name(): Text
