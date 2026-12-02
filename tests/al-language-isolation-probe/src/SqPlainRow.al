@@ -1,36 +1,52 @@
 namespace ALLanguage.IsolationProbe;
 
-// Probe: does a number sequence's existence share the fate of a plain table row written next to it, after a failed
-// test (AL Runner issue 9473, premise check of the redesign of the failed-test rollback)? Each cell is a copy of a
-// pinned cell with a row of "LT SQP Plain" (keyed by the sequence name) written next to every NumberSequence.Insert,
-// Restart and Delete; the reader adds 'plain=' (none, or kind:value of the row) to the original readings.
+// Probe: does a number sequence share the fate of a plain table row written next to it, after a failed test (AL Runner
+// issue 9473, premise check of the redesign of the failed-test rollback)? Each cell is a copy of a pinned cell with a row
+// of "LT SQP Plain" (keyed by the sequence name) written next to the sequence calls; the readers add 'plain=' (none, or
+// kind:value of the row) to the original readings. Two reading points: the next test of the same codeunit (each cell's
+// own reading test) and a later test codeunit ("LT SQP Reader", 55899, at the end of this file).
 // - MA (SqMixedAccess.al), EA to EG (SqEarlierCommit.al), CA to CR (SqCalledCommit.al): the copied helper writes the row
 //   right after its NumberSequence.Insert (plain=insert:0, plain preview=insert:-2000000001 for the preview sequence).
 // - PB1 to PB4: B1 to B4 of SqCommitFail.al (a sequence made in OnRun; Restart(500) or Delete, with or without a
-//   Commit(), then the test fails), with a row written in OnRun and modified or deleted next to Restart or Delete.
+//   Commit(), then the test fails), with a row written in OnRun and modified or deleted after Restart or Delete.
+// - PB3x, PB4x, PC13x: PB3, PB4, PC13 with the row written BEFORE the sequence call (row Modify then Restart, row Delete
+//   then Delete, row Insert then NumberSequence.Insert).
+// - PB3n, PB4n: the row only in the failed test (OnRun writes no row). PB3o, PB4o: the row only in OnRun (the failed test
+//   writes none).
+// - PB3z, PB4z, PC13z: controls, copies of B3, B4 and C13 of SqCommitFail.al with no row and no table access at all, run
+//   in this app so that they compare with the other cells on the same platform.
 // - PS1R, PS2F, PS2G: S1R, S2F, S2G of SqFailedSeq.al (raw Insert(Name, 1, 1) and Next, Commit()) plus the row.
 // - PC13: C13 of SqCommitFail.al (raw Insert and Next, the test fails with no Commit()) plus the row.
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/numbersequence/numbersequence-data-type
-// Scope: NumberSequence.Insert / Restart / Delete / Next / Exists / Current, Commit(), the rollback of a failed test.
-// Fixtures used: SqPlainRowFixture.al.
-// Probe: written against BC 27.5, 28.5 and 29.0 (local BC on Linux, the corpus CI setup), Microsoft's Test Runner -
-// Isol. Codeunit (130450), as a standalone app first, then as this file. Runners 61301 and 61300 run in the Windows
-// nightly only.
+// Scope: NumberSequence.Insert / Restart / Delete / Next / Exists / Current, Commit(), the rollback of a failed test and of
+// the end of a test codeunit.
+// Fixtures used: SqPlainRowFixture.al ("LT SQP Log" keeps each cell's sequence names for the later reading).
+// Probe: measured on local BC on Linux (the corpus CI setup), BC 27.5, 28.5 and 29.0, under Microsoft's Test Runner -
+// Isol. Codeunit (130450) only, as a standalone app first, then as this file; the same readings on all three versions.
+// Runners 61301 and 61300 and BC on Windows are NOT measured: the first Windows nightly run is their evidence, and the
+// expected strings may differ there (under 61300 the readers fail and their messages carry what was seen). Not read
+// later: EG (its codeunit runs a page with a handler; the local tool runs such a codeunit in a session of its own).
 //
-// What BC does (every cell, every version measured):
-// - The row and the sequence have the same fate in all 34 cells: both there, or both gone. Where the original cell has
-//   a table write in the same transaction as the sequence call (MA, EA-EG, CA-CR: the helper's entry insert), adding
-//   the row changes no other reading.
-// - Next is never rolled back: the counter stays where the failed test left it (EA cur=2, EF cur=3) while its entry
-//   row is rolled back.
-// - Restart and Delete are rolled back with the row when the failed test wrote the row and did not commit (PB3, PB4:
-//   cur=2, row as OnRun wrote it). Without the row (B3, B4 of SqCommitFail.al) the Restart and the Delete stay.
-// - A sequence inserted with no Commit() is rolled back with its row (PC13: both gone). Without the row (C13) it stays.
-// - A raw Insert and Next with the row, then a Commit(), keep both after a later failed test (PS1R, PS2F, PS2G).
-//   Without the row, S1R and S2F lose the sequence: a Commit() with no table access in its transaction does not keep it.
-// So the sequence follows the row's rule when its transaction also accessed a table. A sequence call alone does not
-// make a Commit() keep it or a failure undo it (S1R, S2F: undone by the later failed test that wrote a row; B3, B4,
-// C13: still there after the failed test).
+// What BC does (local BC on Linux, runner 130450, every cell, every version measured):
+// - Next test of the codeunit, Restart or Delete in the failed test without a Commit(): undone at the end of the failed
+//   test when the failed test wrote a table row, before or after the call (PB3, PB3x, PB3n, PB4, PB4x, PB4n: cur=2, the
+//   row as OnRun left it). Not undone there when the failed test wrote no row, even with a row written in OnRun (PB3o,
+//   PB3z: cur=500; PB4o, PB4z: missing; PB4o keeps its OnRun row).
+// - Next test of the codeunit, a sequence inserted in the failed test without a Commit(): gone with or without the row,
+//   before or after the insert (PC13, PC13x, PC13z).
+// - With a Commit() after the call, the next test sees the sequence and the row as committed (PB1 cur=500 with
+//   restart:500, PB2 both deleted, PS1R, PS2F, PS2G cur=1 with insert:1). MA, EA-EG, CA-CR: the row changes no other
+//   reading of the original cell; it is there exactly when the sequence is.
+// - A later test codeunit finds neither the sequence nor the row in any cell read (all but EG): at the end of the test
+//   codeunit everything a cell made is undone, committed or not, including the sequence its OnRun made (PB cells and the
+//   controls PB3z, PB4z).
+// So on this platform the row changes WHEN a Restart or Delete of the failed test is undone (end of the failed test with
+// a row written in that test, end of the codeunit without it), not WHETHER.
+// - The pinned Windows readings of B3, B4 and C13 (SqReader.al) differ from the controls here: Windows B3 and B4 keep
+//   cur=2 in a later codeunit (here missing), Windows C13 keeps the insert for the next test (here gone). The pinned
+//   SqCommitFail.al and SqReader.al, run unchanged as a standalone app on local BC 28.5 on Linux, read the same as these
+//   controls (B1-B6 later missing, C10, C11, C13 after missing, C2 and D7 after cur=1). That is a platform difference
+//   to confirm on the Windows nightly, not an effect of the row.
 
 // MA: new sequence: helper and every mixed kind, Commit, Record write, then the test fails.
 // MAa: Initialize only.
@@ -81,6 +97,7 @@ codeunit 55830 "LT SQP MA"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -171,6 +188,7 @@ codeunit 55831 "LT SQP EA"
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
         Actual += ' | plain2=' + Seq.Plain(Name2()) + ' | plain preview2=' + Seq.Plain(Seq.PreviewName(Name2()));
+        Seq.Remember(Cell, Name(), Name2(), true);
         if Actual <> 'initialized=Yes | name=cur=2 | preview=cur=-2000000001 | name2=cur=1 | preview2=cur=-2000000001 | entries2=1 | rows=B1,B2,C1,INIT | entries=1 | next=3 | preview next=-2000000000 | name after=cur=3 | plain=insert:0 | plain preview=insert:-2000000001 | plain2=insert:0 | plain preview2=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -264,6 +282,7 @@ codeunit 55832 "LT SQP EB"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | pv=No:'''' | rows=B1,C1,D1,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -338,6 +357,7 @@ codeunit 55833 "LT SQP EC"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -411,6 +431,7 @@ codeunit 55834 "LT SQP ED"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,C1,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -488,6 +509,7 @@ codeunit 55835 "LT SQP EE"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,C1,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -575,6 +597,7 @@ codeunit 55836 "LT SQP EF"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=3 | preview=cur=-2000000001 | rows=B1,B2,D1,INIT | entries=1 | next=4 | preview next=-2000000000 | name after=cur=4 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -652,6 +675,7 @@ codeunit 55837 "LT SQP EG"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -729,6 +753,7 @@ codeunit 55838 "LT SQP CA"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -806,6 +831,7 @@ codeunit 55839 "LT SQP CB"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -876,6 +902,7 @@ codeunit 55840 "LT SQP CC"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -951,6 +978,7 @@ codeunit 55841 "LT SQP CD"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B1X,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1026,6 +1054,7 @@ codeunit 55842 "LT SQP CE"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B1X,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1104,6 +1133,7 @@ codeunit 55843 "LT SQP CF"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,C1,C2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1183,6 +1213,7 @@ codeunit 55844 "LT SQP CG"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,C1,C2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1265,6 +1296,7 @@ codeunit 55845 "LT SQP CH"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B1X,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1344,6 +1376,7 @@ codeunit 55846 "LT SQP CI"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B1X,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1426,6 +1459,7 @@ codeunit 55847 "LT SQP CJ"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=2 | preview=cur=-2000000001 | rows=B1,B1X,B2,C1,C2,INIT | descriptions=none | entries=1,2 | next=3 | preview next=-2000000000 | name after=cur=3 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1516,6 +1550,7 @@ codeunit 55848 "LT SQP CK"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=2 | preview=cur=-2000000001 | rows=B1,B1X,B2,C1,C2,C2X,INIT | descriptions=B1:CKb | entries=1,2 | next=3 | preview next=-2000000000 | name after=cur=3 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1593,6 +1628,7 @@ codeunit 55849 "LT SQP CL"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1670,6 +1706,7 @@ codeunit 55850 "LT SQP CM"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | descriptions=B1:CMa | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1746,6 +1783,7 @@ codeunit 55851 "LT SQP CN"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1826,6 +1864,7 @@ codeunit 55852 "LT SQP CO"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B1X,B1Y,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1901,6 +1940,7 @@ codeunit 55853 "LT SQP CP"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B1X,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -1976,6 +2016,7 @@ codeunit 55854 "LT SQP CQ"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -2051,6 +2092,7 @@ codeunit 55855 "LT SQP CR"
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | preview next=' + Seq.NextAbs(Seq.PreviewName(Name()));
         Actual += ' | name after=' + Seq.State(Name());
         Actual += ' | plain=' + Seq.Plain(Name()) + ' | plain preview=' + Seq.Plain(Seq.PreviewName(Name()));
+        Seq.Remember(Cell, Name(), '', true);
         if Actual <> 'initialized=Yes | name=cur=1 | preview=cur=-2000000001 | rows=B1,B1X,B2,INIT | descriptions=none | entries=1 | next=2 | preview next=-2000000000 | name after=cur=2 | plain=insert:0 | plain preview=insert:-2000000001' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
@@ -2126,6 +2168,7 @@ codeunit 55870 "LT SQP PB1"
         Actual := 'onrun=' + OnRunState;
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB1', Name(), '', false);
         if Actual <> 'onrun=cur=2 plain onrun:1 | name=cur=500 | plain=restart:500 | next=500 | name after=cur=500' then
             Error('OBSERVE %1: %2', 'PB1', Actual);
     end;
@@ -2182,6 +2225,7 @@ codeunit 55871 "LT SQP PB2"
         Actual := 'onrun=' + OnRunState;
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB2', Name(), '', false);
         if Actual <> 'onrun=cur=2 plain onrun:1 | name=missing | plain=none | next=missing | name after=missing' then
             Error('OBSERVE %1: %2', 'PB2', Actual);
     end;
@@ -2237,6 +2281,7 @@ codeunit 55872 "LT SQP PB3"
         Actual := 'onrun=' + OnRunState;
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB3', Name(), '', false);
         if Actual <> 'onrun=cur=2 plain onrun:1 | name=cur=2 | plain=onrun:1 | next=3 | name after=cur=3' then
             Error('OBSERVE %1: %2', 'PB3', Actual);
     end;
@@ -2292,6 +2337,7 @@ codeunit 55873 "LT SQP PB4"
         Actual := 'onrun=' + OnRunState;
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB4', Name(), '', false);
         if Actual <> 'onrun=cur=2 plain onrun:1 | name=cur=2 | plain=onrun:1 | next=3 | name after=cur=3' then
             Error('OBSERVE %1: %2', 'PB4', Actual);
     end;
@@ -2342,6 +2388,7 @@ codeunit 55874 "LT SQP PS1R"
         Initialize();
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name()) + ' | rows=' + Access.Rows();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PS1R', Name(), '', false);
         if Actual <> 'initialized=Yes | name=cur=1 | plain=insert:1 | rows=INIT | next=2 | name after=cur=2' then
             Error('OBSERVE %1: %2', 'PS1R', Actual);
     end;
@@ -2405,6 +2452,7 @@ codeunit 55875 "LT SQP PS2F"
         Initialize();
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name()) + ' | rows=' + Access.Rows();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PS2F', Name(), '', false);
         if Actual <> 'initialized=Yes | name=cur=1 | plain=insert:1 | rows=INIT | next=2 | name after=cur=2' then
             Error('OBSERVE %1: %2', 'PS2F', Actual);
     end;
@@ -2467,6 +2515,7 @@ codeunit 55876 "LT SQP PS2G"
         Initialize();
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name()) + ' | rows=' + Access.Rows();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PS2G', Name(), '', false);
         if Actual <> 'initialized=Yes | name=cur=1 | plain=insert:1 | rows=INIT | next=2 | name after=cur=2' then
             Error('OBSERVE %1: %2', 'PS2G', Actual);
     end;
@@ -2528,6 +2577,7 @@ codeunit 55877 "LT SQP PC13"
         Initialize();
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name()) + ' | rows=' + Access.Rows();
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PC13', Name(), '', false);
         if Actual <> 'initialized=Yes | name=missing | plain=none | rows=INIT | next=missing | name after=missing' then
             Error('OBSERVE %1: %2', 'PC13', Actual);
     end;
@@ -2548,5 +2598,851 @@ codeunit 55877 "LT SQP PC13"
         Access.InsertRow('INIT');
         IsInitialized := true;
         Commit();
+    end;
+}
+
+// PB3x: PB3 with the row written first: a row Modify, then Restart(500), then the test fails without a Commit().
+// PB3xa: changes, then fails. PB3xb: reads the sequence and the plain row and asserts them.
+// OnRun (once per codeunit run) makes the sequence with Insert(Name, 1, 1) and two Next calls (Current 2) and writes the
+// plain row next to it; no Commit().
+codeunit 55878 "LT SQP PB3x"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        if not NumberSequence.Exists(Name()) then begin
+            NumberSequence.Insert(Name(), 1, 1);
+            Seq.MarkPlain(Name(), 'onrun', 1);
+            if NumberSequence.Next(Name()) = 0 then;
+            if NumberSequence.Next(Name()) = 0 then;
+        end;
+        OnRunState := Seq.State(Name()) + ' plain ' + Seq.Plain(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+        OnRunState: Text;
+
+    [Test]
+    procedure PB3xa_ChangesThenFails()
+    var
+        Name: Text;
+    begin
+        Name := Name();
+        Seq.MarkPlain(Name, 'restart', 500);
+        NumberSequence.Restart(Name, 500);
+        Error('PB3xa fails on purpose');
+    end;
+
+    [Test]
+    procedure PB3xb_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'onrun=' + OnRunState;
+        Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB3x', Name(), '', false);
+        if Actual <> 'onrun=cur=2 plain onrun:1 | name=cur=2 | plain=onrun:1 | next=3 | name after=cur=3' then
+            Error('OBSERVE %1: %2', 'PB3x', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPB3x' + Token);
+    end;
+}
+
+// PB4x: PB4 with the row written first: a row Delete, then NumberSequence.Delete, then the test fails without a Commit().
+// PB4xa: changes, then fails. PB4xb: reads the sequence and the plain row and asserts them.
+// OnRun (once per codeunit run) makes the sequence with Insert(Name, 1, 1) and two Next calls (Current 2) and writes the
+// plain row next to it; no Commit().
+codeunit 55879 "LT SQP PB4x"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        if not NumberSequence.Exists(Name()) then begin
+            NumberSequence.Insert(Name(), 1, 1);
+            Seq.MarkPlain(Name(), 'onrun', 1);
+            if NumberSequence.Next(Name()) = 0 then;
+            if NumberSequence.Next(Name()) = 0 then;
+        end;
+        OnRunState := Seq.State(Name()) + ' plain ' + Seq.Plain(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+        OnRunState: Text;
+
+    [Test]
+    procedure PB4xa_ChangesThenFails()
+    var
+        Name: Text;
+    begin
+        Name := Name();
+        Seq.DeletePlain(Name);
+        NumberSequence.Delete(Name);
+        Error('PB4xa fails on purpose');
+    end;
+
+    [Test]
+    procedure PB4xb_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'onrun=' + OnRunState;
+        Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB4x', Name(), '', false);
+        if Actual <> 'onrun=cur=2 plain onrun:1 | name=cur=2 | plain=onrun:1 | next=3 | name after=cur=3' then
+            Error('OBSERVE %1: %2', 'PB4x', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPB4x' + Token);
+    end;
+}
+
+// PC13x: PC13 with the row written first: the failed test inserts the plain row, then inserts the sequence and takes a number, and fails with no Commit().
+// PC13xa: Initialize only. PC13xb: fails on purpose. PC13xc: reads the sequence, the plain row and the rows and asserts them.
+codeunit 55880 "LT SQP PC13x"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Access: Codeunit "LT SQP Access";
+        IsInitialized: Boolean;
+        Token: Text;
+
+    [Test]
+    procedure PC13xa_Earlier()
+    begin
+        Initialize();
+    end;
+
+    [Test]
+    procedure PC13xb_FailsOnPurpose()
+    begin
+        Initialize();
+        Seq.MarkPlain(Name(), 'insert', 1);
+        NumberSequence.Insert(Name(), 1, 1);
+        if NumberSequence.Next(Name()) = 0 then;
+        Error('PC13xb fails on purpose');
+    end;
+
+    [Test]
+    procedure PC13xc_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'initialized=' + Format(IsInitialized);
+        Initialize();
+        Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name()) + ' | rows=' + Access.Rows();
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PC13x', Name(), '', false);
+        if Actual <> 'initialized=Yes | name=missing | plain=none | rows=INIT | next=missing | name after=missing' then
+            Error('OBSERVE %1: %2', 'PC13x', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPC13x' + Token);
+    end;
+
+    // The first call deletes the rows of earlier cells, writes the INIT row and commits; later calls do nothing.
+    // Token: a number sequence outlives the app and the run, so the name carries a token made once per codeunit run.
+    local procedure Initialize()
+    begin
+        if IsInitialized then
+            exit;
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        Access.DeleteAllRows();
+        Access.InsertRow('INIT');
+        IsInitialized := true;
+        Commit();
+    end;
+}
+
+// PB3n: B3 with a row only in the failed test: OnRun writes no row; the test writes the row (Insert), then Restart(500), then fails without a Commit().
+// PB3na: changes, then fails. PB3nb: reads the sequence and the plain row and asserts them.
+// OnRun (once per codeunit run) makes the sequence with Insert(Name, 1, 1) and two Next calls (Current 2) and writes no
+// row and reads no table; no Commit().
+codeunit 55881 "LT SQP PB3n"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        if not NumberSequence.Exists(Name()) then begin
+            NumberSequence.Insert(Name(), 1, 1);
+            if NumberSequence.Next(Name()) = 0 then;
+            if NumberSequence.Next(Name()) = 0 then;
+        end;
+        OnRunState := Seq.State(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+        OnRunState: Text;
+
+    [Test]
+    procedure PB3na_ChangesThenFails()
+    var
+        Name: Text;
+    begin
+        Name := Name();
+        Seq.MarkPlain(Name, 'restart', 500);
+        NumberSequence.Restart(Name, 500);
+        Error('PB3na fails on purpose');
+    end;
+
+    [Test]
+    procedure PB3nb_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'onrun=' + OnRunState;
+        Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB3n', Name(), '', false);
+        if Actual <> 'onrun=cur=2 | name=cur=2 | plain=none | next=3 | name after=cur=3' then
+            Error('OBSERVE %1: %2', 'PB3n', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPB3n' + Token);
+    end;
+}
+
+// PB3o: B3 with a row only in OnRun: the failed test calls Restart(500) and writes no row, then fails without a Commit().
+// PB3oa: changes, then fails. PB3ob: reads the sequence and the plain row and asserts them.
+// OnRun (once per codeunit run) makes the sequence with Insert(Name, 1, 1) and two Next calls (Current 2) and writes the
+// plain row next to it; no Commit().
+codeunit 55882 "LT SQP PB3o"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        if not NumberSequence.Exists(Name()) then begin
+            NumberSequence.Insert(Name(), 1, 1);
+            Seq.MarkPlain(Name(), 'onrun', 1);
+            if NumberSequence.Next(Name()) = 0 then;
+            if NumberSequence.Next(Name()) = 0 then;
+        end;
+        OnRunState := Seq.State(Name()) + ' plain ' + Seq.Plain(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+        OnRunState: Text;
+
+    [Test]
+    procedure PB3oa_ChangesThenFails()
+    var
+        Name: Text;
+    begin
+        Name := Name();
+        NumberSequence.Restart(Name, 500);
+        Error('PB3oa fails on purpose');
+    end;
+
+    [Test]
+    procedure PB3ob_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'onrun=' + OnRunState;
+        Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB3o', Name(), '', false);
+        if Actual <> 'onrun=cur=2 plain onrun:1 | name=cur=500 | plain=onrun:1 | next=500 | name after=cur=500' then
+            Error('OBSERVE %1: %2', 'PB3o', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPB3o' + Token);
+    end;
+}
+
+// PB4n: B4 with a row only in the failed test: OnRun writes no row; the test writes the row (Insert), then NumberSequence.Delete, then fails without a Commit().
+// PB4na: changes, then fails. PB4nb: reads the sequence and the plain row and asserts them.
+// OnRun (once per codeunit run) makes the sequence with Insert(Name, 1, 1) and two Next calls (Current 2) and writes no
+// row and reads no table; no Commit().
+codeunit 55883 "LT SQP PB4n"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        if not NumberSequence.Exists(Name()) then begin
+            NumberSequence.Insert(Name(), 1, 1);
+            if NumberSequence.Next(Name()) = 0 then;
+            if NumberSequence.Next(Name()) = 0 then;
+        end;
+        OnRunState := Seq.State(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+        OnRunState: Text;
+
+    [Test]
+    procedure PB4na_ChangesThenFails()
+    var
+        Name: Text;
+    begin
+        Name := Name();
+        Seq.MarkPlain(Name, 'delete', 0);
+        NumberSequence.Delete(Name);
+        Error('PB4na fails on purpose');
+    end;
+
+    [Test]
+    procedure PB4nb_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'onrun=' + OnRunState;
+        Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB4n', Name(), '', false);
+        if Actual <> 'onrun=cur=2 | name=cur=2 | plain=none | next=3 | name after=cur=3' then
+            Error('OBSERVE %1: %2', 'PB4n', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPB4n' + Token);
+    end;
+}
+
+// PB4o: B4 with a row only in OnRun: the failed test calls NumberSequence.Delete and writes no row, then fails without a Commit().
+// PB4oa: changes, then fails. PB4ob: reads the sequence and the plain row and asserts them.
+// OnRun (once per codeunit run) makes the sequence with Insert(Name, 1, 1) and two Next calls (Current 2) and writes the
+// plain row next to it; no Commit().
+codeunit 55884 "LT SQP PB4o"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        if not NumberSequence.Exists(Name()) then begin
+            NumberSequence.Insert(Name(), 1, 1);
+            Seq.MarkPlain(Name(), 'onrun', 1);
+            if NumberSequence.Next(Name()) = 0 then;
+            if NumberSequence.Next(Name()) = 0 then;
+        end;
+        OnRunState := Seq.State(Name()) + ' plain ' + Seq.Plain(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+        OnRunState: Text;
+
+    [Test]
+    procedure PB4oa_ChangesThenFails()
+    var
+        Name: Text;
+    begin
+        Name := Name();
+        NumberSequence.Delete(Name);
+        Error('PB4oa fails on purpose');
+    end;
+
+    [Test]
+    procedure PB4ob_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'onrun=' + OnRunState;
+        Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.Remember('PB4o', Name(), '', false);
+        if Actual <> 'onrun=cur=2 plain onrun:1 | name=missing | plain=onrun:1 | next=missing | name after=missing' then
+            Error('OBSERVE %1: %2', 'PB4o', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPB4o' + Token);
+    end;
+}
+
+// PB3z: control, a copy of B3 of SqCommitFail.al with no plain row and no table access anywhere: OnRun makes the sequence, the failed test calls Restart(500) and fails without a Commit(); the reading test reads only the sequence.
+// PB3za: changes, then fails. PB3zb: reads the sequence and asserts it.
+// OnRun (once per codeunit run) makes the sequence with Insert(Name, 1, 1) and two Next calls (Current 2) and writes no
+// row and reads no table; no Commit().
+codeunit 55885 "LT SQP PB3z"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        if not NumberSequence.Exists(Name()) then begin
+            NumberSequence.Insert(Name(), 1, 1);
+            if NumberSequence.Next(Name()) = 0 then;
+            if NumberSequence.Next(Name()) = 0 then;
+        end;
+        OnRunState := Seq.State(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+        OnRunState: Text;
+
+    [Test]
+    procedure PB3za_ChangesThenFails()
+    var
+        Name: Text;
+    begin
+        Name := Name();
+        NumberSequence.Restart(Name, 500);
+        Error('PB3za fails on purpose');
+    end;
+
+    [Test]
+    procedure PB3zb_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'onrun=' + OnRunState;
+        Actual += ' | name=' + Seq.State(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.RememberSeqOnly('PB3z', Name());
+        if Actual <> 'onrun=cur=2 | name=cur=500 | next=500 | name after=cur=500' then
+            Error('OBSERVE %1: %2', 'PB3z', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPB3z' + Token);
+    end;
+}
+
+// PB4z: control, a copy of B4 of SqCommitFail.al with no plain row and no table access anywhere: OnRun makes the sequence, the failed test deletes it and fails without a Commit(); the reading test reads only the sequence.
+// PB4za: changes, then fails. PB4zb: reads the sequence and asserts it.
+// OnRun (once per codeunit run) makes the sequence with Insert(Name, 1, 1) and two Next calls (Current 2) and writes no
+// row and reads no table; no Commit().
+codeunit 55886 "LT SQP PB4z"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        if not NumberSequence.Exists(Name()) then begin
+            NumberSequence.Insert(Name(), 1, 1);
+            if NumberSequence.Next(Name()) = 0 then;
+            if NumberSequence.Next(Name()) = 0 then;
+        end;
+        OnRunState := Seq.State(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+        OnRunState: Text;
+
+    [Test]
+    procedure PB4za_ChangesThenFails()
+    var
+        Name: Text;
+    begin
+        Name := Name();
+        NumberSequence.Delete(Name);
+        Error('PB4za fails on purpose');
+    end;
+
+    [Test]
+    procedure PB4zb_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'onrun=' + OnRunState;
+        Actual += ' | name=' + Seq.State(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.RememberSeqOnly('PB4z', Name());
+        if Actual <> 'onrun=cur=2 | name=missing | next=missing | name after=missing' then
+            Error('OBSERVE %1: %2', 'PB4z', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPB4z' + Token);
+    end;
+}
+
+// PC13z: control, a copy of C13 of SqCommitFail.al with no plain row and no table access anywhere: the first test inserts
+// the sequence, takes a number and fails with no Commit(); the next test reads only the sequence.
+codeunit 55887 "LT SQP PC13z"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Seq: Codeunit "LT SQP Seq";
+        Token: Text;
+
+    [Test]
+    procedure PC13za_InsertsFails()
+    begin
+        Token := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10);
+        NumberSequence.Insert(Name(), 1, 1);
+        if NumberSequence.Next(Name()) = 0 then;
+        Error('PC13za fails on purpose');
+    end;
+
+    [Test]
+    procedure PC13zb_ReadsAndAsserts()
+    var
+        Actual: Text;
+    begin
+        Actual := 'name=' + Seq.State(Name());
+        Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
+        Seq.RememberSeqOnly('PC13z', Name());
+        if Actual <> 'name=missing | next=missing | name after=missing' then
+            Error('OBSERVE %1: %2', 'PC13z', Actual);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQPPC13z' + Token);
+    end;
+}
+
+// The later reading of every cell above: what a later test codeunit sees of the cell's sequence and its plain row, after
+// the cell codeunit ended (it runs after them, a higher id). Test A reads every cell remembered in "LT SQP Log", in the
+// order the cells ran: state, plain row (not for the controls PB3z, PB4z and PC13z), (preview state and row,) (second
+// sequence and its row,) then the number Next gives. The tests after it assert one cell each; a failure message carries what was observed.
+codeunit 55899 "LT SQP Reader"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Log: Codeunit "LT SQP Log";
+        Seq: Codeunit "LT SQP Seq";
+
+    // Runs first. The first loop reads the state of every cell's sequence before this test touches any table; the
+    // second reads the plain rows (and the preview and second sequences) and then takes a number with Next.
+    [Test]
+    procedure A_ReadsInLaterCodeunit()
+    var
+        States: Dictionary of [Text, Text];
+        Cell: Text;
+        Reading: Text;
+    begin
+        foreach Cell in Log.Cells() do
+            States.Set(Cell, Seq.State(Log.Name(Cell)));
+        foreach Cell in Log.Cells() do begin
+            Reading := 'name=' + States.Get(Cell);
+            if Log.WithPlain(Cell) then
+                Reading += ' | plain=' + Seq.Plain(Log.Name(Cell));
+            if Log.WithPreview(Cell) then
+                Reading += ' | preview=' + Seq.State(Seq.PreviewName(Log.Name(Cell))) +
+                    ' | plain preview=' + Seq.Plain(Seq.PreviewName(Log.Name(Cell)));
+            if Log.Name2(Cell) <> '' then
+                Reading += ' | name2=' + Seq.State(Log.Name2(Cell)) + ' | plain2=' + Seq.Plain(Log.Name2(Cell));
+            Reading += ' | next=' + Seq.NextAbs(Log.Name(Cell));
+            Log.Put(Cell, Reading);
+        end;
+    end;
+
+    [Test]
+    procedure MA_Later()
+    begin
+        Check('MA', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure EA_Later()
+    begin
+        Check('EA', 'name=missing | plain=none | preview=missing | plain preview=none | name2=missing | plain2=none | next=missing');
+    end;
+
+    [Test]
+    procedure EB_Later()
+    begin
+        Check('EB', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure EC_Later()
+    begin
+        Check('EC', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure ED_Later()
+    begin
+        Check('ED', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure EE_Later()
+    begin
+        Check('EE', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure EF_Later()
+    begin
+        Check('EF', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CA_Later()
+    begin
+        Check('CA', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CB_Later()
+    begin
+        Check('CB', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CC_Later()
+    begin
+        Check('CC', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CD_Later()
+    begin
+        Check('CD', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CE_Later()
+    begin
+        Check('CE', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CF_Later()
+    begin
+        Check('CF', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CG_Later()
+    begin
+        Check('CG', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CH_Later()
+    begin
+        Check('CH', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CI_Later()
+    begin
+        Check('CI', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CJ_Later()
+    begin
+        Check('CJ', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CK_Later()
+    begin
+        Check('CK', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CL_Later()
+    begin
+        Check('CL', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CM_Later()
+    begin
+        Check('CM', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CN_Later()
+    begin
+        Check('CN', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CO_Later()
+    begin
+        Check('CO', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CP_Later()
+    begin
+        Check('CP', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CQ_Later()
+    begin
+        Check('CQ', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure CR_Later()
+    begin
+        Check('CR', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB1_Later()
+    begin
+        Check('PB1', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB2_Later()
+    begin
+        Check('PB2', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB3_Later()
+    begin
+        Check('PB3', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB4_Later()
+    begin
+        Check('PB4', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PS1R_Later()
+    begin
+        Check('PS1R', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PS2F_Later()
+    begin
+        Check('PS2F', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PS2G_Later()
+    begin
+        Check('PS2G', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PC13_Later()
+    begin
+        Check('PC13', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB3x_Later()
+    begin
+        Check('PB3x', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB4x_Later()
+    begin
+        Check('PB4x', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PC13x_Later()
+    begin
+        Check('PC13x', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB3n_Later()
+    begin
+        Check('PB3n', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB3o_Later()
+    begin
+        Check('PB3o', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB4n_Later()
+    begin
+        Check('PB4n', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB4o_Later()
+    begin
+        Check('PB4o', 'name=missing | plain=none | next=missing');
+    end;
+
+    [Test]
+    procedure PB3z_Later()
+    begin
+        Check('PB3z', 'name=missing | next=missing');
+    end;
+
+    [Test]
+    procedure PB4z_Later()
+    begin
+        Check('PB4z', 'name=missing | next=missing');
+    end;
+
+    [Test]
+    procedure PC13z_Later()
+    begin
+        Check('PC13z', 'name=missing | next=missing');
+    end;
+
+    local procedure Check(Cell: Text; Expected: Text)
+    var
+        Actual: Text;
+    begin
+        Actual := Log.Get(Cell);
+        if Actual <> Expected then
+            Error('OBSERVE %1: %2', Cell + '_later', Actual);
     end;
 }

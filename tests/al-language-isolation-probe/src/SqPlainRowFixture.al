@@ -1,10 +1,12 @@
 namespace ALLanguage.IsolationProbe;
 
+// singleinstance-shared-on-purpose: "LT SQP Log" (55818) is written by the cell codeunits 55830-55880 and read by "LT SQP Reader" (55899) in a later one; that is the measurement.
+
 // Fixtures of the plain-row premise check (SqPlainRow.al, AL Runner issue 9473). Copies of SqMixedAccessFixture.al,
 // SqTestPageFixture.al and SqCalledCommitFixture.al under new ids (55800..) and names ("LT SQP ...", "LT SQPC ..."),
-// so the original cells stay as they are. One change: "LT SQP Seq" writes a row of "LT SQP Plain", keyed by the
-// sequence name, right after each NumberSequence.Insert and Restart it makes (MarkPlain), and reads it back (Plain).
-// "LT SQP Access".DeleteAllRows also empties "LT SQP Plain". Shapes only; no Microsoft code.
+// so the original cells stay as they are. Changes: "LT SQP Seq" writes a row of "LT SQP Plain", keyed by the sequence
+// name, right after each NumberSequence.Insert and Restart it makes (MarkPlain), reads it back (Plain), and remembers each
+// cell's sequence names in "LT SQP Log" for the later reading (Remember). Shapes only; no Microsoft code.
 // local object: the tests commit, fail on purpose and read the tables in a later test of the same codeunit.
 
 // A plain table row written next to each sequence insert, restart or delete: its fate is compared with the sequence's.
@@ -26,6 +28,76 @@ table 55817 "LT SQP Plain"
     }
 }
 
+
+// The log of the later reading. SingleInstance: its state is not part of any transaction, so no rollback of a test or a
+// test codeunit erases it, and "LT SQP Reader" (55899 in SqPlainRow.al) finds the sequence names of every cell in a
+// later test codeunit of the same session. Each cell's reading test remembers its names (Seq.Remember).
+codeunit 55818 "LT SQP Log"
+{
+    SingleInstance = true;
+
+    procedure Remember(Cell: Text; Name: Text; Name2: Text; WithPreview: Boolean)
+    begin
+        RememberSeq(Cell, Name, Name2, WithPreview, true);
+    end;
+
+    // WithPlain = false: the later reading touches no table for this cell (the controls PB3z, PB4z and PC13z).
+    procedure RememberSeq(Cell: Text; Name: Text; Name2: Text; WithPreview: Boolean; WithPlain: Boolean)
+    begin
+        if not CellOrder.Contains(Cell) then
+            CellOrder.Add(Cell);
+        Names.Set(Cell, Name);
+        Names2.Set(Cell, Name2);
+        Previews.Set(Cell, WithPreview);
+        Plains.Set(Cell, WithPlain);
+    end;
+
+    procedure Cells(): List of [Text]
+    begin
+        exit(CellOrder);
+    end;
+
+    procedure Name(Cell: Text): Text
+    begin
+        exit(Names.Get(Cell));
+    end;
+
+    procedure Name2(Cell: Text): Text
+    begin
+        exit(Names2.Get(Cell));
+    end;
+
+    procedure WithPreview(Cell: Text): Boolean
+    begin
+        exit(Previews.Get(Cell));
+    end;
+
+    procedure WithPlain(Cell: Text): Boolean
+    begin
+        exit(Plains.Get(Cell));
+    end;
+
+    procedure Put(Cell: Text; Reading: Text)
+    begin
+        Readings.Set(Cell, Reading);
+    end;
+
+    // The reading of the cell, or '<not remembered>' when its reading test never ran.
+    procedure Get(Cell: Text): Text
+    begin
+        if Readings.ContainsKey(Cell) then
+            exit(Readings.Get(Cell));
+        exit('<not remembered>');
+    end;
+
+    var
+        CellOrder: List of [Text];
+        Names: Dictionary of [Text, Text];
+        Names2: Dictionary of [Text, Text];
+        Previews: Dictionary of [Text, Boolean];
+        Plains: Dictionary of [Text, Boolean];
+        Readings: Dictionary of [Text, Text];
+}
 
 // Fixtures of the number-sequence probe with mixed access kinds between two transaction ends (SqMixedAccess.al, AL Runner
 // issue 8972). Extends SqFailedSeq.al and SqExistingRestart.al, whose stretches between commits hold one access kind.
@@ -401,6 +473,22 @@ codeunit 55806 "LT SQP Seq"
         exit(Plain.Kind + ':' + Format(Plain.Value));
     end;
 
+    // Remembers the cell's sequence names in "LT SQP Log" for the later reading of "LT SQP Reader".
+    procedure Remember(Cell: Text; Name: Text; Name2: Text; WithPreview: Boolean)
+    var
+        Log: Codeunit "LT SQP Log";
+    begin
+        Log.Remember(Cell, Name, Name2, WithPreview);
+    end;
+
+    // The same for a control cell: the later reading reads only its sequence, no table.
+    procedure RememberSeqOnly(Cell: Text; Name: Text)
+    var
+        Log: Codeunit "LT SQP Log";
+    begin
+        Log.RememberSeq(Cell, Name, '', false, false);
+    end;
+
     var
         LastCreateKind: Text;
 }
@@ -568,10 +656,8 @@ codeunit 55807 "LT SQP Access"
         Row: Record "LT SQP Row";
         Entry: Record "LT SQP Entry";
         Entry2: Record "LT SQP Entry2";
-        Plain: Record "LT SQP Plain";
     begin
         Row.DeleteAll();
-        Plain.DeleteAll();
         Entry.DeleteAll();
         Entry2.DeleteAll();
     end;
