@@ -880,6 +880,28 @@ codeunit 73339 "LT SQH Install"
         Make('LTSQHE4', false);
         Make('LTSQHE5', false);
         Make('LTSQHE1C', false);
+        // SeqNextTryDefault.al: company-specific (Insert(Name, 1, 1), as the No. Series implementation makes them), no Next taken.
+        MakeDefault('LTSQTL1');
+        MakeDefault('LTSQTL1F');
+        MakeDefault('LTSQTL1D');
+        MakeDefault('LTSQTL1C');
+        MakeDefault('LTSQTL2');
+        MakeDefault('LTSQTL2F');
+        MakeDefault('LTSQTL3');
+        MakeDefault('LTSQTL3F');
+        MakeDefault('LTSQTL4');
+        MakeDefault('LTSQTL4F');
+        MakeDefault('LTSQTL5');
+        MakeDefault('LTSQTL5F');
+        MakeDefault('LTSQTL6');
+        MakeDefault('LTSQTL6F');
+    end;
+
+    local procedure MakeDefault(Name: Text)
+    begin
+        if NumberSequence.Exists(Name) then
+            exit;
+        NumberSequence.Insert(Name, 1, 1);
     end;
 
     local procedure Make(Name: Text; CompanyWide: Boolean)
