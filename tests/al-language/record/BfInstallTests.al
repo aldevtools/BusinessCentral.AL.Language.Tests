@@ -13,9 +13,12 @@
 //      the same inside this app's install code as later in a test.
 //   P4 the fixture app's subscribers ran only at its own install (3 rows). P5 the fixture app's whole install ended before this app's install began.
 //   P6 per company, all install routines of the app run in one sequence: install codeunit triggers and subscribers are not grouped by kind ("LT BF Install Late"
-//      runs between the two subscriber codeunits), not by name ("LT BF Z Subs" runs before "LT BF A Subs") and not by ascending object id (60445, 60618 and
-//      60894 run after 81255). The rule behind the sequence is not known; the same sequence repeats in each company and (for the routines that have one) in
-//      the per-database part. One company completes before the next; the per-database part runs last.
+//      runs between the two subscriber codeunits) and not by name ("LT BF Z Subs" runs before "LT BF A Subs"). The rule behind the sequence is not known; the
+//      same sequence repeats in each company and (for the routines that have one) in the per-database part. One company completes before the next; the
+//      per-database part runs last. The sequence depends on what other install code of the app does: before install-upgrade/testrunner-install (al-runner
+//      issue 9793) the rows of 60445, 60618 and 60894 came after those of 81253-81255; with that install codeunit ("LT TRI Install", 76560) they come
+//      between its first cell and its first test runner run, and 81253-81255 after its last cell. With its two triggers emptied (measured locally on 29.0),
+//      the earlier order came back, so the extra codeunit alone does not change it.
 //   P7 CompanyName() is empty in the per-database part (subscriber and install codeunit); IsEmpty and FindFirst of a per-company table fail with
 //      'You must choose a company before you can access the "<table>" table.', GetLastErrorCode 'DB:Ok'.
 //   P8 one session for the whole install of this app, another for the fixture app's, neither is the test session; execution context Install; a SingleInstance
@@ -236,7 +239,7 @@ codeunit 81257 "LT BF Install Tests"
                     AddPoint(Versions, Labels, BeiSetup.SystemRowVersion, 'BEI Installer OnInstallAppPerCompany (' + Tag(Company.Name) + ')');
             until Company.Next() = 0;
         Observer.Observe('order', InVersionOrder(Versions, Labels));
-        Observer.Expect('order', 'fixture subs OnInstallAppPerCompany (session company);fixture subs OnInstallAppPerCompany (other company);fixture subs OnInstallAppPerDatabase (blank);PeV subs OnInstallAppPerCompany (session company);Z Subs OnInstallAppPerCompany (session company);Install Late OnInstallAppPerCompany (session company);A Subs OnInstallAppPerCompany (session company);Install StartSession Probe OnInstallAppPerCompany (session company);Install Seeder OnInstallAppPerCompany (session company);BEI Installer OnInstallAppPerCompany (session company);PeV subs OnInstallAppPerCompany (other company);Z Subs OnInstallAppPerCompany (other company);Install Late OnInstallAppPerCompany (other company);A Subs OnInstallAppPerCompany (other company);Install StartSession Probe OnInstallAppPerCompany (other company);Install Seeder OnInstallAppPerCompany (other company);BEI Installer OnInstallAppPerCompany (other company);PeV subs OnInstallAppPerDatabase (blank);Z Subs OnInstallAppPerDatabase (blank);Install Late OnInstallAppPerDatabase (blank);A Subs OnInstallAppPerDatabase (blank);Install Seeder OnInstallAppPerDatabase;');
+        Observer.Expect('order', 'fixture subs OnInstallAppPerCompany (session company);fixture subs OnInstallAppPerCompany (other company);fixture subs OnInstallAppPerDatabase (blank);PeV subs OnInstallAppPerCompany (session company);Install StartSession Probe OnInstallAppPerCompany (session company);Install Seeder OnInstallAppPerCompany (session company);BEI Installer OnInstallAppPerCompany (session company);Z Subs OnInstallAppPerCompany (session company);Install Late OnInstallAppPerCompany (session company);A Subs OnInstallAppPerCompany (session company);PeV subs OnInstallAppPerCompany (other company);Install StartSession Probe OnInstallAppPerCompany (other company);Install Seeder OnInstallAppPerCompany (other company);BEI Installer OnInstallAppPerCompany (other company);Z Subs OnInstallAppPerCompany (other company);Install Late OnInstallAppPerCompany (other company);A Subs OnInstallAppPerCompany (other company);PeV subs OnInstallAppPerDatabase (blank);Install Seeder OnInstallAppPerDatabase;Z Subs OnInstallAppPerDatabase (blank);Install Late OnInstallAppPerDatabase (blank);A Subs OnInstallAppPerDatabase (blank);');
         Observer.Verify();
     end;
 
