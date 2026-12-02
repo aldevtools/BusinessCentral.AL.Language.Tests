@@ -485,6 +485,46 @@ page 81766 "LT XRM SpecEquip Card"
     }
 }
 
+tableextension 81810 "LT XRM XA Order Ext" extends "XA XRM Order"
+{
+    trigger OnBeforeInsert()
+    begin
+        LogTrigger('L.BI');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('L.I');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('L.AI');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        LogTrigger('L.BD');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('L.D');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('L.AD');
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        Log.Add(TriggerName + ' x=' + xRec.Name);
+    end;
+}
+
 codeunit 81773 "LT XRM Apps Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"XA XRM Multi4", 'OnBeforeInsertEvent', '', false, false)]

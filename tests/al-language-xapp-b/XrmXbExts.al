@@ -336,3 +336,43 @@ tableextension 81789 "XB XRM SpecEquip Ext" extends "Special Equipment"
     end;
 }
 
+
+tableextension 81805 "XB XRM Order Ext" extends "XA XRM Order"
+{
+    trigger OnBeforeInsert()
+    begin
+        LogTrigger('B.BI');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('B.I');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('B.AI');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        LogTrigger('B.BD');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('B.D');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('B.AD');
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        Log.Add(TriggerName + ' x=' + xRec.Name);
+    end;
+}

@@ -1857,4 +1857,43 @@ codeunit 81776 "LT XRM Apps Tests"
         Observer.Expect('stored', 'Yes XRM5/P');
         Observer.Verify();
     end;
+
+    // Added in review round 1: the order of the extension triggers of "XA XRM Order" (XApp A), extended by B, D, M and F (no
+    // dependency path between them), C (depends on B and D) and the main app (L). See XApp A's XrmXaObjects.al for the
+    // order each candidate rule predicts.
+
+    [Test]
+    procedure Insert_True_XAOrder_SixApps()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA XRM Order";
+    begin
+        Row.DeleteAll();
+        Log.Reset();
+        Row.Init();
+        Row."Entry No." := 1;
+        Row.Name := 'N';
+        Row.Insert(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Delete_True_XAOrder_SixApps()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "XA XRM Order";
+    begin
+        Row.DeleteAll();
+        Row.Init();
+        Row."Entry No." := 1;
+        Row.Name := 'N';
+        Row.Insert(false);
+        Log.Reset();
+        Row.Get(1);
+        Row.Name := 'CHG';
+        Row.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
 }

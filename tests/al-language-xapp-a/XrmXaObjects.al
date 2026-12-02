@@ -189,3 +189,38 @@ codeunit 81782 "XA XRM Log"
         exit(A + '/' + B + '/' + C);
     end;
 }
+
+// "XA XRM Order" (81804): the table of the cross-app order cells. Extended by B (81805), D (81806), M (81807), F (81808), C (81809)
+// and the main app (81810). B, D, M and F depend on A only, not on each other; C depends on A, B and D; the main app on A, B and C.
+// Every trigger logs '<app letter>.<trigger>' into "XA XRM Log". Candidate rules for the apps without a dependency path (B, D, M, F),
+// app ids and publishers in their app.json files:
+//   app id as text: M B D F    app name: B D F M    publisher ascending: M D F B    publish order of CI: D B M F
+table 81804 "XA XRM Order"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Name; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        Log.Add('T.I x=' + xRec.Name);
+    end;
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        Log.Add('T.D x=' + xRec.Name);
+    end;
+}

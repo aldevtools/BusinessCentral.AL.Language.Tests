@@ -138,3 +138,43 @@ tableextension 81791 "XC XRM StdText Ext" extends "Standard Text"
     end;
 }
 
+
+tableextension 81809 "XC XRM Order Ext" extends "XA XRM Order"
+{
+    trigger OnBeforeInsert()
+    begin
+        LogTrigger('C.BI');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('C.I');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('C.AI');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        LogTrigger('C.BD');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('C.D');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('C.AD');
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        Log.Add(TriggerName + ' x=' + xRec.Name);
+    end;
+}

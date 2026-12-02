@@ -53,6 +53,9 @@ table 81750 "LT XRM Three"
             'filters':
                 Line += ' xf=[' + xRec.GetFilters() + '] rf=[' + GetFilters() + '] xk=' + xRec.CurrentKey() + ' rk=' + CurrentKey() +
                     ' xa=' + Format(xRec.Ascending()) + ' xg=' + Format(xRec.FilterGroup());
+            'marks':
+                Line += ' xmo=' + Format(xRec.MarkedOnly()) + ' rmo=' + Format(MarkedOnly()) + ' xmk=' + Format(xRec.Mark()) + ' rmk=' + Format(Mark()) +
+                    ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
         end;
         Log.Add(Line);
     end;
@@ -145,6 +148,9 @@ tableextension 81751 "LT XRM Three Ext 1" extends "LT XRM Three"
                 end;
             'count':
                 Line += ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
+            'marks':
+                Line += ' xmo=' + Format(xRec.MarkedOnly()) + ' rmo=' + Format(MarkedOnly()) + ' xmk=' + Format(xRec.Mark()) + ' rmk=' + Format(Mark()) +
+                    ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
         end;
         Log.Add(Line);
     end;
@@ -211,6 +217,9 @@ tableextension 81752 "LT XRM Three Ext 2" extends "LT XRM Three"
                 end;
             'count':
                 Line += ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
+            'marks':
+                Line += ' xmo=' + Format(xRec.MarkedOnly()) + ' rmo=' + Format(MarkedOnly()) + ' xmk=' + Format(xRec.Mark()) + ' rmk=' + Format(Mark()) +
+                    ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
         end;
         Log.Add(Line);
     end;
@@ -277,6 +286,9 @@ tableextension 81753 "LT XRM Three Ext 3" extends "LT XRM Three"
                 end;
             'count':
                 Line += ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
+            'marks':
+                Line += ' xmo=' + Format(xRec.MarkedOnly()) + ' rmo=' + Format(MarkedOnly()) + ' xmk=' + Format(xRec.Mark()) + ' rmk=' + Format(Mark()) +
+                    ' xc=' + Format(xRec.Count()) + ' rc=' + Format(Count());
         end;
         Log.Add(Line);
     end;
