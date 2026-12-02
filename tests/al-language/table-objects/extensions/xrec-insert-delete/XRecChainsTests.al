@@ -22,7 +22,8 @@
 //   C2 (the codeunit's copy after its change). Sales Line fields: Type|Document No./Line No.|No.|Quantity|Description 2. Customer
 //   fields: No.|Name|VAT Registration No.|whether Last Date Modified is empty. Each test asserts the number of log lines, so it fails
 //   when its chain did not run.
-// Facts (BC 27.5, 28.5 and 29.0 gave the same values in a standalone app with all objects in one app):
+// Facts (BC 27.5, 28.5 and 29.0 gave the same values in a standalone app with all objects in one app; the corpus app set gave the
+//   same values; the extension and its codeunits are in XApp A, the subscriber and the tests in this app):
 //   - Chain A: in OnInsert xRec is the record as the caller passed it to Insert(true); in OnModify it is the record as passed to
 //     Modify(true) (the new values, not the stored row), also after a Validate on the caller's record; in OnDelete it is the row as
 //     Get read it. The codeunit, the var parameter and the second procedure read the same values. Quantity 0 gives Flag = No.
@@ -125,7 +126,11 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Insert(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'I r=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|5|CALLER flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -140,7 +145,11 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Insert(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'I r=G/L Account|XWC100/10000|XWCGL|0|CALLER');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|0|CALLER flag=No');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|0|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -157,7 +166,11 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Modify(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'M r=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|7|NEW flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -174,7 +187,11 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Modify(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'M r=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|7|NEW flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -189,7 +206,11 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Delete(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'D r=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|5|OLD flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -204,7 +225,11 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Insert(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'I r=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Expect('l2', 'P x=G/L Account|XWC100/10000|XWCGL|5|CALLER flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -221,7 +246,11 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Modify(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'M r=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Expect('l2', 'P x=G/L Account|XWC100/10000|XWCGL|7|NEW flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -236,7 +265,11 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Delete(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'D r=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Expect('l2', 'P x=G/L Account|XWC100/10000|XWCGL|5|OLD flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -251,7 +284,14 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Insert(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'I r=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|5|CALLER flag=Yes');
+        Observer.Expect('l3', 'C2 x=G/L Account|XWC100/10000|XWCGL|99|CU');
+        Observer.Expect('l4', 'P x=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Expect('l5', 'Q x=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Expect('l6', 'T2 x=G/L Account|XWC100/10000|XWCGL|5|CALLER r=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -268,7 +308,14 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Modify(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'M r=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|7|NEW flag=Yes');
+        Observer.Expect('l3', 'C2 x=G/L Account|XWC100/10000|XWCGL|99|CU');
+        Observer.Expect('l4', 'P x=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Expect('l5', 'Q x=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Expect('l6', 'T2 x=G/L Account|XWC100/10000|XWCGL|7|NEW r=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -283,7 +330,14 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Delete(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'D r=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|5|OLD flag=Yes');
+        Observer.Expect('l3', 'C2 x=G/L Account|XWC100/10000|XWCGL|99|CU');
+        Observer.Expect('l4', 'P x=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Expect('l5', 'Q x=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Expect('l6', 'T2 x=G/L Account|XWC100/10000|XWCGL|5|OLD r=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -298,7 +352,12 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Insert(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'I r=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|98|P flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|98|P');
+        Observer.Expect('l4', 'T2 x=G/L Account|XWC100/10000|XWCGL|98|P r=G/L Account|XWC100/10000|XWCGL|5|CALLER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -315,7 +374,12 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Modify(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'M r=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|98|P flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|98|P');
+        Observer.Expect('l4', 'T2 x=G/L Account|XWC100/10000|XWCGL|98|P r=G/L Account|XWC100/10000|XWCGL|7|NEW');
+        Observer.Verify();
     end;
 
     [Test]
@@ -330,7 +394,12 @@ codeunit 54320 "LT WXC Chain Tests"
         SL.Delete(true);
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'D r=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Expect('l2', 'C x=G/L Account|XWC100/10000|XWCGL|98|P flag=Yes');
+        Observer.Expect('l3', 'Q x=G/L Account|XWC100/10000|XWCGL|98|P');
+        Observer.Expect('l4', 'T2 x=G/L Account|XWC100/10000|XWCGL|98|P r=G/L Account|XWC100/10000|XWCGL|5|OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -345,7 +414,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|OLDN|NEWVAT|Yes x=XWC1|OLDN|OLDVAT|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -362,7 +433,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|MODN|NEWVAT|No x=XWC1|MODN|OLDVAT|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -379,7 +452,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|MODN|NEWVAT|Yes x=XWC1|MODN|OLDVAT|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -398,7 +473,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|INSN|NEWVAT|No x=XWC1|INSN|OLDVAT|No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -417,7 +494,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|INSN|NEWVAT|Yes x=XWC1|INSN|OLDVAT|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -435,7 +514,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|INITN|NEWVAT|Yes x=XWC1|INITN|OLDVAT|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -451,7 +532,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|ASGN|NEWVAT|Yes x=XWC1|ASGN|OLDVAT|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -467,7 +550,10 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'V2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'C same=No r=XWC1|OLDN|V1|Yes x=XWC1|OLDN|OLDVAT|Yes');
+        Observer.Expect('l2', 'C same=No r=XWC1|OLDN|V2|Yes x=XWC1|OLDN|V1|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -482,7 +568,10 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'E r=XWC1|OLDN|NEWVAT|Yes x=XWC1|OLDN|OLDVAT|Yes');
+        Observer.Expect('l2', 'C same=No r=XWC1|OLDN|NEWVAT|Yes x=XWC1|OLDN|OLDVAT|Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -497,7 +586,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|OLDN|NEWVAT|Yes x=|||Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -511,7 +602,9 @@ codeunit 54320 "LT WXC Chain Tests"
         C.Name := 'ASGN';
         C.ValidateRegistrationNoWxc();
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|ASGN|OLDVAT|Yes x=|||Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -527,6 +620,8 @@ codeunit 54320 "LT WXC Chain Tests"
         Log.SetMode('');
         C.ValidateRegistrationNoWxc();
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C same=No r=XWC1|OLDN|NEWVAT|Yes x=|||Yes');
+        Observer.Verify();
     end;
 }
