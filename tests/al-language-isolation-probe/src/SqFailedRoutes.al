@@ -2,11 +2,11 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-transactionmodel-attribute
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-requiredtestisolation-property
 // Scope: in-scope
-// Fixtures used: none (own objects 76950-76952, cells 76960-76988, readers 76998 and 76999)
+// Fixtures used: none (own objects 76950-76952, cells 76960-76988, readers 76996 to 76999)
 // singleinstance-shared-on-purpose: every cell notes its readings and sequence names in "LT SQR Log" (76951); the readers 76998 and 76999 assert them.
 // Probe (AL Runner issue 9473, second question; corpus issue 1817): what a failed test leaves of a number sequence, for three shapes
-// the runner answers with an unpinned rule: the TestRunnerHub, a run without test isolation (the hub with RequiredTestIsolation =
-// Disabled, the nearest BC shape of a scratch run), and tests with TransactionModel AutoRollback or None.
+// the runner answers with an unpinned rule: the TestRunnerHub, a run without test isolation (a runner with TestIsolation = Disabled,
+// 61304 of this app, or the hub with RequiredTestIsolation = Disabled; the nearest BC shape of a scratch run), and tests with TransactionModel AutoRollback or None.
 // Neighbours: SqFailedSeq.al and SqFailedSeqFixture.al (the same question under runners 130450 and 61301).
 //
 // Each cell is one test codeunit. Its tests run in declaration order. A test whose name ends in _Fails raises an Error on purpose
@@ -17,7 +17,7 @@
 // under the names the run reads; this is why these readings do not depend on the discovery pass, unlike B1-B6 'later' in
 // SqReader.al, whose names come from a token kept for the whole session (corpus issue 1817). Insert(Name, 1, 1) and one Next give cur=1; OnRun's Insert and two Next give cur=2.
 // Cells (H: RequiredTestIsolation = Codeunit; W: the same cells with a Message and a used MessageHandler in every test, so the
-// Linux harness runs them over the websocket under runner 130450; D: RequiredTestIsolation = Disabled):
+// Linux harness runs them over the websocket under runner 130450; D: RequiredTestIsolation = Disabled, a declaration only the hub acts on):
 //   N3   OnRun makes the sequence. a: row Insert, Restart(500), fails. b reads.
 //   P3   OnRun makes the sequence and its row. a: row Modify, Restart(500), fails. b reads.
 //   Z3   OnRun makes the sequence. a: Restart(500), fails (no row anywhere). b reads.
@@ -31,20 +31,40 @@
 //   DZ, DP, DC  (D only) a: Insert and Next, then nothing (DZ), a row Insert (DP) or Commit() (DC), fails. b reads.
 //   DN3, DP3    (D only) N3 without the row in a (DN3), and P3 (DP3).
 //
-// Asserted (runner 130450, the way the Windows nightly runs this app; also runner 61301): the readings of a local BC 27.5, 28.5
-// and 29.0 on Windows under runner 130450, with the discovery pass in the same session as the run and in another session, the
-// same in every run; the Linux harness gave the same readings for the W cells on 28.5. Every cell, on every version alike:
+// Asserted. Readers by route (each asserts one fact per test: b, d, f or the state after the codeunit ended, 'later'):
+//   - "LT SQR Reader H" (76998) and "LT SQR Reader W" (76999), the Codeunit-isolation cells, under runner 130450 (the way the Windows
+//     nightly runs this app) and 61301: the readings of a local BC 27.5, 28.5 and 29.0 on Windows under runner 130450, with the
+//     discovery pass in the same session as the run and in another session, the same in every run; the Linux harness gave the same
+//     readings for the W cells on 28.5. Every cell, on every version alike:
 //   - A failed AutoCommit test takes back what it did after the last commit when it wrote a table row: the new sequence is gone
-//     (P13, DP; RN, although an earlier test committed it with an AL Commit(); in P13 the INIT row that Commit() preceded stays), a Restart is undone (P3: cur=2), and a
+//     (P13; RN, although an earlier test committed it with an AL Commit(); in P13 the INIT row that Commit() preceded stays), a Restart is undone (P3: cur=2), and a
 //     sequence OnRun made without a row before the test is gone too (N3: missing). Without a row write the sequence stays as
-//     the test left it (Z13, DZ: cur=1; Z3, DN3: cur=500; RNz: cur=500). S1 (row, then Commit(), then the failure): cur=1, row kept.
+//     the test left it (Z13: cur=1; Z3: cur=500; RNz: cur=500). S1 (row, then Commit(), then the failure): cur=1, row kept.
 //   - AutoRollback: a test that took a number and wrote no row leaves the sequence (AR1: cur=1 in every later test of the
 //     codeunit, after its own end, after a failed AutoRollback test and after a failed AutoCommit test); with a row write the
 //     sequence is gone in the next test (AR2), whether the test passed or failed.
 //   - None: a row Insert in a [TransactionModel(TransactionModel::None)] test raises "A transaction must be started before
 //     changes can be made to the database." (TN2 a and c, which therefore fail); their sequences stay (cur=1), like TN1.
 //     TN2 e (AutoCommit, row, fails): its sequence is gone.
-//   - After the codeunit ended (later): every sequence of every cell is gone, rows too (Codeunit isolation), D cells included.
+//   - After the codeunit ended (later): every sequence of every Codeunit-isolation cell is gone, rows too.
+//   - "LT SQR Reader D Cu" (76996), the five D cells under runner 130450 and 61301, whose TestIsolation is Codeunit: the property
+//     RequiredTestIsolation = Disabled does not change the runner's isolation (neither runner refuses or skips the codeunit), so
+//     the D cells read as Codeunit isolation: DP b missing (the new sequence is gone after the failed row write), DZ, DC b cur=1,
+//     DN3 b cur=500, DP3 b cur=2 with its OnRun row; and after the codeunit ended every sequence and row is gone. This is NOT a pin
+//     of Disabled isolation.
+//   - "LT SQR Reader D Dis" (76997), the same five D cells under runner 61304 (TestIsolation = Disabled; the nightly runs it on
+//     76984..76988 and 76997 only): the failed test's row is gone, but every sequence stays as the test left it, also after a row
+//     write (DP b: cur=1; the Codeunit runners read missing) and after the codeunit ended: DZ, DP, DC cur=1, DN3 cur=500, DP3 cur=2
+//     with its OnRun row. Measured on BC 27.5, 28.5 and 29.0 on Windows, through an API session (not the client-services session
+//     of Run-TestsInBcContainer); the same readings as the TestRunnerHub with RequiredTestIsolation = Disabled.
+//
+// Not measured, so a runner must refuse these shapes: a failed test that took a number, called Commit() and wrote no row after it,
+//   in a cell that declares Codeunit isolation (only DC measures it, a D cell, under the Codeunit runners and under 61304); Restart
+//   with a row written in a LATER test of the same codeunit (RN restarts and writes the row in the failing test itself); a test that
+//   fails inside a TestPage or any page-driven test route (the cells are codeunit-only tests); a number sequence shared with a second
+//   session; a run through the client-services session of the TestRunnerHub (the hub readings below come from the web client
+//   session) or through the websocket session with runner 61304 (measured only through an API session; the first nightly shows it);
+//   RequiredTestIsolation = Function.
 //
 // Not asserted here (the nightly has no TestRunnerHub route); measured on the same local BCs, for the runtime's assumption entries:
 //   - TestRunnerHub, Windows (three runs on 27.5, 28.5 and 29.0) and the Linux harness (H and D cells, 27.5, 28.5 and 29.0):
@@ -56,7 +76,7 @@
 //   - TestRunnerHub with RequiredTestIsolation = Disabled (the D cells): the failed test's row is gone, but every sequence stays
 //     as the test left it, also after a row write (DP: cur=1) and after the codeunit ended (later: DZ, DP, DC cur=1, DN3
 //     cur=500, DP3 cur=2 with its OnRun row).
-// BC versions: 27.5, 28.5, 29.0 (no difference between them under runner 130450).
+// BC versions: 27.5, 28.5, 29.0 (no difference between them under runner 130450 or 61304).
 
 table 76950 "LT SQR Row"
 {
@@ -1693,7 +1713,184 @@ codeunit 76988 "LT SQR DP3"
     end;
 }
 
-// Reports every cell of route H: the readings its tests noted, and the state after its codeunit ended.
+// Reports the five D cells (they declare RequiredTestIsolation = Disabled) under a runner whose TestIsolation is Codeunit (130450, 61301):
+// the property does not change the runner's isolation, so they read as the Codeunit cells do. Not a pin of Disabled isolation: see "LT SQR Reader D Dis".
+codeunit 76996 "LT SQR Reader D Cu"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Codeunit;
+
+    var
+        Seq: Codeunit "LT SQR Seq";
+        Log: Codeunit "LT SQR Log";
+
+    [Test]
+    procedure LaterDCu_Collect()
+    begin
+        Log.Put('DZ@later', Seq.Read(Log.Get('DZ#names')));
+        Log.Put('DP@later', Seq.Read(Log.Get('DP#names')));
+        Log.Put('DC@later', Seq.Read(Log.Get('DC#names')));
+        Log.Put('DN3@later', Seq.Read(Log.Get('DN3#names')));
+        Log.Put('DP3@later', Seq.Read(Log.Get('DP3#names')));
+    end;
+
+    [Test]
+    procedure LaterDCu_DZ_b()
+    begin
+        Check('DZ b', Log.Get('DZb'), 'onrun= | 1=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterDCu_DZ_later()
+    begin
+        Check('DZ later', Log.Get('DZ@later'), '1=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterDCu_DP_b()
+    begin
+        Check('DP b', Log.Get('DPb'), 'onrun= | 1=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterDCu_DP_later()
+    begin
+        Check('DP later', Log.Get('DP@later'), '1=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterDCu_DC_b()
+    begin
+        Check('DC b', Log.Get('DCb'), 'onrun= | 1=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterDCu_DC_later()
+    begin
+        Check('DC later', Log.Get('DC@later'), '1=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterDCu_DN3_b()
+    begin
+        Check('DN3 b', Log.Get('DN3b'), 'onrun=cur=2 | 1=cur=500 row=none');
+    end;
+
+    [Test]
+    procedure LaterDCu_DN3_later()
+    begin
+        Check('DN3 later', Log.Get('DN3@later'), '1=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterDCu_DP3_b()
+    begin
+        Check('DP3 b', Log.Get('DP3b'), 'onrun=cur=2 | 1=cur=2 row=ins');
+    end;
+
+    [Test]
+    procedure LaterDCu_DP3_later()
+    begin
+        Check('DP3 later', Log.Get('DP3@later'), '1=missing row=none');
+    end;
+
+    local procedure Check(Cell: Text; Actual: Text; Expected: Text)
+    begin
+        if Actual <> Expected then
+            Error('%1: BC read [%2], the probe expects [%3]', Cell, Actual, Expected);
+    end;
+}
+
+// Reports the five D cells under a runner whose TestIsolation is Disabled (61304 of this app; the nightly runs it on 76984..76988 and 76997 only).
+codeunit 76997 "LT SQR Reader D Dis"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Disabled;
+
+    var
+        Seq: Codeunit "LT SQR Seq";
+        Log: Codeunit "LT SQR Log";
+
+    [Test]
+    procedure LaterDDis_Collect()
+    begin
+        Log.Put('DZ@later', Seq.Read(Log.Get('DZ#names')));
+        Log.Put('DP@later', Seq.Read(Log.Get('DP#names')));
+        Log.Put('DC@later', Seq.Read(Log.Get('DC#names')));
+        Log.Put('DN3@later', Seq.Read(Log.Get('DN3#names')));
+        Log.Put('DP3@later', Seq.Read(Log.Get('DP3#names')));
+    end;
+
+    [Test]
+    procedure LaterDDis_DZ_b()
+    begin
+        Check('DZ b', Log.Get('DZb'), 'onrun= | 1=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterDDis_DZ_later()
+    begin
+        Check('DZ later', Log.Get('DZ@later'), '1=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterDDis_DP_b()
+    begin
+        Check('DP b', Log.Get('DPb'), 'onrun= | 1=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterDDis_DP_later()
+    begin
+        Check('DP later', Log.Get('DP@later'), '1=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterDDis_DC_b()
+    begin
+        Check('DC b', Log.Get('DCb'), 'onrun= | 1=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterDDis_DC_later()
+    begin
+        Check('DC later', Log.Get('DC@later'), '1=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterDDis_DN3_b()
+    begin
+        Check('DN3 b', Log.Get('DN3b'), 'onrun=cur=2 | 1=cur=500 row=none');
+    end;
+
+    [Test]
+    procedure LaterDDis_DN3_later()
+    begin
+        Check('DN3 later', Log.Get('DN3@later'), '1=cur=500 row=none');
+    end;
+
+    [Test]
+    procedure LaterDDis_DP3_b()
+    begin
+        Check('DP3 b', Log.Get('DP3b'), 'onrun=cur=2 | 1=cur=2 row=ins');
+    end;
+
+    [Test]
+    procedure LaterDDis_DP3_later()
+    begin
+        Check('DP3 later', Log.Get('DP3@later'), '1=cur=2 row=ins');
+    end;
+
+    local procedure Check(Cell: Text; Actual: Text; Expected: Text)
+    begin
+        if Actual <> Expected then
+            Error('%1: BC read [%2], the probe expects [%3]', Cell, Actual, Expected);
+    end;
+}
+
+// Reports every cell of route H: the readings its tests noted, and the state after its codeunit ended (runners 130450 and 61301).
 codeunit 76998 "LT SQR Reader H"
 {
     Subtype = Test;
@@ -1719,164 +1916,198 @@ codeunit 76998 "LT SQR Reader H"
         Log.Put('HTN2@later', Seq.Read(Log.Get('HTN2#names')));
         Log.Put('HRN@later', Seq.Read(Log.Get('HRN#names')));
         Log.Put('HRNz@later', Seq.Read(Log.Get('HRNz#names')));
-        Log.Put('DZ@later', Seq.Read(Log.Get('DZ#names')));
-        Log.Put('DP@later', Seq.Read(Log.Get('DP#names')));
-        Log.Put('DC@later', Seq.Read(Log.Get('DC#names')));
-        Log.Put('DN3@later', Seq.Read(Log.Get('DN3#names')));
-        Log.Put('DP3@later', Seq.Read(Log.Get('DP3#names')));
     end;
 
     [Test]
-    procedure LaterH_HN3()
-    var
-        Actual: Text;
+    procedure LaterH_HN3_b()
     begin
-        Actual := 'b: ' + Log.Get('HN3b') + ' || later: ' + Log.Get('HN3@later');
-        Check('HN3', Actual, 'b: onrun=cur=2 | 1=missing row=none || later: 1=missing row=none');
+        Check('HN3 b', Log.Get('HN3b'), 'onrun=cur=2 | 1=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_HP3()
-    var
-        Actual: Text;
+    procedure LaterH_HN3_later()
     begin
-        Actual := 'b: ' + Log.Get('HP3b') + ' || later: ' + Log.Get('HP3@later');
-        Check('HP3', Actual, 'b: onrun=cur=2 | 1=cur=2 row=ins || later: 1=missing row=none');
+        Check('HN3 later', Log.Get('HN3@later'), '1=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_HZ3()
-    var
-        Actual: Text;
+    procedure LaterH_HP3_b()
     begin
-        Actual := 'b: ' + Log.Get('HZ3b') + ' || later: ' + Log.Get('HZ3@later');
-        Check('HZ3', Actual, 'b: onrun=cur=2 | 1=cur=500 row=none || later: 1=missing row=none');
+        Check('HP3 b', Log.Get('HP3b'), 'onrun=cur=2 | 1=cur=2 row=ins');
     end;
 
     [Test]
-    procedure LaterH_HP13()
-    var
-        Actual: Text;
+    procedure LaterH_HP3_later()
     begin
-        Actual := 'b: ' + Log.Get('HP13b') + ' || later: ' + Log.Get('HP13@later');
-        Check('HP13', Actual, 'b: onrun= | init=missing row=ins | 1=missing row=none || later: init=missing row=none | 1=missing row=none');
+        Check('HP3 later', Log.Get('HP3@later'), '1=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_HZ13()
-    var
-        Actual: Text;
+    procedure LaterH_HZ3_b()
     begin
-        Actual := 'b: ' + Log.Get('HZ13b') + ' || later: ' + Log.Get('HZ13@later');
-        Check('HZ13', Actual, 'b: onrun= | 1=cur=1 row=none || later: 1=missing row=none');
+        Check('HZ3 b', Log.Get('HZ3b'), 'onrun=cur=2 | 1=cur=500 row=none');
     end;
 
     [Test]
-    procedure LaterH_HS1()
-    var
-        Actual: Text;
+    procedure LaterH_HZ3_later()
     begin
-        Actual := 'b: ' + Log.Get('HS1b') + ' || later: ' + Log.Get('HS1@later');
-        Check('HS1', Actual, 'b: onrun= | 1=cur=1 row=ins || later: 1=missing row=none');
+        Check('HZ3 later', Log.Get('HZ3@later'), '1=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_HAR1()
-    var
-        Actual: Text;
+    procedure LaterH_HP13_b()
     begin
-        Actual := 'b: ' + Log.Get('HAR1b') + ' || ' + 'd: ' + Log.Get('HAR1d') + ' || ' + 'f: ' + Log.Get('HAR1f') + ' || later: ' + Log.Get('HAR1@later');
-        Check('HAR1', Actual, 'b: onrun= | a=cur=1 row=none || d: onrun= | a=cur=1 row=none | c=cur=1 row=none || f: onrun= | a=cur=1 row=none | c=cur=1 row=none | e=cur=1 row=none || later: a=missing row=none | c=missing row=none | e=missing row=none');
+        Check('HP13 b', Log.Get('HP13b'), 'onrun= | init=missing row=ins | 1=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_HAR2()
-    var
-        Actual: Text;
+    procedure LaterH_HP13_later()
     begin
-        Actual := 'b: ' + Log.Get('HAR2b') + ' || ' + 'd: ' + Log.Get('HAR2d') + ' || ' + 'f: ' + Log.Get('HAR2f') + ' || later: ' + Log.Get('HAR2@later');
-        Check('HAR2', Actual, 'b: onrun= | a=missing row=none || d: onrun= | a=missing row=none | c=missing row=none || f: onrun= | a=missing row=none | c=missing row=none | e=missing row=none || later: a=missing row=none | c=missing row=none | e=missing row=none');
+        Check('HP13 later', Log.Get('HP13@later'), 'init=missing row=none | 1=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_HTN1()
-    var
-        Actual: Text;
+    procedure LaterH_HZ13_b()
     begin
-        Actual := 'b: ' + Log.Get('HTN1b') + ' || ' + 'd: ' + Log.Get('HTN1d') + ' || ' + 'f: ' + Log.Get('HTN1f') + ' || later: ' + Log.Get('HTN1@later');
-        Check('HTN1', Actual, 'b: onrun= | a=cur=1 row=none || d: onrun= | a=cur=1 row=none | c=cur=1 row=none || f: onrun= | a=cur=1 row=none | c=cur=1 row=none | e=cur=1 row=none || later: a=missing row=none | c=missing row=none | e=missing row=none');
+        Check('HZ13 b', Log.Get('HZ13b'), 'onrun= | 1=cur=1 row=none');
     end;
 
     [Test]
-    procedure LaterH_HTN2()
-    var
-        Actual: Text;
+    procedure LaterH_HZ13_later()
     begin
-        Actual := 'b: ' + Log.Get('HTN2b') + ' || ' + 'd: ' + Log.Get('HTN2d') + ' || ' + 'f: ' + Log.Get('HTN2f') + ' || later: ' + Log.Get('HTN2@later');
-        Check('HTN2', Actual, 'b: onrun= | a=cur=1 row=none || d: onrun= | a=cur=1 row=none | c=cur=1 row=none || f: onrun= | a=cur=1 row=none | c=cur=1 row=none | e=missing row=none || later: a=missing row=none | c=missing row=none | e=missing row=none');
+        Check('HZ13 later', Log.Get('HZ13@later'), '1=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_HRN()
-    var
-        Actual: Text;
+    procedure LaterH_HS1_b()
     begin
-        Actual := 'c: ' + Log.Get('HRNc') + ' || later: ' + Log.Get('HRN@later');
-        Check('HRN', Actual, 'c: onrun= | 1=missing row=none || later: 1=missing row=none');
+        Check('HS1 b', Log.Get('HS1b'), 'onrun= | 1=cur=1 row=ins');
     end;
 
     [Test]
-    procedure LaterH_HRNz()
-    var
-        Actual: Text;
+    procedure LaterH_HS1_later()
     begin
-        Actual := 'c: ' + Log.Get('HRNzc') + ' || later: ' + Log.Get('HRNz@later');
-        Check('HRNz', Actual, 'c: onrun= | 1=cur=500 row=none || later: 1=missing row=none');
+        Check('HS1 later', Log.Get('HS1@later'), '1=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_DZ()
-    var
-        Actual: Text;
+    procedure LaterH_HAR1_b()
     begin
-        Actual := 'b: ' + Log.Get('DZb') + ' || later: ' + Log.Get('DZ@later');
-        Check('DZ', Actual, 'b: onrun= | 1=cur=1 row=none || later: 1=missing row=none');
+        Check('HAR1 b', Log.Get('HAR1b'), 'onrun= | a=cur=1 row=none');
     end;
 
     [Test]
-    procedure LaterH_DP()
-    var
-        Actual: Text;
+    procedure LaterH_HAR1_d()
     begin
-        Actual := 'b: ' + Log.Get('DPb') + ' || later: ' + Log.Get('DP@later');
-        Check('DP', Actual, 'b: onrun= | 1=missing row=none || later: 1=missing row=none');
+        Check('HAR1 d', Log.Get('HAR1d'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none');
     end;
 
     [Test]
-    procedure LaterH_DC()
-    var
-        Actual: Text;
+    procedure LaterH_HAR1_f()
     begin
-        Actual := 'b: ' + Log.Get('DCb') + ' || later: ' + Log.Get('DC@later');
-        Check('DC', Actual, 'b: onrun= | 1=cur=1 row=none || later: 1=missing row=none');
+        Check('HAR1 f', Log.Get('HAR1f'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none | e=cur=1 row=none');
     end;
 
     [Test]
-    procedure LaterH_DN3()
-    var
-        Actual: Text;
+    procedure LaterH_HAR1_later()
     begin
-        Actual := 'b: ' + Log.Get('DN3b') + ' || later: ' + Log.Get('DN3@later');
-        Check('DN3', Actual, 'b: onrun=cur=2 | 1=cur=500 row=none || later: 1=missing row=none');
+        Check('HAR1 later', Log.Get('HAR1@later'), 'a=missing row=none | c=missing row=none | e=missing row=none');
     end;
 
     [Test]
-    procedure LaterH_DP3()
-    var
-        Actual: Text;
+    procedure LaterH_HAR2_b()
     begin
-        Actual := 'b: ' + Log.Get('DP3b') + ' || later: ' + Log.Get('DP3@later');
-        Check('DP3', Actual, 'b: onrun=cur=2 | 1=cur=2 row=ins || later: 1=missing row=none');
+        Check('HAR2 b', Log.Get('HAR2b'), 'onrun= | a=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HAR2_d()
+    begin
+        Check('HAR2 d', Log.Get('HAR2d'), 'onrun= | a=missing row=none | c=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HAR2_f()
+    begin
+        Check('HAR2 f', Log.Get('HAR2f'), 'onrun= | a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HAR2_later()
+    begin
+        Check('HAR2 later', Log.Get('HAR2@later'), 'a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HTN1_b()
+    begin
+        Check('HTN1 b', Log.Get('HTN1b'), 'onrun= | a=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HTN1_d()
+    begin
+        Check('HTN1 d', Log.Get('HTN1d'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HTN1_f()
+    begin
+        Check('HTN1 f', Log.Get('HTN1f'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none | e=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HTN1_later()
+    begin
+        Check('HTN1 later', Log.Get('HTN1@later'), 'a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HTN2_b()
+    begin
+        Check('HTN2 b', Log.Get('HTN2b'), 'onrun= | a=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HTN2_d()
+    begin
+        Check('HTN2 d', Log.Get('HTN2d'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HTN2_f()
+    begin
+        Check('HTN2 f', Log.Get('HTN2f'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none | e=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HTN2_later()
+    begin
+        Check('HTN2 later', Log.Get('HTN2@later'), 'a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HRN_c()
+    begin
+        Check('HRN c', Log.Get('HRNc'), 'onrun= | 1=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HRN_later()
+    begin
+        Check('HRN later', Log.Get('HRN@later'), '1=missing row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HRNz_c()
+    begin
+        Check('HRNz c', Log.Get('HRNzc'), 'onrun= | 1=cur=500 row=none');
+    end;
+
+    [Test]
+    procedure LaterH_HRNz_later()
+    begin
+        Check('HRNz later', Log.Get('HRNz@later'), '1=missing row=none');
     end;
 
     local procedure Check(Cell: Text; Actual: Text; Expected: Text)
@@ -1886,7 +2117,7 @@ codeunit 76998 "LT SQR Reader H"
     end;
 }
 
-// Reports every cell of route W: the readings its tests noted, and the state after its codeunit ended.
+// Reports every cell of route W: the readings its tests noted, and the state after its codeunit ended (runners 130450 and 61301).
 codeunit 76999 "LT SQR Reader W"
 {
     Subtype = Test;
@@ -1918,134 +2149,258 @@ codeunit 76999 "LT SQR Reader W"
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WN3()
-    var
-        Actual: Text;
+    procedure LaterW_WN3_b()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WN3b') + ' || later: ' + Log.Get('WN3@later');
-        Check('WN3', Actual, 'b: onrun=cur=2 | 1=missing row=none || later: 1=missing row=none');
+        Check('WN3 b', Log.Get('WN3b'), 'onrun=cur=2 | 1=missing row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WP3()
-    var
-        Actual: Text;
+    procedure LaterW_WN3_later()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WP3b') + ' || later: ' + Log.Get('WP3@later');
-        Check('WP3', Actual, 'b: onrun=cur=2 | 1=cur=2 row=ins || later: 1=missing row=none');
+        Check('WN3 later', Log.Get('WN3@later'), '1=missing row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WZ3()
-    var
-        Actual: Text;
+    procedure LaterW_WP3_b()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WZ3b') + ' || later: ' + Log.Get('WZ3@later');
-        Check('WZ3', Actual, 'b: onrun=cur=2 | 1=cur=500 row=none || later: 1=missing row=none');
+        Check('WP3 b', Log.Get('WP3b'), 'onrun=cur=2 | 1=cur=2 row=ins');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WP13()
-    var
-        Actual: Text;
+    procedure LaterW_WP3_later()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WP13b') + ' || later: ' + Log.Get('WP13@later');
-        Check('WP13', Actual, 'b: onrun= | init=missing row=ins | 1=missing row=none || later: init=missing row=none | 1=missing row=none');
+        Check('WP3 later', Log.Get('WP3@later'), '1=missing row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WZ13()
-    var
-        Actual: Text;
+    procedure LaterW_WZ3_b()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WZ13b') + ' || later: ' + Log.Get('WZ13@later');
-        Check('WZ13', Actual, 'b: onrun= | 1=cur=1 row=none || later: 1=missing row=none');
+        Check('WZ3 b', Log.Get('WZ3b'), 'onrun=cur=2 | 1=cur=500 row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WS1()
-    var
-        Actual: Text;
+    procedure LaterW_WZ3_later()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WS1b') + ' || later: ' + Log.Get('WS1@later');
-        Check('WS1', Actual, 'b: onrun= | 1=cur=1 row=ins || later: 1=missing row=none');
+        Check('WZ3 later', Log.Get('WZ3@later'), '1=missing row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WAR1()
-    var
-        Actual: Text;
+    procedure LaterW_WP13_b()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WAR1b') + ' || ' + 'd: ' + Log.Get('WAR1d') + ' || ' + 'f: ' + Log.Get('WAR1f') + ' || later: ' + Log.Get('WAR1@later');
-        Check('WAR1', Actual, 'b: onrun= | a=cur=1 row=none || d: onrun= | a=cur=1 row=none | c=cur=1 row=none || f: onrun= | a=cur=1 row=none | c=cur=1 row=none | e=cur=1 row=none || later: a=missing row=none | c=missing row=none | e=missing row=none');
+        Check('WP13 b', Log.Get('WP13b'), 'onrun= | init=missing row=ins | 1=missing row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WAR2()
-    var
-        Actual: Text;
+    procedure LaterW_WP13_later()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WAR2b') + ' || ' + 'd: ' + Log.Get('WAR2d') + ' || ' + 'f: ' + Log.Get('WAR2f') + ' || later: ' + Log.Get('WAR2@later');
-        Check('WAR2', Actual, 'b: onrun= | a=missing row=none || d: onrun= | a=missing row=none | c=missing row=none || f: onrun= | a=missing row=none | c=missing row=none | e=missing row=none || later: a=missing row=none | c=missing row=none | e=missing row=none');
+        Check('WP13 later', Log.Get('WP13@later'), 'init=missing row=none | 1=missing row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WTN1()
-    var
-        Actual: Text;
+    procedure LaterW_WZ13_b()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WTN1b') + ' || ' + 'd: ' + Log.Get('WTN1d') + ' || ' + 'f: ' + Log.Get('WTN1f') + ' || later: ' + Log.Get('WTN1@later');
-        Check('WTN1', Actual, 'b: onrun= | a=cur=1 row=none || d: onrun= | a=cur=1 row=none | c=cur=1 row=none || f: onrun= | a=cur=1 row=none | c=cur=1 row=none | e=cur=1 row=none || later: a=missing row=none | c=missing row=none | e=missing row=none');
+        Check('WZ13 b', Log.Get('WZ13b'), 'onrun= | 1=cur=1 row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WTN2()
-    var
-        Actual: Text;
+    procedure LaterW_WZ13_later()
     begin
         Message('w');
-        Actual := 'b: ' + Log.Get('WTN2b') + ' || ' + 'd: ' + Log.Get('WTN2d') + ' || ' + 'f: ' + Log.Get('WTN2f') + ' || later: ' + Log.Get('WTN2@later');
-        Check('WTN2', Actual, 'b: onrun= | a=cur=1 row=none || d: onrun= | a=cur=1 row=none | c=cur=1 row=none || f: onrun= | a=cur=1 row=none | c=cur=1 row=none | e=missing row=none || later: a=missing row=none | c=missing row=none | e=missing row=none');
+        Check('WZ13 later', Log.Get('WZ13@later'), '1=missing row=none');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WRN()
-    var
-        Actual: Text;
+    procedure LaterW_WS1_b()
     begin
         Message('w');
-        Actual := 'c: ' + Log.Get('WRNc') + ' || later: ' + Log.Get('WRN@later');
-        Check('WRN', Actual, 'c: onrun= | 1=missing row=none || later: 1=missing row=none');
+        Check('WS1 b', Log.Get('WS1b'), 'onrun= | 1=cur=1 row=ins');
     end;
 
     [Test]
     [HandlerFunctions('LTSQRMsgHandler')]
-    procedure LaterW_WRNz()
-    var
-        Actual: Text;
+    procedure LaterW_WS1_later()
     begin
         Message('w');
-        Actual := 'c: ' + Log.Get('WRNzc') + ' || later: ' + Log.Get('WRNz@later');
-        Check('WRNz', Actual, 'c: onrun= | 1=cur=500 row=none || later: 1=missing row=none');
+        Check('WS1 later', Log.Get('WS1@later'), '1=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WAR1_b()
+    begin
+        Message('w');
+        Check('WAR1 b', Log.Get('WAR1b'), 'onrun= | a=cur=1 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WAR1_d()
+    begin
+        Message('w');
+        Check('WAR1 d', Log.Get('WAR1d'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WAR1_f()
+    begin
+        Message('w');
+        Check('WAR1 f', Log.Get('WAR1f'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none | e=cur=1 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WAR1_later()
+    begin
+        Message('w');
+        Check('WAR1 later', Log.Get('WAR1@later'), 'a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WAR2_b()
+    begin
+        Message('w');
+        Check('WAR2 b', Log.Get('WAR2b'), 'onrun= | a=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WAR2_d()
+    begin
+        Message('w');
+        Check('WAR2 d', Log.Get('WAR2d'), 'onrun= | a=missing row=none | c=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WAR2_f()
+    begin
+        Message('w');
+        Check('WAR2 f', Log.Get('WAR2f'), 'onrun= | a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WAR2_later()
+    begin
+        Message('w');
+        Check('WAR2 later', Log.Get('WAR2@later'), 'a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WTN1_b()
+    begin
+        Message('w');
+        Check('WTN1 b', Log.Get('WTN1b'), 'onrun= | a=cur=1 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WTN1_d()
+    begin
+        Message('w');
+        Check('WTN1 d', Log.Get('WTN1d'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WTN1_f()
+    begin
+        Message('w');
+        Check('WTN1 f', Log.Get('WTN1f'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none | e=cur=1 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WTN1_later()
+    begin
+        Message('w');
+        Check('WTN1 later', Log.Get('WTN1@later'), 'a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WTN2_b()
+    begin
+        Message('w');
+        Check('WTN2 b', Log.Get('WTN2b'), 'onrun= | a=cur=1 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WTN2_d()
+    begin
+        Message('w');
+        Check('WTN2 d', Log.Get('WTN2d'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WTN2_f()
+    begin
+        Message('w');
+        Check('WTN2 f', Log.Get('WTN2f'), 'onrun= | a=cur=1 row=none | c=cur=1 row=none | e=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WTN2_later()
+    begin
+        Message('w');
+        Check('WTN2 later', Log.Get('WTN2@later'), 'a=missing row=none | c=missing row=none | e=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WRN_c()
+    begin
+        Message('w');
+        Check('WRN c', Log.Get('WRNc'), 'onrun= | 1=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WRN_later()
+    begin
+        Message('w');
+        Check('WRN later', Log.Get('WRN@later'), '1=missing row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WRNz_c()
+    begin
+        Message('w');
+        Check('WRNz c', Log.Get('WRNzc'), 'onrun= | 1=cur=500 row=none');
+    end;
+
+    [Test]
+    [HandlerFunctions('LTSQRMsgHandler')]
+    procedure LaterW_WRNz_later()
+    begin
+        Message('w');
+        Check('WRNz later', Log.Get('WRNz@later'), '1=missing row=none');
     end;
 
     [MessageHandler]
@@ -2059,4 +2414,3 @@ codeunit 76999 "LT SQR Reader W"
             Error('%1: BC read [%2], the probe expects [%3]', Cell, Actual, Expected);
     end;
 }
-
