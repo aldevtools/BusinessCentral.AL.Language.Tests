@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-work-with-translation-files
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), own objects 82860-82864 (LT TC ...), Translations/AL Language Coverage Tests.da-DK.xlf
+// Fixtures used: Probe Observer (codeunit 69160), own objects 82860-82864 (LT DK ...), Translations/AL Language Coverage Tests.da-DK.xlf
 // Probe: from al-runner issues 10063 to 10068 (outside reporter, measured on BC 28.4 with a da-DK translation file). Each test reads the same cells under
 //   GlobalLanguage 1030 (Danish, translated) and 1033 (English, source texts); the language is restored at the end of the test:
 //   - captions: FieldCaption, TableCaption, RecordRef.Caption and FieldRef.Caption of a field without a Caption property (the translation file has a unit
@@ -15,7 +15,7 @@
 // Facts: see the Expect lines. Measured on BC 27.5, 28.5 and 29.0 (standalone app, same results on all three). The da-DK file has no unit for the CaptionML fields.
 // BC versions: 27+ (tested by the corpus CI matrix)
 
-enum 82860 "LT TC Kind"
+enum 82860 "LT DK Kind"
 {
     Extensible = true;
 
@@ -23,7 +23,7 @@ enum 82860 "LT TC Kind"
     value(1; High) { Caption = 'High Cap'; }
 }
 
-table 82861 "LT TC Row"
+table 82861 "LT DK Row"
 {
     Caption = 'TC Row Cap';
     DataClassification = SystemMetadata;
@@ -40,7 +40,7 @@ table 82861 "LT TC Row"
         field(4; MLField; Text[20]) { CaptionML = ENU = 'ML Field', DAN = 'ML Felt'; }
         field(5; MLEnuOnly; Text[20]) { CaptionML = ENU = 'ML Enu Only'; }
         field(6; MLDeuOnly; Text[20]) { CaptionML = DEU = 'ML Nur Deutsch'; }
-        field(7; St; Enum "LT TC Kind") { }
+        field(7; St; Enum "LT DK Kind") { }
     }
     keys
     {
@@ -48,7 +48,7 @@ table 82861 "LT TC Row"
     }
 }
 
-codeunit 82862 "LT TC Labels"
+codeunit 82862 "LT DK Labels"
 {
     var
         CutLbl: Label 'Abc', MaxLength = 3;
@@ -83,7 +83,7 @@ codeunit 82862 "LT TC Labels"
     end;
 }
 
-codeunit 82863 "LT TC Helper"
+codeunit 82863 "LT DK Helper"
 {
     [TryFunction]
     procedure TryValueCaptionByIndex(var FR: FieldRef; Index: Integer; var Result: Text)
@@ -98,12 +98,12 @@ codeunit 82863 "LT TC Helper"
     end;
 }
 
-codeunit 82864 "LT TC Tests"
+codeunit 82864 "LT DK Tests"
 {
     Subtype = Test;
 
     var
-        Helper: Codeunit "LT TC Helper";
+        Helper: Codeunit "LT DK Helper";
 
     local procedure Prefix(Language: Integer): Text
     begin
@@ -114,7 +114,7 @@ codeunit 82864 "LT TC Tests"
     procedure FieldCaptions()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT TC Row";
+        Row: Record "LT DK Row";
         RR: RecordRef;
         Original: Integer;
         Language: Integer;
@@ -127,7 +127,7 @@ codeunit 82864 "LT TC Tests"
         foreach Language in Lang do begin
             GlobalLanguage(Language);
             P := Prefix(Language);
-            RR.Open(Database::"LT TC Row");
+            RR.Open(Database::"LT DK Row");
             Observer.Observe(P + 'table_rec', Row.TableCaption());
             Observer.Observe(P + 'table_rr', RR.Caption());
             Observer.Observe(P + 'k_rec', Row.FieldCaption(K));
@@ -171,7 +171,7 @@ codeunit 82864 "LT TC Tests"
     procedure OptionFieldFormats()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT TC Row";
+        Row: Record "LT DK Row";
         RR: RecordRef;
         V: Variant;
         Original: Integer;
@@ -250,7 +250,7 @@ codeunit 82864 "LT TC Tests"
     procedure LabelsWithMaxLength()
     var
         Observer: Codeunit "Probe Observer";
-        Labels: Codeunit "LT TC Labels";
+        Labels: Codeunit "LT DK Labels";
         Original: Integer;
         Language: Integer;
         Lang: List of [Integer];
@@ -286,7 +286,7 @@ codeunit 82864 "LT TC Tests"
     procedure CaptionMLBesideTranslationFile()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT TC Row";
+        Row: Record "LT DK Row";
         RR: RecordRef;
         Original: Integer;
         Language: Integer;
@@ -299,7 +299,7 @@ codeunit 82864 "LT TC Tests"
         foreach Language in Lang do begin
             GlobalLanguage(Language);
             P := Prefix(Language);
-            RR.Open(Database::"LT TC Row");
+            RR.Open(Database::"LT DK Row");
             Observer.Observe(P + 'both_rec', Row.FieldCaption(MLField));
             Observer.Observe(P + 'both_rr', RR.Field(4).Caption());
             Observer.Observe(P + 'enu_only_rec', Row.FieldCaption(MLEnuOnly));
@@ -328,10 +328,10 @@ codeunit 82864 "LT TC Tests"
     procedure EnumFieldCaptions()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT TC Row";
+        Row: Record "LT DK Row";
         RR: RecordRef;
         FR: FieldRef;
-        K: Enum "LT TC Kind";
+        K: Enum "LT DK Kind";
         Original: Integer;
         Language: Integer;
         Lang: List of [Integer];
@@ -344,7 +344,7 @@ codeunit 82864 "LT TC Tests"
         foreach Language in Lang do begin
             GlobalLanguage(Language);
             P := Prefix(Language);
-            RR.Open(Database::"LT TC Row");
+            RR.Open(Database::"LT DK Row");
             FR := RR.Field(7);
             K := K::High;
             Observer.Observe(P + 'format_enum', Format(K));
@@ -385,7 +385,7 @@ codeunit 82864 "LT TC Tests"
 
     local procedure EvaluateOption(var Observer: Codeunit "Probe Observer"; Name: Text; Text: Text)
     var
-        Row: Record "LT TC Row";
+        Row: Record "LT DK Row";
         Ok: Boolean;
     begin
         Row.Opt := Row.Opt::Draft;
