@@ -141,7 +141,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=Yes r=XWD1|OLDN|NEWVAT|XWD1|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -156,7 +158,8 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'oldvat');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -171,7 +174,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -186,7 +191,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|INITN|OLDVAT|XWD2|Yes| x=XWD1|INITN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -202,7 +209,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|INSN|OLDVAT|XWD2|No| x=XWD1|INSN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -219,7 +228,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|MODN|OLDVAT|XWD2|No| x=XWD1|MODN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -235,7 +246,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|ASGN|OLDVAT|XWD2|Yes| x=XWD1|ASGN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -251,7 +264,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD3');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD3|Yes| x=XWD1|OLDN|OLDVAT|XWD2|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -266,7 +282,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -281,7 +299,8 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD1');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -296,7 +315,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=||||Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -311,7 +332,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("LT WXD Postal Country", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes|XWD2 x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -326,7 +349,9 @@ codeunit 54360 "LT WXD Chain Tests"
         Helper.SetCountry(R, 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -341,7 +366,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=No cty=Yes r=XWD1|OLDN|NEWVAT|XWD1|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -356,7 +384,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=No cty=Yes r=XWD1|INITN|NEWVAT|XWD1|Yes| x=XWD1|INITN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -372,7 +403,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=No cty=Yes r=XWD1|INSN|NEWVAT|XWD1|No| x=XWD1|INSN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -389,7 +423,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=No cty=Yes r=XWD1|MODN|NEWVAT|XWD1|No| x=XWD1|MODN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -405,7 +442,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=No cty=Yes r=XWD1|ASGN|NEWVAT|XWD1|Yes| x=XWD1|ASGN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -421,7 +461,12 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'V2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=No cty=Yes r=XWD1|OLDN|V1|XWD1|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Expect('l3', 'S fno=0');
+        Observer.Expect('l4', 'C vat=No cty=Yes r=XWD1|OLDN|V2|XWD1|Yes| x=XWD1|OLDN|V1|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -436,7 +481,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=No cty=Yes r=XWD1|OLDN|NEWVAT|XWD1|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -451,7 +499,8 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'oldvat');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -466,7 +515,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -481,7 +533,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|INITN|OLDVAT|XWD2|Yes| x=XWD1|INITN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -497,7 +552,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|INSN|OLDVAT|XWD2|No| x=XWD1|INSN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -514,7 +572,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|MODN|OLDVAT|XWD2|No| x=XWD1|MODN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -530,7 +591,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|ASGN|OLDVAT|XWD2|Yes| x=XWD1|ASGN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -546,7 +610,12 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD3');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Expect('l3', 'S fno=0');
+        Observer.Expect('l4', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD3|Yes| x=XWD1|OLDN|OLDVAT|XWD2|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -561,7 +630,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -576,7 +648,8 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD1');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -591,7 +664,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=No cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=||||Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -606,7 +682,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("LT WXD Postal Country", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes|XWD2 x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -621,7 +700,10 @@ codeunit 54360 "LT WXD Chain Tests"
         Helper.SetCountry(R, 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'S fno=0');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -636,7 +718,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=Yes r=XWD1|OLDN|NEWVAT|XWD1|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -651,7 +735,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=Yes r=XWD1|INITN|NEWVAT|XWD1|Yes| x=XWD1|INITN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -667,7 +753,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=Yes r=XWD1|INSN|NEWVAT|XWD1|No| x=XWD1|INSN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -684,7 +772,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=Yes r=XWD1|MODN|NEWVAT|XWD1|No| x=XWD1|MODN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -700,7 +790,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=Yes r=XWD1|ASGN|NEWVAT|XWD1|Yes| x=XWD1|ASGN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -716,7 +808,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'V2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'C vat=No cty=Yes r=XWD1|OLDN|V1|XWD1|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Expect('l2', 'C vat=No cty=Yes r=XWD1|OLDN|V2|XWD1|Yes| x=XWD1|OLDN|V1|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -731,7 +826,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'NEWVAT');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=Yes r=XWD1|OLDN|NEWVAT|XWD1|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -746,7 +843,8 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("VAT Registration No.", 'oldvat');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -761,7 +859,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -776,7 +876,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|INITN|OLDVAT|XWD2|Yes| x=XWD1|INITN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -792,7 +894,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|INSN|OLDVAT|XWD2|No| x=XWD1|INSN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -809,7 +913,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|MODN|OLDVAT|XWD2|No| x=XWD1|MODN|OLDVAT|XWD1|No|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -825,7 +931,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|ASGN|OLDVAT|XWD2|Yes| x=XWD1|ASGN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -841,7 +949,10 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD3');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Expect('l2', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD3|Yes| x=XWD1|OLDN|OLDVAT|XWD2|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -856,7 +967,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -871,7 +984,8 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD1');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -886,7 +1000,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("Country/Region Code", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=No cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=||||Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -901,7 +1017,9 @@ codeunit 54360 "LT WXD Chain Tests"
         R.Validate("LT WXD Postal Country", 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes|XWD2 x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -916,6 +1034,8 @@ codeunit 54360 "LT WXD Chain Tests"
         Helper.SetCountry(R, 'XWD2');
         Log.SetMode('');
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'C vat=Yes cty=No r=XWD1|OLDN|OLDVAT|XWD2|Yes| x=XWD1|OLDN|OLDVAT|XWD1|Yes|');
+        Observer.Verify();
     end;
 }
