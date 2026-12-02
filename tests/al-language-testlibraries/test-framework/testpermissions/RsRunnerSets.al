@@ -240,7 +240,7 @@ codeunit 81667 "LT RS Probe"
     end;
 }
 
-codeunit 81668 "LT RS Runner Sets"
+codeunit 81562 "LT RS Runner Sets"
 {
     Subtype = Test;
 
