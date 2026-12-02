@@ -1,12 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-permissions
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); Permissions Mock (131006) from the dependency; own objects 75490-75495.
-// Probe (al-runner issue 7854, a follow-up of SystemTableReadsNarrowSet.al): the values a read of a system table returns under a
+// Probe (al-runner issue 7854, a follow-up of SystemTableReadsNarrowSet.al (corpus pull request 1762)): the values a read of a system table returns under a
 //   narrow permission set, for the tables whose read goes through without a grant. For each table the test reads it twice, under
 //   a set that names none of these tables and under a set that grants Read on each, and compares the two answers to each other:
-//   IsEmpty, FindFirst and the RecordId FindFirst found. The reading is 'same' when both reads end in the same 'LT SV v ...' text,
+//   IsEmpty, FindFirst and the RecordId FindFirst found. A control read of a table that denies under the narrow set comes first
+//   in each test, so the narrow set is shown in force. The reading is 'same' when both reads end in the same 'SysTblVal v ...' text,
 //   and the two texts otherwise. It does not depend on the rows the database holds: the two answers are compared, not a value.
-//   Also: (b) "LT SV Default Perms" (75495), a test codeunit with the default TestPermissions and no mock, reads User, a table that
+//   Also: (b) "MD SysTblVal Default Perms" (75495), a test codeunit with the default TestPermissions and no mock, reads User, a table that
 //   denies under a narrow set; (c) SV_TwoSets_DenyTableRead, the narrow set plus a second assigned set that grants another system
 //   table, then a read of User. This file holds the tables a Cloud app can name; SystemTableValuesNarrowSetOnPrem.al in the OnPrem
 //   app holds the Scope = OnPrem ones. The tables, in the order of the cells (cell name t<last three digits of the id>):
@@ -51,9 +52,9 @@
 //     39 2000000288 Code Coverage Test Lookup
 //     40 2000000289 Code Coverage Tests Run
 // Facts (BC 29.0.54011.57673, BC on Linux):
-//   - Every table of this file reads the same under the narrow set and under the granting set: the same IsEmpty, the same
-//     FindFirst result and the same RecordId found ('same').
-//   - (b) With the default TestPermissions and no Permissions Mock, the reads of User go through ('LT SV ok').
+//   - (a) The control: the read of User, a table that denies under the narrow set, is denied (DB:ClientReadDenied), so the narrow set is in force. Every table of this file reads the same under the narrow set and under the
+//     granting set: the same IsEmpty, the same FindFirst result and the same RecordId found ('same').
+//   - (b) With the default TestPermissions and no Permissions Mock, the reads of User go through ('SysTblVal ok').
 //   - (c) With the narrow set and a second assigned set that grants Read on Tenant Media, the reads of User are still denied
 //     (DB:ClientReadDenied, 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: <app name>)'),
 //     and the read of Tenant Media goes through: the second set adds its grant and nothing more.
@@ -61,7 +62,7 @@
 // BC versions: 27, 28, 29
 
 // local object: the own table the narrow sets grant, so a set grants something besides the system tables.
-table 75490 "LT SV Row"
+table 75490 "MD SysTblVal Row"
 {
     DataClassification = SystemMetadata;
 
@@ -77,14 +78,14 @@ table 75490 "LT SV Row"
 }
 
 // local object: the narrow set: the own table only.
-permissionset 75491 "LT SV Own Only"
+permissionset 75491 "MD SysTblVal Narrow"
 {
     Assignable = true;
-    Permissions = tabledata "LT SV Row" = R;
+    Permissions = tabledata "MD SysTblVal Row" = R;
 }
 
 // local object: Read on every system table of this file, and the own table.
-permissionset 75492 "LT SV Grant Read"
+permissionset 75492 "MD SysTblVal Grant"
 {
     Assignable = true;
     Permissions =
@@ -128,17 +129,17 @@ permissionset 75492 "LT SV Grant Read"
         tabledata "XmlPort Metadata" = R,
         tabledata "Code Coverage Test Lookup" = R,
         tabledata "Code Coverage Tests Run" = R,
-        tabledata "LT SV Row" = R;
+        tabledata "MD SysTblVal Row" = R;
 }
 
 // local object: the second set of (c): Read on Tenant Media, a system table other than the one (c) reads.
-permissionset 75493 "LT SV Other Grant"
+permissionset 75493 "MD SysTblVal Other"
 {
     Assignable = true;
     Permissions = tabledata "Tenant Media" = R;
 }
 
-codeunit 75494 "LT SV Values"
+codeunit 75494 "MD SysTblVal Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -155,6 +156,7 @@ codeunit 75494 "LT SV Values"
         WasStarted := Mock.IsStarted();
         if not WasStarted then
             Mock.Start();
+        ControlCase(Observer);
         ValuesCase(Observer, 't004', 1);
         ValuesCase(Observer, 't005', 2);
         ValuesCase(Observer, 't026', 3);
@@ -198,6 +200,8 @@ codeunit 75494 "LT SV Values"
         Mock.ClearAssignments();
         if not WasStarted then
             Mock.Stop();
+        Observer.Expect('control_narrow_user|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: AL Language Coverage Tests)');
+        Observer.Expect('control_narrow_user|code', 'DB:ClientReadDenied');
         Observer.Expect('t004', 'same');
         Observer.Expect('t005', 'same');
         Observer.Expect('t026', 'same');
@@ -263,7 +267,7 @@ codeunit 75494 "LT SV Values"
         Observer.Expect('user_isempty|code', 'DB:ClientReadDenied');
         Observer.Expect('user_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: AL Language Coverage Tests)');
         Observer.Expect('user_findfirst|code', 'DB:ClientReadDenied');
-        Observer.Expect('tenant_media_isempty|text', 'LT SV ok');
+        Observer.Expect('tenant_media_isempty|text', 'SysTblVal ok');
         Observer.Expect('tenant_media_isempty|code', 'Dialog');
         Observer.Verify();
     end;
@@ -271,14 +275,14 @@ codeunit 75494 "LT SV Values"
     local procedure TwoSetsCase(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer)
     begin
         Mock.ClearAssignments();
-        Mock.Set('LT SV Own Only');
-        Mock.Assign('LT SV Other Grant');
+        Mock.Set('MD SysTblVal Narrow');
+        Mock.Assign('MD SysTblVal Other');
         asserterror DenyTableRead(Which);
         Observer.ObserveError(Name);
         Mock.ClearAssignments();
     end;
 
-    // 1: User IsEmpty; 2: User FindFirst; 3: Tenant Media IsEmpty. Ends in the own error 'LT SV ok', so nothing stays.
+    // 1: User IsEmpty; 2: User FindFirst; 3: Tenant Media IsEmpty. Ends in the own error 'SysTblVal ok', so nothing stays.
     local procedure DenyTableRead(Which: Integer)
     var
         UserRec: Record User;
@@ -292,7 +296,7 @@ codeunit 75494 "LT SV Values"
             3:
                 if TenantMedia.IsEmpty() then;
         end;
-        Error('LT SV ok');
+        Error('SysTblVal ok');
     end;
 
     local procedure ValuesCase(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer)
@@ -311,23 +315,41 @@ codeunit 75494 "LT SV Values"
         asserterror Values(Which);
         Granted := GetLastErrorText();
         Mock.ClearAssignments();
-        if (Narrow = Granted) and Narrow.StartsWith('LT SV v ') then
+        if (Narrow = Granted) and Narrow.StartsWith('SysTblVal v ') then
             Observer.Observe(Name, 'same')
         else
             Observer.Observe(Name, Narrow + ' / ' + Granted);
     end;
 
+    // The control: under the narrow set, a read of User, a table that denies under it, so the narrow set is shown in force.
+    local procedure ControlCase(var Observer: Codeunit "Probe Observer")
+    begin
+        Mock.ClearAssignments();
+        Mock.Set(OwnSet());
+        asserterror ControlRead();
+        Observer.ObserveError('control_narrow_user');
+        Mock.ClearAssignments();
+    end;
+
+    local procedure ControlRead()
+    var
+        ControlRec: Record "User";
+    begin
+        if ControlRec.IsEmpty() then;
+        Error('SysTblVal ok');
+    end;
+
     local procedure OwnSet(): Code[20]
     begin
-        exit('LT SV Own Only');
+        exit('MD SysTblVal Narrow');
     end;
 
     local procedure GrantSet(): Code[20]
     begin
-        exit('LT SV Grant Read');
+        exit('MD SysTblVal Grant');
     end;
 
-    // IsEmpty, FindFirst and the RecordId FindFirst found, as the own error 'LT SV v <IsEmpty>|<FindFirst>|<RecordId>', so nothing stays.
+    // IsEmpty, FindFirst and the RecordId FindFirst found, as the own error 'SysTblVal v <IsEmpty>|<FindFirst>|<RecordId>', so nothing stays.
     local procedure Values(Which: Integer)
     var
         R1: Record "Permission Set";
@@ -656,18 +678,18 @@ codeunit 75494 "LT SV Values"
                         IdText := Format(R40.RecordId());
                 end;
         end;
-        Error('LT SV v %1|%2|%3', IsEmptyText, Found, IdText);
+        Error('SysTblVal v %1|%2|%3', IsEmptyText, Found, IdText);
     end;
 }
 
 // (b) A test codeunit with the default TestPermissions (the property is not set) and no Permissions Mock: a read of User, a table
 // that denies under a narrow set. An observe round.
-codeunit 75495 "LT SV Default Perms"
+codeunit 75495 "MD SysTblVal Default Perms"
 {
     Subtype = Test;
 
     [Test]
-    procedure SV_DefaultTestPermissions_DenyTableRead()
+    procedure SV_DefaultTestPermissions_UserReadGoesThrough()
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -675,14 +697,14 @@ codeunit 75495 "LT SV Default Perms"
         Observer.ObserveError('user_isempty');
         asserterror ReadUser(2);
         Observer.ObserveError('user_findfirst');
-        Observer.Expect('user_isempty|text', 'LT SV ok');
+        Observer.Expect('user_isempty|text', 'SysTblVal ok');
         Observer.Expect('user_isempty|code', 'Dialog');
-        Observer.Expect('user_findfirst|text', 'LT SV ok');
+        Observer.Expect('user_findfirst|text', 'SysTblVal ok');
         Observer.Expect('user_findfirst|code', 'Dialog');
         Observer.Verify();
     end;
 
-    // Ends in the own error 'LT SV ok', so nothing stays.
+    // Ends in the own error 'SysTblVal ok', so nothing stays.
     local procedure ReadUser(Which: Integer)
     var
         UserRec: Record User;
@@ -693,6 +715,6 @@ codeunit 75495 "LT SV Default Perms"
             2:
                 if UserRec.FindFirst() then;
         end;
-        Error('LT SV ok');
+        Error('SysTblVal ok');
     end;
 }

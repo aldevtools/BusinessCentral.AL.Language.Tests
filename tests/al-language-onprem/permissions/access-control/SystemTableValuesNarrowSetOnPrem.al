@@ -1,12 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-permissions
 // Scope: in-scope (OnPrem app: these tables are Scope = OnPrem)
 // Fixtures used: Probe Observer (69160); SFP Mock Switch (76740, tests/al-language/permissions/SysFlowPermMock.al) over Permissions
-//   Mock; "LT SV Row" (75490) and "LT SV Own Only" (75491) of tests/al-language/metadata/SystemTableValuesNarrowSet.al; own objects
+//   Mock; "MD SysTblVal Row" (75490) and "MD SysTblVal Narrow" (75491) of tests/al-language/metadata/platform-tables/SystemTableValuesNarrowSet.al; own objects
 //   98004-98005.
-// Probe (al-runner issue 7854, a follow-up of SystemTableReadsNarrowSet.al): the values a read of a system table returns under a
+// Probe (al-runner issue 7854, a follow-up of SystemTableReadsNarrowSet.al (corpus pull request 1762)): the values a read of a system table returns under a
 //   narrow permission set, for the tables whose read goes through without a grant. For each table the test reads it twice, under
 //   a set that names none of these tables and under a set that grants Read on each, and compares the two answers to each other:
-//   IsEmpty, FindFirst and the RecordId FindFirst found. The reading is 'same' when both reads end in the same 'LT SV v ...' text,
+//   IsEmpty, FindFirst and the RecordId FindFirst found. A control read of a table that denies under the narrow set comes first
+//   in each test, so the narrow set is shown in force. The reading is 'same' when both reads end in the same 'SysTblVal v ...' text,
 //   and the two texts otherwise. It does not depend on the rows the database holds: the two answers are compared, not a value.
 //   This file holds the Scope = OnPrem tables; SystemTableValuesNarrowSet.al in the main app holds the others. The tables, in the
 //   order of the cells (cell name t<last three digits of the id>):
@@ -26,13 +27,14 @@
 //     14 2000000228 Report Settings Override
 //     15 2000000293 MCP Configuration Tool
 // Facts (BC 29.0.54011.57673, BC on Linux):
-//   - Every table of this file reads the same under the narrow set and under the granting set: the same IsEmpty, the same
-//     FindFirst result and the same RecordId found ('same').
+//   - (a) The control: the read of Published Application, a table that denies under the narrow set, is denied (DB:ClientReadDenied), so the narrow
+//     set is in force. Every table of this file reads the same under the narrow set and under the
+//     granting set: the same IsEmpty, the same FindFirst result and the same RecordId found ('same').
 //   Asserted from those readings on every version.
 // BC versions: 27, 28, 29
 
 // local object: Read on every system table of this file, and the own table.
-permissionset 98004 "LT SV Grant OnPrem"
+permissionset 98004 "PRM SysTblVal OnPrem"
 {
     Assignable = true;
     Permissions =
@@ -51,10 +53,10 @@ permissionset 98004 "LT SV Grant OnPrem"
         tabledata "Webhook Subscription" = R,
         tabledata "Report Settings Override" = R,
         tabledata "MCP Configuration Tool" = R,
-        tabledata "LT SV Row" = R;
+        tabledata "MD SysTblVal Row" = R;
 }
 
-codeunit 98005 "LT SV Values OnPrem"
+codeunit 98005 "PRM SysTblVal Tests OnPrem"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -67,6 +69,7 @@ codeunit 98005 "LT SV Values OnPrem"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ControlCase(Observer);
         ValuesCase(Observer, 't095', 1);
         ValuesCase(Observer, 't096', 2);
         ValuesCase(Observer, 't098', 3);
@@ -82,6 +85,8 @@ codeunit 98005 "LT SV Values OnPrem"
         ValuesCase(Observer, 't199', 13);
         ValuesCase(Observer, 't228', 14);
         ValuesCase(Observer, 't293', 15);
+        Observer.Expect('control_narrow_published_application|text', 'Sorry, the current permissions prevented the action. (TableData 2000000206 Published Application Read: AL Language Coverage Tests (OnPrem))');
+        Observer.Expect('control_narrow_published_application|code', 'DB:ClientReadDenied');
         Observer.Expect('t095', 'same');
         Observer.Expect('t096', 'same');
         Observer.Expect('t098', 'same');
@@ -114,23 +119,40 @@ codeunit 98005 "LT SV Values OnPrem"
         asserterror Values(Which);
         Granted := GetLastErrorText();
         Switch.Restore();
-        if (Narrow = Granted) and Narrow.StartsWith('LT SV v ') then
+        if (Narrow = Granted) and Narrow.StartsWith('SysTblVal v ') then
             Observer.Observe(Name, 'same')
         else
             Observer.Observe(Name, Narrow + ' / ' + Granted);
     end;
 
+    // The control: under the narrow set, a read of Published Application, a table that denies under it, so the narrow set is shown in force.
+    local procedure ControlCase(var Observer: Codeunit "Probe Observer")
+    begin
+        Switch.SetOnly(OwnSet());
+        asserterror ControlRead();
+        Observer.ObserveError('control_narrow_published_application');
+        Switch.Restore();
+    end;
+
+    local procedure ControlRead()
+    var
+        ControlRec: Record "Published Application";
+    begin
+        if ControlRec.IsEmpty() then;
+        Error('SysTblVal ok');
+    end;
+
     local procedure OwnSet(): Code[20]
     begin
-        exit('LT SV Own Only');
+        exit('MD SysTblVal Narrow');
     end;
 
     local procedure GrantSet(): Code[20]
     begin
-        exit('LT SV Grant OnPrem');
+        exit('PRM SysTblVal OnPrem');
     end;
 
-    // IsEmpty, FindFirst and the RecordId FindFirst found, as the own error 'LT SV v <IsEmpty>|<FindFirst>|<RecordId>', so nothing stays.
+    // IsEmpty, FindFirst and the RecordId FindFirst found, as the own error 'SysTblVal v <IsEmpty>|<FindFirst>|<RecordId>', so nothing stays.
     local procedure Values(Which: Integer)
     var
         R1: Record "API Webhook Subscription";
@@ -259,6 +281,6 @@ codeunit 98005 "LT SV Values OnPrem"
                         IdText := Format(R15.RecordId());
                 end;
         end;
-        Error('LT SV v %1|%2|%3', IsEmptyText, Found, IdText);
+        Error('SysTblVal v %1|%2|%3', IsEmptyText, Found, IdText);
     end;
 }
