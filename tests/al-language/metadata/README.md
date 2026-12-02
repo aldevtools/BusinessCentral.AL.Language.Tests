@@ -4,7 +4,7 @@ Virtual and system tables (AllObj, Field, page metadata) and other platform tabl
 
 ## Topics
 
-- (area folder itself): 13 AL files that are about the area as a whole or were not given a topic yet.
+- (area folder itself): 15 AL files that are about the area as a whole or were not given a topic yet.
 - `code-coverage/`: code coverage (2 AL files).
 - `platform-tables/`: platform and system tables (85 AL files).
 - `session-system/`: platform objects about the session (REVIEW) (20 AL files).
