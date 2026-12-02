@@ -33,19 +33,19 @@ codeunit 80918 "ML T Kv"
         end;
     end;
 
-    procedure Get(Dump: Text; Key: Text): Text
+    procedure Get(Dump: Text; KeyName: Text): Text
     var
         Part: Text;
     begin
         foreach Part in Dump.Split(';') do
-            if Part.StartsWith(Key + '=') then
-                exit(CopyStr(Part, StrLen(Key) + 2));
+            if Part.StartsWith(KeyName + '=') then
+                exit(CopyStr(Part, StrLen(KeyName) + 2));
         exit('');
     end;
 
-    procedure Int(Dump: Text; Key: Text) N: Integer
+    procedure Int(Dump: Text; KeyName: Text) N: Integer
     begin
-        Evaluate(N, Get(Dump, Key));
+        Evaluate(N, Get(Dump, KeyName));
     end;
 
     // Whether table TableId is among the tables a holder saw asked (its tables=... or ASK list).
@@ -58,11 +58,11 @@ codeunit 80918 "ML T Kv"
             or (StrPos(T, ',' + Format(TableId) + ':') > 0) or (StrPos(T, ',' + Format(TableId) + ']') > 0) or (StrPos(T, '[' + Format(TableId) + ']') > 0));
     end;
 
-    procedure Before(Order: Text; A: Text; B: Text): Boolean
+    procedure Before(Ord: Text; A: Text; B: Text): Boolean
     var
         L: List of [Text];
     begin
-        L := Order.Split(',');
+        L := Ord.Split(',');
         exit((L.IndexOf(A) > 0) and (L.IndexOf(A) < L.IndexOf(B)));
     end;
 }
@@ -177,16 +177,16 @@ codeunit 80919 "ML T Hub Function"
         Shared: Codeunit "ML Shared";
         Lower: Codeunit "ML B Lower";
         Lic: Codeunit "ML C License";
-        Order: Text;
+        Ord: Text;
     begin
         // One holder of app A changed by the logins of A, B, C and E; C's relay subscriber inside B's event; C's license Dictionary.
         Kv.Kv(Observer, 'shared ', Shared.Dump(), ',order,');
-        Order := Kv.Get(Shared.Dump(), 'order');
-        Observer.Observe('A before B', Format(Kv.Before(Order, 'A', 'B')));
-        Observer.Observe('A before E', Format(Kv.Before(Order, 'A', 'E')));
-        Observer.Observe('B before C relay', Format(Kv.Before(Order, 'B', 'Crelay')));
-        Observer.Observe('C relay before C', Format(Kv.Before(Order, 'Crelay', 'C')));
-        Observer.Observe('entries', Format(Order.Split(',').Count()));
+        Ord := Kv.Get(Shared.Dump(), 'order');
+        Observer.Observe('A before B', Format(Kv.Before(Ord, 'A', 'B')));
+        Observer.Observe('A before E', Format(Kv.Before(Ord, 'A', 'E')));
+        Observer.Observe('B before C relay', Format(Kv.Before(Ord, 'B', 'Crelay')));
+        Observer.Observe('C relay before C', Format(Kv.Before(Ord, 'Crelay', 'C')));
+        Observer.Observe('entries', Format(Ord.Split(',').Count()));
         Kv.Kv(Observer, 'lower ', Lower.Dump(), '');
         Kv.Kv(Observer, 'license ', Lic.Dump(), ',askCalls,');
         Observer.Observe('license askCalls positive', Format(Kv.Int(Lic.Dump(), 'askCalls') > 0));
@@ -348,16 +348,16 @@ codeunit 80920 "ML T Hub Disabled"
         Shared: Codeunit "ML Shared";
         Lower: Codeunit "ML B Lower";
         Lic: Codeunit "ML C License";
-        Order: Text;
+        Ord: Text;
     begin
         // One holder of app A changed by the logins of A, B, C and E; C's relay subscriber inside B's event; C's license Dictionary.
         Kv.Kv(Observer, 'shared ', Shared.Dump(), ',order,');
-        Order := Kv.Get(Shared.Dump(), 'order');
-        Observer.Observe('A before B', Format(Kv.Before(Order, 'A', 'B')));
-        Observer.Observe('A before E', Format(Kv.Before(Order, 'A', 'E')));
-        Observer.Observe('B before C relay', Format(Kv.Before(Order, 'B', 'Crelay')));
-        Observer.Observe('C relay before C', Format(Kv.Before(Order, 'Crelay', 'C')));
-        Observer.Observe('entries', Format(Order.Split(',').Count()));
+        Ord := Kv.Get(Shared.Dump(), 'order');
+        Observer.Observe('A before B', Format(Kv.Before(Ord, 'A', 'B')));
+        Observer.Observe('A before E', Format(Kv.Before(Ord, 'A', 'E')));
+        Observer.Observe('B before C relay', Format(Kv.Before(Ord, 'B', 'Crelay')));
+        Observer.Observe('C relay before C', Format(Kv.Before(Ord, 'Crelay', 'C')));
+        Observer.Observe('entries', Format(Ord.Split(',').Count()));
         Kv.Kv(Observer, 'lower ', Lower.Dump(), '');
         Kv.Kv(Observer, 'license ', Lic.Dump(), ',askCalls,');
         Observer.Observe('license askCalls positive', Format(Kv.Int(Lic.Dump(), 'askCalls') > 0));
@@ -519,16 +519,16 @@ codeunit 80921 "ML T WS Function"
         Shared: Codeunit "ML Shared";
         Lower: Codeunit "ML B Lower";
         Lic: Codeunit "ML C License";
-        Order: Text;
+        Ord: Text;
     begin
         // One holder of app A changed by the logins of A, B, C and E; C's relay subscriber inside B's event; C's license Dictionary.
         Kv.Kv(Observer, 'shared ', Shared.Dump(), ',order,');
-        Order := Kv.Get(Shared.Dump(), 'order');
-        Observer.Observe('A before B', Format(Kv.Before(Order, 'A', 'B')));
-        Observer.Observe('A before E', Format(Kv.Before(Order, 'A', 'E')));
-        Observer.Observe('B before C relay', Format(Kv.Before(Order, 'B', 'Crelay')));
-        Observer.Observe('C relay before C', Format(Kv.Before(Order, 'Crelay', 'C')));
-        Observer.Observe('entries', Format(Order.Split(',').Count()));
+        Ord := Kv.Get(Shared.Dump(), 'order');
+        Observer.Observe('A before B', Format(Kv.Before(Ord, 'A', 'B')));
+        Observer.Observe('A before E', Format(Kv.Before(Ord, 'A', 'E')));
+        Observer.Observe('B before C relay', Format(Kv.Before(Ord, 'B', 'Crelay')));
+        Observer.Observe('C relay before C', Format(Kv.Before(Ord, 'Crelay', 'C')));
+        Observer.Observe('entries', Format(Ord.Split(',').Count()));
         Kv.Kv(Observer, 'lower ', Lower.Dump(), '');
         Kv.Kv(Observer, 'license ', Lic.Dump(), ',askCalls,');
         Observer.Observe('license askCalls positive', Format(Kv.Int(Lic.Dump(), 'askCalls') > 0));
@@ -690,16 +690,16 @@ codeunit 80922 "ML T WS Disabled"
         Shared: Codeunit "ML Shared";
         Lower: Codeunit "ML B Lower";
         Lic: Codeunit "ML C License";
-        Order: Text;
+        Ord: Text;
     begin
         // One holder of app A changed by the logins of A, B, C and E; C's relay subscriber inside B's event; C's license Dictionary.
         Kv.Kv(Observer, 'shared ', Shared.Dump(), ',order,');
-        Order := Kv.Get(Shared.Dump(), 'order');
-        Observer.Observe('A before B', Format(Kv.Before(Order, 'A', 'B')));
-        Observer.Observe('A before E', Format(Kv.Before(Order, 'A', 'E')));
-        Observer.Observe('B before C relay', Format(Kv.Before(Order, 'B', 'Crelay')));
-        Observer.Observe('C relay before C', Format(Kv.Before(Order, 'Crelay', 'C')));
-        Observer.Observe('entries', Format(Order.Split(',').Count()));
+        Ord := Kv.Get(Shared.Dump(), 'order');
+        Observer.Observe('A before B', Format(Kv.Before(Ord, 'A', 'B')));
+        Observer.Observe('A before E', Format(Kv.Before(Ord, 'A', 'E')));
+        Observer.Observe('B before C relay', Format(Kv.Before(Ord, 'B', 'Crelay')));
+        Observer.Observe('C relay before C', Format(Kv.Before(Ord, 'Crelay', 'C')));
+        Observer.Observe('entries', Format(Ord.Split(',').Count()));
         Kv.Kv(Observer, 'lower ', Lower.Dump(), '');
         Kv.Kv(Observer, 'license ', Lic.Dump(), ',askCalls,');
         Observer.Observe('license askCalls positive', Format(Kv.Int(Lic.Dump(), 'askCalls') > 0));
