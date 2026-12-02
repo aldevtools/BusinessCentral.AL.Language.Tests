@@ -1028,6 +1028,10 @@ jobs:
             @{ runner = '130450'; range = '79520..79589'; out = 'xunit-sequence-mixed-130450.xml' },
             @{ runner = '61301'; range = '79520..79589'; out = 'xunit-sequence-mixed-codeunit.xml' },
             @{ runner = '61300'; range = '79520..79589'; out = 'xunit-sequence-mixed-function.xml' },
+            # Number sequences after a failed test, by route and transaction model (76950..76999, SqFailedRoutes.al; AL Runner
+            # issue 9473, corpus issue 1817): each cell's tests ending in _Fails fail on purpose; the readers 76998 and 76999 assert.
+            @{ runner = '130450'; range = '76950..76999'; out = 'xunit-sequence-routes-130450.xml' },
+            @{ runner = '61301'; range = '76950..76999'; out = 'xunit-sequence-routes-codeunit.xml' },
             # Two handlers of one kind in one [HandlerFunctions] list (79420..79421, RpP9TwoHandlers.al; al-runner #9712): the cells
             # (79420) fail on purpose with "The following UI handlers were not executed"; "LT RP Reader P9" (79421) asserts what the
             # probe runners recorded for each cell.
