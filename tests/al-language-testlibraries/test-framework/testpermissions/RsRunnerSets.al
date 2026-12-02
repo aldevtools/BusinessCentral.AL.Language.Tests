@@ -53,7 +53,7 @@ permissionsetextension 81657 "LT RS Full PSX" extends "D365 FULL ACCESS"
     Permissions = tabledata "LT RS Full Ext Row" = RIMD;
 }
 
-codeunit 81658 "LT RS Probe"
+codeunit 81667 "LT RS Probe"
 {
     // ReadPermission, WritePermission, FindFirst, IsEmpty, and Insert + Modify + Delete of one new row, through a RecordRef.
     procedure ObserveTable(var Observer: Codeunit "Probe Observer"; Prefix: Text; TableId: Integer)
@@ -240,7 +240,7 @@ codeunit 81658 "LT RS Probe"
     end;
 }
 
-codeunit 81659 "LT RS Runner Sets"
+codeunit 81668 "LT RS Runner Sets"
 {
     Subtype = Test;
 
