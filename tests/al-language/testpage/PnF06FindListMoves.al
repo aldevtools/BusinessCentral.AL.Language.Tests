@@ -2187,10 +2187,20 @@ codeunit 73874 "LT PnF Find List Moves"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('after', WD_RunDayHostModal());
+        WD_RunDayHostModal();
         Observer.Observe('open', WdPartSeen);
-        Observer.Expect('after', 'R30;');
         Observer.Expect('open', '30|U(A):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayHostOpenHandler')]
+    procedure WD_DayHost_RunModal_PartOpen_CloseReadsTheRowItStandsOn()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('after', WD_RunDayHostModal());
+        Observer.Expect('after', 'R30;');
         Observer.Verify();
     end;
 
