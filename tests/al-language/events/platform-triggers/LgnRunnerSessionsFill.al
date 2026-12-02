@@ -34,7 +34,8 @@
 //   plain hub route for the runner codeunits; Commit() in OnRun (LgnRunnerSessions.al); which codeunit of a full run ran the login (87631 is
 //   first only when no other file's codeunit runs before it).
 // Object ids 87621-87639.
-// BC versions: 27.5, 28.5, 29.0 (same values)
+// BC versions: 27.5, 28.5, 29.0 (same values); the hub codeunit 87630 only on 28.5 and 29.0 (#if BC28PLUS: the 27.5 legs have no TestRunnerHub, so it runs
+//   under 130450 after the discovery pass; CI 2026-12-02, 27.5: INSERT rows 1 where the hub route reads 0; the other 27.5 cells are not measured)
 
 // local object: the rows the login of a test session writes and the rows the OnRun of the writer codeunits insert
 table 87621 "LGN RF Row"
@@ -369,6 +370,7 @@ codeunit 87628 "LGN RF Probe"
     end;
 }
 
+#if BC28PLUS // BC 27 legs have no TestRunnerHub (every codeunit runs under 130450, after the discovery): not measured. CI 2026-12-02, 27.5 shard 4: the hub codeunit read 1 INSERT row there
 // A hub codeunit: TestPermissions = Disabled and no handler functions. It reads before any runner codeunit of this file ran.
 codeunit 87630 "LGN RF Hub"
 {
@@ -411,6 +413,7 @@ codeunit 87630 "LGN RF Hub"
         Observer.Verify();
     end;
 }
+#endif
 
 // A 130450 codeunit with the lowest id of this file: the first runner codeunit that runs after the hub codeunit
 codeunit 87631 "LGN RF W First"
