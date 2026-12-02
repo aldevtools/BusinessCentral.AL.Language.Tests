@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-system-fields
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own tables 76670 to 76675, queries 76676, 76677 and 76688, page 76678, report 76679, xmlport 76680 and
-// codeunits 76681 to 76687
+// codeunits 76681 to 76687, 76689 and 76690
 // Probe: which statements on a table send the plain Inserts that are still waiting in BC's insert buffer, and what the send gives (AL Runner
 // issue 8993). RowVersionCommitSend.al, RowVersionSendOrder.al and RowVersionReReadShapes.al pin the sends of a Commit(), a read, a Modify and
 // the end of a test or an `if Codeunit.Run`, for a Record or RecordRef of the same table. This file adds the other statements and shapes.
@@ -36,16 +36,34 @@
 //   A1 and B2 below the marker, U1 and A3 after it, in insert order, U1 first) are sent in insert order by the Commit().
 // - Three tables with waiting rows at one Commit(): sent table by table in the order of each table's first Insert, in insert order inside a
 //   table, with consecutive versions (U1 V1 T1 T2 V2 U2 gives U1 U2 V1 V2 T1 T2).
+// - Number of waiting Inserts of one table ("RBF Row", Ids 1 to N, with or without a counter Modify after each): up to four rows wait and the
+//   Commit() sends them after the marker; the fifth waiting Insert sends all five at once, consecutive, at that Insert (LastUsedRowVersion()
+//   rises by five there); rows six and seven wait again and the Commit() sends them after the marker; the tenth Insert sends rows six to ten
+//   at that Insert, the eleventh row is sent by the Commit() after the marker. Versions handed out in between (counter Modifies) come before
+//   the batch: rows 1 to 5 are 5 to 9 after four counter Modifies.
+// - Gap: versions handed out by other tables between the first waiting Insert and the send (three counter Modifies after row 1, one after row 2,
+//   for one cell also a Modify of the "RBF Holder" row): an Insert takes no version itself; the send, by a Get or by the Commit(), gives the
+//   rows consecutive versions above every version handed out before it.
+// - A duplicate Insert (Id 1 exists and is committed) raises DB:RecordExists ("The record in table RBF Row already exists. Identification
+//   fields and values: Id='1'") not at the Insert but at the next statement that sends: an Insert or a read in the other company, an Insert of
+//   a row of another table in the other company, a Get of the table in this company; an Insert of a row of another table in this company
+//   does not raise, the Commit() does. Afterwards the committed row is the only row of this company and the other company has none.
 // - Rename of a parent row that waiting rows of "RBF Row" have a TableRelation to: the parent gets its version first, then the waiting rows are
 //   sent and rewritten by the cascade (parent = marker - 7, rows = marker - 3 .. - 1, Parent Id of the rows = the new key).
 // - A plain Insert and a Modify of a temporary record between waiting Inserts hand out no version.
 // - FlowFields Max, Min and Sum over SystemRowVersion of a table after the send: Sum raises DB:SumOnNoneNumeric on all three versions. Max and
 //   Min equal the rows on 27.5 and 28.5; on 29.0 they raise NDBCS:IncompatibleSqlType.
+// - BC 29.1 is not measured: the `#if BC29PLUS` branch (Max and Min raise) was read on 29.0 only, and the corpus CI leg for 29.1 is its
+//   first reading. If 29.1 differs, the guard needs a finer split.
+// - Report on BC 29: the report cell asserts relations only (rows read, row1 below the counter, rows ascending, the Commit() row after the
+//   rows). The exact differences are not measured, because the BC 29 report engine takes a version of its own during Report.SaveAs. A runner
+//   must not claim consecutive versions for rows a report reads.
 // Not measured (a runner must refuse these, not serve them on this file's authority): a statement kind not listed above (a RecordRef or Record
 // statement not named, CalcSums, FlowFilters, a report with an RDLC layout, TestPage OpenEdit or OpenNew, Page.Run, a page action, a
 // subscriber of the table's own events), three or more companies, a checked Insert in another company, a Rename with waiting rows in the
 // parent table or in a second table of the cascade, Next after FindFirst or FindLast, a ModifyAll that modifies a row after a waiting Insert,
-// a query with a join or an aggregate column, more than three waiting rows per table, Blob and AutoIncrement tables.
+// a query with a join or an aggregate column, more than eleven waiting rows per table, a duplicate after the fifth waiting row, Blob and
+// AutoIncrement tables.
 // BC versions: 27+
 
 table 76670 "RBF Row"
@@ -1100,513 +1118,733 @@ codeunit 76686 "RBF Bulk Flush"
     procedure Control_NoStatement()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'none');
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
+            Control_NoStatement_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Control_NoStatement_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Control_NoStatement_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'none');
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
     end;
 
     [Test]
     procedure Query_OpenRead()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'query');
-            Observer.Expect('query/rows', '3');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            Query_OpenRead_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Query_OpenRead_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Query_OpenRead_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'query');
+        Observer.Expect('query/rows', '3');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure Query_OtherTable()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'queryother');
-            Observer.Expect('query/rows', '1');
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
+            Query_OtherTable_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Query_OtherTable_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Query_OtherTable_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'queryother');
+        Observer.Expect('query/rows', '1');
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
     end;
 
     [Test]
     procedure Query_ReadSystemRowVersion()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'queryrv');
-            Observer.Expect('query/rows', '3');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
-            Observer.Expect('query/rv-row1', 'same');
-            Observer.Expect('query/rv-row3', 'less');
+            Query_ReadSystemRowVersion_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Query_ReadSystemRowVersion_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Query_ReadSystemRowVersion_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'queryrv');
+        Observer.Expect('query/rows', '3');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
+        Observer.Expect('query/rv-row1', 'same');
+        Observer.Expect('query/rv-row3', 'less');
     end;
 
     [Test]
     procedure FlowField_Count()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'ffcount');
-            Observer.Expect('holder/cnt', '3');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            FlowField_Count_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        FlowField_Count_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure FlowField_Count_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'ffcount');
+        Observer.Expect('holder/cnt', '3');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure FlowField_Sum()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'ffsum');
-            Observer.Expect('holder/total', '6');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            FlowField_Sum_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        FlowField_Sum_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure FlowField_Sum_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'ffsum');
+        Observer.Expect('holder/total', '6');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure FlowField_Exist()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'ffexist');
-            Observer.Expect('holder/has', 'Yes');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            FlowField_Exist_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        FlowField_Exist_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure FlowField_Exist_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'ffexist');
+        Observer.Expect('holder/has', 'Yes');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure Subscriber_GetInEvent()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'subget');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '2');
+            Subscriber_GetInEvent_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Subscriber_GetInEvent_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Subscriber_GetInEvent_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'subget');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '2');
     end;
 
     [Test]
     procedure Trigger_GetInOnValidate()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'valget');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            Trigger_GetInOnValidate_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Trigger_GetInOnValidate_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Trigger_GetInOnValidate_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'valget');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure CodeunitRun_GetInPlainRun()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'runget');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            CodeunitRun_GetInPlainRun_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        CodeunitRun_GetInPlainRun_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure CodeunitRun_GetInPlainRun_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'runget');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure TestPage_OpenViewFirstNext()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'pageopen');
-            Observer.Expect('page/first', 'Yes');
-            Observer.Expect('page/id1', '1');
-            Observer.Expect('page/next', 'Yes');
-            Observer.Expect('page/id2', '2');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            TestPage_OpenViewFirstNext_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        TestPage_OpenViewFirstNext_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure TestPage_OpenViewFirstNext_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'pageopen');
+        Observer.Expect('page/first', 'Yes');
+        Observer.Expect('page/id1', '1');
+        Observer.Expect('page/next', 'Yes');
+        Observer.Expect('page/id2', '2');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure TestPage_GoToRecord()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'pagegoto');
-            Observer.Expect('page/goto', 'Yes');
-            Observer.Expect('page/id', '2');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            TestPage_GoToRecord_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        TestPage_GoToRecord_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure TestPage_GoToRecord_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'pagegoto');
+        Observer.Expect('page/goto', 'Yes');
+        Observer.Expect('page/id', '2');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure Report_SaveAsXml()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'report');
-            Observer.Expect('report/rows', '3');
-            Observer.Expect('row1/counter', 'less');
-            Observer.Expect('row2/row1', 'greater');
-            Observer.Expect('row3/row2', 'greater');
-            Observer.Expect('aftercommit/rowlast', 'greater');
+            Report_SaveAsXml_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Report_SaveAsXml_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Report_SaveAsXml_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'report');
+        Observer.Expect('report/rows', '3');
+        Observer.Expect('row1/counter', 'less');
+        Observer.Expect('row2/row1', 'greater');
+        Observer.Expect('row3/row2', 'greater');
+        Observer.Expect('aftercommit/rowlast', 'greater');
     end;
 
     [Test]
     procedure XmlPort_Export()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'xmlport');
-            Observer.Expect('xmlport/rows', '3');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            XmlPort_Export_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        XmlPort_Export_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure XmlPort_Export_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'xmlport');
+        Observer.Expect('xmlport/rows', '3');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure TableRelation_ValidateRowId()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'relvalidate');
-            Observer.Expect('holder/rowid', '1');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            TableRelation_ValidateRowId_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        TableRelation_ValidateRowId_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure TableRelation_ValidateRowId_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'relvalidate');
+        Observer.Expect('holder/rowid', '1');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure LockTable_AloneAfterInserts()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'locktable');
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
+            LockTable_AloneAfterInserts_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        LockTable_AloneAfterInserts_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure LockTable_AloneAfterInserts_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'locktable');
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
     end;
 
     [Test]
     procedure SetLoadFields_FindFirst()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'loadfind');
-            Observer.Expect('read/found', 'Yes');
-            Observer.Expect('read/id', '1');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            SetLoadFields_FindFirst_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        SetLoadFields_FindFirst_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure SetLoadFields_FindFirst_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'loadfind');
+        Observer.Expect('read/found', 'Yes');
+        Observer.Expect('read/id', '1');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure SetLoadFields_Get()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'loadget');
-            Observer.Expect('read/found', 'Yes');
-            Observer.Expect('read/id', '2');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            SetLoadFields_Get_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        SetLoadFields_Get_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure SetLoadFields_Get_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'loadget');
+        Observer.Expect('read/found', 'Yes');
+        Observer.Expect('read/id', '2');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure FindEqual_ThenNext()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'findeqnext');
-            Observer.Expect('find/found', 'Yes');
-            Observer.Expect('find/id', '2');
-            Observer.Expect('next/count', '1');
-            Observer.Expect('next/id', '3');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            FindEqual_ThenNext_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        FindEqual_ThenNext_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure FindEqual_ThenNext_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'findeqnext');
+        Observer.Expect('find/found', 'Yes');
+        Observer.Expect('find/id', '2');
+        Observer.Expect('next/count', '1');
+        Observer.Expect('next/id', '3');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure FindMinus_ThenNext()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'findminusnext');
-            Observer.Expect('find/found', 'Yes');
-            Observer.Expect('find/id', '1');
-            Observer.Expect('next/count', '1');
-            Observer.Expect('next/id', '2');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            FindMinus_ThenNext_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        FindMinus_ThenNext_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure FindMinus_ThenNext_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'findminusnext');
+        Observer.Expect('find/found', 'Yes');
+        Observer.Expect('find/id', '1');
+        Observer.Expect('next/count', '1');
+        Observer.Expect('next/id', '2');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure ModifyAll_MatchingNoRow()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'modifyallnone');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            ModifyAll_MatchingNoRow_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        ModifyAll_MatchingNoRow_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure ModifyAll_MatchingNoRow_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'modifyallnone');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 
     [Test]
     procedure DeleteAll_MatchingNoRow()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Statement(Observer, 'deleteallnone');
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
+            DeleteAll_MatchingNoRow_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        DeleteAll_MatchingNoRow_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure DeleteAll_MatchingNoRow_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Statement(Observer, 'deleteallnone');
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
     end;
 }
 
@@ -1625,591 +1863,1889 @@ codeunit 76687 "RBF Bulk Flush Shapes"
     procedure CopyOfBuffer_Assign_ReadCopyFirst()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.CopyOfBuffer(Observer, false, true);
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
-            Observer.Expect('copyread/row1', 'greater');
-            Observer.Expect('copyread/row3', 'same');
-            Observer.Expect('copyread/0', 'greater');
-            Observer.Expect('copynow/row1', 'greater');
-            Observer.Expect('copynow/row3', 'same');
-            Observer.Expect('copynow/buffer1', 'same');
-            Observer.Expect('buffer1/row3', 'same');
-            Observer.Expect('stored1/row1', 'same');
+            CopyOfBuffer_Assign_ReadCopyFirst_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        CopyOfBuffer_Assign_ReadCopyFirst_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure CopyOfBuffer_Assign_ReadCopyFirst_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.CopyOfBuffer(Observer, false, true);
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
+        Observer.Expect('copyread/row1', 'greater');
+        Observer.Expect('copyread/row3', 'same');
+        Observer.Expect('copyread/0', 'greater');
+        Observer.Expect('copynow/row1', 'greater');
+        Observer.Expect('copynow/row3', 'same');
+        Observer.Expect('copynow/buffer1', 'same');
+        Observer.Expect('buffer1/row3', 'same');
+        Observer.Expect('stored1/row1', 'same');
     end;
 
     [Test]
     procedure CopyOfBuffer_Assign_ReadAfterCommit()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.CopyOfBuffer(Observer, false, false);
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
-            Observer.Expect('copynow/row1', 'greater');
-            Observer.Expect('copynow/row3', 'same');
-            Observer.Expect('copynow/buffer1', 'same');
-            Observer.Expect('buffer1/row3', 'same');
-            Observer.Expect('stored1/row1', 'same');
+            CopyOfBuffer_Assign_ReadAfterCommit_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        CopyOfBuffer_Assign_ReadAfterCommit_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure CopyOfBuffer_Assign_ReadAfterCommit_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.CopyOfBuffer(Observer, false, false);
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
+        Observer.Expect('copynow/row1', 'greater');
+        Observer.Expect('copynow/row3', 'same');
+        Observer.Expect('copynow/buffer1', 'same');
+        Observer.Expect('buffer1/row3', 'same');
+        Observer.Expect('stored1/row1', 'same');
     end;
 
     [Test]
     procedure CopyOfBuffer_CopyMethod_ReadCopyFirst()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.CopyOfBuffer(Observer, true, true);
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
-            Observer.Expect('copyread/row1', 'greater');
-            Observer.Expect('copyread/row3', 'same');
-            Observer.Expect('copyread/0', 'greater');
-            Observer.Expect('copynow/row1', 'greater');
-            Observer.Expect('copynow/row3', 'same');
-            Observer.Expect('copynow/buffer1', 'same');
-            Observer.Expect('buffer1/row3', 'same');
-            Observer.Expect('stored1/row1', 'same');
+            CopyOfBuffer_CopyMethod_ReadCopyFirst_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        CopyOfBuffer_CopyMethod_ReadCopyFirst_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure CopyOfBuffer_CopyMethod_ReadCopyFirst_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.CopyOfBuffer(Observer, true, true);
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
+        Observer.Expect('copyread/row1', 'greater');
+        Observer.Expect('copyread/row3', 'same');
+        Observer.Expect('copyread/0', 'greater');
+        Observer.Expect('copynow/row1', 'greater');
+        Observer.Expect('copynow/row3', 'same');
+        Observer.Expect('copynow/buffer1', 'same');
+        Observer.Expect('buffer1/row3', 'same');
+        Observer.Expect('stored1/row1', 'same');
     end;
 
     [Test]
     procedure CopyOfBuffer_CopyMethod_ReadAfterCommit()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.CopyOfBuffer(Observer, true, false);
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
-            Observer.Expect('copynow/row1', 'greater');
-            Observer.Expect('copynow/row3', 'same');
-            Observer.Expect('copynow/buffer1', 'same');
-            Observer.Expect('buffer1/row3', 'same');
-            Observer.Expect('stored1/row1', 'same');
+            CopyOfBuffer_CopyMethod_ReadAfterCommit_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        CopyOfBuffer_CopyMethod_ReadAfterCommit_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure CopyOfBuffer_CopyMethod_ReadAfterCommit_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.CopyOfBuffer(Observer, true, false);
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
+        Observer.Expect('copynow/row1', 'greater');
+        Observer.Expect('copynow/row3', 'same');
+        Observer.Expect('copynow/buffer1', 'same');
+        Observer.Expect('buffer1/row3', 'same');
+        Observer.Expect('stored1/row1', 'same');
     end;
 
     [Test]
     procedure BufferRead_ThreeRows()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.BufferRead(Observer, 3, false);
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
-            Observer.Expect('buffer/row1', 'greater');
-            Observer.Expect('buffer/rowlast', 'same');
-            Observer.Expect('buffer/0', 'greater');
+            BufferRead_ThreeRows_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        BufferRead_ThreeRows_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure BufferRead_ThreeRows_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.BufferRead(Observer, 3, false);
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
+        Observer.Expect('buffer/row1', 'greater');
+        Observer.Expect('buffer/rowlast', 'same');
+        Observer.Expect('buffer/0', 'greater');
     end;
 
     [Test]
     procedure BufferRead_TwoRows()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.BufferRead(Observer, 2, false);
-            Observer.Expect('row1-counter', '-2');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
-            Observer.Expect('buffer/row1', 'greater');
-            Observer.Expect('buffer/rowlast', 'same');
-            Observer.Expect('buffer/0', 'greater');
+            BufferRead_TwoRows_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        BufferRead_TwoRows_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure BufferRead_TwoRows_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.BufferRead(Observer, 2, false);
+        Observer.Expect('row1-counter', '-2');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
+        Observer.Expect('buffer/row1', 'greater');
+        Observer.Expect('buffer/rowlast', 'same');
+        Observer.Expect('buffer/0', 'greater');
     end;
 
     [Test]
     procedure BufferRead_TwoRowsAndOtherTable()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.BufferRead(Observer, 2, true);
-            Observer.Expect('row1-counter', '-2');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('aftercommit-rowlast', '2');
-            Observer.Expect('buffer/row1', 'greater');
-            Observer.Expect('buffer/rowlast', 'same');
-            Observer.Expect('buffer/0', 'greater');
-            Observer.Expect('other/counter', '1');
-            Observer.Expect('other/rowlast', 'greater');
+            BufferRead_TwoRowsAndOtherTable_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        BufferRead_TwoRowsAndOtherTable_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure BufferRead_TwoRowsAndOtherTable_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.BufferRead(Observer, 2, true);
+        Observer.Expect('row1-counter', '-2');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('aftercommit-rowlast', '2');
+        Observer.Expect('buffer/row1', 'greater');
+        Observer.Expect('buffer/rowlast', 'same');
+        Observer.Expect('buffer/0', 'greater');
+        Observer.Expect('other/counter', '1');
+        Observer.Expect('other/rowlast', 'greater');
     end;
 
     [Test]
     procedure CommitThenModify_FirstBuffer()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.CommitThenModify(Observer);
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
-            Observer.Expect('buffer1/row3', 'same');
-            Observer.Expect('modify/ok', 'Yes');
-            Observer.Expect('row1after/row3', 'greater');
-            Observer.Expect('row1after/row1', 'greater');
-            Observer.Expect('row1after/name', 'changed');
+            CommitThenModify_FirstBuffer_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        CommitThenModify_FirstBuffer_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure CommitThenModify_FirstBuffer_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.CommitThenModify(Observer);
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
+        Observer.Expect('buffer1/row3', 'same');
+        Observer.Expect('modify/ok', 'Yes');
+        Observer.Expect('row1after/row3', 'greater');
+        Observer.Expect('row1after/row1', 'greater');
+        Observer.Expect('row1after/name', 'changed');
     end;
 
     [Test]
     procedure Rollback_AssertErrorPending()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Rollback(Observer, false, false);
-            Observer.Expect('afterrollback-before', '0');
-            Observer.Expect('rows', '0');
-            Observer.Expect('next-before', '1');
-            Observer.Expect('afternext-next', '0');
+            Rollback_AssertErrorPending_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Rollback_AssertErrorPending_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Rollback_AssertErrorPending_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Rollback(Observer, false, false);
+        Observer.Expect('afterrollback-before', '0');
+        Observer.Expect('rows', '0');
+        Observer.Expect('next-before', '1');
+        Observer.Expect('afternext-next', '0');
     end;
 
     [Test]
     procedure Rollback_AssertErrorAfterRead()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Rollback(Observer, false, true);
-            Observer.Expect('afterrollback-before', '3');
-            Observer.Expect('rows', '0');
-            Observer.Expect('next-before', '4');
-            Observer.Expect('afternext-next', '0');
+            Rollback_AssertErrorAfterRead_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Rollback_AssertErrorAfterRead_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Rollback_AssertErrorAfterRead_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Rollback(Observer, false, true);
+        Observer.Expect('afterrollback-before', '3');
+        Observer.Expect('rows', '0');
+        Observer.Expect('next-before', '4');
+        Observer.Expect('afternext-next', '0');
     end;
 
     [Test]
     procedure Rollback_FailedRunPending()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Rollback(Observer, true, false);
-            Observer.Expect('run', 'No');
-            Observer.Expect('afterrollback-before', '0');
-            Observer.Expect('rows', '0');
-            Observer.Expect('next-before', '1');
-            Observer.Expect('afternext-next', '0');
+            Rollback_FailedRunPending_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Rollback_FailedRunPending_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Rollback_FailedRunPending_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Rollback(Observer, true, false);
+        Observer.Expect('run', 'No');
+        Observer.Expect('afterrollback-before', '0');
+        Observer.Expect('rows', '0');
+        Observer.Expect('next-before', '1');
+        Observer.Expect('afternext-next', '0');
     end;
 
     [Test]
     procedure Rollback_FailedRunAfterRead()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Rollback(Observer, true, true);
-            Observer.Expect('run', 'No');
-            Observer.Expect('afterrollback-before', '3');
-            Observer.Expect('rows', '0');
-            Observer.Expect('next-before', '4');
-            Observer.Expect('afternext-next', '0');
+            Rollback_FailedRunAfterRead_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Rollback_FailedRunAfterRead_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Rollback_FailedRunAfterRead_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Rollback(Observer, true, true);
+        Observer.Expect('run', 'No');
+        Observer.Expect('afterrollback-before', '3');
+        Observer.Expect('rows', '0');
+        Observer.Expect('next-before', '4');
+        Observer.Expect('afternext-next', '0');
     end;
 
     [Test]
     procedure Companies_ThisThenOther()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Companies(Observer, 'A1B2', '');
-            Observer.Expect('other-company', 'Yes');
-            Observer.Expect('offsets', 'A1=-2 B2=1 ');
-            Observer.Expect('order', 'A1 B2 ');
-            Observer.Expect('last-first', '3');
-            Observer.Expect('first-counter', '-2');
-            Observer.Expect('aftercommit-last', '1');
+            Companies_ThisThenOther_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Companies_ThisThenOther_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Companies_ThisThenOther_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Companies(Observer, 'A1B2', '');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('offsets', 'A1=-2 B2=1 ');
+        Observer.Expect('order', 'A1 B2 ');
+        Observer.Expect('last-first', '3');
+        Observer.Expect('first-counter', '-2');
+        Observer.Expect('aftercommit-last', '1');
     end;
 
     [Test]
     procedure Companies_OtherThenThis()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Companies(Observer, 'B2A1', '');
-            Observer.Expect('other-company', 'Yes');
-            Observer.Expect('offsets', 'B2=-2 A1=1 ');
-            Observer.Expect('order', 'B2 A1 ');
-            Observer.Expect('last-first', '3');
-            Observer.Expect('first-counter', '-2');
-            Observer.Expect('aftercommit-last', '1');
+            Companies_OtherThenThis_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Companies_OtherThenThis_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Companies_OtherThenThis_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Companies(Observer, 'B2A1', '');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('offsets', 'B2=-2 A1=1 ');
+        Observer.Expect('order', 'B2 A1 ');
+        Observer.Expect('last-first', '3');
+        Observer.Expect('first-counter', '-2');
+        Observer.Expect('aftercommit-last', '1');
     end;
 
     [Test]
     procedure Companies_ThisOtherThis()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Companies(Observer, 'A1B2A3', '');
-            Observer.Expect('other-company', 'Yes');
-            Observer.Expect('offsets', 'A1=-4 B2=-2 A3=1 ');
-            Observer.Expect('order', 'A1 B2 A3 ');
-            Observer.Expect('last-first', '5');
-            Observer.Expect('first-counter', '-4');
-            Observer.Expect('aftercommit-last', '1');
+            Companies_ThisOtherThis_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Companies_ThisOtherThis_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Companies_ThisOtherThis_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Companies(Observer, 'A1B2A3', '');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('offsets', 'A1=-4 B2=-2 A3=1 ');
+        Observer.Expect('order', 'A1 B2 A3 ');
+        Observer.Expect('last-first', '5');
+        Observer.Expect('first-counter', '-4');
+        Observer.Expect('aftercommit-last', '1');
     end;
 
     [Test]
     procedure Companies_ThisThenOtherTable()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Companies(Observer, 'A1U1', '');
-            Observer.Expect('other-company', 'Yes');
-            Observer.Expect('offsets', 'A1=1 U1=2 ');
-            Observer.Expect('order', 'A1 U1 ');
-            Observer.Expect('last-first', '1');
-            Observer.Expect('first-counter', '1');
-            Observer.Expect('aftercommit-last', '2');
+            Companies_ThisThenOtherTable_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Companies_ThisThenOtherTable_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Companies_ThisThenOtherTable_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Companies(Observer, 'A1U1', '');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('offsets', 'A1=1 U1=2 ');
+        Observer.Expect('order', 'A1 U1 ');
+        Observer.Expect('last-first', '1');
+        Observer.Expect('first-counter', '1');
+        Observer.Expect('aftercommit-last', '2');
     end;
 
     [Test]
     procedure Companies_ThisOtherCompanyOtherTableThis()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Companies(Observer, 'A1B2U1A3', '');
-            Observer.Expect('other-company', 'Yes');
-            Observer.Expect('offsets', 'A1=-5 B2=-3 U1=1 A3=2 ');
-            Observer.Expect('order', 'A1 B2 U1 A3 ');
-            Observer.Expect('last-first', '7');
-            Observer.Expect('first-counter', '-5');
-            Observer.Expect('aftercommit-last', '2');
+            Companies_ThisOtherCompanyOtherTableThis_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Companies_ThisOtherCompanyOtherTableThis_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Companies_ThisOtherCompanyOtherTableThis_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Companies(Observer, 'A1B2U1A3', '');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('offsets', 'A1=-5 B2=-3 U1=1 A3=2 ');
+        Observer.Expect('order', 'A1 B2 U1 A3 ');
+        Observer.Expect('last-first', '7');
+        Observer.Expect('first-counter', '-5');
+        Observer.Expect('aftercommit-last', '2');
     end;
 
     [Test]
     procedure Companies_ReadThisCompanyWhileOtherPending()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Companies(Observer, 'A1B2', 'A');
-            Observer.Expect('other-company', 'Yes');
-            Observer.Expect('read/found', 'Yes');
-            Observer.Expect('offsets', 'A1=-3 B2=-1 ');
-            Observer.Expect('order', 'A1 B2 ');
-            Observer.Expect('last-first', '2');
-            Observer.Expect('first-counter', '-3');
-            Observer.Expect('aftercommit-last', '0');
+            Companies_ReadThisCompanyWhileOtherPending_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Companies_ReadThisCompanyWhileOtherPending_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Companies_ReadThisCompanyWhileOtherPending_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Companies(Observer, 'A1B2', 'A');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('read/found', 'Yes');
+        Observer.Expect('offsets', 'A1=-3 B2=-1 ');
+        Observer.Expect('order', 'A1 B2 ');
+        Observer.Expect('last-first', '2');
+        Observer.Expect('first-counter', '-3');
+        Observer.Expect('aftercommit-last', '0');
     end;
 
     [Test]
     procedure Tables_ThreeTablesUVT()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Tables(Observer, 'U1V1T1T2V2U2');
-            Observer.Expect('offsets', 'U1=1 V1=3 T1=5 T2=6 V2=4 U2=2 ');
-            Observer.Expect('order', 'U1 U2 V1 V2 T1 T2 ');
-            Observer.Expect('last-first', '5');
-            Observer.Expect('first-counter', '1');
+            Tables_ThreeTablesUVT_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Tables_ThreeTablesUVT_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Tables_ThreeTablesUVT_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Tables(Observer, 'U1V1T1T2V2U2');
+        Observer.Expect('offsets', 'U1=1 V1=3 T1=5 T2=6 V2=4 U2=2 ');
+        Observer.Expect('order', 'U1 U2 V1 V2 T1 T2 ');
+        Observer.Expect('last-first', '5');
+        Observer.Expect('first-counter', '1');
     end;
 
     [Test]
     procedure Tables_ThreeTablesTVU()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Tables(Observer, 'T1V1U1U2V2T2');
-            Observer.Expect('offsets', 'T1=1 V1=3 U1=5 U2=6 V2=4 T2=2 ');
-            Observer.Expect('order', 'T1 T2 V1 V2 U1 U2 ');
-            Observer.Expect('last-first', '5');
-            Observer.Expect('first-counter', '1');
+            Tables_ThreeTablesTVU_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Tables_ThreeTablesTVU_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Tables_ThreeTablesTVU_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Tables(Observer, 'T1V1U1U2V2T2');
+        Observer.Expect('offsets', 'T1=1 V1=3 U1=5 U2=6 V2=4 T2=2 ');
+        Observer.Expect('order', 'T1 T2 V1 V2 U1 U2 ');
+        Observer.Expect('last-first', '5');
+        Observer.Expect('first-counter', '1');
     end;
 
     [Test]
     procedure Rename_ParentWithPendingChildren()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.RenameParent(Observer);
-            Observer.Expect('row1-counter', '-3');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '1');
-            Observer.Expect('parent/row3', 'less');
-            Observer.Expect('parent-counter', '-7');
-            Observer.Expect('row1/parentid', '2');
-            Observer.Expect('row3/parentid', '2');
+            Rename_ParentWithPendingChildren_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Rename_ParentWithPendingChildren_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure Rename_ParentWithPendingChildren_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.RenameParent(Observer);
+        Observer.Expect('row1-counter', '-3');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '1');
+        Observer.Expect('parent/row3', 'less');
+        Observer.Expect('parent-counter', '-7');
+        Observer.Expect('row1/parentid', '2');
+        Observer.Expect('row3/parentid', '2');
     end;
 
     [Test]
     procedure TempInsert_BetweenPendingInserts()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.TempBetween(Observer);
-            Observer.Expect('temp/last', '0');
-            Observer.Expect('tempmodify/last', '0');
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
-            Observer.Expect('temprow/rowlast', 'less');
-            Observer.Expect('temprow/0', 'same');
+            TempInsert_BetweenPendingInserts_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        TempInsert_BetweenPendingInserts_Body(Observer);
         Observer.Verify();
+    end;
+
+    local procedure TempInsert_BetweenPendingInserts_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.TempBetween(Observer);
+        Observer.Expect('temp/last', '0');
+        Observer.Expect('tempmodify/last', '0');
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
+        Observer.Expect('temprow/rowlast', 'less');
+        Observer.Expect('temprow/0', 'same');
     end;
 
     [Test]
     procedure Aggregates_MaxMinSumAfterSend()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "RBF Steps";
         Attempt: Integer;
     begin
         // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
         // repeated, a difference that is the same on every attempt still fails (issue 1063).
         for Attempt := 1 to 4 do begin
             Clear(Observer);
-            Steps.Aggregates(Observer);
-#if BC29PLUS
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
-            Observer.Expect('max/ok', 'No');
-            Observer.Expect('max|text', 'Table content in the RBF Holder table on SQL Server contains a value that is not compatible with the corresponding data type that is defined for the table.\\Field: MaxRv\Type: BigInteger\SQL type: timestamp\\The table design may have been changed outside Business Central.');
-            Observer.Expect('max|code', 'NDBCS:IncompatibleSqlType');
-            Observer.Expect('min/ok', 'No');
-            Observer.Expect('min|text', 'Table content in the RBF Holder table on SQL Server contains a value that is not compatible with the corresponding data type that is defined for the table.\\Field: MinRv\Type: BigInteger\SQL type: timestamp\\The table design may have been changed outside Business Central.');
-            Observer.Expect('min|code', 'NDBCS:IncompatibleSqlType');
-            Observer.Expect('sum/ok', 'No');
-            Observer.Expect('sum|text', 'Cannot calculate Sum or Average for the field SumRv in the RBF Holder table because it is not a numeric field (Decimal, BigInteger, Integer or Duration data type).');
-            Observer.Expect('sum|code', 'DB:SumOnNoneNumeric');
-#else
-            Observer.Expect('row1-counter', '1');
-            Observer.Expect('row2-row1', '1');
-            Observer.Expect('row3-row2', '1');
-            Observer.Expect('aftercommit-rowlast', '0');
-            Observer.Expect('max/ok', 'Yes');
-            Observer.Expect('max/row3', 'same');
-            Observer.Expect('min/ok', 'Yes');
-            Observer.Expect('min/row1', 'same');
-            Observer.Expect('sum/ok', 'No');
-            Observer.Expect('sum|text', 'Cannot calculate Sum or Average for the field SumRv in the RBF Holder table because it is not a numeric field (Decimal, BigInteger, Integer or Duration data type).');
-            Observer.Expect('sum|code', 'DB:SumOnNoneNumeric');
-#endif
+            Aggregates_MaxMinSumAfterSend_Body(Observer);
             if TryVerify(Observer) then
                 exit;
         end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Aggregates_MaxMinSumAfterSend_Body(Observer);
         Observer.Verify();
     end;
+
+    local procedure Aggregates_MaxMinSumAfterSend_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Steps";
+    begin
+        Steps.Aggregates(Observer);
+#if BC29PLUS
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
+        Observer.Expect('max/ok', 'No');
+        Observer.Expect('max|text', 'Table content in the RBF Holder table on SQL Server contains a value that is not compatible with the corresponding data type that is defined for the table.\\Field: MaxRv\Type: BigInteger\SQL type: timestamp\\The table design may have been changed outside Business Central.');
+        Observer.Expect('max|code', 'NDBCS:IncompatibleSqlType');
+        Observer.Expect('min/ok', 'No');
+        Observer.Expect('min|text', 'Table content in the RBF Holder table on SQL Server contains a value that is not compatible with the corresponding data type that is defined for the table.\\Field: MinRv\Type: BigInteger\SQL type: timestamp\\The table design may have been changed outside Business Central.');
+        Observer.Expect('min|code', 'NDBCS:IncompatibleSqlType');
+        Observer.Expect('sum/ok', 'No');
+        Observer.Expect('sum|text', 'Cannot calculate Sum or Average for the field SumRv in the RBF Holder table because it is not a numeric field (Decimal, BigInteger, Integer or Duration data type).');
+        Observer.Expect('sum|code', 'DB:SumOnNoneNumeric');
+#else
+        Observer.Expect('row1-counter', '1');
+        Observer.Expect('row2-row1', '1');
+        Observer.Expect('row3-row2', '1');
+        Observer.Expect('aftercommit-rowlast', '0');
+        Observer.Expect('max/ok', 'Yes');
+        Observer.Expect('max/row3', 'same');
+        Observer.Expect('min/ok', 'Yes');
+        Observer.Expect('min/row1', 'same');
+        Observer.Expect('sum/ok', 'No');
+        Observer.Expect('sum|text', 'Cannot calculate Sum or Average for the field SumRv in the RBF Holder table because it is not a numeric field (Decimal, BigInteger, Integer or Duration data type).');
+        Observer.Expect('sum|code', 'DB:SumOnNoneNumeric');
+#endif
+    end;
+}
+
+// local object: the steps of the insert count, gap and duplicate cells. Offsets are versions relative to Mark, the LastUsedRowVersion() after Clean().
+codeunit 76689 "RBF Bulk Steps"
+{
+    var
+        Mark: BigInteger;
+        Step: Text;
+
+    local procedure Off(Value: BigInteger): Text
+    begin
+        exit(Format(Value - Mark, 0, 9));
+    end;
+
+    local procedure NextCode()
+    var
+        Counter: Record "RBF Counter";
+    begin
+        Counter.Get(1);
+        Counter.Last += 1;
+        Counter.Modify();
+    end;
+
+    local procedure InsertRow(Id: Integer)
+    var
+        Row: Record "RBF Row";
+    begin
+        Row.Init();
+        Row.Id := Id;
+        Row.Amount := Id;
+        Row.Insert();
+    end;
+
+    local procedure Tail(var Observer: Codeunit "Probe Observer"; N: Integer)
+    var
+        G: Record "RBF Row";
+        Counter: Record "RBF Counter";
+        I: Integer;
+    begin
+        Observer.Observe('last-before-commit', Off(LastUsedRowVersion()));
+        NextCode();
+        Commit();
+        Observer.Observe('aftercommit', Off(LastUsedRowVersion()));
+        for I := 1 to N do begin
+            G.Get(I);
+            Observer.Observe('row' + Format(I), Off(G.SystemRowVersion));
+        end;
+        Counter.Get(1);
+        Observer.Observe('counter', Off(Counter.SystemRowVersion));
+    end;
+
+    // N plain Inserts of "RBF Row"; with a counter Modify after each when WithCounter. Observes LastUsedRowVersion() after each Insert.
+    procedure Count(var Observer: Codeunit "Probe Observer"; N: Integer; WithCounter: Boolean)
+    var
+        Steps: Codeunit "RBF Steps";
+        I: Integer;
+    begin
+        Steps.Clean();
+        Mark := LastUsedRowVersion();
+        for I := 1 to N do begin
+            InsertRow(I);
+            if WithCounter then
+                NextCode();
+            Observer.Observe('last-after-insert' + Format(I), Off(LastUsedRowVersion()));
+        end;
+        Tail(Observer, N);
+    end;
+
+    // Versions handed out by other tables between the first waiting Insert and the send: three counter Modifies after row 1, one after row 2,
+    // for 'holdermod' also a Modify of the committed "RBF Holder" row after row 2; row 3; then the send by a Get of row 1 or by the Commit().
+    procedure Gap(var Observer: Codeunit "Probe Observer"; Send: Text)
+    var
+        Steps: Codeunit "RBF Steps";
+        Holder: Record "RBF Holder";
+        G: Record "RBF Row";
+    begin
+        Steps.Clean();
+        Mark := LastUsedRowVersion();
+        InsertRow(1);
+        NextCode();
+        NextCode();
+        NextCode();
+        InsertRow(2);
+        NextCode();
+        if Send = 'holdermod' then begin
+            Holder.Get(1);
+            Holder."Row Id" := 5;
+            Holder.Modify();
+        end;
+        InsertRow(3);
+        Observer.Observe('last-before-send', Off(LastUsedRowVersion()));
+        if Send <> 'commit' then begin
+            G.Get(1);
+            Observer.Observe('last-after-get', Off(LastUsedRowVersion()));
+        end;
+        Tail(Observer, 3);
+        if Send = 'holdermod' then begin
+            Holder.Get(1);
+            Observer.Observe('holder', Off(Holder.SystemRowVersion));
+        end;
+    end;
+
+    local procedure DupRun(Kind: Text)
+    var
+        A: Record "RBF Row";
+        B: Record "RBF Row";
+        U: Record "RBF Other";
+        G: Record "RBF Row";
+        Steps: Codeunit "RBF Steps";
+    begin
+        Step := 'dupA';
+        A.Init();
+        A.Id := 1;
+        A.Insert();
+        Step := 'afterdupA';
+        case Kind of
+            'otherco':
+                begin
+                    B.ChangeCompany(Steps.OtherCompany());
+                    B.Init();
+                    B.Id := 5;
+                    B.Insert();
+                end;
+            'otherun':
+                begin
+                    B.ChangeCompany(Steps.OtherCompany());
+                    U.ChangeCompany(Steps.OtherCompany());
+                    U.Init();
+                    U.Id := 5;
+                    U.Insert();
+                end;
+            'readother':
+                begin
+                    B.ChangeCompany(Steps.OtherCompany());
+                    if B.FindFirst() then;
+                end;
+            'othertable':
+                begin
+                    U.Init();
+                    U.Id := 5;
+                    U.Insert();
+                end;
+            'get':
+                if G.Get(1) then;
+            'commit':
+                ;
+        end;
+        Step := 'afterstmt';
+        Commit();
+        Step := 'aftercommit';
+        Error('end-marker');
+    end;
+
+    // A committed row 1 of "RBF Row", then a second Insert of Id 1 (a duplicate, waiting), then the statement of the cell, then Commit().
+    // Observes the last step reached, the error and the rows left.
+    procedure Dup(var Observer: Codeunit "Probe Observer"; Kind: Text)
+    var
+        Steps: Codeunit "RBF Steps";
+        A: Record "RBF Row";
+        B: Record "RBF Row";
+        U: Record "RBF Other";
+        UThis: Record "RBF Other";
+        OtherName: Text;
+    begin
+        Steps.Clean();
+        OtherName := Steps.OtherCompany();
+        Observer.Observe('other-company', Format(OtherName <> ''));
+        if (OtherName = '') and (Kind in ['otherco', 'otherun', 'readother']) then
+            exit;
+        A.Init();
+        A.Id := 1;
+        A.Insert();
+        Commit();
+        Step := '';
+        asserterror DupRun(Kind);
+        Observer.Observe('last-step', Step);
+        Observer.ObserveError('error');
+        Observer.Observe('rows-this-company', Format(A.Count()));
+        if OtherName <> '' then begin
+            B.ChangeCompany(OtherName);
+            U.ChangeCompany(OtherName);
+            Observer.Observe('rows-other-company', Format(B.Count()));
+            Observer.Observe('other-rows-other-company', Format(U.Count()));
+        end;
+        Observer.Observe('other-rows-this-company', Format(UThis.Count()));
+    end;
+}
+
+// Insert counts, gaps and duplicates: tests of the cells that follow RBF Steps. Each test runs its body up to four times (see RBF Bulk Flush).
+codeunit 76690 "RBF Bulk Counts"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [TryFunction]
+    local procedure TryVerify(var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertCount_4_Counter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_4_Counter_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_4_Counter_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_4_Counter_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 4, true);
+        Observer.Expect('last-after-insert1', '1');
+        Observer.Expect('last-after-insert2', '2');
+        Observer.Expect('last-after-insert3', '3');
+        Observer.Expect('last-after-insert4', '4');
+        Observer.Expect('last-before-commit', '4');
+        Observer.Expect('aftercommit', '9');
+        Observer.Expect('row1', '6');
+        Observer.Expect('row2', '7');
+        Observer.Expect('row3', '8');
+        Observer.Expect('row4', '9');
+        Observer.Expect('counter', '5');
+    end;
+
+    [Test]
+    procedure InsertCount_4_Bare()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_4_Bare_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_4_Bare_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_4_Bare_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 4, false);
+        Observer.Expect('last-after-insert1', '0');
+        Observer.Expect('last-after-insert2', '0');
+        Observer.Expect('last-after-insert3', '0');
+        Observer.Expect('last-after-insert4', '0');
+        Observer.Expect('last-before-commit', '0');
+        Observer.Expect('aftercommit', '5');
+        Observer.Expect('row1', '2');
+        Observer.Expect('row2', '3');
+        Observer.Expect('row3', '4');
+        Observer.Expect('row4', '5');
+        Observer.Expect('counter', '1');
+    end;
+
+    [Test]
+    procedure InsertCount_5_Counter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_5_Counter_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_5_Counter_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_5_Counter_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 5, true);
+        Observer.Expect('last-after-insert1', '1');
+        Observer.Expect('last-after-insert2', '2');
+        Observer.Expect('last-after-insert3', '3');
+        Observer.Expect('last-after-insert4', '4');
+        Observer.Expect('last-after-insert5', '10');
+        Observer.Expect('last-before-commit', '10');
+        Observer.Expect('aftercommit', '11');
+        Observer.Expect('row1', '5');
+        Observer.Expect('row2', '6');
+        Observer.Expect('row3', '7');
+        Observer.Expect('row4', '8');
+        Observer.Expect('row5', '9');
+        Observer.Expect('counter', '11');
+    end;
+
+    [Test]
+    procedure InsertCount_5_Bare()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_5_Bare_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_5_Bare_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_5_Bare_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 5, false);
+        Observer.Expect('last-after-insert1', '0');
+        Observer.Expect('last-after-insert2', '0');
+        Observer.Expect('last-after-insert3', '0');
+        Observer.Expect('last-after-insert4', '0');
+        Observer.Expect('last-after-insert5', '5');
+        Observer.Expect('last-before-commit', '5');
+        Observer.Expect('aftercommit', '6');
+        Observer.Expect('row1', '1');
+        Observer.Expect('row2', '2');
+        Observer.Expect('row3', '3');
+        Observer.Expect('row4', '4');
+        Observer.Expect('row5', '5');
+        Observer.Expect('counter', '6');
+    end;
+
+    [Test]
+    procedure InsertCount_6_Counter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_6_Counter_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_6_Counter_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_6_Counter_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 6, true);
+        Observer.Expect('last-after-insert1', '1');
+        Observer.Expect('last-after-insert2', '2');
+        Observer.Expect('last-after-insert3', '3');
+        Observer.Expect('last-after-insert4', '4');
+        Observer.Expect('last-after-insert5', '10');
+        Observer.Expect('last-after-insert6', '11');
+        Observer.Expect('last-before-commit', '11');
+        Observer.Expect('aftercommit', '13');
+        Observer.Expect('row1', '5');
+        Observer.Expect('row2', '6');
+        Observer.Expect('row3', '7');
+        Observer.Expect('row4', '8');
+        Observer.Expect('row5', '9');
+        Observer.Expect('row6', '13');
+        Observer.Expect('counter', '12');
+    end;
+
+    [Test]
+    procedure InsertCount_6_Bare()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_6_Bare_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_6_Bare_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_6_Bare_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 6, false);
+        Observer.Expect('last-after-insert1', '0');
+        Observer.Expect('last-after-insert2', '0');
+        Observer.Expect('last-after-insert3', '0');
+        Observer.Expect('last-after-insert4', '0');
+        Observer.Expect('last-after-insert5', '5');
+        Observer.Expect('last-after-insert6', '5');
+        Observer.Expect('last-before-commit', '5');
+        Observer.Expect('aftercommit', '7');
+        Observer.Expect('row1', '1');
+        Observer.Expect('row2', '2');
+        Observer.Expect('row3', '3');
+        Observer.Expect('row4', '4');
+        Observer.Expect('row5', '5');
+        Observer.Expect('row6', '7');
+        Observer.Expect('counter', '6');
+    end;
+
+    [Test]
+    procedure InsertCount_7_Counter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_7_Counter_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_7_Counter_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_7_Counter_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 7, true);
+        Observer.Expect('last-after-insert1', '1');
+        Observer.Expect('last-after-insert2', '2');
+        Observer.Expect('last-after-insert3', '3');
+        Observer.Expect('last-after-insert4', '4');
+        Observer.Expect('last-after-insert5', '10');
+        Observer.Expect('last-after-insert6', '11');
+        Observer.Expect('last-after-insert7', '12');
+        Observer.Expect('last-before-commit', '12');
+        Observer.Expect('aftercommit', '15');
+        Observer.Expect('row1', '5');
+        Observer.Expect('row2', '6');
+        Observer.Expect('row3', '7');
+        Observer.Expect('row4', '8');
+        Observer.Expect('row5', '9');
+        Observer.Expect('row6', '14');
+        Observer.Expect('row7', '15');
+        Observer.Expect('counter', '13');
+    end;
+
+    [Test]
+    procedure InsertCount_7_Bare()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_7_Bare_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_7_Bare_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_7_Bare_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 7, false);
+        Observer.Expect('last-after-insert1', '0');
+        Observer.Expect('last-after-insert2', '0');
+        Observer.Expect('last-after-insert3', '0');
+        Observer.Expect('last-after-insert4', '0');
+        Observer.Expect('last-after-insert5', '5');
+        Observer.Expect('last-after-insert6', '5');
+        Observer.Expect('last-after-insert7', '5');
+        Observer.Expect('last-before-commit', '5');
+        Observer.Expect('aftercommit', '8');
+        Observer.Expect('row1', '1');
+        Observer.Expect('row2', '2');
+        Observer.Expect('row3', '3');
+        Observer.Expect('row4', '4');
+        Observer.Expect('row5', '5');
+        Observer.Expect('row6', '7');
+        Observer.Expect('row7', '8');
+        Observer.Expect('counter', '6');
+    end;
+
+    [Test]
+    procedure InsertCount_10_Counter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_10_Counter_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_10_Counter_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_10_Counter_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 10, true);
+        Observer.Expect('last-after-insert1', '1');
+        Observer.Expect('last-after-insert2', '2');
+        Observer.Expect('last-after-insert3', '3');
+        Observer.Expect('last-after-insert4', '4');
+        Observer.Expect('last-after-insert5', '10');
+        Observer.Expect('last-after-insert6', '11');
+        Observer.Expect('last-after-insert7', '12');
+        Observer.Expect('last-after-insert8', '13');
+        Observer.Expect('last-after-insert9', '14');
+        Observer.Expect('last-after-insert10', '20');
+        Observer.Expect('last-before-commit', '20');
+        Observer.Expect('aftercommit', '21');
+        Observer.Expect('row1', '5');
+        Observer.Expect('row2', '6');
+        Observer.Expect('row3', '7');
+        Observer.Expect('row4', '8');
+        Observer.Expect('row5', '9');
+        Observer.Expect('row6', '15');
+        Observer.Expect('row7', '16');
+        Observer.Expect('row8', '17');
+        Observer.Expect('row9', '18');
+        Observer.Expect('row10', '19');
+        Observer.Expect('counter', '21');
+    end;
+
+    [Test]
+    procedure InsertCount_10_Bare()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_10_Bare_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_10_Bare_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_10_Bare_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 10, false);
+        Observer.Expect('last-after-insert1', '0');
+        Observer.Expect('last-after-insert2', '0');
+        Observer.Expect('last-after-insert3', '0');
+        Observer.Expect('last-after-insert4', '0');
+        Observer.Expect('last-after-insert5', '5');
+        Observer.Expect('last-after-insert6', '5');
+        Observer.Expect('last-after-insert7', '5');
+        Observer.Expect('last-after-insert8', '5');
+        Observer.Expect('last-after-insert9', '5');
+        Observer.Expect('last-after-insert10', '10');
+        Observer.Expect('last-before-commit', '10');
+        Observer.Expect('aftercommit', '11');
+        Observer.Expect('row1', '1');
+        Observer.Expect('row2', '2');
+        Observer.Expect('row3', '3');
+        Observer.Expect('row4', '4');
+        Observer.Expect('row5', '5');
+        Observer.Expect('row6', '6');
+        Observer.Expect('row7', '7');
+        Observer.Expect('row8', '8');
+        Observer.Expect('row9', '9');
+        Observer.Expect('row10', '10');
+        Observer.Expect('counter', '11');
+    end;
+
+    [Test]
+    procedure InsertCount_11_Counter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_11_Counter_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_11_Counter_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_11_Counter_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 11, true);
+        Observer.Expect('last-after-insert1', '1');
+        Observer.Expect('last-after-insert2', '2');
+        Observer.Expect('last-after-insert3', '3');
+        Observer.Expect('last-after-insert4', '4');
+        Observer.Expect('last-after-insert5', '10');
+        Observer.Expect('last-after-insert6', '11');
+        Observer.Expect('last-after-insert7', '12');
+        Observer.Expect('last-after-insert8', '13');
+        Observer.Expect('last-after-insert9', '14');
+        Observer.Expect('last-after-insert10', '20');
+        Observer.Expect('last-after-insert11', '21');
+        Observer.Expect('last-before-commit', '21');
+        Observer.Expect('aftercommit', '23');
+        Observer.Expect('row1', '5');
+        Observer.Expect('row2', '6');
+        Observer.Expect('row3', '7');
+        Observer.Expect('row4', '8');
+        Observer.Expect('row5', '9');
+        Observer.Expect('row6', '15');
+        Observer.Expect('row7', '16');
+        Observer.Expect('row8', '17');
+        Observer.Expect('row9', '18');
+        Observer.Expect('row10', '19');
+        Observer.Expect('row11', '23');
+        Observer.Expect('counter', '22');
+    end;
+
+    [Test]
+    procedure InsertCount_11_Bare()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            InsertCount_11_Bare_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        InsertCount_11_Bare_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure InsertCount_11_Bare_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Count(Observer, 11, false);
+        Observer.Expect('last-after-insert1', '0');
+        Observer.Expect('last-after-insert2', '0');
+        Observer.Expect('last-after-insert3', '0');
+        Observer.Expect('last-after-insert4', '0');
+        Observer.Expect('last-after-insert5', '5');
+        Observer.Expect('last-after-insert6', '5');
+        Observer.Expect('last-after-insert7', '5');
+        Observer.Expect('last-after-insert8', '5');
+        Observer.Expect('last-after-insert9', '5');
+        Observer.Expect('last-after-insert10', '10');
+        Observer.Expect('last-after-insert11', '10');
+        Observer.Expect('last-before-commit', '10');
+        Observer.Expect('aftercommit', '12');
+        Observer.Expect('row1', '1');
+        Observer.Expect('row2', '2');
+        Observer.Expect('row3', '3');
+        Observer.Expect('row4', '4');
+        Observer.Expect('row5', '5');
+        Observer.Expect('row6', '6');
+        Observer.Expect('row7', '7');
+        Observer.Expect('row8', '8');
+        Observer.Expect('row9', '9');
+        Observer.Expect('row10', '10');
+        Observer.Expect('row11', '12');
+        Observer.Expect('counter', '11');
+    end;
+
+    [Test]
+    procedure Gap_SendByGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Gap_SendByGet_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Gap_SendByGet_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Gap_SendByGet_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Gap(Observer, 'get');
+        Observer.Expect('last-before-send', '4');
+        Observer.Expect('last-after-get', '7');
+        Observer.Expect('last-before-commit', '7');
+        Observer.Expect('aftercommit', '8');
+        Observer.Expect('row1', '5');
+        Observer.Expect('row2', '6');
+        Observer.Expect('row3', '7');
+        Observer.Expect('counter', '8');
+    end;
+
+    [Test]
+    procedure Gap_SendByCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Gap_SendByCommit_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Gap_SendByCommit_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Gap_SendByCommit_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Gap(Observer, 'commit');
+        Observer.Expect('last-before-send', '4');
+        Observer.Expect('last-before-commit', '4');
+        Observer.Expect('aftercommit', '8');
+        Observer.Expect('row1', '6');
+        Observer.Expect('row2', '7');
+        Observer.Expect('row3', '8');
+        Observer.Expect('counter', '5');
+    end;
+
+    [Test]
+    procedure Gap_OtherTableModify_SendByGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Gap_OtherTableModify_SendByGet_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Gap_OtherTableModify_SendByGet_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Gap_OtherTableModify_SendByGet_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Gap(Observer, 'holdermod');
+        Observer.Expect('last-before-send', '5');
+        Observer.Expect('last-after-get', '8');
+        Observer.Expect('last-before-commit', '8');
+        Observer.Expect('aftercommit', '9');
+        Observer.Expect('row1', '6');
+        Observer.Expect('row2', '7');
+        Observer.Expect('row3', '8');
+        Observer.Expect('counter', '9');
+        Observer.Expect('holder', '5');
+    end;
+
+    [Test]
+    procedure Dup_ThenInsertOtherCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Dup_ThenInsertOtherCompany_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Dup_ThenInsertOtherCompany_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Dup_ThenInsertOtherCompany_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Dup(Observer, 'otherco');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('last-step', 'afterdupA');
+        Observer.Expect('error|text', 'The record in table RBF Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('error|code', 'DB:RecordExists');
+        Observer.Expect('rows-this-company', '1');
+        Observer.Expect('rows-other-company', '0');
+        Observer.Expect('other-rows-other-company', '0');
+        Observer.Expect('other-rows-this-company', '0');
+    end;
+
+    [Test]
+    procedure Dup_ThenInsertOtherCompanyOtherTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Dup_ThenInsertOtherCompanyOtherTable_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Dup_ThenInsertOtherCompanyOtherTable_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Dup_ThenInsertOtherCompanyOtherTable_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Dup(Observer, 'otherun');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('last-step', 'afterdupA');
+        Observer.Expect('error|text', 'The record in table RBF Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('error|code', 'DB:RecordExists');
+        Observer.Expect('rows-this-company', '1');
+        Observer.Expect('rows-other-company', '0');
+        Observer.Expect('other-rows-other-company', '0');
+        Observer.Expect('other-rows-this-company', '0');
+    end;
+
+    [Test]
+    procedure Dup_ThenReadOtherCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Dup_ThenReadOtherCompany_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Dup_ThenReadOtherCompany_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Dup_ThenReadOtherCompany_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Dup(Observer, 'readother');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('last-step', 'afterdupA');
+        Observer.Expect('error|text', 'The record in table RBF Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('error|code', 'DB:RecordExists');
+        Observer.Expect('rows-this-company', '1');
+        Observer.Expect('rows-other-company', '0');
+        Observer.Expect('other-rows-other-company', '0');
+        Observer.Expect('other-rows-this-company', '0');
+    end;
+
+    [Test]
+    procedure Dup_ThenCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Dup_ThenCommit_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Dup_ThenCommit_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Dup_ThenCommit_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Dup(Observer, 'commit');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('last-step', 'afterstmt');
+        Observer.Expect('error|text', 'The record in table RBF Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('error|code', 'DB:RecordExists');
+        Observer.Expect('rows-this-company', '1');
+        Observer.Expect('rows-other-company', '0');
+        Observer.Expect('other-rows-other-company', '0');
+        Observer.Expect('other-rows-this-company', '0');
+    end;
+
+    [Test]
+    procedure Dup_ThenInsertOtherTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Dup_ThenInsertOtherTable_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Dup_ThenInsertOtherTable_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Dup_ThenInsertOtherTable_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Dup(Observer, 'othertable');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('last-step', 'afterstmt');
+        Observer.Expect('error|text', 'The record in table RBF Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('error|code', 'DB:RecordExists');
+        Observer.Expect('rows-this-company', '1');
+        Observer.Expect('rows-other-company', '0');
+        Observer.Expect('other-rows-other-company', '0');
+        Observer.Expect('other-rows-this-company', '0');
+    end;
+
+    [Test]
+    procedure Dup_ThenGetSameCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Attempt: Integer;
+    begin
+        // Another session or a background task of the BC service can write while the test runs; a run that saw such a write is
+        // repeated, a difference that is the same on every attempt still fails (issue 1063).
+        for Attempt := 1 to 4 do begin
+            Clear(Observer);
+            Dup_ThenGetSameCompany_Body(Observer);
+            if TryVerify(Observer) then
+                exit;
+        end;
+        // Verify() empties the observations and the expectations, so after a failed attempt the last check runs the body and the
+        // Expect lines again.
+        Clear(Observer);
+        Dup_ThenGetSameCompany_Body(Observer);
+        Observer.Verify();
+    end;
+
+    local procedure Dup_ThenGetSameCompany_Body(var Observer: Codeunit "Probe Observer")
+    var
+        Steps: Codeunit "RBF Bulk Steps";
+    begin
+        Steps.Dup(Observer, 'get');
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('last-step', 'afterdupA');
+        Observer.Expect('error|text', 'The record in table RBF Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('error|code', 'DB:RecordExists');
+        Observer.Expect('rows-this-company', '1');
+        Observer.Expect('rows-other-company', '0');
+        Observer.Expect('other-rows-other-company', '0');
+        Observer.Expect('other-rows-this-company', '0');
+    end;
+
 }
