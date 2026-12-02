@@ -1,0 +1,49 @@
+{
+  "id": "6f95250d-b008-4b2a-ace3-1f471e63c9c1",
+  "name": "AL Language Coverage Tests (Install Session)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "The install-session probe (al-runner issue 9046): login, company-open and install subscribers that log what runs in this app's install session.",
+  "description": "Its subscribers are global and read the System Application table User Login (9008) at every company open. They live in this app, and not in the main coverage app, so that the main app holds no global subscriber that reads a System Application table: a test of the main app does not depend on the System Application at company open. The app runs in its own CI job.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "cd6a4292-f27b-4af9-89bc-15a5956f5c71",
+      "name": "AL Language XApp A",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 75430,
+      "to": 75434
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  }
+}
