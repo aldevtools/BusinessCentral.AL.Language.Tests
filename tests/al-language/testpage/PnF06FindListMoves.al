@@ -2009,6 +2009,7 @@ codeunit 73874 "LT PnF Find List Moves"
         List: TestPage "TP FL Wide Day List";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(60, 30);
         Log.Take();
         List.OpenView();
@@ -2027,6 +2028,7 @@ codeunit 73874 "LT PnF Find List Moves"
         List: TestPage "TP FL Wide Day List";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(60, 30);
         Log.Take();
         List.OpenView();
@@ -2047,6 +2049,7 @@ codeunit 73874 "LT PnF Find List Moves"
         List: TestPage "TP FL Wide Day List";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(60, 30);
         Log.Take();
         List.OpenView();
@@ -2069,6 +2072,7 @@ codeunit 73874 "LT PnF Find List Moves"
         List: TestPage "TP FL Wide Day List";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(60, 30);
         Log.Take();
         List.OpenView();
@@ -2091,6 +2095,7 @@ codeunit 73874 "LT PnF Find List Moves"
         List: TestPage "TP FL Wide Day List";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(60, 30);
         Log.Take();
         List.OpenView();
@@ -2114,6 +2119,7 @@ codeunit 73874 "LT PnF Find List Moves"
         List: TestPage "TP FL Wide Day List";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(60, 30);
         Log.Take();
         List.OpenView();
@@ -2134,6 +2140,7 @@ codeunit 73874 "LT PnF Find List Moves"
         List: TestPage "TP FL Wide Day List";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(100, 60);
         Log.Take();
         List.OpenView();
@@ -2155,6 +2162,7 @@ codeunit 73874 "LT PnF Find List Moves"
         List: TestPage "TP FL Wide Day List";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(1000, 600);
         Log.Take();
         List.OpenView();
@@ -2166,6 +2174,23 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Expect('first', 'Yes|1|' + WD_StepUpLog(600, 580));
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+    // The first line of each WD test: no rows in the tables of this codeunit, an empty log, and the walker's days back to 1 to 60
+    // with the first read on day 30. The tests before writer WD seed what they read themselves (Seed, RkSeed) and do not call it.
+    local procedure Initialize()
+    var
+        PnFRow: Record "LT PnF FL Row";
+        QvRow: Record "LT QV FL Row";
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+    begin
+        PnFRow.DeleteAll();
+        QvRow.DeleteAll();
+        HostRow.DeleteAll();
+        Log.Take();
+        Walker.SetDays(60, 30);
     end;
 
     // The log of First as measured: the row the list stands on, the top row it holds, then OnNextRecord(-1) and the read of each
@@ -2187,6 +2212,7 @@ codeunit 73874 "LT PnF Find List Moves"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         WD_RunDayHostModal();
         Observer.Observe('open', WdPartSeen);
         Observer.Expect('open', '30|U(A):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
@@ -2199,6 +2225,7 @@ codeunit 73874 "LT PnF Find List Moves"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Observer.Observe('after', WD_RunDayHostModal());
         Observer.Expect('after', 'R30;');
         Observer.Verify();
@@ -2210,6 +2237,7 @@ codeunit 73874 "LT PnF Find List Moves"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Observer.Observe('after', WD_RunDayHostModal());
         Observer.Observe('first', WdPartSeen);
         Observer.Expect('after', '');
@@ -2226,6 +2254,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Host: TestPage "TP FL Wide Day Host";
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         Walker.SetDays(60, 30);
         HostRow.DeleteAll();
         HostRow.Code := 'A';

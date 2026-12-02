@@ -1350,6 +1350,18 @@ codeunit 78862 "LT AI List Paging Order"
     // and by a Page variable's SetRecord and Run behind TestPage.Trap (the route of the issue's repro). First reads the row it
     // stands on and the top row it holds, and steps up with OnNextRecord(-1), reading each row, until that answers 0; it then stands
     // on R1001, the row it read last, and closing reads nothing.
+    // The first line of each test of writer WD: no rows in the row table, an empty log and no start key. The tests before it seed
+    // what they read themselves (Log.Seed) and do not call it.
+    local procedure Initialize()
+    var
+        Row: Record "ALT Shape 26";
+        Log: Codeunit "LT AI Log Mgt";
+    begin
+        Row.DeleteAll();
+        Log.Clear();
+        Log.SetStartKey('');
+    end;
+
     [PageHandler]
     procedure RunFirstHandler(var P: TestPage "LT AI List")
     var
@@ -1369,6 +1381,7 @@ codeunit 78862 "LT AI List Paging Order"
         Log: Codeunit "LT AI Log Mgt";
         Row: Record "ALT Shape 26";
     begin
+        Initialize();
         Log.Seed(60);
         Log.Clear();
         Row.Get('R1030');
@@ -1389,6 +1402,7 @@ codeunit 78862 "LT AI List Paging Order"
         ListPage: Page "LT AI List";
         P: TestPage "LT AI List";
     begin
+        Initialize();
         Log.Seed(60);
         Log.Clear();
         Row.Get('R1030');
