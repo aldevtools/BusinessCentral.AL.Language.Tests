@@ -10,10 +10,13 @@
 //   procedure they call and in OnBefore/OnAfter Insert/Delete event subscribers (Rec.ReadXRec()), xRec holds the record as it was at the
 //   Insert or Delete call (the caller's buffer, not the stored row), also after Init, Get, an assignment, Validate, Clear + Validate and
 //   an earlier Modify on the same variable. A change that an OnBefore trigger or subscriber makes to Rec is not in xRec: the table's
-//   own OnInsert/OnDelete and the later triggers see Rec changed and xRec at the call. xRec.SystemId is empty, xRec carries Rec's
-//   filters, marks and current key, xRec.Count equals Rec.Count. Same on temporary records and after ChangeCompany. With two extensions
+//   own OnInsert/OnDelete and the later triggers see Rec changed and xRec at the call. xRec.SystemId is empty on Insert(true) of an
+//   Init'ed record (measured in XRecInsDelTests.al only; other SystemId shapes: XRecMsMultiThreeTests.al, corpus PR 1802). xRec
+//   carries Rec's filters, marks and current key, xRec.Count equals Rec.Count. Same on temporary records and after ChangeCompany. With two extensions
 //   the order is every extension's OnBefore trigger, the table's trigger, then every extension's OnInsert/OnDelete, then OnAfter.
 //   Insert(false) and Delete(false) run no trigger but the OnBefore/OnAfter events with RunTrigger false. The same on BC 27.5, 28.5 and 29.0.
+// Not measured: see the list in XRecInsDelTests.al. Three extensions, extension order and extensions in several apps: XRecMsMultiThreeTests.al
+//   and XRecMsMultiAppsTests.al (corpus PR 1802).
 // BC versions: 27, 28, 29
 
 codeunit 76399 "LT XRE Two Tests"

@@ -1,29 +1,39 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects in XRecInsDelObjects.al (76380-76384, 76387, 76393), XApp A table "XA XRE Base Line" (76390)
+// Fixtures used: Probe Observer (69160); own objects in XRecInsDelObjects.al (76380-76384, 76387, 76393, 76394, 76395), XApp A table "XA XRE Base Line" (76390)
 // Probe (al-runner issues 9180, 9206 and 8986): what xRec holds in the insert triggers (OnBeforeInsert, OnInsert, OnAfterInsert) and
 //   delete triggers (OnBeforeDelete, OnDelete, OnAfterDelete) of a table extension, in the table's own OnInsert and OnDelete, in a
 //   table procedure and a local procedure called from them, and (through Rec.ReadXRec) in OnBefore/OnAfter InsertEvent and
 //   DeleteEvent subscribers, from code.
 //   Shapes before Insert(true): plain assigns, Validate, Clear + Validate (the reporter's shape), Get of another row then Validate, Get
 //   then Init, two Validates, an earlier Modify on the same variable, a second insert from the same variable; Insert(false); on a
-//   table without extension too. Readings in the extension: the fields of xRec, Format(xRec) = Format(Rec), the same read in a local
+//   table without extension too (insert and delete); on a table whose key is AutoIncrement (key 0, an explicit key, a second insert
+//   from the same variable, delete). Readings in the extension: the fields of xRec, Format(xRec) = Format(Rec), the same read in a local
 //   procedure of the extension and through Rec.ReadXRec() (a table procedure), xRec.SystemId, xRec.GetFilters, MarkedOnly and
 //   CurrentKey, xRec.Count, xRec.Get, xRec := Rec then read; on a temporary record, after ChangeCompany, with a caller filter (also
 //   one that excludes the record), a mark, SetCurrentKey, through RecordRef.Insert(true), through a page (TestPage.OpenNew) and on
 //   a duplicate key (the error of the insert comes later). Delete(true) and Delete(false) after Get, after Get and assign, after Get
-//   and Validate, after Modify, without Get, with a filter, DeleteAll(true), temporary; the table's OnInsert and OnDelete after the
+//   and Validate, after Modify, without Get, with a filter, DeleteAll(true), in a FindSet loop (also with an assign and a filter), temporary; the table's OnInsert and OnDelete after the
 //   extension's OnBefore trigger or an OnBefore event subscriber wrote Rec. The two-app shape of the issue: table in XApp A,
 //   extension here.
 // Facts: in every insert and delete trigger of the table, of each table extension, in a local procedure of an extension, in a table
 //   procedure they call and in OnBefore/OnAfter Insert/Delete event subscribers (Rec.ReadXRec()), xRec holds the record as it was at the
 //   Insert or Delete call (the caller's buffer, not the stored row), also after Init, Get, an assignment, Validate, Clear + Validate and
 //   an earlier Modify on the same variable. A change that an OnBefore trigger or subscriber makes to Rec is not in xRec: the table's
-//   own OnInsert/OnDelete and the later triggers see Rec changed and xRec at the call. xRec.SystemId is empty, xRec carries Rec's
-//   filters, marks and current key, xRec.Count equals Rec.Count. Same on temporary records and after ChangeCompany. With two extensions
+//   own OnInsert/OnDelete and the later triggers see Rec changed and xRec at the call. On Insert(true) of a record that was Init'ed,
+//   given a key and validated, xRec.SystemId is empty in the extension's three insert triggers (the only SystemId shape this file
+//   measures; Delete, Insert after a Get of another row, Insert(true, true) and DeleteAll are measured in XRecMsMultiThreeTests.al,
+//   corpus PR 1802). xRec carries Rec's filters, marks and current key, xRec.Count equals Rec.Count. Same on temporary records and after ChangeCompany. With two extensions
 //   the order is every extension's OnBefore trigger, the table's trigger, then every extension's OnInsert/OnDelete, then OnAfter.
 //   Insert(false) and Delete(false) run no trigger but the OnBefore/OnAfter events with RunTrigger false. Through a TestPage OpenNew
-//   the insert comes when the key is set: xRec is blank there. The same on BC 27.5, 28.5 and 29.0.
+//   the insert comes when the key is set: xRec is blank there. AutoIncrement key: in OnBeforeInsert, the table's OnInsert and the
+//   extension's OnInsert, Rec and xRec still have key 0; in OnAfterInsert Rec has the assigned number and xRec still has 0. An
+//   explicit key stays in both. In a FindSet loop each Delete(true) gives xRec = the current row as the loop holds it (with the
+//   assign, with the caller's filter). The same on BC 27.5, 28.5 and 29.0.
+// Not measured: SystemId shapes other than the one above (see XRecMsMultiThreeTests.al); Insert(true, true); Delete through a page
+//   (TestPage) and insert through a list page new row (only a card OpenNew is measured); FlowFields and BLOB fields in xRec;
+//   ChangeCompany to another company; Rename and Modify triggers; inserts started inside another insert or delete trigger;
+//   TransferFields or SetLoadFields before Insert or Delete; extensions of Microsoft tables (see XRecMsMultiCustTests.al, PR 1802).
 // BC versions: 27, 28, 29
 
 codeunit 76388 "LT XRE Ins Del Tests"
@@ -39,10 +49,12 @@ codeunit 76388 "LT XRE Ins Del Tests"
         Row: Record "LT XRE Row";
         Plain: Record "LT XRE Plain";
         Line: Record "XA XRE Base Line";
+        Auto: Record "LT XRE Auto";
     begin
         Row.DeleteAll();
         Plain.DeleteAll();
         Line.DeleteAll();
+        Auto.DeleteAll();
         Log.Reset();
     end;
 
@@ -1353,6 +1365,271 @@ codeunit 76388 "LT XRE Ins Del Tests"
         Observer.Expect('l4', 'E.OnDelete r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
         Observer.Expect('l5', 'E.OnAfterDelete r=1/42/T x=1/42/T eq=Yes lp=1/42/T rp=1/42/T');
         Observer.Expect('l6', 'S.OnAfterDeleteEvent rt=Yes r=1/42/T rp=1/42/T');
+        Observer.Verify();
+    end;
+
+    local procedure ObserveLogKeys(var Observer: Codeunit "Probe Observer"; Key1: Integer; Key2: Integer)
+    var
+        i: Integer;
+        Line: Text;
+    begin
+        // The numbers the AutoIncrement insert assigned change from run to run: they are shown as <K> (first) and <K2> (second).
+        Observer.Observe('lines', Format(Log.Count()));
+        for i := 1 to Log.Count() do begin
+            Line := Log.Line(i);
+            if Key1 <> 0 then
+                Line := Line.Replace('<' + Format(Key1, 0, 9) + '>', '<K>');
+            if Key2 <> 0 then
+                Line := Line.Replace('<' + Format(Key2, 0, 9) + '>', '<K2>');
+            Observer.Observe('l' + Format(i), Line);
+        end;
+    end;
+
+    [Test]
+    procedure AutoInc_Insert_KeyZero_ExtAndTableTriggers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Auto: Record "LT XRE Auto";
+    begin
+        Start();
+        Auto.Init();
+        Auto.Validate(Serial, 42);
+        Auto.Name := 'A';
+        Auto.Insert(true);
+        Observer.Observe('callerkeyzero', Format(Auto."Entry No." = 0));
+        ObserveLogKeys(Observer, Auto."Entry No.", 0);
+        Observer.Expect('callerkeyzero', 'No');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E.OnBeforeInsert r=<0>/42/A x=<0>/42/A');
+        Observer.Expect('l2', 'T.OnInsert r=<0>/42/A x=<0>/42/A');
+        Observer.Expect('l3', 'E.OnInsert r=<0>/42/A x=<0>/42/A');
+        Observer.Expect('l4', 'E.OnAfterInsert r=<K>/42/A x=<0>/42/A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AutoInc_Insert_ExplicitKey_ExtAndTableTriggers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Auto: Record "LT XRE Auto";
+    begin
+        Start();
+        Auto.Init();
+        Auto."Entry No." := 5000000;
+        Auto.Validate(Serial, 42);
+        Auto.Name := 'A';
+        Auto.Insert(true);
+        Observer.Observe('callerkey', Format(Auto."Entry No.", 0, 9));
+        ObserveLogKeys(Observer, 0, 0);
+        Observer.Expect('callerkey', '5000000');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E.OnBeforeInsert r=<5000000>/42/A x=<5000000>/42/A');
+        Observer.Expect('l2', 'T.OnInsert r=<5000000>/42/A x=<5000000>/42/A');
+        Observer.Expect('l3', 'E.OnInsert r=<5000000>/42/A x=<5000000>/42/A');
+        Observer.Expect('l4', 'E.OnAfterInsert r=<5000000>/42/A x=<5000000>/42/A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AutoInc_Insert_SecondInsertSameVariable_ExtAndTableTriggers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Auto: Record "LT XRE Auto";
+        FirstKey: Integer;
+    begin
+        Start();
+        Auto.Init();
+        Auto.Serial := 42;
+        Auto.Name := 'A';
+        Auto.Insert(false);
+        FirstKey := Auto."Entry No.";
+        Auto."Entry No." := 0;
+        Auto.Validate(Serial, 43);
+        Auto.Insert(true);
+        Observer.Observe('secondgreater', Format(Auto."Entry No." > FirstKey));
+        ObserveLogKeys(Observer, Auto."Entry No.", FirstKey);
+        Observer.Expect('secondgreater', 'Yes');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E.OnBeforeInsert r=<0>/43/A x=<0>/43/A');
+        Observer.Expect('l2', 'T.OnInsert r=<0>/43/A x=<0>/43/A');
+        Observer.Expect('l3', 'E.OnInsert r=<0>/43/A x=<0>/43/A');
+        Observer.Expect('l4', 'E.OnAfterInsert r=<K>/43/A x=<0>/43/A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure AutoInc_Delete_AfterGetAndAssign_ExtAndTableTriggers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Auto: Record "LT XRE Auto";
+        EntryNo: Integer;
+    begin
+        Start();
+        Auto.Init();
+        Auto.Serial := 42;
+        Auto.Name := 'A';
+        Auto.Insert(false);
+        EntryNo := Auto."Entry No.";
+        Clear(Auto);
+        Auto.Get(EntryNo);
+        Auto.Name := 'CHG';
+        Auto.Delete(true);
+        ObserveLogKeys(Observer, EntryNo, 0);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E.OnBeforeDelete r=<K>/42/CHG x=<K>/42/CHG');
+        Observer.Expect('l2', 'T.OnDelete r=<K>/42/CHG x=<K>/42/CHG');
+        Observer.Expect('l3', 'E.OnDelete r=<K>/42/CHG x=<K>/42/CHG');
+        Observer.Expect('l4', 'E.OnAfterDelete r=<K>/42/CHG x=<K>/42/CHG');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Delete_FindSetLoop_ExtAndTableTriggers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRE Row";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        SeedRow(2, 55, 'B');
+        SeedRow(3, 66, 'C');
+        if Row.FindSet() then
+            repeat
+                Row.Delete(true);
+            until Row.Next() = 0;
+        ObserveLog(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('l1', 'E.OnBeforeDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l2', 'T.OnDelete r=1/42/A x=1/42/A eq=Yes rp=1/42/A');
+        Observer.Expect('l3', 'E.OnDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l4', 'E.OnAfterDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A');
+        Observer.Expect('l5', 'E.OnBeforeDelete r=2/55/B x=2/55/B eq=Yes lp=2/55/B rp=2/55/B');
+        Observer.Expect('l6', 'T.OnDelete r=2/55/B x=2/55/B eq=Yes rp=2/55/B');
+        Observer.Expect('l7', 'E.OnDelete r=2/55/B x=2/55/B eq=Yes lp=2/55/B rp=2/55/B');
+        Observer.Expect('l8', 'E.OnAfterDelete r=2/55/B x=2/55/B eq=Yes lp=2/55/B rp=2/55/B');
+        Observer.Expect('l9', 'E.OnBeforeDelete r=3/66/C x=3/66/C eq=Yes lp=3/66/C rp=3/66/C');
+        Observer.Expect('l10', 'T.OnDelete r=3/66/C x=3/66/C eq=Yes rp=3/66/C');
+        Observer.Expect('l11', 'E.OnDelete r=3/66/C x=3/66/C eq=Yes lp=3/66/C rp=3/66/C');
+        Observer.Expect('l12', 'E.OnAfterDelete r=3/66/C x=3/66/C eq=Yes lp=3/66/C rp=3/66/C');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Delete_FindSetLoopAssign_ExtAndTableTriggers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRE Row";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        SeedRow(2, 55, 'B');
+        if Row.FindSet() then
+            repeat
+                Row.Name := 'L' + Format(Row."Entry No.");
+                Row.Delete(true);
+            until Row.Next() = 0;
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'E.OnBeforeDelete r=1/42/L1 x=1/42/L1 eq=Yes lp=1/42/L1 rp=1/42/L1');
+        Observer.Expect('l2', 'T.OnDelete r=1/42/L1 x=1/42/L1 eq=Yes rp=1/42/L1');
+        Observer.Expect('l3', 'E.OnDelete r=1/42/L1 x=1/42/L1 eq=Yes lp=1/42/L1 rp=1/42/L1');
+        Observer.Expect('l4', 'E.OnAfterDelete r=1/42/L1 x=1/42/L1 eq=Yes lp=1/42/L1 rp=1/42/L1');
+        Observer.Expect('l5', 'E.OnBeforeDelete r=2/55/L2 x=2/55/L2 eq=Yes lp=2/55/L2 rp=2/55/L2');
+        Observer.Expect('l6', 'T.OnDelete r=2/55/L2 x=2/55/L2 eq=Yes rp=2/55/L2');
+        Observer.Expect('l7', 'E.OnDelete r=2/55/L2 x=2/55/L2 eq=Yes lp=2/55/L2 rp=2/55/L2');
+        Observer.Expect('l8', 'E.OnAfterDelete r=2/55/L2 x=2/55/L2 eq=Yes lp=2/55/L2 rp=2/55/L2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Delete_FindSetLoopFilter_ExtTriggers()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT XRE Row";
+    begin
+        Start();
+        SeedRow(1, 42, 'A');
+        SeedRow(2, 55, 'B');
+        SeedRow(3, 45, 'C');
+        Log.SetMode('filters');
+        Row.SetRange(Serial, 40, 50);
+        if Row.FindSet() then
+            repeat
+                Row.Delete(true);
+            until Row.Next() = 0;
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'E.OnBeforeDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A xfilters=[Serial: 40..50] rfilters=[Serial: 40..50] xmarked=No rmarked=No xkey=Entry No. rkey=Entry No.');
+        Observer.Expect('l2', 'T.OnDelete r=1/42/A x=1/42/A eq=Yes rp=1/42/A');
+        Observer.Expect('l3', 'E.OnDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A xfilters=[Serial: 40..50] rfilters=[Serial: 40..50] xmarked=No rmarked=No xkey=Entry No. rkey=Entry No.');
+        Observer.Expect('l4', 'E.OnAfterDelete r=1/42/A x=1/42/A eq=Yes lp=1/42/A rp=1/42/A xfilters=[Serial: 40..50] rfilters=[Serial: 40..50] xmarked=No rmarked=No xkey=Entry No. rkey=Entry No.');
+        Observer.Expect('l5', 'E.OnBeforeDelete r=3/45/C x=3/45/C eq=Yes lp=3/45/C rp=3/45/C xfilters=[Serial: 40..50] rfilters=[Serial: 40..50] xmarked=No rmarked=No xkey=Entry No. rkey=Entry No.');
+        Observer.Expect('l6', 'T.OnDelete r=3/45/C x=3/45/C eq=Yes rp=3/45/C');
+        Observer.Expect('l7', 'E.OnDelete r=3/45/C x=3/45/C eq=Yes lp=3/45/C rp=3/45/C xfilters=[Serial: 40..50] rfilters=[Serial: 40..50] xmarked=No rmarked=No xkey=Entry No. rkey=Entry No.');
+        Observer.Expect('l8', 'E.OnAfterDelete r=3/45/C x=3/45/C eq=Yes lp=3/45/C rp=3/45/C xfilters=[Serial: 40..50] rfilters=[Serial: 40..50] xmarked=No rmarked=No xkey=Entry No. rkey=Entry No.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_Delete_AfterGetAndAssign_TableOnDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Record "LT XRE Plain";
+    begin
+        Start();
+        Plain."Entry No." := 1;
+        Plain.Serial := 42;
+        Plain.Name := 'A';
+        Plain.Insert(false);
+        Clear(Plain);
+        Plain.Get(1);
+        Plain.Serial := 99;
+        Plain.Name := 'CHG';
+        Plain.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'P.OnDelete r=1/99/CHG x=1/99/CHG eq=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_Delete_AfterGetAndValidate_TableOnDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Record "LT XRE Plain";
+    begin
+        Start();
+        Plain."Entry No." := 1;
+        Plain.Serial := 42;
+        Plain.Name := 'A';
+        Plain.Insert(false);
+        Clear(Plain);
+        Plain.Get(1);
+        Plain.Validate(Serial, 43);
+        Plain.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'P.OnDelete r=1/43/A x=1/43/A eq=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_Delete_ByKeyOnlyNoGet_TableOnDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+        Plain: Record "LT XRE Plain";
+    begin
+        Start();
+        Plain."Entry No." := 1;
+        Plain.Serial := 42;
+        Plain.Name := 'A';
+        Plain.Insert(false);
+        Clear(Plain);
+        Plain."Entry No." := 1;
+        Plain.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'P.OnDelete r=1/0/ x=1/0/ eq=Yes');
         Observer.Verify();
     end;
 }

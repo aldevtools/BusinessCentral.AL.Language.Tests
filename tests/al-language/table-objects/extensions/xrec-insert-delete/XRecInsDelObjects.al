@@ -5,11 +5,13 @@
 // - "LT XRE Row Ext" (76381): extension of it in the same app; every insert and delete trigger logs Rec, xRec, the same read in a
 //   local procedure of the extension, and Rec.ReadXRec(). A mode of the log adds one more reading (SystemId, filters, Count,
 //   Get, xRec := Rec) in each trigger; the mode extwrite makes OnBeforeInsert and OnBeforeDelete write Rec.Name.
-// - "LT XRE Plain" (76382): a table without extension, OnInsert logs Rec and xRec.
+// - "LT XRE Plain" (76382): a table without extension, OnInsert and OnDelete log Rec and xRec.
 // - "LT XRE Row Card" (76383): card page on "LT XRE Row" for the insert through a page.
 // - "LT XRE Base Line Ext" (76384): extension of "XA XRE Base Line" (XApp A, 76390): the two-app shape of issue 8986.
 // - "LT XRE Two" (76385) with two extensions "LT XRE Two Ext A" (76386) and "LT XRE Two Ext B" (76389): the same readings, two
 //   extensions declaring the same triggers.
+// - "LT XRE Auto" (76394) with "LT XRE Auto Ext" (76395): a table whose key field is AutoIncrement; the table's OnInsert/OnDelete
+//   and every insert and delete trigger of the extension log Rec and xRec, the key in angle brackets.
 // - "LT XRE Log" (76387): the log of "LT XRE Row"; used only by test codeunit 76388. "LT XRE Two Log" (76392): the log of
 //   "LT XRE Two"; used only by test codeunit 76399.
 // - "LT XRE Subscribers" (76393): OnBefore/OnAfter InsertEvent and DeleteEvent subscribers of both tables; they log only when
@@ -155,6 +157,14 @@ table 76382 "LT XRE Plain"
         Log: Codeunit "LT XRE Log";
     begin
         Log.Add('P.OnInsert r=' + Log.Fmt("Entry No.", Serial, Name) + ' x=' + Log.Fmt(xRec."Entry No.", xRec.Serial, xRec.Name) +
+            ' eq=' + Format(Format(Rec) = Format(xRec)));
+    end;
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT XRE Log";
+    begin
+        Log.Add('P.OnDelete r=' + Log.Fmt("Entry No.", Serial, Name) + ' x=' + Log.Fmt(xRec."Entry No.", xRec.Serial, xRec.Name) +
             ' eq=' + Format(Format(Rec) = Format(xRec)));
     end;
 }
@@ -378,6 +388,83 @@ tableextension 76389 "LT XRE Two Ext B" extends "LT XRE Two"
     begin
         Log.Add(TriggerName + ' r=' + Log.Fmt("Entry No.", Serial, Name) + ' x=' + Log.Fmt(xRec."Entry No.", xRec.Serial, xRec.Name) +
             ' eq=' + Format(Format(Rec) = Format(xRec)) + ' lp=' + LocalXRec() + ' rp=' + ReadXRec());
+    end;
+}
+
+table 76394 "LT XRE Auto"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; Serial; Integer) { }
+        field(3; Name; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT XRE Log";
+    begin
+        Log.Add('T.OnInsert r=' + AFmt("Entry No.", Serial, Name) + ' x=' + AFmt(xRec."Entry No.", xRec.Serial, xRec.Name));
+    end;
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT XRE Log";
+    begin
+        Log.Add('T.OnDelete r=' + AFmt("Entry No.", Serial, Name) + ' x=' + AFmt(xRec."Entry No.", xRec.Serial, xRec.Name));
+    end;
+
+    // The key in angle brackets: the test replaces the number the insert assigned by <K>, so no generated number is asserted.
+    procedure AFmt(EntryNo: Integer; NewSerial: Integer; NewName: Text): Text
+    begin
+        exit('<' + Format(EntryNo, 0, 9) + '>/' + Format(NewSerial) + '/' + NewName);
+    end;
+}
+
+tableextension 76395 "LT XRE Auto Ext" extends "LT XRE Auto"
+{
+    trigger OnBeforeInsert()
+    begin
+        LogTrigger('E.OnBeforeInsert');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('E.OnInsert');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('E.OnAfterInsert');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        LogTrigger('E.OnBeforeDelete');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('E.OnDelete');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('E.OnAfterDelete');
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "LT XRE Log";
+    begin
+        Log.Add(TriggerName + ' r=' + AFmt("Entry No.", Serial, Name) + ' x=' + AFmt(xRec."Entry No.", xRec.Serial, xRec.Name));
     end;
 }
 
