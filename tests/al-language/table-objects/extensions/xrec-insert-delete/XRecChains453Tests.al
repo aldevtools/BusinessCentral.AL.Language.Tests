@@ -41,6 +41,7 @@ codeunit 54360 "LT WXD Chain Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    TestIsolation = Function;
 
     var
         Log: Codeunit "LT WXD Log";
