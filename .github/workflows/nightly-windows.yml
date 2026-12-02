@@ -16,7 +16,7 @@ name: Nightly Windows (official MS BC container)
 # THIS IS DELIBERATELY NOT A REQUIRED STATUS CONTEXT. Do not add it to the branch ruleset.
 # It takes ~1-2 hours, it is a signal for humans, and a nightly that gates merges stalls the
 # repository. The required checks from ci.yml (the Cloud, OnPrem and OnPrem DotNet test legs
-# for 27.5, 28.5 and 29.0, and the object-id gate) remain the merge gate.
+# for majors 27, 28 and 29, and the object-id gate) remain the merge gate.
 #
 # WHY THE ENVIRONMENT IS PINNED AND PRINTED, NOT JUST PINNED.
 # Six of #213's 14 failures are properties of the tier, not of BC: three are decimal-comma /
