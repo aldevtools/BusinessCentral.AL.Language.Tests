@@ -1,27 +1,31 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 88010 to 88015
+// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 88010, 88013 to 88016
 // Probe: written against BC 27.5, 28.5 and 29.0 (al-runner issue 6924), observed first, then asserted.
 // Shape: Microsoft's "Change Global Dimensions" (a TableNo codeunit) holds "Change Global Dim. Log Mgt." (a manual
 //   subscriber whose state is one temporary buffer) as a global; ResetState calls ClearAll. Here "CTR Change Dims" holds
-//   "CTR Log Mgt" (a temporary "CTR Entry" buffer with a filter, and a Tag). The real table holds 3 rows; FillBuffer copies
-//   them into the buffer and filters Mode = 0 (2 rows). State text: rows (Count of the buffer as it is), filt (GetFilters),
-//   tag, cnt (an Integer of the owner). The subscriber adds 'M' + Tag + ':' + rows to a log on every Ping.
+//   "CTR Log Mgt" (a temporary "CTR Entry" buffer with a filter, a temporary "CTR Auto Line" and a Tag). The real table holds
+//   3 rows; FillBuffer copies them into the buffer (TempEntry := Entry; TempEntry.Insert()) and filters Mode = 0 (2 rows).
+//   State text: rows (Count of the buffer as it is), filt (GetFilters), tag, cnt (an Integer of the owner).
+// Already pinned in ClearAllTempStoreOwners.al and ClearAllTempStoreOwnerTests.al (merged): ClearAll in the owner keeps the
+//   store's temporary rows and resets filters, marks, key, order, buffer and the other globals, in OnRun (static and variable
+//   Run), in a procedure, in a TryFunction, bound and unbound. This file adds only the cells below.
 // Facts (same on 27.5, 28.5 and 29.0):
-//   - ClearAll in the owner keeps the store instance and its temporary rows; the buffer loses its filter (rows=3, filt
-//     empty), Tag and the owner's Integer go to their defaults. The same when ClearAll runs in OnRun of a Codeunit.Run
-//     (static run, and the second Run of one codeunit variable), in a procedure called directly, and inside a
-//     TryFunction (also when the TryFunction raises an error after the ClearAll: the reset stays).
-//   - A store bound by BindSubscription stays bound through the ClearAll: its subscriber runs, now with the reset Tag and
-//     the kept rows (M:3), and a second BindSubscription raises "already been bound". After a static Codeunit.Run whose
-//     OnRun bound the store, a Ping reaches no subscriber.
-//   - A new variable of the store codeunit reads an empty buffer.
-//   - Marks, the current key (SetCurrentKey + Ascending(false)) and the field values in the record buffer are reset:
-//     marked=0, key=Entry No., asc=Yes, buf=0/. The rows stay.
-//   - AutoIncrement does not number rows of a temporary table: an insert with Entry No. 0 keeps 0, and a second one
-//     raises "already exists", before and after the ClearAll. SystemId of a temporary row is null and stays null.
+//   - A new variable of the store codeunit reads an empty buffer while the owner's store keeps its rows.
+//   - ResetStateAsMicrosoft (ClearAll, then the store's ClearBuffer) leaves the buffer empty (rows=0).
+//   - A TryFunction that raises an error after its ClearAll returns false, and the reset stays (rows=3, filter, tag and cnt
+//     at their defaults).
+//   - SystemId of a temporary row depends on how the row was made. A row made by Init and Insert has a null SystemId, and
+//     it stays null after ClearAll. A row copied from a stored record (TempEntry := Entry; TempEntry.Insert()) keeps the
+//     stored row's SystemId (not null), also for a row outside the buffer's filter, after ClearAll, and after a second fill.
+//     GetBySystemId on the temporary table finds the row by that id, before and after ClearAll; after ClearAll plus
+//     ClearBuffer it finds nothing. ClearAll resets the record buffer, so its SystemId is null after it.
+//   - AutoIncrement does not number rows of a temporary table. An insert with Entry No. 0 keeps 0, also when row 5 exists,
+//     also after ClearAll and on kept rows 1 and 2; a second insert with 0 fails (Insert() returns false, Insert raises
+//     "already exists"), before and after the ClearAll. An AutoIncrement field that is not the primary key keeps the value
+//     the code gives it (0 stays 0, 7 stays 7), before and after ClearAll.
 // Not measured: the store shared with another variable (other files of this folder), owners other than a TableNo codeunit,
-//   a SingleInstance store, ClearAll in the store's own OnRun.
+//   a SingleInstance store, ClearAll in the store's own OnRun, AutoIncrement on a stored (not temporary) table.
 // BC versions: 27, 28, 29
 
 table 88010 "CTR Entry"
@@ -42,50 +46,31 @@ table 88010 "CTR Entry"
     }
 }
 
-codeunit 88011 "CTR Book"
+// AutoIncrement on a field that is not the primary key.
+table 88016 "CTR Auto Line"
 {
-    SingleInstance = true;
+    DataClassification = SystemMetadata;
 
-    var
-        Lines: Text;
+    fields
+    {
+        field(1; "Line No."; Integer) { }
+        field(2; Seq; Integer) { AutoIncrement = true; }
+    }
 
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += '|';
-        Lines += Line;
-    end;
-
-    procedure Take(): Text
-    var
-        T: Text;
-    begin
-        T := Lines;
-        Lines := '';
-        exit(T);
-    end;
+    keys
+    {
+        key(PK; "Line No.") { Clustered = true; }
+    }
 }
 
-codeunit 88012 "CTR Pub"
-{
-    procedure Ping()
-    begin
-        OnPing();
-    end;
-
-    [IntegrationEvent(false, false)]
-    local procedure OnPing()
-    begin
-    end;
-}
-
-// The shape of "Change Global Dim. Log Mgt.": a manual subscriber whose only state is a temporary buffer (plus a Tag here).
+// The shape of "Change Global Dim. Log Mgt.": a manual subscriber whose state is a temporary buffer (plus a Tag here).
 codeunit 88013 "CTR Log Mgt"
 {
     EventSubscriberInstance = Manual;
 
     var
         TempEntry: Record "CTR Entry" temporary;
+        TempLine: Record "CTR Auto Line" temporary;
         Tag: Text;
 
     procedure FillBuffer(): Boolean
@@ -110,12 +95,6 @@ codeunit 88013 "CTR Log Mgt"
         TempEntry.DeleteAll();
     end;
 
-    procedure IsBufferClear(): Boolean
-    begin
-        TempEntry.Reset();
-        exit(TempEntry.IsEmpty());
-    end;
-
     procedure SetTag(T: Text)
     begin
         Tag := T;
@@ -135,6 +114,18 @@ codeunit 88013 "CTR Log Mgt"
         exit(TempEntry."Entry No.");
     end;
 
+    // Insert with Entry No. 0 through the return value: no error when the row exists.
+    procedure TryAddAuto(T: Text): Text
+    var
+        Ok: Boolean;
+    begin
+        TempEntry.Init();
+        TempEntry."Entry No." := 0;
+        TempEntry.Txt := CopyStr(T, 1, 30);
+        Ok := TempEntry.Insert();
+        exit(Format(Ok) + '/' + Format(TempEntry."Entry No."));
+    end;
+
     procedure AddExplicit(No: Integer; T: Text)
     begin
         TempEntry.Init();
@@ -143,14 +134,47 @@ codeunit 88013 "CTR Log Mgt"
         TempEntry.Insert();
     end;
 
-    procedure MarkAndKey()
+    procedure Keys(): Text
+    var
+        Copy: Record "CTR Entry" temporary;
+        T: Text;
     begin
-        TempEntry.Reset();
-        TempEntry.FindFirst();
-        TempEntry.Mark(true);
-        TempEntry.SetCurrentKey(Txt);
-        TempEntry.Ascending(false);
-        TempEntry.FindLast();
+        Copy.Copy(TempEntry, true);
+        Copy.Reset();
+        if Copy.FindSet() then
+            repeat
+                T += Format(Copy."Entry No.") + Copy.Txt + ',';
+            until Copy.Next() = 0;
+        exit(T);
+    end;
+
+    procedure AddLine(LineNo: Integer; SeqValue: Integer): Text
+    begin
+        TempLine.Init();
+        TempLine."Line No." := LineNo;
+        TempLine.Seq := SeqValue;
+        TempLine.Insert();
+        exit(Format(TempLine.Seq));
+    end;
+
+    procedure Lines(): Text
+    var
+        Copy: Record "CTR Auto Line" temporary;
+        T: Text;
+    begin
+        Copy.Copy(TempLine, true);
+        Copy.Reset();
+        if Copy.FindSet() then
+            repeat
+                T += Format(Copy."Line No.") + ':' + Format(Copy.Seq) + ',';
+            until Copy.Next() = 0;
+        exit(T);
+    end;
+
+    procedure ClearLines()
+    begin
+        TempLine.Reset();
+        TempLine.DeleteAll();
     end;
 
     procedure SystemIdOfFirst(): Guid
@@ -163,29 +187,30 @@ codeunit 88013 "CTR Log Mgt"
         exit(Copy.SystemId);
     end;
 
-    procedure MarkState(): Text
+    procedure SystemIdOf(No: Integer): Guid
     var
-        Marked: Integer;
-        Cur: Text;
-        Asc: Boolean;
-        Fld: Text;
+        Copy: Record "CTR Entry" temporary;
     begin
-        Cur := TempEntry.CurrentKey();
-        Asc := TempEntry.Ascending();
-        Fld := Format(TempEntry."Entry No.") + '/' + TempEntry.Txt;
-        TempEntry.MarkedOnly(true);
-        Marked := TempEntry.Count();
-        TempEntry.MarkedOnly(false);
-        exit('rows=' + Format(TempEntry.Count()) + ' marked=' + Format(Marked) + ' key=' + Cur + ' asc=' + Format(Asc) +
-            ' buf=' + Fld + ' filt=' + TempEntry.GetFilters());
+        Copy.Copy(TempEntry, true);
+        Copy.Reset();
+        Copy.Get(No);
+        exit(Copy.SystemId);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"CTR Pub", 'OnPing', '', false, false)]
-    local procedure HandlePing()
-    var
-        Book: Codeunit "CTR Book";
+    procedure BufferSystemId(): Guid
     begin
-        Book.Add('M' + Tag + ':' + Format(TempEntry.Count()));
+        exit(TempEntry.SystemId);
+    end;
+
+    procedure GetBySystemId(Id: Guid): Text
+    var
+        Copy: Record "CTR Entry" temporary;
+    begin
+        Copy.Copy(TempEntry, true);
+        Copy.Reset();
+        if Copy.GetBySystemId(Id) then
+            exit('found ' + Copy.Txt);
+        exit('not found');
     end;
 }
 
@@ -199,52 +224,7 @@ codeunit 88014 "CTR Change Dims"
         Cnt: Integer;
 
     trigger OnRun()
-    var
-        Book: Codeunit "CTR Book";
-        Pub: Codeunit "CTR Pub";
     begin
-        case Rec.Mode of
-            1:
-                begin
-                    if LogMgt.IsBufferClear() then
-                        LogMgt.FillBuffer();
-                    LogMgt.SetTag('T');
-                    Cnt := 5;
-                    BindSubscription(LogMgt);
-                    Pub.Ping();
-                    ResetState();
-                    Book.Add('after ' + State());
-                    Pub.Ping();
-                    if TryBind() then
-                        Book.Add('rebind ok')
-                    else
-                        Book.Add('rebind err ' + GetLastErrorText());
-                    Pub.Ping();
-                end;
-            2:
-                begin
-                    if LogMgt.IsBufferClear() then
-                        LogMgt.FillBuffer();
-                    LogMgt.SetTag('T');
-                    Cnt := 5;
-                    ResetState();
-                    Book.Add('after ' + State());
-                    Pub.Ping();
-                end;
-            3:
-                begin
-                    LogMgt.FillBuffer();
-                    LogMgt.SetTag('T');
-                    Cnt := 5;
-                    Book.Add('first ' + State());
-                end;
-            4:
-                begin
-                    Book.Add('second before ' + State());
-                    ResetState();
-                    Book.Add('second after ' + State());
-                end;
-        end;
     end;
 
     procedure Prepare()
@@ -254,10 +234,9 @@ codeunit 88014 "CTR Change Dims"
         Cnt := 7;
     end;
 
-    procedure PrepareBound()
+    procedure Refill()
     begin
-        Prepare();
-        BindSubscription(LogMgt);
+        LogMgt.FillBuffer();
     end;
 
     procedure ResetState()
@@ -276,12 +255,11 @@ codeunit 88014 "CTR Change Dims"
         exit(LogMgt.State() + ' cnt=' + Format(Cnt));
     end;
 
-    procedure PrepareMarks()
+    procedure PrepareExplicit()
     begin
         LogMgt.ClearBuffer();
         LogMgt.AddExplicit(1, 'B');
         LogMgt.AddExplicit(2, 'A');
-        LogMgt.MarkAndKey();
         Cnt := 3;
     end;
 
@@ -297,9 +275,39 @@ codeunit 88014 "CTR Change Dims"
         exit(LogMgt.AddAuto(T));
     end;
 
-    procedure MarkState(): Text
+    procedure TryAddAuto(T: Text): Text
     begin
-        exit(LogMgt.MarkState() + ' cnt=' + Format(Cnt));
+        exit(LogMgt.TryAddAuto(T));
+    end;
+
+    procedure ClearBuffer()
+    begin
+        LogMgt.ClearBuffer();
+    end;
+
+    procedure AddExplicit(No: Integer; T: Text)
+    begin
+        LogMgt.AddExplicit(No, T);
+    end;
+
+    procedure Keys(): Text
+    begin
+        exit(LogMgt.Keys());
+    end;
+
+    procedure AddLine(LineNo: Integer; SeqValue: Integer): Text
+    begin
+        exit(LogMgt.AddLine(LineNo, SeqValue));
+    end;
+
+    procedure Lines(): Text
+    begin
+        exit(LogMgt.Lines());
+    end;
+
+    procedure ClearLines()
+    begin
+        LogMgt.ClearLines();
     end;
 
     procedure SystemIdOfFirst(): Guid
@@ -307,10 +315,19 @@ codeunit 88014 "CTR Change Dims"
         exit(LogMgt.SystemIdOfFirst());
     end;
 
-    [TryFunction]
-    procedure TryReset()
+    procedure SystemIdOf(No: Integer): Guid
     begin
-        ClearAll();
+        exit(LogMgt.SystemIdOf(No));
+    end;
+
+    procedure BufferSystemId(): Guid
+    begin
+        exit(LogMgt.BufferSystemId());
+    end;
+
+    procedure GetBySystemId(Id: Guid): Text
+    begin
+        exit(LogMgt.GetBySystemId(Id));
     end;
 
     [TryFunction]
@@ -319,12 +336,6 @@ codeunit 88014 "CTR Change Dims"
         ClearAll();
         Error('stop after ClearAll');
     end;
-
-    [TryFunction]
-    local procedure TryBind()
-    begin
-        BindSubscription(LogMgt);
-    end;
 }
 
 codeunit 88015 "CTR ClearAll Temp Tests"
@@ -332,65 +343,9 @@ codeunit 88015 "CTR ClearAll Temp Tests"
     Subtype = Test;
 
     [Test]
-    procedure RunBound_ClearAllInOnRun()
+    procedure FreshVariable_And_MicrosoftReset()
     var
         Observer: Codeunit "Probe Observer";
-        Book: Codeunit "CTR Book";
-        Pub: Codeunit "CTR Pub";
-        Entry: Record "CTR Entry";
-    begin
-        Setup();
-        Entry.Mode := 1;
-        Codeunit.Run(Codeunit::"CTR Change Dims", Entry);
-        Observer.Observe('in run', Book.Take());
-        Pub.Ping();
-        Observer.Observe('ping after run', Book.Take());
-        Observer.Expect('in run', 'MT:2|after rows=3 filt= tag= cnt=0|M:3|rebind err The binding of codeunit 88013 was unsuccessful. The codeunit has already been bound.|M:3');
-        Observer.Expect('ping after run', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure RunUnbound_ClearAllInOnRun()
-    var
-        Observer: Codeunit "Probe Observer";
-        Book: Codeunit "CTR Book";
-        Entry: Record "CTR Entry";
-    begin
-        Setup();
-        Entry.Mode := 2;
-        Codeunit.Run(Codeunit::"CTR Change Dims", Entry);
-        Observer.Observe('in run', Book.Take());
-        Observer.Expect('in run', 'after rows=3 filt= tag= cnt=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure VarRunTwice_ClearAllInSecondOnRun()
-    var
-        Observer: Codeunit "Probe Observer";
-        Book: Codeunit "CTR Book";
-        Owner: Codeunit "CTR Change Dims";
-        Entry: Record "CTR Entry";
-    begin
-        Setup();
-        Entry.Mode := 3;
-        Owner.Run(Entry);
-        Entry.Mode := 4;
-        Owner.Run(Entry);
-        Observer.Observe('runs', Book.Take());
-        Observer.Observe('owner after', Owner.State());
-        Observer.Expect('runs', 'first rows=2 filt=Mode: 0 tag=T cnt=5|second before rows=2 filt=Mode: 0 tag=T cnt=5|second after rows=3 filt= tag= cnt=0');
-        Observer.Expect('owner after', 'rows=3 filt= tag= cnt=0');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Procedure_ResetState_Unbound()
-    var
-        Observer: Codeunit "Probe Observer";
-        Book: Codeunit "CTR Book";
-        Pub: Codeunit "CTR Pub";
         Owner: Codeunit "CTR Change Dims";
         Fresh: Codeunit "CTR Log Mgt";
     begin
@@ -398,44 +353,18 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         Owner.Prepare();
         Observer.Observe('before', Owner.State());
         Owner.ResetState();
-        Observer.Observe('after', Owner.State());
-        Observer.Observe('fresh', Fresh.State());
-        Pub.Ping();
-        Observer.Observe('ping', Book.Take());
+        Observer.Observe('fresh store variable', Fresh.State());
+        Owner.Prepare();
         Owner.ResetStateAsMicrosoft();
         Observer.Observe('after microsoft reset', Owner.State());
         Observer.Expect('before', 'rows=2 filt=Mode: 0 tag=P cnt=7');
-        Observer.Expect('after', 'rows=3 filt= tag= cnt=0');
-        Observer.Expect('fresh', 'rows=0 filt= tag=');
-        Observer.Expect('ping', '');
+        Observer.Expect('fresh store variable', 'rows=0 filt= tag=');
         Observer.Expect('after microsoft reset', 'rows=0 filt= tag= cnt=0');
         Observer.Verify();
     end;
 
     [Test]
-    procedure Procedure_ResetState_Bound()
-    var
-        Observer: Codeunit "Probe Observer";
-        Book: Codeunit "CTR Book";
-        Pub: Codeunit "CTR Pub";
-        Owner: Codeunit "CTR Change Dims";
-    begin
-        Setup();
-        Owner.PrepareBound();
-        Pub.Ping();
-        Observer.Observe('ping before', Book.Take());
-        Owner.ResetState();
-        Observer.Observe('after', Owner.State());
-        Pub.Ping();
-        Observer.Observe('ping after', Book.Take());
-        Observer.Expect('ping before', 'MP:2');
-        Observer.Expect('after', 'rows=3 filt= tag= cnt=0');
-        Observer.Expect('ping after', 'M:3');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure TempMarksKeyAuto_ClearAll()
+    procedure TempSystemId_AddExplicit_ClearAll()
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "CTR Change Dims";
@@ -443,22 +372,73 @@ codeunit 88015 "CTR ClearAll Temp Tests"
         IdAfter: Guid;
     begin
         Setup();
-        Owner.PrepareMarks();
-        Observer.Observe('before', Owner.MarkState());
+        Owner.PrepareExplicit();
         IdBefore := Owner.SystemIdOfFirst();
         Owner.ResetState();
-        Observer.Observe('after', Owner.MarkState());
         IdAfter := Owner.SystemIdOfFirst();
         Observer.Observe('systemid null', Format(IsNullGuid(IdBefore)));
         Observer.Observe('systemid same', Format(IdBefore = IdAfter));
-        Observer.Observe('auto no on empty key', Format(Owner.AddAuto('C')));
-        Observer.Observe('after add', Owner.MarkState());
-        Observer.Expect('before', 'rows=2 marked=1 key=Txt asc=No buf=2/A filt= cnt=3');
-        Observer.Expect('after', 'rows=2 marked=0 key=Entry No. asc=Yes buf=0/ filt= cnt=0');
+        Observer.Observe('auto no on kept rows', Format(Owner.AddAuto('C')));
+        Observer.Observe('keys', Owner.Keys());
         Observer.Expect('systemid null', 'Yes');
         Observer.Expect('systemid same', 'Yes');
-        Observer.Expect('auto no on empty key', '0');
-        Observer.Expect('after add', 'rows=3 marked=0 key=Entry No. asc=Yes buf=0/C filt= cnt=0');
+        Observer.Expect('auto no on kept rows', '0');
+        Observer.Expect('keys', '0C,1B,2A,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TempSystemId_FillBufferFromStored_ClearAll()
+    var
+        Observer: Codeunit "Probe Observer";
+        Owner: Codeunit "CTR Change Dims";
+        Entry: Record "CTR Entry";
+        Stored1: Guid;
+        Stored3: Guid;
+        No1: Integer;
+        No3: Integer;
+        Buf1: Guid;
+        Buf3: Guid;
+    begin
+        Setup();
+        Entry.FindFirst();
+        No1 := Entry."Entry No.";
+        Stored1 := Entry.SystemId;
+        Entry.FindLast();
+        No3 := Entry."Entry No.";
+        Stored3 := Entry.SystemId;
+        Observer.Observe('stored id null', Format(IsNullGuid(Stored1)));
+        Owner.Prepare();
+        Buf1 := Owner.SystemIdOf(No1);
+        Buf3 := Owner.SystemIdOf(No3);
+        Observer.Observe('buffer row 1 = stored', Format(Buf1 = Stored1));
+        Observer.Observe('buffer row 1 null', Format(IsNullGuid(Buf1)));
+        Observer.Observe('buffer row 3 (filtered out) = stored', Format(Buf3 = Stored3));
+        Observer.Observe('record buffer = last stored', Format(Owner.BufferSystemId() = Stored3));
+        Observer.Observe('GetBySystemId stored id', Owner.GetBySystemId(Stored1));
+        Owner.ResetState();
+        Observer.Observe('after ClearAll row 1 = stored', Format(Owner.SystemIdOf(No1) = Stored1));
+        Observer.Observe('after ClearAll row 3 = stored', Format(Owner.SystemIdOf(No3) = Stored3));
+        Observer.Observe('after ClearAll record buffer null', Format(IsNullGuid(Owner.BufferSystemId())));
+        Observer.Observe('after ClearAll GetBySystemId', Owner.GetBySystemId(Stored3));
+        Owner.Refill();
+        Observer.Observe('refill row 1 = stored', Format(Owner.SystemIdOf(No1) = Stored1));
+        Observer.Observe('state after refill', Owner.State());
+        Owner.ResetStateAsMicrosoft();
+        Observer.Observe('after microsoft reset GetBySystemId', Owner.GetBySystemId(Stored1));
+        Observer.Expect('stored id null', 'No');
+        Observer.Expect('buffer row 1 = stored', 'Yes');
+        Observer.Expect('buffer row 1 null', 'No');
+        Observer.Expect('buffer row 3 (filtered out) = stored', 'Yes');
+        Observer.Expect('record buffer = last stored', 'Yes');
+        Observer.Expect('GetBySystemId stored id', 'found R1');
+        Observer.Expect('after ClearAll row 1 = stored', 'Yes');
+        Observer.Expect('after ClearAll row 3 = stored', 'Yes');
+        Observer.Expect('after ClearAll record buffer null', 'Yes');
+        Observer.Expect('after ClearAll GetBySystemId', 'found R3');
+        Observer.Expect('refill row 1 = stored', 'Yes');
+        Observer.Expect('state after refill', 'rows=2 filt=Mode: 0 tag= cnt=0');
+        Observer.Expect('after microsoft reset GetBySystemId', 'not found');
         Observer.Verify();
     end;
 
@@ -488,17 +468,54 @@ codeunit 88015 "CTR ClearAll Temp Tests"
     end;
 
     [Test]
-    procedure TryFunction_ClearAll()
+    procedure TempAutoIncrement_ExplicitThenZero_ClearAll()
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "CTR Change Dims";
     begin
         Setup();
-        Owner.Prepare();
-        Observer.Observe('ok', Format(Owner.TryReset()));
-        Observer.Observe('after', Owner.State());
-        Observer.Expect('ok', 'Yes');
-        Observer.Expect('after', 'rows=3 filt= tag= cnt=0');
+        Owner.ClearBuffer();
+        Owner.AddExplicit(5, 'A');
+        Observer.Observe('zero after 5', Owner.TryAddAuto('B'));
+        Observer.Observe('second zero', Owner.TryAddAuto('C'));
+        Observer.Observe('keys', Owner.Keys());
+        Owner.ResetState();
+        Observer.Observe('zero after ClearAll', Owner.TryAddAuto('D'));
+        Owner.ClearBuffer();
+        Observer.Observe('zero on emptied', Owner.TryAddAuto('E'));
+        Observer.Observe('keys after', Owner.Keys());
+        Observer.Expect('zero after 5', 'Yes/0');
+        Observer.Expect('second zero', 'No/0');
+        Observer.Expect('keys', '0B,5A,');
+        Observer.Expect('zero after ClearAll', 'No/0');
+        Observer.Expect('zero on emptied', 'Yes/0');
+        Observer.Expect('keys after', '0E,');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TempAutoIncrement_NotPrimaryKey_ClearAll()
+    var
+        Observer: Codeunit "Probe Observer";
+        Owner: Codeunit "CTR Change Dims";
+    begin
+        Setup();
+        Owner.ClearLines();
+        Observer.Observe('line 1 seq 0', Owner.AddLine(1, 0));
+        Observer.Observe('line 2 seq 0', Owner.AddLine(2, 0));
+        Observer.Observe('line 3 seq 7', Owner.AddLine(3, 7));
+        Observer.Observe('line 4 seq 0', Owner.AddLine(4, 0));
+        Observer.Observe('lines', Owner.Lines());
+        Owner.ResetState();
+        Observer.Observe('line 5 seq 0 after ClearAll', Owner.AddLine(5, 0));
+        Observer.Observe('lines after', Owner.Lines());
+        Observer.Expect('line 1 seq 0', '0');
+        Observer.Expect('line 2 seq 0', '0');
+        Observer.Expect('line 3 seq 7', '7');
+        Observer.Expect('line 4 seq 0', '0');
+        Observer.Expect('lines', '1:0,2:0,3:7,4:0,');
+        Observer.Expect('line 5 seq 0 after ClearAll', '0');
+        Observer.Expect('lines after', '1:0,2:0,3:7,4:0,5:0,');
         Observer.Verify();
     end;
 
@@ -523,9 +540,7 @@ codeunit 88015 "CTR ClearAll Temp Tests"
     local procedure Setup()
     var
         Entry: Record "CTR Entry";
-        Book: Codeunit "CTR Book";
     begin
-        Book.Take();
         Entry.DeleteAll();
         Entry.Init();
         Entry."Entry No." := 0;
