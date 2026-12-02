@@ -5,14 +5,14 @@ XmlDocument, XmlElement, XmlNode, XmlAttribute, namespaces and XPath.
 ## Topics
 
 - (area folder itself): 33 AL files that are about the area as a whole or were not given a topic yet.
-- `xml/`: the XML types (76 AL files).
+- `xml/`: the XML types (80 AL files).
 - `xml-buffer/`: the Base Application XML Buffer table loaded from text and stream (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 91 files
+- codeunit 69160 "Probe Observer": 94 files
 
 ## Other apps
 
