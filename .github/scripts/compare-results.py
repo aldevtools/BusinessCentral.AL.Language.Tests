@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The nightly comparison: the nightly full run's fresh results against the results of the latest green master run
-(CONTRIBUTING.md, "Nightly full run").
+"""The nightly comparison: a scheduled full run's fresh results against the results of the latest green master run
+(CONTRIBUTING.md, "Scheduled full runs"). "Nightly" is the name from the time when the 01:30 run was the only scheduled
+run; since 2026-12-02 every scheduled run (four a day) compares, and "the nightly" below means the scheduled run.
 
     compare-results.py nightly --repo REPO --head SHA --manifest-dir DIR --legs DIR --work DIR --out FILE [--github]
 
@@ -12,7 +13,8 @@ and 6).
 
 What is compared, per BC version: the codeunits that a master run at the nightly's commit would have reused from the
 base run (reuse_rule), each test of them key by key (leg, codeunit, test name -> list of outcomes). The base run is the
-newest green master push run of this workflow whose commit is the nightly's commit or an ancestor of it and whose
+newest green master run of this workflow (a scheduled run, or a push run from before 2026-12-02, when master
+stopped running on push) whose commit is the nightly's commit or an ancestor of it and whose
 results manifest counts (provenance.py check-manifest). A reused codeunit without a base result is a difference. A
 compared codeunit that the base run has and the nightly lacks is dropped (counted, not a difference) only when the base commit is not
 the nightly's commit and the diff between them deleted or renamed every file that declared it (make_gone); otherwise it
@@ -42,8 +44,11 @@ import xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The JUnit child element that marks a case as not passed; a case without one passed.
 NOT_PASSED = ('failure', 'error', 'skipped')
-# How many green master push runs the base search reads, newest first.
+# How many green master runs of each event (BASE_EVENTS) the base search reads, newest first.
 BASE_CANDIDATES = 30
+# The events of the runs that write a results manifest (ci.yml, job "Results manifest"): schedule, and push until
+# 2026-12-02. A run never takes itself as its base: the base search lists only completed green runs.
+BASE_EVENTS = ('schedule', 'push')
 
 
 def _load(name, file):
@@ -215,8 +220,8 @@ def compare(nightly_manifest, legs_dir, base_manifest, base_dir, reuse, note=Non
 # ---------- the base run ----------
 
 def find_base(runs, head, is_ancestor, fetch_manifest):
-    """(run, manifest, notes): the first run of runs (green master push runs, newest first, as the GitHub API returns
-    them) whose commit is head or an ancestor of it and whose results manifest counts; (None, None, notes) when none."""
+    """(run, manifest, notes): the first run of runs (green master scheduled and push runs, newest created
+    first) whose commit is head or an ancestor of it and whose results manifest counts; (None, None, notes) when none."""
     notes = []
     for r in runs:
         if not is_ancestor(r['head_sha'], head):
@@ -335,8 +340,10 @@ def nightly(a, gh_json=_gh_json, download=_download, is_ancestor=_is_ancestor, s
     nightly_manifest = _manifest_in(a.manifest_dir)
     if nightly_manifest is None:
         raise SystemExit('no results-manifest.json of this run in %s' % a.manifest_dir)
-    runs = gh_json('api', 'repos/%s/actions/workflows/ci.yml/runs?branch=master&event=push&status=success&per_page=%d'
-                    % (a.repo, BASE_CANDIDATES))['workflow_runs']
+    runs = sorted((r for e in BASE_EVENTS
+                   for r in gh_json('api', 'repos/%s/actions/workflows/ci.yml/runs?branch=master&event=%s&status=success'
+                                           '&per_page=%d' % (a.repo, e, BASE_CANDIDATES))['workflow_runs']),
+                  key=lambda r: r['created_at'], reverse=True)
 
     def fetch(r):
         d = os.path.join(a.work, 'manifest-%s' % r['id'])
@@ -347,7 +354,7 @@ def nightly(a, gh_json=_gh_json, download=_download, is_ancestor=_is_ancestor, s
         print(n)
     note, reuse, gone = None, None, None
     if run is None:
-        note = 'no green master push run at or before this commit with a results manifest that counts'
+        note = 'no green master run at or before this commit with a results manifest that counts'
     else:
         print('base run %s at %s' % (run['id'], run['head_sha']))
         for v in sorted(nightly_manifest['versions']):

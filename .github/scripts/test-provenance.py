@@ -298,8 +298,8 @@ def main():
           len(re.findall(r'^\s+bc_artifact_url:\s+\$\{\{ matrix\.bc_artifact_url \}\}$', ci, re.M)) == calls, calls)
     check('real ci.yml: no leg passes the build apart from its URL', 'bc_build:' not in ci)
     check('real ci.yml: the prepare job resolves the builds', 'provenance.py resolve' in ci)
-    check('real ci.yml: a manifest job on push runs provenance.py manifest and uploads results-manifest',
-          re.search(r'^  manifest:\n(?:    .*\n|\n)*?    if: .*github\.event_name == .push.', ci, re.M) is not None
+    check('real ci.yml: a manifest job on scheduled runs runs provenance.py manifest and uploads results-manifest',
+          re.search(r'^  manifest:\n(?:    .*\n|\n)*?    if: .*github\.event_name == .schedule.', ci, re.M) is not None
           and 'provenance.py manifest' in ci and 'name: results-manifest' in ci)
     real_jobs = cs.parse_ci(ci)
     m = re.search(r'^  manifest:\n((?:    .*\n|\n)*)', ci, re.M)
