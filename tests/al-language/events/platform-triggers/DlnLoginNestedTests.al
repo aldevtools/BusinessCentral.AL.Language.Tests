@@ -13,7 +13,10 @@
 //   - read in the first test of the codeunit (raw, before any fill call of the test), in the second test (after the first test
 //     called the fill procedures and added a key), in the next test codeunit, and in XApp B's
 //     GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup subscriber when a test writes a table the session has not asked for.
-// BC result: see the Expect lines; summary in the pull request and in the runner's probe hand-over.
+// BC result (27.5, 28.5, 29.0 identical): every change the login made stays. The first test sees each memo filled exactly once
+//   (fill count 1), for the nested and the direct subscriber, for Boolean, Dictionary [Integer, Boolean], the typed Dictionaries, and
+//   the memo in the lower app. Later tests and the next test codeunit see the same instance (no refill; a key added by a test stays).
+//   The GlobalTriggerManagement subscriber sees the memos filled when a test writes a table the session has not asked for.
 // Not measured: a nested event raised by a login subscriber of an app that is not a dependency of the memo's app; a login subscriber
 //   that fails; a memo global of a Record, temporary Record, JsonObject or interface type; a session other than the test runner's
 //   (background sessions, page background tasks).
@@ -81,7 +84,27 @@ codeunit 54325 "LT DLN Login Memo A"
         Reads: Codeunit "LT DLN Reads";
     begin
         Reads.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('login raised', '1');
+        Observer.Expect('nested bool initialized', 'Yes');
+        Observer.Expect('nested bool value', 'Yes');
+        Observer.Expect('nested bool fills', '1');
+        Observer.Expect('nested dict count', '1');
+        Observer.Expect('nested dict get', 'Yes');
+        Observer.Expect('nested dict fills', '1');
+        Observer.Expect('direct bool initialized', 'Yes');
+        Observer.Expect('direct bool value', 'Yes');
+        Observer.Expect('direct bool fills', '1');
+        Observer.Expect('direct dict count', '1');
+        Observer.Expect('direct dict get', 'Yes');
+        Observer.Expect('direct dict fills', '1');
+        Observer.Expect('typed code', '1:1.5');
+        Observer.Expect('typed text', '1:login');
+        Observer.Expect('typed guid', '1:7');
+        Observer.Expect('typed fills', '1');
+        Observer.Expect('lower dict count', '1');
+        Observer.Expect('lower dict get', 'Yes');
+        Observer.Expect('lower dict fills', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -111,7 +134,20 @@ codeunit 54325 "LT DLN Login Memo A"
         DirectDict.AddKey(42);
         Observer.Observe('nested dict count after add', Format(NestedDict.RawCount()));
         Observer.Observe('direct dict count after add', Format(DirectDict.RawCount()));
-        Observer.Finish();
+        Observer.Expect('nested bool is on', 'Yes');
+        Observer.Expect('nested dict has access', 'Yes');
+        Observer.Expect('direct bool is on', 'Yes');
+        Observer.Expect('direct dict has access', 'Yes');
+        Observer.Expect('lower dict has access', 'Yes');
+        Observer.Expect('nested bool fills', '1');
+        Observer.Expect('nested dict fills', '1');
+        Observer.Expect('direct bool fills', '1');
+        Observer.Expect('direct dict fills', '1');
+        Observer.Expect('typed fills', '1');
+        Observer.Expect('lower dict fills', '1');
+        Observer.Expect('nested dict count after add', '2');
+        Observer.Expect('direct dict count after add', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -121,7 +157,27 @@ codeunit 54325 "LT DLN Login Memo A"
         Reads: Codeunit "LT DLN Reads";
     begin
         Reads.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('login raised', '1');
+        Observer.Expect('nested bool initialized', 'Yes');
+        Observer.Expect('nested bool value', 'Yes');
+        Observer.Expect('nested bool fills', '1');
+        Observer.Expect('nested dict count', '2');
+        Observer.Expect('nested dict get', 'Yes');
+        Observer.Expect('nested dict fills', '1');
+        Observer.Expect('direct bool initialized', 'Yes');
+        Observer.Expect('direct bool value', 'Yes');
+        Observer.Expect('direct bool fills', '1');
+        Observer.Expect('direct dict count', '2');
+        Observer.Expect('direct dict get', 'Yes');
+        Observer.Expect('direct dict fills', '1');
+        Observer.Expect('typed code', '1:1.5');
+        Observer.Expect('typed text', '1:login');
+        Observer.Expect('typed guid', '1:7');
+        Observer.Expect('typed fills', '1');
+        Observer.Expect('lower dict count', '1');
+        Observer.Expect('lower dict get', 'Yes');
+        Observer.Expect('lower dict fills', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -141,7 +197,11 @@ codeunit 54325 "LT DLN Login Memo A"
         Row.Insert();
         Observer.Observe('asked for the fresh table', Format(Seen.RawCalls() > CallsBefore));
         Observer.Observe('state at that ask', Seen.RawLast());
-        Observer.Finish();
+        Observer.Expect('asked before this test', 'Yes');
+        Observer.Expect('state now', 'nb1 nd1 db1 dd1');
+        Observer.Expect('asked for the fresh table', 'Yes');
+        Observer.Expect('state at that ask', 'nb1 nd1 db1 dd1');
+        Observer.Verify();
     end;
 }
 
@@ -157,6 +217,26 @@ codeunit 54326 "LT DLN Login Memo B"
         Reads: Codeunit "LT DLN Reads";
     begin
         Reads.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('login raised', '1');
+        Observer.Expect('nested bool initialized', 'Yes');
+        Observer.Expect('nested bool value', 'Yes');
+        Observer.Expect('nested bool fills', '1');
+        Observer.Expect('nested dict count', '2');
+        Observer.Expect('nested dict get', 'Yes');
+        Observer.Expect('nested dict fills', '1');
+        Observer.Expect('direct bool initialized', 'Yes');
+        Observer.Expect('direct bool value', 'Yes');
+        Observer.Expect('direct bool fills', '1');
+        Observer.Expect('direct dict count', '2');
+        Observer.Expect('direct dict get', 'Yes');
+        Observer.Expect('direct dict fills', '1');
+        Observer.Expect('typed code', '1:1.5');
+        Observer.Expect('typed text', '1:login');
+        Observer.Expect('typed guid', '1:7');
+        Observer.Expect('typed fills', '1');
+        Observer.Expect('lower dict count', '1');
+        Observer.Expect('lower dict get', 'Yes');
+        Observer.Expect('lower dict fills', '1');
+        Observer.Verify();
     end;
 }
