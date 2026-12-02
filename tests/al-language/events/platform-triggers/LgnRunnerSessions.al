@@ -33,7 +33,7 @@
 // Not asserted: the position of each 130450 codeunit (the memo held 1, 2, 3 runner codeunits in id order on both local legs)
 //   and the unfiltered row counts of Active Session and Session (tier dependent).
 // Object ids 87431-87439; the cell of rows a runner codeunit wrote, at the end of the file: 87451-87458.
-// BC versions: 27.5, 28.5, 29.0
+// BC versions: 28.5, 29.0 (BC 27 not measured: the observing tests are compiled on BC 28+ only)
 
 // local object: one row per login of a test session; the rows must outlive the test codeunit that wrote them
 table 87431 "LGN RS Login Row"
@@ -754,6 +754,15 @@ codeunit 87454 "LGN RS Write Probe"
         Observer.Observe('INSERT rows of this session', Format(SessionKindRows('INSERT', SessionId())));
         Observer.Observe('COMMIT rows of this session', Format(SessionKindRows('COMMIT', SessionId())));
     end;
+
+    // Readers only: proves both writers ran before this codeunit, so its 0 rows are not an order accident.
+    procedure ObserveWritersRan(var Observer: Codeunit "Probe Observer")
+    var
+        Memo: Codeunit "LGN RS Write Memo";
+    begin
+        Observer.Observe('INSERT writer ran in this session', Format(Memo.HasKind('INSERT')));
+        Observer.Observe('COMMIT writer ran in this session', Format(Memo.HasKind('COMMIT')));
+    end;
 }
 
 // A 130450 codeunit whose OnRun inserts a row into the table the session's login writes, without Commit().
@@ -866,6 +875,7 @@ codeunit 87457 "LGN RS After Writers"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveCell(Observer, 'READN');
+        Probe.ObserveWritersRan(Observer);
         Observer.Expect('this codeunit in the memo', 'Yes');
         Observer.Expect('memo kinds with another SessionId()', '0');
         Observer.Expect('OnAfterLogin calls in this session', '1');
@@ -876,6 +886,8 @@ codeunit 87457 "LGN RS After Writers"
         Observer.Expect('LOGIN rows of the hub session', '1');
         Observer.Expect('INSERT rows of this session', '0');
         Observer.Expect('COMMIT rows of this session', '0');
+        Observer.Expect('INSERT writer ran in this session', 'Yes');
+        Observer.Expect('COMMIT writer ran in this session', 'Yes');
         Observer.Verify();
     end;
 }
@@ -906,6 +918,7 @@ codeunit 87458 "LGN RS After Writers Handler"
     begin
         Message('RS write probe');
         Probe.ObserveCell(Observer, 'READH');
+        Probe.ObserveWritersRan(Observer);
         Observer.Expect('this codeunit in the memo', 'Yes');
         Observer.Expect('memo kinds with another SessionId()', '0');
         Observer.Expect('OnAfterLogin calls in this session', '1');
@@ -916,6 +929,8 @@ codeunit 87458 "LGN RS After Writers Handler"
         Observer.Expect('LOGIN rows of the hub session', '1');
         Observer.Expect('INSERT rows of this session', '0');
         Observer.Expect('COMMIT rows of this session', '0');
+        Observer.Expect('INSERT writer ran in this session', 'Yes');
+        Observer.Expect('COMMIT writer ran in this session', 'Yes');
         Observer.Verify();
     end;
 
