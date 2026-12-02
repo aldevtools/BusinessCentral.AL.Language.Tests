@@ -174,7 +174,7 @@ codeunit 97419 "LT WSU GetUrl More"
         Lines.AppendLine(At('empty_company_xmlport', '', ObjectType::XmlPort, Xmlport::"LT WSU Xmlport"));
         Lines.AppendLine(At('other_company_page', 'My Company', ObjectType::Page, Page::"LT WSU Card"));
         Lines.AppendLine(At('other_company_report', 'My Company', ObjectType::Report, Report::"LT WSU Report"));
-        Lines.AppendLine(Microsoft());
+        Lines.AppendLine(MicrosoftCells());
         Lines.AppendLine(Records());
         exit(Lines.ToText());
     end;
@@ -191,7 +191,7 @@ codeunit 97419 "LT WSU GetUrl More"
         if Service.Insert() then;
     end;
 
-    local procedure Microsoft(): Text
+    local procedure MicrosoftCells(): Text
     var
         Cells: Codeunit "LT WSU GetUrl Cells";
         Lines: TextBuilder;
