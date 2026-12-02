@@ -19,6 +19,7 @@
 //   Not measured (a runner must refuse these): a nested node with a temporary record, a Record or any other global kind besides Integer
 //   and Text, a nested node held through a Variant, List or Dictionary, a nested node held by a test codeunit global of another test
 //   codeunit, ClearAll() in a helper procedure of the test.
+//   Order independence: measured with the cells of ClearSharedCodeunitWalkFacts.al (reverse and shuffled order, same result on all three versions; see its header).
 // BC versions: 27, 28, 29
 
 codeunit 54920 "WF Holder2"

@@ -7,7 +7,7 @@
 //   Stacks (plain) and the session "WF Sess" (SingleInstance); the session holds Sale, Front and a view ("WF View", it implements the
 //   interface "WF Show"). The test's Sale handle and the handles the test takes from the session are the session's own instances. Every cell changes ONE fact against
 //   the measured files: where the view is held. State texts: View[<Integer>|<Text>] (empty text and 0 after a reset), Sale[...]. Each
-//   test starts with Sess.Construct(), which runs ClearAll() inside the session and then makes Front, the view and the interface variable
+//   test starts with Setup(), which calls Sess.Construct(); that runs ClearAll() inside the session and then makes Front, the view and the interface variable
 //   fresh: ClearAll() keeps the codeunit links of an instance it resets (a handle still points at the same instance), so a link left by
 //   one test would reach the next one. ClearAll() runs in the test as a statement, then the cell reads in the same test.
 //   Measured on BC 27.5, 28.5 and 29.0, the same on all three:
@@ -36,6 +36,10 @@
 //   an Interface global on a SingleInstance implementing codeunit, a TableNo codeunit reached inside the tree, a routine of a reset node
 //   that runs while the owner's ClearAll() resets it, ClearAll() in a codeunit started by Codeunit.Run, a BindSubscription-bound
 //   instance, a temporary record shared by Copy(x, true).
+//   Order independence, measured (standalone copy of both test codeunits with the same objects, run on BC 27.5, 28.5 and 29.0 in one
+//   session after the files' own codeunits): each test codeunit was run again with its tests in reverse declaration order and in one
+//   fixed shuffled order (names prefixed T00, T01, ... so declaration and name order agree; the JUnit order was checked). All 78 results
+//   (26 tests, three orders) pass on all three versions, so every reading is the same in any order and no cell needs an extra Clear.
 // BC versions: 27, 28, 29
 
 interface "WF Show"
