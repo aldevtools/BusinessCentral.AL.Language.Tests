@@ -13,7 +13,9 @@
 // at its end. A test whose name ends in _Reads passes: it notes the state of the cell's sequences ('cur=<Current>' or 'missing')
 // and of their rows ('row=<Note>' or 'row=none') in the log. The reader of the group, a later test codeunit, first reads every
 // sequence again after the cell's codeunit ended ('later'), then asserts one line per cell. Sequence names carry a token that
-// OnRun draws, so every run of OnRun uses new names. Insert(Name, 1, 1) and one Next give cur=1; OnRun's Insert and two Next give cur=2.
+// OnRun draws, so every run of OnRun uses new names. A discovery pass that runs OnRun first therefore cannot leave a sequence
+// under the names the run reads; this is why these readings do not depend on the discovery pass, unlike B1-B6 'later' in
+// SqReader.al, whose names come from a token kept for the whole session (corpus issue 1817). Insert(Name, 1, 1) and one Next give cur=1; OnRun's Insert and two Next give cur=2.
 // Cells (H: RequiredTestIsolation = Codeunit; W: the same cells with a Message and a used MessageHandler in every test, so the
 // Linux harness runs them over the websocket under runner 130450; D: RequiredTestIsolation = Disabled):
 //   N3   OnRun makes the sequence. a: row Insert, Restart(500), fails. b reads.
@@ -47,8 +49,10 @@
 // Not asserted here (the nightly has no TestRunnerHub route); measured on the same local BCs, for the runtime's assumption entries:
 //   - TestRunnerHub, Windows (three runs on 27.5, 28.5 and 29.0) and the Linux harness (H and D cells, 27.5, 28.5 and 29.0):
 //     every H cell reads as under runner 130450. Two exceptions: W N3 (a Message and a MessageHandler in each test) reads
-//     cur=2 in b on the Windows hub, every run and version (the Restart is undone, the OnRun sequence stays), while H N3 and
-//     runner 130450 read missing; RN reads cur=1 in c in two of three Windows hub runs on 27.5 (missing on 28.5 and 29.0).
+//     cur=2 in b on the Windows hub in all nine runs (three per version; the Restart is undone, the OnRun sequence stays),
+//     while H N3 and runner 130450 read missing: it depends on the shape, not on chance. RN reads cur=1 in c on the 27.5 hub
+//     in two of six Windows runs and three of three Linux runs, missing in the other Windows runs: on 27.5 the hub result
+//     changes from run to run. On 28.5 and 29.0 it reads missing in every run.
 //   - TestRunnerHub with RequiredTestIsolation = Disabled (the D cells): the failed test's row is gone, but every sequence stays
 //     as the test left it, also after a row write (DP: cur=1) and after the codeunit ended (later: DZ, DP, DC cur=1, DN3
 //     cur=500, DP3 cur=2 with its OnRun row).
