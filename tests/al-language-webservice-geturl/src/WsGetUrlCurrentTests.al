@@ -6,9 +6,10 @@
 //   unbound action, and again inside a test method) on local BC 27.5, 28.5 and 29.0, the same on each (al-runner issue 9707).
 //   Each assert is the text of ClientType::Current, which is the text of ClientType::ODataV4 for the same arguments in every
 //   cell (the Web part is the server's own web address and is left out; the scheme and host name are <host>).
-// How to run: in a web-service session only: codeunit 97414 RunTests (called over OData) runs this codeunit under the test
-//   runner codeunit 97403. ci.yml and the Windows nightly cannot run it (their sessions have a client, where ClientType::Current
-//   is Web).
+// How to run: in a web-service session only: the job "BC WebService" of ci.yml (.github/scripts/run-webservice-tests.sh), which lists
+//   this app (the ODataV4 unbound action LTWSTestRunner_RunTests of tests/al-language-webservice-runner runs the tests), or on a
+//   local BC: codeunit 97414 RunTests (called over OData) runs this codeunit under the test runner codeunit 97403. The other legs
+//   and the Windows nightly cannot run it (their sessions have a client, where ClientType::Current is Web).
 // BC versions: 27, 28, 29
 
 codeunit 97416 "LT WSU GetUrl Tests"

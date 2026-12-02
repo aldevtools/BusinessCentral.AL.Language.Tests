@@ -4,7 +4,7 @@
   "publisher": "AL Language",
   "version": "1.0.0.0",
   "brief": "Probe of GetUrl(ClientType::Current) in a web-service session (no client).",
-  "description": "Not run by ci.yml or by the Windows nightly: both run tests in a session with a client. Codeunit 97414 is published as the web service LTWSUGetUrlProbe (WebServices.xml); its Observe procedure, called as an ODataV4 unbound action, runs in a web-service session and returns every cell. The test codeunit 97416 asserts the same cells; run it through Microsoft's test runner codeunit (130454) over OData. Depends on Base Application (the Microsoft objects of the cells ms_*).",
+  "description": "Run only by the job \"BC WebService\" of ci.yml (.github/scripts/run-webservice-tests.sh): the other legs and the Windows nightly run tests in a session with a client. Codeunit 97414 is published as the web service LTWSUGetUrlProbe (WebServices.xml); its Observe procedure, called as an ODataV4 unbound action, runs in a web-service session and returns every cell. The test codeunit 97416 asserts the same cells. Depends on Base Application (the Microsoft objects of the cells ms_*).",
   "privacyStatement": "",
   "EULA": "",
   "help": "",

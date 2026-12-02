@@ -9,6 +9,10 @@
 //   they see (TaskScheduler.CanCreateTask() among them, al-runner issue 9082): the calls noted so far in this session, the session facts, the "User Login" row of the current user (read through a
 //   RecordRef, the table is Access = Internal) and the calls a login subscriber of XApp A noted (IsXaLoginSeen.al).
 // Every write is `if Insert() then;` into a DataPerCompany = false table; reads that can fail run in TryFunctions.
+// Own app (tests/al-language-install-session, moved from tests/al-language/install-upgrade/ on 2026-11-30, objects, code and
+//   assertions unchanged): these subscribers are global and read the System Application table "User Login" at every company open,
+//   so the main coverage app no longer holds them. The install session measured is this app's install session; XApp A and the main
+//   coverage app are installed before it (CI job test-install-session).
 // BC versions: 27 - 29
 
 table 75430 "LT IS9 Log"
