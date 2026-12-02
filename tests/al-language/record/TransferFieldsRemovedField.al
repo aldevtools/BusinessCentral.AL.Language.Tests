@@ -13,7 +13,7 @@
 //     sides raises nothing.
 //   - Control: a live Boolean source field into a live Code[5] target field raises DB:TypeMisMatch with default arguments (the other
 //     fields before it are not copied: Keep stays 3) and is skipped with SkipFieldsNotMatchingType true (the target field stays blank).
-// Not measured: removed fields of two different apps (cross-app), RecordRef.Copy and FieldRef based transfers.
+// Not measured: RecordRef.Copy and FieldRef based transfers. Removed fields of two different apps: transferfields-cross-app/TransferFieldsRemovedCrossApp.al.
 // BC versions: 27, 28, 29 (identical)
 
 table 79860 "TFR Src"

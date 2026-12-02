@@ -150,6 +150,14 @@ codeunit 97026 "LT RPB Bare Root"
         Log: Codeunit "LT RPB Log";
         DeclTxt: Label '<?xml version="1.0" standalone="yes"?>', Locked = true;
 
+    // The rows the expected logs count: none, whatever RPB_BareRoot_DataItemsView left.
+    local procedure NoRows()
+    var
+        R: Record "LT RPB Row";
+    begin
+        R.DeleteAll();
+    end;
+
     local procedure Bare(Options: Text): Text
     begin
         exit('<ReportParameters><Options>' + Options + '</Options></ReportParameters>');
@@ -223,6 +231,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        NoRows();
         RunCase(Observer, 'empty', '', 'saveas');
         RunCase(Observer, 'bare set', DeclTxt + Bare(SetStart()), 'saveas');
         RunCase(Observer, 'bare self-closing', DeclTxt + Bare('<Field name="StartDate" /><Field name="NoteText" />'), 'saveas');
@@ -246,6 +255,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        NoRows();
         RunCase(Observer, 'hidden global', DeclTxt + Bare('<Field name="Hidden">h</Field>'), 'saveas');
         RunCase(Observer, 'letter case', DeclTxt + Bare('<Field name="startdate">2026-01-15</Field>'), 'saveas');
         RunCase(Observer, 'control name', DeclTxt + Bare('<Field name="StartCtl">2026-01-15</Field>'), 'saveas');
