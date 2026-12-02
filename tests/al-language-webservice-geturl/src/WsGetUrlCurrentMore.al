@@ -227,6 +227,7 @@ codeunit 97419 "LT WSU GetUrl More"
     /// Page 1314, query 100 and codeunit 1801 with the empty company and with 'My Company'.
     local procedure ServiceRows(): Text
     var
+        Service: Record "Tenant Web Service";
         Lines: TextBuilder;
     begin
         Lines.AppendLine(At('service_row_page_1314_empty_company', '', ObjectType::Page, 1314));
@@ -235,14 +236,14 @@ codeunit 97419 "LT WSU GetUrl More"
         Lines.AppendLine(At('service_row_query_100_other_company', 'My Company', ObjectType::Query, 100));
         Lines.AppendLine(At('service_row_codeunit_1801_empty_company', '', ObjectType::Codeunit, 1801));
         Lines.AppendLine(At('service_row_codeunit_1801_other_company', 'My Company', ObjectType::Codeunit, 1801));
-        Lines.AppendLine(ServiceState('page_1314', ObjectType::Page, 1314));
-        Lines.AppendLine(ServiceState('query_100', ObjectType::Query, 100));
-        Lines.AppendLine(ServiceState('codeunit_1801', ObjectType::Codeunit, 1801));
+        Lines.AppendLine(ServiceState('page_1314', Service."Object Type"::Page, 1314));
+        Lines.AppendLine(ServiceState('query_100', Service."Object Type"::Query, 100));
+        Lines.AppendLine(ServiceState('codeunit_1801', Service."Object Type"::Codeunit, 1801));
         exit(Lines.ToText());
     end;
 
     /// Not an assert: whether the Web Service and Tenant Web Service tables hold a row of the object, and its name and Published.
-    local procedure ServiceState(Name: Text; Kind: ObjectType; Id: Integer): Text
+    local procedure ServiceState(Name: Text; Kind: Integer; Id: Integer): Text
     var
         Service: Record "Tenant Web Service";
         Result: Text;
