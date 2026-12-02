@@ -19,7 +19,7 @@
 //   (WP_01 to WP_08, one per cache), after WP_09 (which asks for a fresh table, DeleteAll of 54383, and adds a row with key -2 to every
 //   cache; WP_10 to WP_17), and in the first tests of codeunit B (WP_01 to WP_08 of "LT WP Cache B").
 // Measured on local BC on Linux legs 27.5, 28.5 and 29.0 (the CI leg setup, fresh stack per leg, the hub test runner) and, as
-//   standalone apps, on the Windows 27.5, 28.5 and 29.0 hosts through the observe tool; the same values everywhere.
+//   standalone apps (same objects, own ids), on the same three versions; the same values everywhere.
 // BC result:
 //   Every cache, wrapper or direct, seeded or empty, with or without a login subscriber: loaded once (loads 1) by the first ask of the
 //   session, which is for table 2000000073; the load saw a company and the Normal context and ran before OnCompanyOpen and before the
