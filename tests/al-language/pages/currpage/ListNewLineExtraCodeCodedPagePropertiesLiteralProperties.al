@@ -6,7 +6,7 @@
 // Fixtures used: own tables 87710 to 87712, pages 87715 to 87717, 87719, 87722, 87724, 87726, 87728, 87730, 87732, codeunits
 //   87713 and 87714, 87718, 87720, 87723, 87725, 87727, 87729, 87731, 87733, test codeunit 87721
 // Probe (coordinator review of al-runner pull request 9666, 2026-12-02): the objects of
-//   ListNewLineExtraCodeCodedPageProperties.al (pull request 1682, prefix LT NQ2 here) for its page with every property kind
+//   ListNewLineExtraCodeCodedPageProperties.al (pull request 1682, prefix LT NQ6 here) for its page with every property kind
 //   (:294: the page, field control, action and part properties) and its cell :1304, line for line, with copies of that page and
 //   cell that each carry one shape of the literal controls of ListNewLineExtraCodeCodedLiteralProperties.al (pull request 1692)
 //   and ListNewLineExtraCodeCodedLiteralPropertiesValidate.al (pull request 1754) before the Value control the test sets: the
@@ -22,7 +22,7 @@
 //   with a TableRelation, a literal control beside an array-element control, a cue-group part or a control with a
 //   TableRelation.
 // BC versions: 27, 28, 29
-table 87710 "LT NQ2 Line"
+table 87710 "LT NQ6 Line"
 {
     DataClassification = CustomerContent;
 
@@ -63,7 +63,7 @@ table 87710 "LT NQ2 Line"
     // Writes the default detail rows of the line into another table.
     local procedure CopyDefaults()
     var
-        Detail: Record "LT NQ2 Detail";
+        Detail: Record "LT NQ6 Detail";
         Index: Integer;
     begin
         for Index := 1 to 2 do begin
@@ -76,7 +76,7 @@ table 87710 "LT NQ2 Line"
     end;
 }
 
-table 87711 "LT NQ2 Detail"
+table 87711 "LT NQ6 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -93,7 +93,7 @@ table 87711 "LT NQ2 Detail"
     }
 }
 
-table 87712 "LT NQ2 Stamp"
+table 87712 "LT NQ6 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -111,9 +111,9 @@ table 87712 "LT NQ2 Stamp"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 87713 "LT NQ2 Applier"
+codeunit 87713 "LT NQ6 Applier"
 {
-    procedure Apply(var Line: Record "LT NQ2 Line")
+    procedure Apply(var Line: Record "LT NQ6 Line")
     begin
         Line.Status := 'Applied';
         Line.Modify();
@@ -121,11 +121,11 @@ codeunit 87713 "LT NQ2 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 87714 "LT NQ2 Stamper"
+codeunit 87714 "LT NQ6 Stamper"
 {
-    procedure Stamp(Line: Record "LT NQ2 Line")
+    procedure Stamp(Line: Record "LT NQ6 Line")
     var
-        Stamp: Record "LT NQ2 Stamp";
+        Stamp: Record "LT NQ6 Stamp";
     begin
         Stamp.Init();
         Stamp."Line Entry No." := Line."Entry No.";
@@ -135,12 +135,12 @@ codeunit 87714 "LT NQ2 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 87715 "LT NQ2 Info"
+page 87715 "LT NQ6 Info"
 {
     Caption = 'Line Info';
     Editable = false;
     PageType = CardPart;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -165,12 +165,12 @@ page 87715 "LT NQ2 Info"
 }
 
 // FactBox 2: a field and an action.
-page 87716 "LT NQ2 Picture"
+page 87716 "LT NQ6 Picture"
 {
     Caption = 'Line Picture';
     Editable = false;
     PageType = CardPart;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -205,13 +205,13 @@ page 87716 "LT NQ2 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 87717 "LT NQ2 Usage"
+page 87717 "LT NQ6 Usage"
 {
     Caption = 'Line Usage';
     Editable = false;
     Extensible = false;
     PageType = CardPart;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
 
@@ -253,7 +253,7 @@ page 87717 "LT NQ2 Usage"
         if Rec."Entry No." = 0 then
             exit;
         Parameters.Add('Entry', Format(Rec."Entry No."));
-        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NQ2 Usage Task", Parameters);
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NQ6 Usage Task", Parameters);
     end;
 
     trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
@@ -272,14 +272,14 @@ page 87717 "LT NQ2 Usage"
         TaskId: Integer;
         Usage: Text;
         UsageStyle: Text;
-        TempTotal: Record "LT NQ2 Detail" temporary;
+        TempTotal: Record "LT NQ6 Detail" temporary;
 }
 
-codeunit 87718 "LT NQ2 Usage Task"
+codeunit 87718 "LT NQ6 Usage Task"
 {
     trigger OnRun()
     var
-        Detail: Record "LT NQ2 Detail";
+        Detail: Record "LT NQ6 Detail";
         EntryNo: Integer;
         Results: Dictionary of [Text, Text];
     begin
@@ -296,13 +296,13 @@ codeunit 87718 "LT NQ2 Usage Task"
 // new line, modifies the row through another record and updates the page; the Value control's OnValidate sets a field through a
 // table procedure, saves the row, reads it again, writes another table, passes Rec to a codeunit that sets Status and modifies it,
 // calls a procedure of a FactBox and updates the page.
-page 87719 "LT NQ2 Lines"
+page 87719 "LT NQ6 Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
     Editable = true;
     PageType = List;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -349,8 +349,8 @@ page 87719 "LT NQ2 Lines"
 
                     trigger OnValidate()
                     var
-                        Stamper: Codeunit "LT NQ2 Stamper";
-                        Applier: Codeunit "LT NQ2 Applier";
+                        Stamper: Codeunit "LT NQ6 Stamper";
+                        Applier: Codeunit "LT NQ6 Applier";
                     begin
                         Rec.ApplyValue();
                         CurrPage.SaveRecord();
@@ -399,18 +399,18 @@ page 87719 "LT NQ2 Lines"
             {
                 ApplicationArea = All;
             }
-            part(Info; "LT NQ2 Info")
+            part(Info; "LT NQ6 Info")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
                 UpdatePropagation = SubPart;
             }
-            part(Picture; "LT NQ2 Picture")
+            part(Picture; "LT NQ6 Picture")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
-            part(Usage; "LT NQ2 Usage")
+            part(Usage; "LT NQ6 Usage")
             {
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
@@ -502,9 +502,9 @@ page 87719 "LT NQ2 Lines"
         exit(true);
     end;
 
-    local procedure StampMark(Line: Record "LT NQ2 Line")
+    local procedure StampMark(Line: Record "LT NQ6 Line")
     var
-        Other: Record "LT NQ2 Line";
+        Other: Record "LT NQ6 Line";
     begin
         Other.Get(Line."Group Code", Line."Entry No.");
         Other.Mark := 'Stamped';
@@ -520,18 +520,18 @@ page 87719 "LT NQ2 Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87720 "LT NQ2 Opener"
+codeunit 87720 "LT NQ6 Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
-        Line: Record "LT NQ2 Line";
+        Line: Record "LT NQ6 Line";
     begin
         Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT NQ2 Lines", Line);
+        Page.RunModal(Page::"LT NQ6 Lines", Line);
     end;
 }
 
-codeunit 87721 "LT NQ2 Tests"
+codeunit 87721 "LT NQ6 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -544,7 +544,7 @@ codeunit 87721 "LT NQ2 Tests"
     [HandlerFunctions('LinesHandler')]
     procedure NewLine_PageWithCaptionsStylesAndPropertyExpressions_ShowsAndSavesTheRow()
     var
-        Opener: Codeunit "LT NQ2 Opener";
+        Opener: Codeunit "LT NQ6 Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -558,7 +558,7 @@ codeunit 87721 "LT NQ2 Tests"
     [HandlerFunctions('PairHandler')]
     procedure NewLine_PageWithEveryPropertyKindAndAControlWithLiteralEditableTrueAndStyleNone_ShowsAndSavesTheRow()
     var
-        Opener: Codeunit "LT NQ2 Pair Opener";
+        Opener: Codeunit "LT NQ6 Pair Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -572,7 +572,7 @@ codeunit 87721 "LT NQ2 Tests"
     [HandlerFunctions('EditableHandler')]
     procedure NewLine_PageWithEveryPropertyKindAndAControlWithLiteralEditableTrue_ShowsAndSavesTheRow()
     var
-        Opener: Codeunit "LT NQ2 Editable Opener";
+        Opener: Codeunit "LT NQ6 Editable Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -586,7 +586,7 @@ codeunit 87721 "LT NQ2 Tests"
     [HandlerFunctions('StyleHandler')]
     procedure NewLine_PageWithEveryPropertyKindAndAControlWithLiteralStyleNone_ShowsAndSavesTheRow()
     var
-        Opener: Codeunit "LT NQ2 Style Opener";
+        Opener: Codeunit "LT NQ6 Style Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -600,7 +600,7 @@ codeunit 87721 "LT NQ2 Tests"
     [HandlerFunctions('HiddenHandler')]
     procedure NewLine_PageWithEveryPropertyKindAndAControlWithLiteralVisibleFalse_ShowsAndSavesTheRow()
     var
-        Opener: Codeunit "LT NQ2 Hidden Opener";
+        Opener: Codeunit "LT NQ6 Hidden Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -614,7 +614,7 @@ codeunit 87721 "LT NQ2 Tests"
     [HandlerFunctions('ValidateHandler')]
     procedure NewLine_PageWithEveryPropertyKindAndALiteralControlWithItsOwnOnValidate_ShowsAndSavesTheRow()
     var
-        Opener: Codeunit "LT NQ2 Validate Opener";
+        Opener: Codeunit "LT NQ6 Validate Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -628,7 +628,7 @@ codeunit 87721 "LT NQ2 Tests"
     [HandlerFunctions('TwoHandler')]
     procedure NewLine_PageWithEveryPropertyKindAndTwoLiteralControls_ShowsAndSavesTheRow()
     var
-        Opener: Codeunit "LT NQ2 Two Opener";
+        Opener: Codeunit "LT NQ6 Two Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -639,7 +639,7 @@ codeunit 87721 "LT NQ2 Tests"
     end;
 
     [ModalPageHandler]
-    procedure LinesHandler(var Lines: TestPage "LT NQ2 Lines")
+    procedure LinesHandler(var Lines: TestPage "LT NQ6 Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -652,21 +652,7 @@ codeunit 87721 "LT NQ2 Tests"
     end;
 
     [ModalPageHandler]
-    procedure PairHandler(var Lines: TestPage "LT NQ2 Pair Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure EditableHandler(var Lines: TestPage "LT NQ2 Editable Lines")
+    procedure PairHandler(var Lines: TestPage "LT NQ6 Pair Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -680,7 +666,7 @@ codeunit 87721 "LT NQ2 Tests"
     end;
 
     [ModalPageHandler]
-    procedure StyleHandler(var Lines: TestPage "LT NQ2 Style Lines")
+    procedure EditableHandler(var Lines: TestPage "LT NQ6 Editable Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -694,20 +680,7 @@ codeunit 87721 "LT NQ2 Tests"
     end;
 
     [ModalPageHandler]
-    procedure HiddenHandler(var Lines: TestPage "LT NQ2 Hidden Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure ValidateHandler(var Lines: TestPage "LT NQ2 Validate Lines")
+    procedure StyleHandler(var Lines: TestPage "LT NQ6 Style Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -721,7 +694,34 @@ codeunit 87721 "LT NQ2 Tests"
     end;
 
     [ModalPageHandler]
-    procedure TwoHandler(var Lines: TestPage "LT NQ2 Two Lines")
+    procedure HiddenHandler(var Lines: TestPage "LT NQ6 Hidden Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ValidateHandler(var Lines: TestPage "LT NQ6 Validate Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure TwoHandler(var Lines: TestPage "LT NQ6 Two Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -736,9 +736,9 @@ codeunit 87721 "LT NQ2 Tests"
 
     local procedure Initialize()
     var
-        Line: Record "LT NQ2 Line";
-        Detail: Record "LT NQ2 Detail";
-        Stamp: Record "LT NQ2 Stamp";
+        Line: Record "LT NQ6 Line";
+        Detail: Record "LT NQ6 Detail";
+        Stamp: Record "LT NQ6 Stamp";
     begin
         Line.DeleteAll();
         Detail.DeleteAll();
@@ -750,7 +750,7 @@ codeunit 87721 "LT NQ2 Tests"
 
     local procedure Rows() Result: Text
     var
-        Line: Record "LT NQ2 Line";
+        Line: Record "LT NQ6 Line";
     begin
         Line.SetRange("Group Code", 'G1');
         if Line.FindSet() then
@@ -761,7 +761,7 @@ codeunit 87721 "LT NQ2 Tests"
 
     local procedure Details() Result: Text
     var
-        Detail: Record "LT NQ2 Detail";
+        Detail: Record "LT NQ6 Detail";
     begin
         if Detail.FindSet() then
             repeat
@@ -771,7 +771,7 @@ codeunit 87721 "LT NQ2 Tests"
 
     local procedure Stamps() Result: Text
     var
-        Stamp: Record "LT NQ2 Stamp";
+        Stamp: Record "LT NQ6 Stamp";
     begin
         if Stamp.FindSet() then
             repeat
@@ -789,13 +789,13 @@ codeunit 87721 "LT NQ2 Tests"
 
 // The page with every property kind with a Remark control carrying Editable = true and Style = None, as
 // ListNewLineExtraCodeCodedLiteralProperties.al :296.
-page 87722 "LT NQ2 Pair Lines"
+page 87722 "LT NQ6 Pair Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
     Editable = true;
     PageType = List;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -843,8 +843,8 @@ page 87722 "LT NQ2 Pair Lines"
 
                     trigger OnValidate()
                     var
-                        Stamper: Codeunit "LT NQ2 Stamper";
-                        Applier: Codeunit "LT NQ2 Applier";
+                        Stamper: Codeunit "LT NQ6 Stamper";
+                        Applier: Codeunit "LT NQ6 Applier";
                     begin
                         Rec.ApplyValue();
                         CurrPage.SaveRecord();
@@ -893,18 +893,18 @@ page 87722 "LT NQ2 Pair Lines"
             {
                 ApplicationArea = All;
             }
-            part(Info; "LT NQ2 Info")
+            part(Info; "LT NQ6 Info")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
                 UpdatePropagation = SubPart;
             }
-            part(Picture; "LT NQ2 Picture")
+            part(Picture; "LT NQ6 Picture")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
-            part(Usage; "LT NQ2 Usage")
+            part(Usage; "LT NQ6 Usage")
             {
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
@@ -996,9 +996,9 @@ page 87722 "LT NQ2 Pair Lines"
         exit(true);
     end;
 
-    local procedure StampMark(Line: Record "LT NQ2 Line")
+    local procedure StampMark(Line: Record "LT NQ6 Line")
     var
-        Other: Record "LT NQ2 Line";
+        Other: Record "LT NQ6 Line";
     begin
         Other.Get(Line."Group Code", Line."Entry No.");
         Other.Mark := 'Stamped';
@@ -1014,26 +1014,26 @@ page 87722 "LT NQ2 Pair Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87723 "LT NQ2 Pair Opener"
+codeunit 87723 "LT NQ6 Pair Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
-        Line: Record "LT NQ2 Line";
+        Line: Record "LT NQ6 Line";
     begin
         Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT NQ2 Pair Lines", Line);
+        Page.RunModal(Page::"LT NQ6 Pair Lines", Line);
     end;
 }
 
 // The page with every property kind with a Remark control carrying only Editable = true, as
 // ListNewLineExtraCodeCodedLiteralProperties.al :439.
-page 87724 "LT NQ2 Editable Lines"
+page 87724 "LT NQ6 Editable Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
     Editable = true;
     PageType = List;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -1081,8 +1081,8 @@ page 87724 "LT NQ2 Editable Lines"
 
                     trigger OnValidate()
                     var
-                        Stamper: Codeunit "LT NQ2 Stamper";
-                        Applier: Codeunit "LT NQ2 Applier";
+                        Stamper: Codeunit "LT NQ6 Stamper";
+                        Applier: Codeunit "LT NQ6 Applier";
                     begin
                         Rec.ApplyValue();
                         CurrPage.SaveRecord();
@@ -1131,18 +1131,18 @@ page 87724 "LT NQ2 Editable Lines"
             {
                 ApplicationArea = All;
             }
-            part(Info; "LT NQ2 Info")
+            part(Info; "LT NQ6 Info")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
                 UpdatePropagation = SubPart;
             }
-            part(Picture; "LT NQ2 Picture")
+            part(Picture; "LT NQ6 Picture")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
-            part(Usage; "LT NQ2 Usage")
+            part(Usage; "LT NQ6 Usage")
             {
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
@@ -1234,9 +1234,9 @@ page 87724 "LT NQ2 Editable Lines"
         exit(true);
     end;
 
-    local procedure StampMark(Line: Record "LT NQ2 Line")
+    local procedure StampMark(Line: Record "LT NQ6 Line")
     var
-        Other: Record "LT NQ2 Line";
+        Other: Record "LT NQ6 Line";
     begin
         Other.Get(Line."Group Code", Line."Entry No.");
         Other.Mark := 'Stamped';
@@ -1252,26 +1252,26 @@ page 87724 "LT NQ2 Editable Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87725 "LT NQ2 Editable Opener"
+codeunit 87725 "LT NQ6 Editable Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
-        Line: Record "LT NQ2 Line";
+        Line: Record "LT NQ6 Line";
     begin
         Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT NQ2 Editable Lines", Line);
+        Page.RunModal(Page::"LT NQ6 Editable Lines", Line);
     end;
 }
 
 // The page with every property kind with a Remark control carrying only Style = None, as
 // ListNewLineExtraCodeCodedLiteralProperties.al :581.
-page 87726 "LT NQ2 Style Lines"
+page 87726 "LT NQ6 Style Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
     Editable = true;
     PageType = List;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -1319,8 +1319,8 @@ page 87726 "LT NQ2 Style Lines"
 
                     trigger OnValidate()
                     var
-                        Stamper: Codeunit "LT NQ2 Stamper";
-                        Applier: Codeunit "LT NQ2 Applier";
+                        Stamper: Codeunit "LT NQ6 Stamper";
+                        Applier: Codeunit "LT NQ6 Applier";
                     begin
                         Rec.ApplyValue();
                         CurrPage.SaveRecord();
@@ -1369,18 +1369,18 @@ page 87726 "LT NQ2 Style Lines"
             {
                 ApplicationArea = All;
             }
-            part(Info; "LT NQ2 Info")
+            part(Info; "LT NQ6 Info")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
                 UpdatePropagation = SubPart;
             }
-            part(Picture; "LT NQ2 Picture")
+            part(Picture; "LT NQ6 Picture")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
-            part(Usage; "LT NQ2 Usage")
+            part(Usage; "LT NQ6 Usage")
             {
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
@@ -1472,9 +1472,9 @@ page 87726 "LT NQ2 Style Lines"
         exit(true);
     end;
 
-    local procedure StampMark(Line: Record "LT NQ2 Line")
+    local procedure StampMark(Line: Record "LT NQ6 Line")
     var
-        Other: Record "LT NQ2 Line";
+        Other: Record "LT NQ6 Line";
     begin
         Other.Get(Line."Group Code", Line."Entry No.");
         Other.Mark := 'Stamped';
@@ -1490,26 +1490,26 @@ page 87726 "LT NQ2 Style Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87727 "LT NQ2 Style Opener"
+codeunit 87727 "LT NQ6 Style Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
-        Line: Record "LT NQ2 Line";
+        Line: Record "LT NQ6 Line";
     begin
         Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT NQ2 Style Lines", Line);
+        Page.RunModal(Page::"LT NQ6 Style Lines", Line);
     end;
 }
 
 // The page with every property kind with a Hint control carrying Visible = false, as
 // ListNewLineExtraCodeCodedLiteralProperties.al :723; the test never reads it.
-page 87728 "LT NQ2 Hidden Lines"
+page 87728 "LT NQ6 Hidden Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
     Editable = true;
     PageType = List;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -1557,8 +1557,8 @@ page 87728 "LT NQ2 Hidden Lines"
 
                     trigger OnValidate()
                     var
-                        Stamper: Codeunit "LT NQ2 Stamper";
-                        Applier: Codeunit "LT NQ2 Applier";
+                        Stamper: Codeunit "LT NQ6 Stamper";
+                        Applier: Codeunit "LT NQ6 Applier";
                     begin
                         Rec.ApplyValue();
                         CurrPage.SaveRecord();
@@ -1607,18 +1607,18 @@ page 87728 "LT NQ2 Hidden Lines"
             {
                 ApplicationArea = All;
             }
-            part(Info; "LT NQ2 Info")
+            part(Info; "LT NQ6 Info")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
                 UpdatePropagation = SubPart;
             }
-            part(Picture; "LT NQ2 Picture")
+            part(Picture; "LT NQ6 Picture")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
-            part(Usage; "LT NQ2 Usage")
+            part(Usage; "LT NQ6 Usage")
             {
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
@@ -1710,9 +1710,9 @@ page 87728 "LT NQ2 Hidden Lines"
         exit(true);
     end;
 
-    local procedure StampMark(Line: Record "LT NQ2 Line")
+    local procedure StampMark(Line: Record "LT NQ6 Line")
     var
-        Other: Record "LT NQ2 Line";
+        Other: Record "LT NQ6 Line";
     begin
         Other.Get(Line."Group Code", Line."Entry No.");
         Other.Mark := 'Stamped';
@@ -1728,26 +1728,26 @@ page 87728 "LT NQ2 Hidden Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87729 "LT NQ2 Hidden Opener"
+codeunit 87729 "LT NQ6 Hidden Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
-        Line: Record "LT NQ2 Line";
+        Line: Record "LT NQ6 Line";
     begin
         Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT NQ2 Hidden Lines", Line);
+        Page.RunModal(Page::"LT NQ6 Hidden Lines", Line);
     end;
 }
 
 // The page with every property kind with the Remark pair and an OnValidate of its own, which writes the line's Mark, as
 // ListNewLineExtraCodeCodedLiteralPropertiesValidate.al :294; the test never sets Remark, so it never runs.
-page 87730 "LT NQ2 Validate Lines"
+page 87730 "LT NQ6 Validate Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
     Editable = true;
     PageType = List;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -1805,8 +1805,8 @@ page 87730 "LT NQ2 Validate Lines"
 
                     trigger OnValidate()
                     var
-                        Stamper: Codeunit "LT NQ2 Stamper";
-                        Applier: Codeunit "LT NQ2 Applier";
+                        Stamper: Codeunit "LT NQ6 Stamper";
+                        Applier: Codeunit "LT NQ6 Applier";
                     begin
                         Rec.ApplyValue();
                         CurrPage.SaveRecord();
@@ -1855,18 +1855,18 @@ page 87730 "LT NQ2 Validate Lines"
             {
                 ApplicationArea = All;
             }
-            part(Info; "LT NQ2 Info")
+            part(Info; "LT NQ6 Info")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
                 UpdatePropagation = SubPart;
             }
-            part(Picture; "LT NQ2 Picture")
+            part(Picture; "LT NQ6 Picture")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
-            part(Usage; "LT NQ2 Usage")
+            part(Usage; "LT NQ6 Usage")
             {
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
@@ -1958,9 +1958,9 @@ page 87730 "LT NQ2 Validate Lines"
         exit(true);
     end;
 
-    local procedure StampMark(Line: Record "LT NQ2 Line")
+    local procedure StampMark(Line: Record "LT NQ6 Line")
     var
-        Other: Record "LT NQ2 Line";
+        Other: Record "LT NQ6 Line";
     begin
         Other.Get(Line."Group Code", Line."Entry No.");
         Other.Mark := 'Stamped';
@@ -1976,26 +1976,26 @@ page 87730 "LT NQ2 Validate Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87731 "LT NQ2 Validate Opener"
+codeunit 87731 "LT NQ6 Validate Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
-        Line: Record "LT NQ2 Line";
+        Line: Record "LT NQ6 Line";
     begin
         Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT NQ2 Validate Lines", Line);
+        Page.RunModal(Page::"LT NQ6 Validate Lines", Line);
     end;
 }
 
 // The page with every property kind with the Remark pair and a Hint control carrying Visible = false and Editable = true, as
 // ListNewLineExtraCodeCodedLiteralProperties.al :296-:297; the test never reads Hint.
-page 87732 "LT NQ2 Two Lines"
+page 87732 "LT NQ6 Two Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
     Editable = true;
     PageType = List;
-    SourceTable = "LT NQ2 Line";
+    SourceTable = "LT NQ6 Line";
     UsageCategory = None;
     ApplicationArea = All;
     Extensible = false;
@@ -2044,8 +2044,8 @@ page 87732 "LT NQ2 Two Lines"
 
                     trigger OnValidate()
                     var
-                        Stamper: Codeunit "LT NQ2 Stamper";
-                        Applier: Codeunit "LT NQ2 Applier";
+                        Stamper: Codeunit "LT NQ6 Stamper";
+                        Applier: Codeunit "LT NQ6 Applier";
                     begin
                         Rec.ApplyValue();
                         CurrPage.SaveRecord();
@@ -2094,18 +2094,18 @@ page 87732 "LT NQ2 Two Lines"
             {
                 ApplicationArea = All;
             }
-            part(Info; "LT NQ2 Info")
+            part(Info; "LT NQ6 Info")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
                 UpdatePropagation = SubPart;
             }
-            part(Picture; "LT NQ2 Picture")
+            part(Picture; "LT NQ6 Picture")
             {
                 ApplicationArea = All;
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
-            part(Usage; "LT NQ2 Usage")
+            part(Usage; "LT NQ6 Usage")
             {
                 SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
             }
@@ -2197,9 +2197,9 @@ page 87732 "LT NQ2 Two Lines"
         exit(true);
     end;
 
-    local procedure StampMark(Line: Record "LT NQ2 Line")
+    local procedure StampMark(Line: Record "LT NQ6 Line")
     var
-        Other: Record "LT NQ2 Line";
+        Other: Record "LT NQ6 Line";
     begin
         Other.Get(Line."Group Code", Line."Entry No.");
         Other.Mark := 'Stamped';
@@ -2215,13 +2215,13 @@ page 87732 "LT NQ2 Two Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87733 "LT NQ2 Two Opener"
+codeunit 87733 "LT NQ6 Two Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
-        Line: Record "LT NQ2 Line";
+        Line: Record "LT NQ6 Line";
     begin
         Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT NQ2 Two Lines", Line);
+        Page.RunModal(Page::"LT NQ6 Two Lines", Line);
     end;
 }
