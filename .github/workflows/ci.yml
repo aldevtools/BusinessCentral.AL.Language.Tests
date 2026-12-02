@@ -200,14 +200,14 @@ jobs:
             python3 .github/scripts/check-cross-pr-object-ids.py
 
   coverage-facts:
-    # No asserted fact may disappear from the corpus without a line in tests/rename-map.tsv. A fact is what a [Test]
+    # No asserted fact or case key may disappear from the corpus without a line in tests/rename-map.tsv. A fact is what a [Test]
     # asserts (kind, expected value, API members of the checked expression, #if context) or an @expect line of a
     # must-not-compile case; see .github/scripts/facts.py. Moving files and renaming locals keep every fact, so the
-    # restructure PRs pass; removing or merging a test needs a rename-map line to a test that holds its facts, and an
-    # intended change of an expected value needs a line in tests/facts-changes.tsv.
+    # restructure PRs pass; renaming, renumbering, removing or merging a test needs a rename-map line to a test that holds its
+    # facts, and an intended change of an expected value needs a line in tests/facts-changes.tsv. The rename map is
+    # append-only and in the format al-runtime-rs reads (facts.py map).
     # Base = the merge base of the PR with its base branch. No BC container: about one minute.
-    # Advisory during the corpus restructure (owner, 2026-11-03): not a required check of the master ruleset.
-    # It becomes a required check after the restructure ends.
+    # A required check of the master ruleset (owner, 2026-11-28).
     name: Coverage facts must not shrink
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -229,6 +229,8 @@ jobs:
           python3 .github/scripts/facts.py extract "$RUNNER_TEMP/base" "$RUNNER_TEMP/facts-base.tsv"
           python3 .github/scripts/facts.py extract . "$RUNNER_TEMP/facts-head.tsv"
           python3 .github/scripts/facts.py diff "$RUNNER_TEMP/facts-base.tsv" "$RUNNER_TEMP/facts-head.tsv" tests/rename-map.tsv tests/facts-changes.tsv
+      - name: The rename map is append-only and readable by al-runtime-rs
+        run: python3 .github/scripts/facts.py map "$RUNNER_TEMP/base/tests/rename-map.tsv" tests/rename-map.tsv
 
   prepare:
     # Gated on object-ids so a duplicate/out-of-range id never spends the BC matrix.
@@ -357,6 +359,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
       test_app_dirs:        "tests/al-language"
       # The quoted range after || is this job's full range. Every job's full range is 50000..99999, every id a test app
       # can use, so a new id block never needs an edit here (the runner reads the Subtype = Test codeunits of the test
@@ -457,6 +461,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-onprem"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-onprem'] || '50000..99999' }}
@@ -503,6 +509,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-onprem-dotnet"
       assembly_probing_paths: |
@@ -580,6 +588,8 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-testlibraries"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-testlibraries'] || '81550..81649' }}
@@ -633,10 +643,140 @@ jobs:
         tests/al-language-xapp-n
         tests/al-language-xapp-t
         tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
         tests/al-language
       test_app_dirs:        "tests/al-language-trywrite-allowed"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-trywrite-allowed'] || '81700..81749' }}
       server_settings:      "DisableWriteInsideTryFunctions=false"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test apps whose tests must run in a web-service session (a session without a client): BC answers dialogs, request
+  # pages, TestPages, CurrentClientType and GetUrl(ClientType::Current) differently there. The legs above cannot run them:
+  # bc-linux's test runners run every test in a session with a client, and a test cannot start a web-service session.
+  # .github/scripts/run-webservice-tests.sh boots a fresh BC-on-Linux stack with the same bc-linux scripts, images and
+  # compiler as the legs above, publishes tests/al-language-webservice-runner and the apps of WS_TEST_APPS, and calls
+  # that app's ODataV4 unbound action LTWSTestRunner_RunTests per app: Microsoft's test runner (codeunits 130450 and
+  # 130454) runs the tests inside that call. A listed app that the commit does not have is left out.
+  #
+  # On a pull request the legs start BC only when the change touches one of these apps, the script or this file; every
+  # other run (push, nightly, dispatch) runs them. JUnit: artifact junit-webservice-<bc_version> (classname
+  # "Codeunit <id>", as the other legs). Not a required status check yet: its checks are named "BC WebService <ver>".
+  test-webservice:
+    name: BC WebService ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: affected
+        name: Does the change touch the web-service apps?
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then echo "run=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only HEAD^1 HEAD | grep -qE '^(tests/al-language-webservice-|\.github/scripts/run-webservice-tests\.sh$|\.github/workflows/ci\.yml$)'; then
+            echo "run=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "The change touches no web-service test app: no BC container started." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      # bc-linux at the commit bc-leg.yml pins (bc_linux_ref there), with the same runner image as the legs above
+      - if: ${{ steps.affected.outputs.run == '1' }}
+        uses: actions/checkout@v4
+        with:
+          repository: aldevtools/MsDyn365Bc.On.Linux
+          ref: b657927202fbffd543c38661255a2a532dbb62aa
+          path: bc-linux
+      - if: ${{ steps.affected.outputs.run == '1' }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - if: ${{ steps.affected.outputs.run == '1' }}
+        name: Run the web-service tests
+        env:
+          BCL: ${{ github.workspace }}/bc-linux
+          WORK: ${{ runner.temp }}/ws-work
+          BC_ARTIFACTS_DIR: ${{ runner.temp }}/artifact-cache
+          BC_VERSION: ${{ matrix.bc_version }}
+          BC_ARTIFACT_URL: ${{ matrix.bc_artifact_url }}
+          RUNTIME_VERSION: ${{ matrix.runtime }}
+          PREPROCESSOR_SYMBOLS: ${{ matrix.preprocessor_symbols }}
+          AL_TOOL_VERSION: "30.0.43.45776-beta"
+          BC_RUNNER_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+          BC_SQL_IMAGE: "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+          JUNIT_OUT: ${{ runner.temp }}/junit-webservice.xml
+          WS_TEST_APPS: |
+            tests/al-language-webservice-probe 97880..97899
+            tests/al-language-webservice-geturl 97410..97419
+        run: bash .github/scripts/run-webservice-tests.sh
+      - if: ${{ always() && steps.affected.outputs.run == '1' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-webservice-${{ matrix.bc_version }}
+          path: ${{ runner.temp }}/junit-webservice.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The test app tests/al-language-install-session, in a job of its own: the install-session probe (al-runner issue 9046,
+  # IsInstallSession.al). Its subscribers are global ("Company Triggers" OnCompanyOpen and the like, "Extension Triggers" install
+  # events) and read the System Application table "User Login" at every company open. They measure this app's own install
+  # session at publish time and the test session's company open, so they cannot be bound manually from a test.
+  #
+  # WHY A SEPARATE JOB. The main test app must hold no global subscriber that reads a System Application table: then a test of
+  # al-language does not depend on the System Application at company open. Moving the probe into an app that only this job
+  # publishes keeps that true and keeps the measurement: XApp A and al-language are installed before this app, as XApp A was
+  # installed before al-language when the probe lived there. Its objects live in 75430..75434.
+  #
+  # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
+  test-install-session:
+    name: BC Install Session ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-install-session']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published because the test app depends on it (Probe Observer); XApp A because the probe reads its
+      # login subscriber (IsXaLoginSeen.al). Same publish order as the test job, then the test app.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+      test_app_dirs:        "tests/al-language-install-session"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75434' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
@@ -656,7 +796,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session]
     if: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

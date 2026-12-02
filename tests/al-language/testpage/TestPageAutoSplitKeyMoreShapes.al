@@ -136,6 +136,7 @@ codeunit 68129 "Probe ASK More Shapes"
         Result: Text;
     begin
         Initialize();
+        Commit(); // the header must survive the rollback of each asserterror below
 
         asserterror Result := InsertBetween(10, 11);
 

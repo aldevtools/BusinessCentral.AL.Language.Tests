@@ -115,17 +115,23 @@ batch, and the old rules "one claim per codeunit" and "never define an object in
    values (enforced by `find-similar.py`, added in a later restructure pull request; until then, search the corpus by hand). When it
    finds one, cite the existing test and write nothing.
 5. **Extend the existing codeunit, at its end.** Add `[Test]` procedures to the existing codeunit of the topic (writers claim the
-   topic first, as today), always at the end of the codeunit. Never insert lines above existing code in a line-sensitive file
-   (other projects cite its line numbers); the area README lists those files.
-6. **Keys never change.** Never renumber a codeunit, and never rename a `[Test]` procedure or a must-not-compile case: the codeunit id
-   and the test name (or the case file name) are the key of a result. Moving a file is fine. Removing or merging a test needs a line
-   in `tests/rename-map.tsv` and a green `Coverage facts must not shrink` check (`.github/scripts/facts.py`). When real BC does
-   something else than a test asserted and the test is corrected, the old asserted fact is gone too: add a line to
-   `tests/facts-changes.tsv` (test key, old fact, new fact, reason; the check's report prints the start of the line). Both files
-   are append-only, and the owner reviews their new lines in each pull request. The check is advisory (not a required check)
-   during the corpus restructure; it becomes a required check after the restructure ends.
+   topic first, as today), always at the end of the codeunit. A line-sensitive file (the area README lists them) has tests that
+   assert line numbers or call stacks that BC reports: never add or remove lines above existing code there, because that changes
+   what BC reports. Elsewhere, lines may move: other projects cite a test by its codeunit and test name, not by a line number.
+6. **Keys change only with a rename-map line.** The key of a result is the codeunit id and the test name (`<codeunit id>/<test
+   name>`), or the case file name of a must-not-compile case. The app folder is not part of the key. Moving a file, also to another
+   app, needs no line. Renaming a `[Test]` procedure or a must-not-compile case, renumbering a codeunit, and removing or merging a
+   test each need a line `old_key<TAB>new_key` in `tests/rename-map.tsv` in the same pull request (a renumbered codeunit: one line
+   per test). A key in that file is written `<app folder>/<codeunit id>/<test name>` or `mnc/<case file stem>`. Other projects cite
+   a codeunit by its name, so a changed codeunit name (any codeunit; AL compares names without case) needs a line
+   `codeunit-name/<id>/<old name><TAB>codeunit-name/<id>/<new name>` too. The required `Coverage facts must not shrink` check
+   (`.github/scripts/facts.py`) fails when an old key or a changed codeunit name has no line, when an old key's facts are not held
+   by its new keys, and when a map line is edited, removed or not in that format. When real BC does something else than a test asserted and the test is corrected,
+   the old asserted fact is gone too: add a line to `tests/facts-changes.tsv` (test key, old fact, new fact, reason; the check's
+   report prints the start of the line). Both files are append-only, and the owner reviews their new lines in each pull request.
+   Git merges `tests/rename-map.tsv` as the union of both sides (`.gitattributes`), so parallel pull requests do not conflict on it.
 7. **Names.** A new object is named `<area code> <topic> <role>` (for example `REC SetFilter Row`), and the name is unique.
-   Existing names stay. Id blocks stay per writer: they are only a way to hand out ids.
+   An existing codeunit name changes only with a rename-map line (standing rule 6). Id blocks stay per writer: they are only a way to hand out ids.
 8. **README.** A pull request that adds a topic, a shared fixture or a must-not-compile case updates the area README. A new
    must-not-compile case also adds its line `<file stem><TAB><area>` to `tests/must-not-compile/areas.tsv`.
 9. **No build outputs.** Do not commit build outputs or generated layouts (`.app` files, `bc-full-results.json`). Microsoft's symbol packages are not committed either; `.alpackages/` folders are git-ignored.
@@ -213,9 +219,11 @@ Some behavior only shows when code is spread over several apps: an extension of 
 | `tests/al-language-xapp-d` | `e92be076-de11-44ed-895e-17031341df29` | AL Language XApp D | Mike Probe Publisher | 61160-61169 | A | a subscriber of an event of A, in an app that only C depends on and that depends on none of B, C and the main test app (subscriber order of apps that do not depend on each other) |
 | `tests/al-language-xapp-n` | `01a5e2c7-4f3b-4d1e-9b6a-2c8d7e1f0a53` | AL Language XApp N | Yankee Probe Publisher | 97810-97814 | nothing | a subscriber app with no dependencies and the lowest app id of all, that only T depends on (two-top subscriber order probe, `TtSubscriberOrderTests.al`) |
 | `tests/al-language-xapp-t` | `f7c3b9d2-6a41-4e85-8d0f-b3a97c5e1d26` | AL Language XApp T | Aaa Probe Publisher | 97815-97819 | N | a second top-level app (no app depends on it, next to the main test app) with the highest app id of all and a publisher that sorts first (two-top subscriber order probe) |
-| `tests/al-language-xapp-e` | `b4f0ccbc-b970-4e2c-8d83-94481f40e804` | AL Language XApp E | Echo Probe Publisher | 98030-98034 | nothing | an app with an 8 x 8 JPEG logo and an `OnRegisterAssistedSetup` subscriber, published last (after T) so it changes no subscriber order; read by `tests/al-language-onprem/session-system/UsAppLogoJpeg.al` |
+| `tests/al-language-xapp-e` | `b4f0ccbc-b970-4e2c-8d83-94481f40e804` | AL Language XApp E | Echo Probe Publisher | 98030-98034 | nothing | an app with an 8 x 8 JPEG logo and an `OnRegisterAssistedSetup` subscriber, published after T, before M and F, so it changes no subscriber order; read by `tests/al-language-onprem/session-system/UsAppLogoJpeg.al` |
+| `tests/al-language-xapp-m` | `0b3f52e8-9d3a-4f61-b8e2-5a07c3d91f45` | AL Language XApp M | Echo Probe Publisher | 61195-61197 | A | a report extension of A's report 97996, in an app that no app depends on (order rule of report extensions from apps with no dependency path, `IndependentAppsOrderRule.al`) |
+| `tests/al-language-xapp-f` | `f2a8c113-3c17-4e9a-a5d4-e81b26f07c39` | AL Language XApp F | Whiskey Probe Publisher | 61198-61199 | A | the same as M, with an app id, name, publisher and publish place that make every candidate rule predict another order (see `tests/al-language-xapp-a/R7358XaOrderRule.al`) |
 
-CI publishes the fixture, A, D, B, C, N, T, E and then the main test app (D right after A, before B, on purpose; N, T and E after C, before the main test app) (`app_dirs` of every job in `ci.yml` that compiles `al-language`, and `$apps` in `nightly-windows.yml`). A change to one of these apps is a change to a dependency app, so the pull request gets a full run.
+CI publishes the fixture, A, D, B, C, N, T, E, M, F and then the main test app (D right after A, before B, on purpose; N, T and E after C, before the main test app; M and F last of the fixtures, on purpose) (`app_dirs` of every job in `ci.yml` that compiles `al-language`, and `$apps` in `nightly-windows.yml`). A change to one of these apps is a change to a dependency app, so the pull request gets a full run.
 
 **The ids, names and publishers are fixed on purpose.** The cross-app subscriber order probe (`tests/al-language/events/subscriber-order/`) needs every candidate rule to predict another order of the four apps A, B, C and the main app (M):
 
@@ -232,7 +240,7 @@ Each reversed order differs from all of these too. Each app has two object id bl
 
 **Adding a cross-app case.**
 
-1. Put the objects the other apps need into the app that fits the dependencies (A for a base object, B for an extension of A, C for an extension of B without the fixture). Use the free ids of that app's blocks; a new block needs a range outside every other app's `idRanges` (free today: 61170-61199 and 61350-61399).
+1. Put the objects the other apps need into the app that fits the dependencies (A for a base object, B for an extension of A, C for an extension of B without the fixture). Use the free ids of that app's blocks; a new block needs a range outside every other app's `idRanges` (free today: none in 61170-61199 and 61350-61399; take a new range outside every app).
 2. Put the test into the main test app, as for any other test. It can name objects of A, B and C.
 3. A cross-app case that must not compile goes into `tests/must-not-compile/cases/` with `// @depends AL Language XApp A,AL Language XApp B` (the names of the corpus apps the case app depends on; see `tests/must-not-compile/README.md`). To check it locally, compile the fixture, A, B and C first and put their `.app` files into the `--symbols` folder.
 4. A new app is a bigger change: give it an id range outside every other app, add it to `app_dirs` of every job in `ci.yml` that compiles `al-language` (before `tests/al-language`), to `$apps` in `nightly-windows.yml`, to `CORPUS_DEPENDENCIES` in `.github/scripts/check-must-not-compile.py`, and to the tables above. Tell al-runtime-rs: its corpus runner loads the corpus apps by folder.
@@ -392,7 +400,7 @@ Every test codeunit runs when one of these is true:
 - The change touches one of these:
   - a file under `.github/` (workflows and the scripts CI runs). One exception: a change to `ci.yml` that edits only the values of `codeunit_range` lines (a "CI range edit") is selected as usual, plus every test codeunit the edit brings into its job's range. Any other line changed in `ci.yml`, a comment included, means a full run;
   - an `app.json`, the symbols in an app's `.alpackages/` folder, or an app's resource folder (`NavApp.ListResources` sees every resource);
-  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n` and `-t`; the other apps depend on the fixture and on A, B and C);
+  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n`, `-t`, `-e`, `-m` and `-f`; the other apps depend on the fixture and on A, B and C);
   - an event subscriber that can run during any test, when the change touches it, removes it, or touches an object it uses. That is an automatic subscriber whose publisher is:
     - not an object of the test apps (a platform, System Application or Base Application object, for example `Global Triggers`, `Company Triggers`, `Caption Class`, or a table event of `Customer`);
     - an install or upgrade event (the event name contains `Install` or `Upgrade`);
@@ -522,8 +530,8 @@ Before opening a PR, verify:
 - [ ] The file is in `<area>/<topic>/` (no writer id, issue number or batch name in a folder name), and a new topic is in the area README
 - [ ] Shared fixtures used; each local object has a `// local object: <reason>` line
 - [ ] No test asserts over an object id range that other files can add to (standing rule 10)
-- [ ] New tests are at the end of the topic's existing codeunit; no codeunit renumbered, no test or must-not-compile case renamed
-- [ ] A removed or merged test has a line in `tests/rename-map.tsv`
+- [ ] New tests are at the end of the topic's existing codeunit
+- [ ] A renamed, renumbered, removed or merged test or must-not-compile case, and a renamed codeunit, has a line in `tests/rename-map.tsv`
 - [ ] Test name uniquely identifies the claim without opening the body
 - [ ] Doc-link comment block is present at the top of the file
 - [ ] Out-of-scope tests are in the area of the feature and confirm the error only
