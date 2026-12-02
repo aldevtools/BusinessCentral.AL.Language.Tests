@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects in XRecMsMultiThreeObjects.al (78130-78137)
+// Fixtures used: Probe Observer (69160); own objects in XRecMsMultiThreeObjects.al (81750-81757)
 // Probe (al-runner issues 6924, 9180, 9206): what xRec holds in the insert and delete triggers of a table with three table
 //   extensions of one app, in the table's own OnInsert and OnDelete, in a local procedure of an extension (lp), in a table
 //   procedure the triggers call (rp) and in OnBefore/OnAfter InsertEvent and DeleteEvent subscribers. Calls: Insert(true), Insert(),
@@ -23,7 +23,7 @@
 //   DisableWriteInsideTryFunctions, so the write is an error before any trigger runs); Modify and Rename (other probes).
 // BC versions: 27, 28, 29
 
-codeunit 78138 "LT XRM Three Tests"
+codeunit 81758 "LT XRM Three Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

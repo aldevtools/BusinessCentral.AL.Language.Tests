@@ -6,7 +6,7 @@
 // extended: Standard Text (by B, C, D and the main app), Warehouse Class (by B and the main app), Special Equipment (by B, D
 // and the main app).
 
-tableextension 78165 "XB XRM Multi3 Ext" extends "XA XRM Multi3"
+tableextension 81785 "XB XRM Multi3 Ext" extends "XA XRM Multi3"
 {
     trigger OnBeforeInsert()
     begin
@@ -72,7 +72,7 @@ tableextension 78165 "XB XRM Multi3 Ext" extends "XA XRM Multi3"
     end;
 }
 
-tableextension 78166 "XB XRM Multi4 Ext" extends "XA XRM Multi4"
+tableextension 81786 "XB XRM Multi4 Ext" extends "XA XRM Multi4"
 {
     trigger OnBeforeInsert()
     begin
@@ -138,7 +138,7 @@ tableextension 78166 "XB XRM Multi4 Ext" extends "XA XRM Multi4"
     end;
 }
 
-tableextension 78167 "XB XRM StdText Ext" extends "Standard Text"
+tableextension 81787 "XB XRM StdText Ext" extends "Standard Text"
 {
     trigger OnBeforeInsert()
     begin
@@ -204,7 +204,7 @@ tableextension 78167 "XB XRM StdText Ext" extends "Standard Text"
     end;
 }
 
-tableextension 78168 "XB XRM WhseClass Ext" extends "Warehouse Class"
+tableextension 81788 "XB XRM WhseClass Ext" extends "Warehouse Class"
 {
     trigger OnBeforeInsert()
     begin
@@ -270,7 +270,7 @@ tableextension 78168 "XB XRM WhseClass Ext" extends "Warehouse Class"
     end;
 }
 
-tableextension 78169 "XB XRM SpecEquip Ext" extends "Special Equipment"
+tableextension 81789 "XB XRM SpecEquip Ext" extends "Special Equipment"
 {
     trigger OnBeforeInsert()
     begin

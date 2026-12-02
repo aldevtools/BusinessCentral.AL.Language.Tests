@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects in XRecMsMultiAppsObjects.al (78145-78146, 78150-78155, 78157-78158); XApp A
-//   tables "XA XRM Multi3" (78160) and "XA XRM Multi4" (78161) and the log "XA XRM Log" (78162); table extensions in XApp B
-//   (78165-78169), XApp C (78170-78171) and XApp D (78175-78178); Base Application tables Standard Text, Warehouse Class and Special
+// Fixtures used: Probe Observer (69160); own objects in XRecMsMultiAppsObjects.al (81765-81766, 81770-81775, 81777-81778); XApp A
+//   tables "XA XRM Multi3" (81780) and "XA XRM Multi4" (81781) and the log "XA XRM Log" (81782); table extensions in XApp B
+//   (81785-81789), XApp C (81790-81791) and XApp D (81795-81798); Base Application tables Standard Text, Warehouse Class and Special
 //   Equipment (codes XRM1 to XRM5 only, written inside the tests)
 // Probe (al-runner issues 6924, 9180, 9206): what xRec holds in the insert and delete triggers of two, three and four table
 //   extensions from different apps: "XA XRM Multi3" (XApp A) extended by XApp B, XApp D and this app; "XA XRM Multi4" (XApp A)
@@ -25,7 +25,7 @@
 //   XRecMsMultiThreeTests.al); Modify and Rename (other probes).
 // BC versions: 27, 28, 29
 
-codeunit 78156 "LT XRM Apps Tests"
+codeunit 81776 "LT XRM Apps Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

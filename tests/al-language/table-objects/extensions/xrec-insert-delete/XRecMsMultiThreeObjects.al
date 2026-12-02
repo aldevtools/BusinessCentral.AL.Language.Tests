@@ -2,17 +2,17 @@
 // Scope: in-scope
 // Objects of XRecMsMultiThreeTests.al (al-runner issues 6924, 9180, 9206): an own table with three table extensions of this app.
 // local object: the triggers that read xRec are the thing under test, so the table, its extensions, the log and the page are own objects.
-// - "LT XRM Three" (78130): OnInsert and OnDelete log Rec, xRec and ReadXRec (a table procedure: the xRec it sees).
-// - "LT XRM Three Ext 1" to "Ext 3" (78131-78133): every insert and delete trigger logs Rec, xRec, the same read in a local
+// - "LT XRM Three" (81750): OnInsert and OnDelete log Rec, xRec and ReadXRec (a table procedure: the xRec it sees).
+// - "LT XRM Three Ext 1" to "Ext 3" (81751-81753): every insert and delete trigger logs Rec, xRec, the same read in a local
 //   procedure (lp) and Rec.ReadXRec() (rp). Ext 1 writes in its OnBeforeInsert and OnBeforeDelete in the modes extwrite (Rec.Name),
 //   assign (xRec := Rec) and xwrite (xRec.Name).
-// - "LT XRM Three Card" (78136): card page for TestPage.OpenNew. "LT XRM Three Driver" (78137): a table whose OnInsert and
+// - "LT XRM Three Card" (81756): card page for TestPage.OpenNew. "LT XRM Three Driver" (81757): a table whose OnInsert and
 //   OnDelete insert and delete a row of "LT XRM Three" with Insert(true) and Delete(true).
-// - "LT XRM Three Log" (78134, SingleInstance): used only by test codeunit "LT XRM Three Tests".
-// - "LT XRM Three Subs" (78135): OnBefore/OnAfter InsertEvent and DeleteEvent subscribers (log when the log's subscriber switch
+// - "LT XRM Three Log" (81754, SingleInstance): used only by test codeunit "LT XRM Three Tests".
+// - "LT XRM Three Subs" (81755): OnBefore/OnAfter InsertEvent and DeleteEvent subscribers (log when the log's subscriber switch
 //   is on), an integration event whose subscriber inserts or deletes a row, and a plain procedure that inserts a row.
 
-table 78130 "LT XRM Three"
+table 81750 "LT XRM Three"
 {
     DataClassification = SystemMetadata;
 
@@ -68,7 +68,7 @@ table 78130 "LT XRM Three"
     end;
 }
 
-tableextension 78131 "LT XRM Three Ext 1" extends "LT XRM Three"
+tableextension 81751 "LT XRM Three Ext 1" extends "LT XRM Three"
 {
     trigger OnBeforeInsert()
     begin
@@ -150,7 +150,7 @@ tableextension 78131 "LT XRM Three Ext 1" extends "LT XRM Three"
     end;
 }
 
-tableextension 78132 "LT XRM Three Ext 2" extends "LT XRM Three"
+tableextension 81752 "LT XRM Three Ext 2" extends "LT XRM Three"
 {
     trigger OnBeforeInsert()
     begin
@@ -216,7 +216,7 @@ tableextension 78132 "LT XRM Three Ext 2" extends "LT XRM Three"
     end;
 }
 
-tableextension 78133 "LT XRM Three Ext 3" extends "LT XRM Three"
+tableextension 81753 "LT XRM Three Ext 3" extends "LT XRM Three"
 {
     trigger OnBeforeInsert()
     begin
@@ -282,7 +282,7 @@ tableextension 78133 "LT XRM Three Ext 3" extends "LT XRM Three"
     end;
 }
 
-page 78136 "LT XRM Three Card"
+page 81756 "LT XRM Three Card"
 {
     PageType = Card;
     SourceTable = "LT XRM Three";
@@ -300,7 +300,7 @@ page 78136 "LT XRM Three Card"
     }
 }
 
-table 78137 "LT XRM Three Driver"
+table 81757 "LT XRM Three Driver"
 {
     DataClassification = SystemMetadata;
 
@@ -337,7 +337,7 @@ table 78137 "LT XRM Three Driver"
     end;
 }
 
-codeunit 78134 "LT XRM Three Log"
+codeunit 81754 "LT XRM Three Log"
 {
     SingleInstance = true;
 
@@ -408,7 +408,7 @@ codeunit 78134 "LT XRM Three Log"
     end;
 }
 
-codeunit 78135 "LT XRM Three Subs"
+codeunit 81755 "LT XRM Three Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT XRM Three", 'OnBeforeInsertEvent', '', false, false)]
     local procedure SBI(var Rec: Record "LT XRM Three"; RunTrigger: Boolean)

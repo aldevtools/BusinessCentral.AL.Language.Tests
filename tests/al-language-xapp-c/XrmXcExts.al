@@ -6,7 +6,7 @@
 // extended: Standard Text (by B, C, D and the main app), Warehouse Class (by B and the main app), Special Equipment (by B, D
 // and the main app).
 
-tableextension 78170 "XC XRM Multi4 Ext" extends "XA XRM Multi4"
+tableextension 81790 "XC XRM Multi4 Ext" extends "XA XRM Multi4"
 {
     trigger OnBeforeInsert()
     begin
@@ -72,7 +72,7 @@ tableextension 78170 "XC XRM Multi4 Ext" extends "XA XRM Multi4"
     end;
 }
 
-tableextension 78171 "XC XRM StdText Ext" extends "Standard Text"
+tableextension 81791 "XC XRM StdText Ext" extends "Standard Text"
 {
     trigger OnBeforeInsert()
     begin
