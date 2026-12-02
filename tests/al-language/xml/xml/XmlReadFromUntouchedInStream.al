@@ -12,7 +12,8 @@
 //     document's child-node count;
 //   - neighbors: the InStream of an empty Blob field (CreateInStream on a record's Blob that holds nothing), and an InStream
 //     assigned from an untouched one, both in the return-value form.
-//   An observe round: each test fails on purpose with its readings; the corpus CI's first run measures them on 27.5, 28.5 and 29.0.
+//   Values measured by the corpus CI of the observe round (27.5, 28.5 and 29.0, the same on all three) and asserted here.
+//   Neighbors (EOS/Position of the never-opened stream, a pre-filled document, asserterror, other stream states): XmlReadFromStreamStates.al.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a record with a Blob field that holds nothing, for the empty-Blob neighbor.
@@ -48,7 +49,10 @@ codeunit 75751 "XML ReadUntouched Tests"
         Observer.Observe('ok', Format(XmlDocument.ReadFrom(InS, Doc)));
         Observer.Observe('nodes', Format(Doc.GetChildNodes().Count()));
         Observer.Observe('last_error', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('nodes', '0');
+        Observer.Expect('last_error', 'Microsoft.Dynamics.Nav.Runtime.NavInStream variable not initialized.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -63,7 +67,10 @@ codeunit 75751 "XML ReadUntouched Tests"
         Observer.Observe('ok', Format(XmlDocument.ReadFrom(InS, Options, Doc)));
         Observer.Observe('nodes', Format(Doc.GetChildNodes().Count()));
         Observer.Observe('last_error', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('nodes', '0');
+        Observer.Expect('last_error', 'Microsoft.Dynamics.Nav.Runtime.NavInStream variable not initialized.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -79,7 +86,9 @@ codeunit 75751 "XML ReadUntouched Tests"
         else
             Observer.Observe('statement', 'raised ' + GetLastErrorCode() + '/' + GetLastErrorText());
         Observer.Observe('nodes', Format(Doc.GetChildNodes().Count()));
-        Observer.Finish();
+        Observer.Expect('statement', 'raised NotInitialized/Microsoft.Dynamics.Nav.Runtime.NavInStream variable not initialized.');
+        Observer.Expect('nodes', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -95,7 +104,9 @@ codeunit 75751 "XML ReadUntouched Tests"
         else
             Observer.Observe('statement', 'raised ' + GetLastErrorCode() + '/' + GetLastErrorText());
         Observer.Observe('nodes', Format(Doc.GetChildNodes().Count()));
-        Observer.Finish();
+        Observer.Expect('statement', 'raised NotInitialized/Microsoft.Dynamics.Nav.Runtime.NavInStream variable not initialized.');
+        Observer.Expect('nodes', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -111,7 +122,10 @@ codeunit 75751 "XML ReadUntouched Tests"
         Observer.Observe('ok', Format(XmlDocument.ReadFrom(InS, Doc)));
         Observer.Observe('nodes', Format(Doc.GetChildNodes().Count()));
         Observer.Observe('last_error', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('nodes', '0');
+        Observer.Expect('last_error', 'The following exception was encountered when processing XML data: ''Root element is missing.'' at line 0 and position 0.');
+        Observer.Verify();
     end;
 
     [Test]
@@ -127,7 +141,10 @@ codeunit 75751 "XML ReadUntouched Tests"
         Observer.Observe('ok', Format(XmlDocument.ReadFrom(InS, Doc)));
         Observer.Observe('nodes', Format(Doc.GetChildNodes().Count()));
         Observer.Observe('last_error', GetLastErrorText());
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('nodes', '0');
+        Observer.Expect('last_error', 'Microsoft.Dynamics.Nav.Runtime.NavInStream variable not initialized.');
+        Observer.Verify();
     end;
 
     // The statement form: the result of ReadFrom is not used.
