@@ -13,7 +13,7 @@ body:
     id: test_file
     attributes:
       label: Test file / procedure
-      description: "Example: `tests/al-language/record/TestRecordInsert.al · Record_Insert_AssignsSystemId`"
+      description: "Example: `tests/al-language/datatypes/record/insert/TestRecordInsert.Codeunit.al · Record_Insert_AssignsSystemId`"
       placeholder: "path/to/TestFile.al · Procedure_Name"
     validations:
       required: true

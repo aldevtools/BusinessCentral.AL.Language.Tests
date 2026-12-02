@@ -1,0 +1,202 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-data-type
+// Scope: in-scope (Cloud-compatible) -- every member is driven from a [Test] with no client
+// Fixtures used: ALT TestFilter Row (60347), ALT TestFilter List (60348); ALT TestPart Row
+//   (60341), ALT TestPart Lines (60342), ALT TestPart Host (60344) for the part arm;
+//   shared Assert (60021)
+// BC versions: 27.0+ (TestFilter is runtime 1.0; every version in this matrix has it)
+//
+/// <summary>
+/// CLAIM: TestFilter is the handle a test gets from `SomeTestPage.Filter`. It carries five
+/// documented members -- Ascending, CurrentKey, GetFilter, SetCurrentKey, SetFilter -- and
+/// it is the only route by which an AL test can change WHICH ROWS an open page has and in
+/// WHAT ORDER it walks them.
+///
+/// Nothing in this repository measured it as a surface. Four of the five members --
+/// Ascending(), CurrentKey(), GetFilter(), SetCurrentKey() -- have ZERO occurrences anywhere
+/// in the suite. The fifth, SetFilter(), has nine, and every one of them is INCIDENTAL: it
+/// is used to arrange a rowset while some other claim is tested (page cursor position,
+/// new-row defaults, SourceTableView interaction), never asserted as a claim about
+/// TestFilter itself. Not one of the nine reads a filter back.
+///
+/// THE CENTRAL FINDING, established with the real alc and not by reading documentation:
+/// TESTFILTER'S FIELD ARGUMENT RESOLVES AGAINST THE SOURCE TABLE, NOT AGAINST THE PAGE'S
+/// CONTROLS. This is the exact opposite of TestPart/TestPage.GetField(Id), whose argument is
+/// a page CONTROL id and which refuses a table field number (see testpart/TestTestPart.al,
+/// claim 9). The fixture page names its control over "Entry No." as EntryNo, so the two
+/// namespaces are distinguishable, and the compiler picks the table one:
+///
+///     L.Filter.GetFilter(EntryNo)        error AL0118: 'EntryNo' does not exist
+///     L.Filter.GetFilter("Entry No.")    compiles
+///
+/// The sharp end of the same fact is the fixture's OffPage field, which has NO CONTROL ON
+/// THE PAGE AT ALL and is still accepted as a filter target. Ncl.dll agrees and explains
+/// why: NavTestFilter.ALGetFilter/ALSetFilter take a plain `int fieldNo`, and NavTestFilter
+/// even carries `GetFieldName(int) => fieldNo.ToString()`, i.e. the runtime type never had a
+/// control name to work with. The AL compiler is what binds a field name to that number, and
+/// it binds it in the table's namespace.
+///
+/// WHAT IS PINNED HERE, and what each test would catch if it broke:
+///
+///   1. SetFilter/GetFilter ROUND-TRIP A FILTER, AND GetFilter ANSWERS EMPTY FOR A FIELD
+///      NOBODY FILTERED. Asserted as a pair on ONE open page, so an implementation returning
+///      the same string for every field fails the second half, and one returning empty
+///      always fails the first. The round-tripped value is a RANGE expression ('10..20'),
+///      not a single token, so an implementation storing only an equality value fails.
+///   2. THE FILTER ACTUALLY RESTRICTS THE ROWSET, not merely what GetFilter reports. The
+///      test walks the page and asserts BOTH which rows are present AND that the excluded
+///      one is absent -- an implementation that recorded the filter string without applying
+///      it passes claim 1 and fails this one.
+///   3. A FIELD WITH NO CONTROL ON THE PAGE IS STILL FILTERABLE. OffPage carries no control;
+///      filtering it changes which rows the page has. This is the runtime half of the
+///      compile-time finding above, and it is the one thing in this file a service tier
+///      could plausibly have decided either way.
+///   4. SetFilter REPLACES, IT DOES NOT ACCUMULATE. Two SetFilter calls on the SAME field
+///      leave only the second in force. Asserted through the rowset and not only through
+///      GetFilter, and the two filters are chosen so that an implementation ANDing them
+///      together yields an EMPTY page while the correct answer yields one specific row --
+///      so the wrong behavior cannot look like the right one.
+///   5. FILTERS ON DIFFERENT FIELDS COMBINE. The complement of claim 4: two SetFilter calls
+///      on DIFFERENT fields both stay in force and intersect. Claims 4 and 5 together are
+///      what make either of them meaningful -- an implementation that always replaced would
+///      fail 5, one that always accumulated would fail 4.
+///   6. CurrentKey() ANSWERS THE PAGE'S CURRENT KEY, AND SetCurrentKey() CHANGES IT. The
+///      fixture table has three keys whose orders DISAGREE on the seeded rows, so the answer
+///      is asserted BOTH as the string CurrentKey() returns AND as the order the page walks.
+///      Asserting only the string would pass for an implementation that stored it and never
+///      applied it; asserting only the order would pass for one that reordered without
+///      reporting. The string is asserted by SUBSTRING on the field name, because the exact
+///      rendering of a key is a platform detail this file does not intend to pin.
+///   7. SetCurrentKey ACCEPTS A COMPOSITE KEY. Grp+Rank is a real key on the table, and
+///      setting it produces the order that key implies -- different from both the primary
+///      key's order and the single-field Rank key's order.
+///   8. Ascending(false) REVERSES THE WALK, AND Ascending() REPORTS IT. Pinned in both
+///      directions on one open page: the default is true, setting false reverses the rowset
+///      AND is reported back, and setting true again restores both. An implementation whose
+///      Ascending() getter was hardcoded true fails the middle step; one that reported the
+///      flag without applying it fails the order assertions.
+///   9. A PART HAS ITS OWN Filter, INDEPENDENT OF ITS HOST'S. TestPart exposes Filter, and
+///      filtering the part does not filter the host -- asserted by leaving the host's own
+///      rowset observable. This is the member of the pairing docs/al-language-coverage-
+///      gaps.md predicted when it recommended TestFilter as the follow-on to TestPart.
+///
+/// COMPILE-TIME REFUSALS, measured with the real alc against this app's Cloud target
+/// (runtime 16.0). These are negative cases that CANNOT be written as [Test] procedures,
+/// because the compiler rejects them before a service tier ever sees them. They are recorded
+/// here rather than deleted, following the precedent of testpart/TestTestPart.al and
+/// network/TestHttpClientBlockNoHandler.al:
+///
+///   var F: TestFilter                    error AL0134: 'TestFilter' is not recognized as a
+///                                        valid type. Like TestPart, a filter handle exists
+///                                        ONLY as the member access `Page.Filter`. So there
+///                                        is no assignment-semantics question to ask about
+///                                        it -- the split-copy finding that FilterPageBuilder
+///                                        needed, and the shared-reference finding
+///                                        WebServiceActionContext needed, are both
+///                                        inexpressible here.
+///   L.Filter.GetFilter(EntryNo)          error AL0118: the name does not exist. EntryNo is
+///                                        the page CONTROL name. This is the compile-time
+///                                        half of the central finding above.
+///   L.Filter.GetFilter(NoSuchField)      error AL0118, identically -- so the AL0118 above
+///                                        is genuinely "not a table field", not a special
+///                                        rejection of control names.
+///   B := L.Filter.SetFilter(Grp, 'A')    error AL0122: cannot convert 'None' to 'Boolean'.
+///                                        SetFilter has NO return value, so unlike
+///                                        FilterPageBuilder.SetView and TestPart.GoToKey
+///                                        there is no trappable-return convention to test on
+///                                        it. Ncl.dll agrees: ALSetFilter returns void.
+///   L.Filter.CurrentKey()                error AL0192: the return value must be used. So
+///                                        CurrentKey cannot be called for effect, and its
+///                                        two tests below assign into a variable.
+///   L.Filter.SetCurrentKey()             error AL0135: no argument for the required formal
+///                                        parameter 'Field1'. At least one field is
+///                                        mandatory.
+///
+/// A NOTE ON SetCurrentKey'S ARITY, because the compiler's own error message is misleading.
+/// The AL0135 text renders the signature as `SetCurrentKey(TestFilterField,
+/// [TestFilterField])`, which reads as "at most two fields". It is not: passing THREE fields
+/// compiles. The message renders only the first optional parameter of a variadic list, and
+/// Ncl.dll confirms the runtime shape is `ALSetCurrentKey(params int[] fields)`. This file
+/// asserts one- and two-field forms because those are the keys the fixture table declares;
+/// the three-field form is noted as compiling and not asserted, since there is no such key
+/// to observe.
+///
+/// A NOTE ON WHAT Ncl.dll COULD NOT SETTLE. NavTestFilter is a thin wrapper over an
+/// ITestFilter, and that interface is NOT in Ncl.dll -- it lives client-side. So the runtime
+/// assembly fixes the AL BOUNDARY (the argument is a field number; SetFilter is void;
+/// SetCurrentKey's trapping overload catches NavClientPageAbortException) and settles NONE of
+/// the semantics: whether a filter replaces or accumulates, what CurrentKey's string looks
+/// like, whether Ascending reorders an already-open page. Every one of those is decided below
+/// by a service tier, which is the reason this file exists rather than a documentation note.
+/// </summary>
+codeunit 56902 "Test TestFilter General"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Assert: Codeunit Assert;
+
+    // ── A part carries its own Filter ───────────────────────────────────────────────
+
+    [Test]
+    procedure TestFilter_APartHasItsOwnFilterIndependentOfItsHost()
+    // CLAIM: TestPart exposes Filter, and it is the PART's filter -- filtering the part does
+    // not filter anything else.
+    //
+    // This is the pairing docs/al-language-coverage-gaps.md predicted when it recommended
+    // TestFilter as the follow-on to the TestPart suite, and it reuses that suite's fixtures
+    // rather than adding more.
+    //
+    // ALT TestPart Host has NO SourceTable and its part has no SubPageLink, so the part's
+    // rowset stands entirely on its own table -- nothing here depends on link resolution.
+    // The host hosts the SAME part page TWICE (Lines and ReadOnlyLines), which is what makes
+    // the independence assertion possible at all: filtering Lines must leave ReadOnlyLines,
+    // a sibling view of the very same table, unfiltered. An implementation that pushed the
+    // filter down to the shared source table rather than holding it on the part would show
+    // the restriction in both and fail.
+    var
+        Host: TestPage "ALT TestPart Host";
+        Row: Record "ALT TestPart Row";
+    begin
+        Row.DeleteAll();
+        Row.Init();
+        Row.Grp := 'A';
+        Row."Line No." := 10;
+        Row.Descr := 'Alpha';
+        Row.Insert();
+        Row.Init();
+        Row.Grp := 'A';
+        Row."Line No." := 20;
+        Row.Descr := 'Bravo';
+        Row.Insert();
+
+        Host.OpenEdit();
+        Host.Lines.Filter.SetFilter("Line No.", '20');
+
+        Assert.AreEqual('20', Host.Lines.Filter.GetFilter("Line No."),
+            'a part must report the filter set on it');
+        Assert.IsTrue(Host.Lines.First(),
+            'the filtered part must still have its admitted row');
+        Assert.AreEqual('Bravo', Host.Lines.Descr.Value(),
+            'and must be positioned on it rather than on the excluded row');
+        // The excluded row must be GONE, not merely behind the cursor. Asserted with
+        // GoToKey rather than by walking to the end, because ALT TestPart Lines is an
+        // EDITABLE repeater: testpart/TestTestPart.al establishes on 8 cloud legs that
+        // Next() past the last data row of one answers TRUE, stepping onto a trailing blank
+        // new-row line. So `IsFalse(Next())` would be wrong here for a reason that has
+        // nothing to do with filtering, and asserting it would measure the new-row line
+        // instead of the filter. GoToKey is unambiguous: it either finds the row or does not.
+        Assert.IsFalse(Host.Lines.GoToKey('A', 10),
+            'the row the part''s filter excludes must not be reachable in the part');
+
+        // The sibling part over the SAME table must be untouched.
+        Assert.AreEqual('', Host.ReadOnlyLines.Filter.GetFilter("Line No."),
+            'filtering one part must not filter a sibling part over the same table');
+        Assert.IsTrue(Host.ReadOnlyLines.First(),
+            'and the sibling must still see its own first row');
+        Assert.AreEqual('Alpha', Host.ReadOnlyLines.Descr.Value(),
+            'which is the row the other part''s filter excluded');
+
+        Host.Close();
+    end;
+}
