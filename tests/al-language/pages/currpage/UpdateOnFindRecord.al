@@ -211,6 +211,7 @@ codeunit 74820 "LT P168 Update Find Record"
         TP: TestPage "LT P168 Upd List";
     begin
         Seed();
+        Log.Wipe(); // the open below is the first thing logged, whatever a test before left in the log
         TP.OpenView();
         Observer.Observe('open', Log.Joined());
         TP.GoToKey(2);
