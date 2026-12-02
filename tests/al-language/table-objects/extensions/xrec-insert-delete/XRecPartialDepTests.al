@@ -23,7 +23,8 @@
 //   declares no trigger: xRec keeps the value Rec had before the subscriber ran.
 //   Order: OnBeforeInsertEvent/OnBeforeDeleteEvent subscriber; the extensions' OnBefore triggers; the table's OnInsert/OnDelete;
 //   the extensions' OnInsert/OnDelete; their OnAfter triggers. Extensions of different apps run in the order XApp B, D, C
-//   (table "XA XRW Same3", in the CI app set).
+//   (table "XA XRW Same3", in the CI app set). B and D do not depend on each other; B, D, C is the id order with dependencies
+//   first, as the six-app cell in XRecMsMultiAppsTests.al explains.
 // Not measured: Modify and Rename (other probes); a write to xRec or xRec := Rec in an extension (XRecMsMulti*Tests.al);
 //   subscribers with Insert(false)/Delete(false); Insert and Delete of a normal record inside a TryFunction (the test session
 //   runs with DisableWriteInsideTryFunctions).

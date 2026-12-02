@@ -232,6 +232,7 @@ codeunit 70179 "LT PnG Page Close"
         Item."No." := 'B2';
         Item.Name := 'BOOM';
         Item.Insert();
+        Seen := 'dialog value'; // the sentinel the aborted handler must leave as it is
         Mode := 1;
         asserterror R := Pg.RunModal();
         Observer.ObserveError('af236');
@@ -260,6 +261,7 @@ codeunit 70179 "LT PnG Page Close"
         Item."No." := 'B2';
         Item.Name := 'BOOM';
         Item.Insert();
+        Seen := 'dialog value'; // the sentinel the aborted handler must leave as it is
         Mode := 2;
         asserterror R := Pg.RunModal();
         Observer.ObserveError('af260');
@@ -288,6 +290,7 @@ codeunit 70179 "LT PnG Page Close"
         Item."No." := 'B2';
         Item.Name := 'BOOM';
         Item.Insert();
+        Seen := 'dialog value'; // the sentinel the aborted handler must leave as it is
         Mode := 1;
         Pg.LookupMode(true);
         asserterror R := Pg.RunModal();

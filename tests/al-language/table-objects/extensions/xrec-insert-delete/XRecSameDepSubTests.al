@@ -18,7 +18,7 @@
 // Facts (BC 27.5, 28.5 and 29.0 gave the same values):
 //   Order: the OnBefore event subscribers; the OnBefore triggers of the extensions; the table's trigger; the On triggers of
 //   the extensions; the OnAfter triggers of the extensions; the OnAfter event subscribers. Subscribers run in the order
-//   XApp A, XApp B, the main app, and so do the extensions, although B's and the main app's object ids are lower than A's.
+//   XApp A, XApp B, the main app (each app depends on the one before it), and so do the extensions, although B's and the main app's object ids are lower than A's.
 //   Validate: OnBeforeValidateEvent subscribers, the extensions' OnBeforeValidate, the table's OnValidate, the extensions'
 //   OnAfterValidate, OnAfterValidateEvent subscribers; CurrFieldNo is 0.
 //   RunTrigger false (Insert, Modify, Delete, DeleteAll, ModifyAll): the subscribers run with RunTrigger = false, no trigger
@@ -129,8 +129,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubA_Modify_True()
     var
@@ -171,8 +169,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubA_Delete_True()
     var
@@ -210,8 +206,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubA_Insert_False()
     var
@@ -247,8 +241,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '110010/NEW');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubA_Modify_False()
@@ -286,8 +278,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubA_Delete_False()
     var
@@ -320,8 +310,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubA_Validate()
@@ -360,8 +348,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '10/OLD');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubA_DeleteAll_True()
@@ -405,9 +391,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
-
 
     [Test]
     procedure SubA_ModifyAll_True()
@@ -456,9 +439,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
-
     [Test]
     procedure SubA_DeleteAll_False()
     var
@@ -493,9 +473,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
-
 
     [Test]
     procedure SubA_ModifyAll_False()
@@ -536,9 +513,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
-
     [Test]
     procedure SubA_Rename()
     var
@@ -578,8 +552,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('row5', '110511/NEW');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubAM_Insert_True()
@@ -624,8 +596,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubAM_Modify_True()
     var
@@ -669,8 +639,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubAM_Delete_True()
     var
@@ -711,8 +679,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubAM_Insert_False()
     var
@@ -748,8 +714,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '110010/NEW');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubAM_Modify_False()
@@ -787,8 +751,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubAM_Delete_False()
     var
@@ -821,8 +783,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubAM_Validate()
@@ -863,8 +823,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '10/OLD');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubAM_DeleteAll_True()
@@ -914,9 +872,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
-
 
     [Test]
     procedure SubAM_ModifyAll_True()
@@ -971,9 +926,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
-
     [Test]
     procedure SubAM_DeleteAll_False()
     var
@@ -1008,9 +960,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
-
 
     [Test]
     procedure SubAM_ModifyAll_False()
@@ -1050,9 +999,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('row2', '110020/Z');
         Observer.Verify();
     end;
-
-
-
 
     [Test]
     procedure SubAM_Rename()
@@ -1097,8 +1043,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubAB_Insert_True()
     var
@@ -1141,8 +1085,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '110610/NEW');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubAB_Modify_True()
@@ -1187,8 +1129,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubAB_Delete_True()
     var
@@ -1229,8 +1169,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubAB_Insert_False()
     var
@@ -1266,8 +1204,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '110010/NEW');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubAB_Modify_False()
@@ -1305,8 +1241,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubAB_Delete_False()
     var
@@ -1339,8 +1273,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubAB_Validate()
@@ -1381,8 +1313,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '10/OLD');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubAB_DeleteAll_True()
@@ -1432,9 +1362,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
-
 
     [Test]
     procedure SubAB_ModifyAll_True()
@@ -1489,9 +1416,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
-
     [Test]
     procedure SubAB_DeleteAll_False()
     var
@@ -1526,9 +1450,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
-
 
     [Test]
     procedure SubAB_ModifyAll_False()
@@ -1568,9 +1489,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('row2', '110020/Z');
         Observer.Verify();
     end;
-
-
-
 
     [Test]
     procedure SubAB_Rename()
@@ -1614,8 +1532,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('row5', '110611/NEW');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubABM_Insert_True()
@@ -1663,8 +1579,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubABM_Modify_True()
     var
@@ -1711,8 +1625,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubABM_Delete_True()
     var
@@ -1756,8 +1668,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubABM_Insert_False()
     var
@@ -1793,8 +1703,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '110010/NEW');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubABM_Modify_False()
@@ -1832,8 +1740,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SubABM_Delete_False()
     var
@@ -1866,8 +1772,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubABM_Validate()
@@ -1910,8 +1814,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('stored', '10/OLD');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SubABM_DeleteAll_True()
@@ -1967,10 +1869,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
-
-
 
     [Test]
     procedure SubABM_ModifyAll_True()
@@ -2031,10 +1929,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Verify();
     end;
 
-
-
-
-
     [Test]
     procedure SubABM_DeleteAll_False()
     var
@@ -2069,10 +1963,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
-
-
 
     [Test]
     procedure SubABM_ModifyAll_False()
@@ -2112,10 +2002,6 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('row2', '110020/Z');
         Observer.Verify();
     end;
-
-
-
-
 
     [Test]
     procedure SubABM_Rename()
@@ -2162,6 +2048,5 @@ codeunit 78356 "LT XSD Sub Tests"
         Observer.Expect('row5', '111011/NEW');
         Observer.Verify();
     end;
-
 
 }

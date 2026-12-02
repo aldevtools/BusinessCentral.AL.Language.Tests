@@ -26,7 +26,7 @@
 //   Validate: xRec is the record before the assignment (the stored Name, the unsaved field change), with the caller's filters
 //   and key, in the extensions' OnBeforeValidate/OnAfterValidate and in the table's OnValidate.
 //   Order: the OnBefore triggers of the extensions; the table's trigger; the On triggers of the extensions; the OnAfter
-//   triggers of the extensions. Extensions run in the order XApp A (the table's own app), XApp B, the main app, for every
+//   triggers of the extensions. Extensions run in the order XApp A (the table's own app), XApp B, the main app (each app depends on the one before it), for every
 //   trigger, although the object ids of B's and the main app's extensions are lower than A's.
 // Not measured: Insert/Modify/Delete without triggers (XRecPartialDepTests.al); an extension in a Microsoft app (no
 //   Microsoft app that the corpus CI keeps declares an insert, modify or delete trigger in an extension of another app's
@@ -122,7 +122,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
     [Test]
     procedure SameA_Modify_True()
     var
@@ -155,7 +154,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
     [Test]
     procedure SameA_Delete_True()
     var
@@ -184,7 +182,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
 
     [Test]
     procedure SameA_Validate()
@@ -249,8 +246,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SameA_ModifyAll_True()
     var
@@ -285,8 +280,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('row2', '520/Z');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SameAM_Insert_True()
@@ -323,7 +316,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
     [Test]
     procedure SameAM_Modify_True()
     var
@@ -359,7 +351,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
     [Test]
     procedure SameAM_Delete_True()
     var
@@ -391,7 +382,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
 
     [Test]
     procedure SameAM_Validate()
@@ -464,8 +454,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SameAM_ModifyAll_True()
     var
@@ -507,8 +495,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SameAB_Insert_True()
     var
@@ -543,7 +529,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('stored', '610/NEW');
         Observer.Verify();
     end;
-
 
     [Test]
     procedure SameAB_Modify_True()
@@ -580,7 +565,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
     [Test]
     procedure SameAB_Delete_True()
     var
@@ -612,7 +596,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
 
     [Test]
     procedure SameAB_Validate()
@@ -685,8 +668,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SameAB_ModifyAll_True()
     var
@@ -728,8 +709,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
-
     [Test]
     procedure SameABM_Insert_True()
     var
@@ -767,7 +746,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('stored', '1010/NEW');
         Observer.Verify();
     end;
-
 
     [Test]
     procedure SameABM_Modify_True()
@@ -807,7 +785,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
     [Test]
     procedure SameABM_Delete_True()
     var
@@ -842,7 +819,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
 
     [Test]
     procedure SameABM_Validate()
@@ -922,8 +898,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
-
-
 
     [Test]
     procedure SameABM_ModifyAll_True()
@@ -1006,7 +980,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
     [Test]
     procedure SameAM_Rename()
     var
@@ -1044,7 +1017,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Verify();
     end;
 
-
     [Test]
     procedure SameAB_Rename()
     var
@@ -1081,7 +1053,6 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('row5', '611/NEW');
         Observer.Verify();
     end;
-
 
     [Test]
     procedure SameABM_Rename()
@@ -1122,6 +1093,5 @@ codeunit 78294 "LT XSD Same Tests"
         Observer.Expect('row5', '1011/NEW');
         Observer.Verify();
     end;
-
 
 }
