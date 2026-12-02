@@ -433,7 +433,8 @@ codeunit 93826 "LT Y71 Evaluate Dashed Dates"
         Obs.Expect('date_time', 'Yes|2026-01-01T12:00:00Z|01/01/26 12:00 PM');
         Obs.Expect('date_time_short', 'Yes|2026-01-01T12:00:00Z|01/01/26 12:00 PM');
         Obs.Expect('date_blank', 'Yes|2026-01-01T00:00:00Z|01/01/26 12:00 AM');
-        Obs.Expect('garbage', 'Yes|' + Format(Date2DMY(Today(), 3)) + '-01-26T00:00:00Z|01/26/' + CopyStr(Format(Date2DMY(Today(), 3)), 3, 2) + ' 12:00 AM');
+        // The year comes from WorkDate (measured on BC 27.5, 28.5 and 29.0 with WorkDate set to 2020 and 2031), not from Today.
+        Obs.Expect('garbage', 'Yes|' + Format(Date2DMY(WorkDate(), 3)) + '-01-26T00:00:00Z|01/26/' + CopyStr(Format(Date2DMY(WorkDate(), 3)), 3, 2) + ' 12:00 AM');
         Obs.Expect('empty', 'Yes||');
         Obs.Expect('format9_date_only', 'Yes|2026-01-01T00:00:00Z');
         Obs.Expect('format9_slash', 'No|');
