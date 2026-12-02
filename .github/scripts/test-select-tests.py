@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -181,17 +182,19 @@ def subscribers():
     check('full run: subscriber to a publisher used by more than MAX_PUBLISHER_USERS test codeunits', r['mode'] == 'full'
           and any('test codeunits use (more than 1)' in x for x in r['reasons']), r['reasons'])
 
+    # A file with a namespace: the plain name may mean an object of another namespace, so the Microsoft symbols decide.
+    scoped = 'namespace Corpus.Subs;\n' + subscriber(50020, own)
     named = dict(BASE_FILES)
     named['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Rec'])
-    r = make({'tests/main/Subs.al': subscriber(50020, own)}, named)
+    r = make({'tests/main/Subs.al': scoped}, named)
     check('full run: a Microsoft object has the publisher\'s name too', r['mode'] == 'full'
           and any('a Microsoft object has that name too' in x for x in r['reasons']), r['reasons'])
     nopkg = {p: t for p, t in BASE_FILES.items() if '/.alpackages/' not in p}
-    r = make({'tests/main/Subs.al': subscriber(50020, own)}, nopkg)
+    r = make({'tests/main/Subs.al': scoped}, nopkg)
     check('full run: no symbol packages in the tree', r['mode'] == 'full'
           and any('no Microsoft symbol packages in the tree' in x for x in r['reasons']), r['reasons'])
     named['tests/main/.alpackages/Base Application.app'] = 'not a package'
-    r = make({'tests/main/Subs.al': subscriber(50020, own)}, named)
+    r = make({'tests/main/Subs.al': scoped}, named)
     check('full run: symbol packages that cannot be read', r['mode'] == 'full'
           and any('could not be read' in x for x in r['reasons']), r['reasons'])
 
@@ -351,11 +354,147 @@ def fixture_cases():
     return fx
 
 
+def corpus_publishers():
+    """A subscriber whose publisher is a corpus object of its own app or of an app it depends on, named by plain name in a
+    file without namespace or using, or by id: the corpus object is meant, whatever the Microsoft symbols hold (a Microsoft
+    twin would be ambiguous, AL0275), so no symbol packages are needed. Every other shape still needs them."""
+    nopkg = {p: t for p, t in BASE_FILES.items() if '/.alpackages/' not in p}
+    own = 'Table, Database::"Probe Rec"'
+    r = make({'tests/main/Subs.al': subscriber(50020, own)}, nopkg)
+    check('corpus publisher of its own app by plain name, no symbol packages: the tests that use it',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50010, 50011], r.get('reasons') or r['apps'])
+    named = dict(BASE_FILES)
+    named['tests/main/.alpackages/Base Application.app'] = fake_app(['Probe Rec'])
+    r = make({'tests/main/Subs.al': subscriber(50020, own)}, named)
+    check('corpus publisher by plain name in a file without namespace: a Microsoft twin cannot be meant',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50010, 50011], r.get('reasons') or r['apps'])
+    r = make({'tests/main/Subs.al': subscriber(50020, 'Table, 50001')}, nopkg)
+    check('corpus publisher by id, no symbol packages: the tests that use it', r['mode'] == 'subset'
+          and ids(r, 'tests/main') == [50010, 50011], r.get('reasons') or r['apps'])
+    for name, text in (('a using', 'using Microsoft.Sales.Customer;\n' + subscriber(50020, own)),
+                       ('a namespace', 'namespace Corpus.Subs;\n' + subscriber(50020, own)),
+                       ('a namespace-qualified publisher', subscriber(50020, 'Table, Database::Corpus.X."Probe Rec"'))):
+        r = make({'tests/main/Subs.al': text}, nopkg)
+        check('full run without symbol packages: subscriber file with %s' % name, r['mode'] == 'full'
+              and any('no Microsoft symbol packages' in x for x in r['reasons']), r['reasons'])
+
+    # a publisher in another app: only an app the subscriber's app depends on counts
+    deps = dict(nopkg)
+    deps['tests/fixture/app.json'] = json.dumps({'id': 'f1'})
+    deps['tests/main/app.json'] = json.dumps({'id': 'm1', 'resourceFolders': ['res'], 'dependencies': [{'id': 'f1'}]})
+    deps['tests/main/UsesFix.al'] = ('codeunit 50032 "Uses Fix"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                     '    var F: Codeunit "Fix Helper";\n    begin end;\n}\n')
+    sub = subscriber(50020, 'Codeunit, Codeunit::"Fix Helper"', 'OnFix')
+    r = make({'tests/main/Subs.al': sub}, deps)
+    check('corpus publisher in an app the subscriber\'s app depends on: the tests that use it', r['mode'] == 'subset'
+          and ids(r, 'tests/main') == [50032], r.get('reasons') or r['apps'])
+    nodep = dict(deps)
+    nodep['tests/main/app.json'] = json.dumps({'id': 'm1', 'resourceFolders': ['res']})
+    r = make({'tests/main/Subs.al': sub}, nodep)
+    check('full run without symbol packages: publisher in an app the subscriber\'s app does not depend on',
+          r['mode'] == 'full' and any('no Microsoft symbol packages' in x for x in r['reasons']), r['reasons'])
+
+
+DEP_BASE = dict(BASE_FILES)
+DEP_BASE['tests/fixture/app.json'] = json.dumps({'id': 'f1', 'name': 'Fix', 'idRanges': [{'from': 70000, 'to': 70009}]})
+DEP_BASE['tests/main/PkgCount.al'] = ('codeunit 50033 "Counts Packages"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                      '    var O: Record AllObj;\n    begin O.SetRange("App Package ID", O."App Package ID"); '
+                                      'O.Count(); end;\n}\n')
+NEW_DEP = 'codeunit 70001 "Fix New"\n{\n    procedure Go() begin end;\n}\n'
+NEW_USER = ('codeunit 50034 "Uses Fix New"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+            '    var F: Codeunit "Fix New";\n    begin F.Go(); end;\n}\n')
+
+
+def dependency_additions():
+    """A dependency app that only gains objects (new .al files, new idRanges entries) is selected like a test app: the
+    users of the new objects run, plus the tests that list objects by package id. Anything else there is a full run."""
+    def dep(changes):
+        return make(changes, DEP_BASE)
+    more_ranges = json.dumps({'id': 'f1', 'name': 'Fix', 'idRanges': [{'from': 70000, 'to': 70009}, {'from': 70010, 'to': 70019}]})
+    r = dep({'tests/fixture/New.al': NEW_DEP, 'tests/main/NewUser.al': NEW_USER, 'tests/fixture/app.json': more_ranges})
+    check('dependency app gains a file and an idRanges entry: the users of the new objects and the package readers',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50033, 50034]
+          and r.get('dependency_additions') == ['tests/fixture/New.al', 'tests/fixture/app.json'],
+          r.get('reasons') or r['apps'])
+    r = dep({'tests/fixture/New.al': NEW_DEP + subscriber(70002, 'Table, Database::"Probe Rec"'),
+             'tests/main/NewUser.al': NEW_USER})
+    check('dependency app gains a subscriber to a corpus table: the tests that use the table run too',
+          r['mode'] == 'subset' and ids(r, 'tests/main') == [50010, 50011, 50033, 50034], r.get('reasons') or r['apps'])
+    fulls = {
+        'an existing file edited': ({'tests/fixture/Fix.al': DEP_BASE['tests/fixture/Fix.al'] + '\n// changed\n'},
+                                    'changed, deleted or moved'),
+        'a file deleted': ({'tests/fixture/Fix.al': None}, 'changed, deleted or moved'),
+        'a file moved': ({'tests/fixture/Fix.al': None, 'tests/fixture/sub/Fix.al': DEP_BASE['tests/fixture/Fix.al']},
+                         'changed, deleted or moved'),
+        'a new file that is not AL code': ({'tests/fixture/Layout.rdlc': '<Report/>'}, 'not AL code'),
+        'a symbol package': ({'tests/fixture/.alpackages/X.app': b'x'}, 'symbols or resource'),
+        'an app.json key other than idRanges': ({'tests/fixture/app.json': json.dumps(
+            {'id': 'f1', 'name': 'Fix 2', 'idRanges': [{'from': 70000, 'to': 70009}]})}, 'a key other than idRanges'),
+        'an idRanges entry changed': ({'tests/fixture/app.json': json.dumps(
+            {'id': 'f1', 'name': 'Fix', 'idRanges': [{'from': 70000, 'to': 70019}]})}, 'changed or was removed'),
+        'a new object no test uses': ({'tests/fixture/New.al': NEW_DEP}, 'effect is unknown'),
+        'a new install codeunit': ({'tests/fixture/I.al': 'codeunit 70003 Inst\n{\n    Subtype = Install;\n}\n',
+                                    'tests/main/NewUser.al': NEW_USER.replace('"Fix New"', 'Inst')}, 'Subtype = Install'),
+        'a new permission set': ({'tests/fixture/P.al': 'permissionset 70004 "Fix PS"\n{\n}\n'}, 'permissionset'),
+        'a new subscriber to a platform object': ({'tests/fixture/New.al': NEW_DEP + subscriber(70002, 'Table, Database::Customer'),
+                                                   'tests/main/NewUser.al': NEW_USER}, 'not an object of the test apps'),
+    }
+    for name, (changes, needle) in fulls.items():
+        r = dep(changes)
+        check('dependency app, full run: %s' % name, r['mode'] == 'full' and any(needle in x for x in r['reasons']),
+              [r['reason_kinds'], r['reasons']])
+
+
+def no_bc_input():
+    """A change that no BC leg reads (docs, scripts only the light jobs run, an app no BC leg builds): every leg runs its
+    sentinel only, so no BC container starts. A script the prepare job or a BC leg runs is still a full run."""
+    isol = dict(BASE_FILES)
+    isol['tests/isol/app.json'] = '{}'
+    isol['tests/isol/X.al'] = 'codeunit 61300 "Isol Probe"\n{\n}\n'
+    for name, changes in (('docs only', {'README.md': '# changed\n', 'docs/a.md': 'x'}),
+                          ('light-job scripts', {'.github/scripts/facts.py': 'x', '.github/scripts/test-facts.py': 'x',
+                                                 '.github/scripts/check-id-ranges.py': 'x'}),
+                          ('the pull request template', {'.github/pull_request_template.md': 'x'}),
+                          ('an app no CI job builds', {'tests/isol/X.al': isol['tests/isol/X.al'] + '\n// changed\n'})):
+        r = make(changes, isol)
+        check('no BC input (%s): every app runs its sentinel only' % name, r['mode'] == 'subset' and r.get('no_bc_input')
+              and all(e['sentinel'] for e in r['apps'].values()) and sorted(r['apps']) == ['tests/main', 'tests/onprem'],
+              r.get('reasons') or r['apps'])
+    for script in ('select-tests.py', 'ci-shards.py', 'provenance.py', 'run-artifacts.sh', 'x.py'):
+        r = make({'.github/scripts/' + script: 'x'})
+        check('full run: %s changed' % script, r['mode'] == 'full' and r['reason_kinds'] == ['ci-config'], r['reasons'])
+
+
+def light_job_scripts_are_not_read_by_bc_legs():
+    """The scripts LIGHT_JOB_SCRIPTS ignores are run only by the light jobs of ci.yml (script-self-tests, object-ids,
+    coverage-facts): no other job of ci.yml, no step of bc-leg.yml and no other script names them."""
+    light_jobs = {'script-self-tests', 'object-ids', 'coverage-facts'}
+    wf = HERE.parent / 'workflows'
+    scripts = sorted(p.name for p in HERE.iterdir() if p.is_file())
+    light = [n for n in scripts if st.LIGHT_JOB_SCRIPTS.match('.github/scripts/' + n)]
+    check('LIGHT_JOB_SCRIPTS matches existing scripts', len(light) >= 5, light)
+    jobs, cur = {}, None
+    for line in (wf / 'ci.yml').read_text().split('\n'):
+        m = re.match(r'^  ([A-Za-z0-9_-]+):\s*$', line)
+        if m:
+            cur = m.group(1)
+        elif cur and not line.lstrip().startswith('#'):
+            jobs[cur] = jobs.get(cur, '') + line + '\n'
+    readers = {'ci.yml job ' + j: t for j, t in jobs.items() if j not in light_jobs}
+    readers['bc-leg.yml'] = '\n'.join(l for l in (wf / 'bc-leg.yml').read_text().split('\n') if not l.lstrip().startswith('#'))
+    for n in scripts:
+        if n not in light:
+            readers[n] = (HERE / n).read_text(errors='replace')
+    # a script is run or loaded by a path or a quoted file name: scripts/facts.py, 'facts.py', with_name('facts.py')
+    loads = {n: re.compile(r'''[/'"]%s\b''' % re.escape(n)) for n in light}
+    bad = sorted('%s loads %s' % (who, n) for who, t in readers.items() for n in light if loads[n].search(t))
+    check('no BC leg, prepare step or other script loads a light-job script', not bad, bad)
+
+
 def reason_kinds():
     for name, changes, kind in (('more than MAX_FILES', {'tests/main/gen/T%d.al' % i: 'codeunit %d "G%d"\n{\n}\n' % (50100 + i, i)
                                                          for i in range(st.MAX_FILES + 1)}, 'file-cap'),
                                 ('CI file', {'.github/scripts/x.py': 'print(1)'}, 'ci-config'),
-                                ('docs only', {'README.md': '# changed\n'}, 'nothing-to-select'),
                                 ('empty diff', {}, 'no-changed-files')):
         r = make(changes)
         check('reason kind: %s is %s' % (name, kind), kind in r['reason_kinds']
@@ -480,6 +619,10 @@ def main():
     check('[EventSubscriber( in a comment is not a subscriber', r['mode'] == 'subset', r['reasons'])
 
     subscribers()
+    corpus_publishers()
+    dependency_additions()
+    no_bc_input()
+    light_job_scripts_are_not_read_by_bc_legs()
     given_cases()
     reason_kinds()
     reuse_cases(fixture_cases())
@@ -492,7 +635,6 @@ def main():
         'CI file': ({'.github/scripts/x.py': 'print(1)'}, 'CI configuration'),
         'dependency app': (touch('tests/fixture/Fix.al'), 'dependency app'),
         'unknown file outside the apps': ({'tools/x.sh': 'echo'}, 'outside the test apps'),
-        'docs only': ({'README.md': '# changed\n', 'docs/a.md': 'x'}, 'no changed file in the test apps'),
         'empty diff': ({}, 'no changed files'),
         'orphan object': (touch('tests/main/Orphan.al'), 'effect is unknown'),
         'more than MAX_FILES': ({'tests/main/gen/T%d.al' % i: 'codeunit %d "G%d"\n{\n}\n' % (50100 + i, i)
@@ -529,8 +671,11 @@ def main():
     check('CI range edit: a test codeunit the edit brings into the range runs too', r['mode'] == 'subset'
           and ids(r, 'tests/main') == [50010, 50150], r)
     r = make({'.github/workflows/ci.yml': wider})
-    check('CI range edit alone: full run (nothing in the test apps changed)', r['mode'] == 'full'
-          and any('no changed file in the test apps' in x for x in r['reasons']), r['reasons'])
+    check('CI range edit alone that brings no test codeunit into a range: full run (nothing selected)', r['mode'] == 'full'
+          and r['reason_kinds'] == ['nothing-to-select'], r['reasons'])
+    r = make({'.github/workflows/ci.yml': into_range})
+    check('CI range edit alone: the test codeunits it brings into the range run', r['mode'] == 'subset'
+          and ids(r, 'tests/main') == [50150] and not r.get('no_bc_input'), r.get('reasons') or r['apps'])
     more = wider.replace('  test-onprem:\n', '  # a comment\n  test-onprem:\n')
     r = make(dict(touch('tests/main/T1.al'), **{'.github/workflows/ci.yml': more}))
     check('ci.yml edit beyond codeunit_range lines: full run', r['mode'] == 'full'

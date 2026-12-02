@@ -21,13 +21,19 @@ What is selected, per test job of .github/workflows/ci.yml:
   * event subscribers: an object that runs a publisher may run its automatic subscribers, so the tests that use the
     publisher are selected for a changed subscriber (Graph.fires). A Manual subscriber runs only once bound, which names
     its codeunit. A subscriber that can run in any test (platform publisher, install or upgrade event, a publisher more
-    than MAX_PUBLISHER_USERS test codeunits use, a name the scan cannot resolve) means a full run.
+    than MAX_PUBLISHER_USERS test codeunits use, a name the scan cannot resolve) means a full run. A publisher name is
+    resolved from the corpus source when Graph.binds_to_corpus holds, else against the Microsoft symbol packages.
+  * a dependency app (in app_dirs, in no test_app_dirs) that only gains .al files and idRanges entries: its new objects
+    are selected like those of a test app, plus the test codeunits that read objects by package (dependency_additions).
+    Any other change of a dependency app means a full run.
   * shared fixtures (CONTRIBUTING.md, standing rule 3): a change to a file the base already has under
     tests/<app>/_fixtures/ (an edit, a deletion, a move out) means a full run. A new fixture file is selected as usual.
   * every job also runs one small test codeunit outside any #if (the sentinel): the reusable workflow fails a leg that
     ran no test at all, and a selected codeunit can be compiled out on an older BC version. The leg still compiles and
     publishes every app.
 Only codeunits inside the job's own codeunit_range are selected, so a codeunit the full run leaves out stays out.
+A change that no BC leg reads (IGNORED_OUTSIDE_APPS, files inside an app that the compile does not read, apps no BC leg
+builds) selects nothing but the sentinels: ci-shards.py then starts no BC container.
 
 --codeunits (ci.yml: the workflow_dispatch input select_codeunits) skips the diff and uses a given selection: a JSON
 object {test app dir: "50010,50012..50015|50020"}. The corpus CI batcher passes the union of the selections it made for
@@ -71,6 +77,11 @@ REUSE_KINDS = {'file-cap', 'nothing-to-select', 'no-changed-files'}
 # Shared fixtures (CONTRIBUTING.md, standing rule 3). A change to a file under one that the base already has is a full run.
 FIXTURE_FILE = re.compile(r'^tests/[^/]+/_fixtures/')
 
+# Scripts that only the light jobs run (script-self-tests, object-ids, coverage-facts). Those jobs run on every pull request
+# whatever the selection, so a change here is checked there. No BC leg, no prepare step and no script they run reads these
+# files: test-select-tests.py (light_job_scripts_are_not_read_by_bc_legs) checks ci.yml, bc-leg.yml and the imports.
+LIGHT_JOB_SCRIPTS = re.compile(r'^\.github/scripts/(?:test-[^/]+\.py|facts\.py|check-object-ids\.py|check-id-ranges\.py|'
+                               r'check-install-triggers\.py|check-cross-pr-object-ids\.py)$')
 # Paths outside the CI apps that no CI leg reads. A change to anything else outside the CI apps means a full run.
 IGNORED_OUTSIDE_APPS = (
     re.compile(r'^docs/'), re.compile(r'^scripts/'), re.compile(r'^\.claude/'), re.compile(r'^tests/must-not-compile/'),
@@ -80,6 +91,7 @@ IGNORED_OUTSIDE_APPS = (
     re.compile(r'^tests/rename-map\.tsv$'), re.compile(r'^tests/facts-changes\.tsv$'),
     # The Windows nightly's own files: ci.yml and the scripts it runs never read them.
     re.compile(r'^\.github/nightly-windows/'), re.compile(r'^\.github/workflows/nightly-windows\.yml$'),
+    re.compile(r'^\.github/pull_request_template\.md$'), LIGHT_JOB_SCRIPTS,
 )
 # Files inside a CI app that the compile does not read.
 IGNORED_INSIDE_APP = re.compile(r'(\.md|\.py|/bc-full-results\.json|/\.dev/.*)$')
@@ -125,6 +137,8 @@ GLOBAL_EVENT = re.compile(r'install|upgrade', re.I)
 # fixture publishers ("ALT Triggered", "ALT Event Publisher", "ALT Subscribed Table", ...) by 255 to 258, mostly
 # through "ALTFixtureCleanup". 40 is three times the largest narrow one and far below the shared ones.
 MAX_PUBLISHER_USERS = 40
+# Fields of the platform metadata tables (AllObj, AllObjWithCaption, Field, ...) that hold the package of an object.
+PACKAGE_READ = re.compile(r'"App (?:Runtime )?Package ID"', re.I)
 PREPROCESSOR_IF = re.compile(r'^\s*#if\b', re.I | re.M)
 
 
@@ -165,7 +179,7 @@ def last_name(qualified):
 
 class Obj:
     __slots__ = ('path', 'kind', 'id', 'name', 'display', 'target', 'subtype', 'tests', 'handlers', 'subscriber', 'size',
-                 'tokens', 'aliases', 'conditional', 'subscriptions', 'manual', 'single', 'text')
+                 'tokens', 'aliases', 'conditional', 'subscriptions', 'manual', 'single', 'text', 'scoped')
 
     def keys(self):
         """What other objects use to name this one."""
@@ -189,6 +203,7 @@ def parse_al(path, text):
     header = []
     body = []
     conditional = bool(PREPROCESSOR_IF.search(text))
+    scoped = bool(file_scope(text))
     for m in LEX.finditer(text):
         t = m.group(0)
         if t.startswith('//') or t.startswith('/*'):
@@ -202,7 +217,7 @@ def parse_al(path, text):
                 header = []
                 hm = declaration(head_text)
                 o = Obj()
-                o.path, o.aliases, o.conditional = path, set(), conditional
+                o.path, o.aliases, o.conditional, o.scoped = path, set(), conditional, scoped
                 if hm is not None:
                     o.kind, o.id, o.name = hm.group(1).lower(), hm.group(2), unquote(hm.group(3))
                     o.display = hm.group(3).strip().strip('"')
@@ -259,6 +274,9 @@ def finish(o, body):
     subs = [(m.group(1).lower(), last_name(m.group(2)) if m.group(2) else m.group(3),
              unquote(m.group(4).strip("'"))) for m in SUBSCRIBER_ARGS.finditer(text)]
     o.subscriptions = subs + [None] * (len(SUBSCRIBER_ATTR.findall(text)) - len(subs))
+    # a publisher named with its namespace (A.B."X"): Graph.binds_to_corpus does not decide those
+    if any(m.group(2) and not re.fullmatch(NAME, m.group(2).strip()) for m in SUBSCRIBER_ARGS.finditer(text)):
+        o.scoped = True
     o.manual = bool(MANUAL.search(text))
     o.single = bool(SINGLE_INSTANCE.search(text))
     o.size = len(text)
@@ -460,7 +478,8 @@ class Head:
             self.by_path.setdefault(o.path, []).append(n)
         self.runnable = runnable_fn(self.objs, self.test_apps)
         self.graph = Graph(self.objs, index, self.runnable,
-                           lambda: microsoft_names(self.git, self.head, self.all_files, self.ci_apps))
+                           lambda: microsoft_names(self.git, self.head, self.all_files, self.ci_apps),
+                           app_dependencies(self.git, self.head, self.ci_apps))
         return self
 
 
@@ -493,6 +512,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
     app_resources = h.app_resources
     relevant, ignored = [], []
     reasons = []
+    dependency_changed = []
     for f in changed:
         app = app_of(f, ci_apps)
         if f == CI_YML and range_edit:
@@ -505,7 +525,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
             else:
                 reasons.append(('outside-apps', 'file outside the test apps that CI may read: %s' % f))
         elif app in dependency_only:
-            reasons.append(('dependency-app', 'dependency app changed: %s' % f))
+            dependency_changed.append(f)
         elif f == app + '/app.json' or f.startswith(app + '/.alpackages/'):
             reasons.append(('manifest', 'app manifest or symbols changed: %s' % f))
         elif any(f.startswith(r + '/') for r in app_resources.get(app, ())):
@@ -514,6 +534,11 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
             ignored.append(f)
         else:
             relevant.append(f)
+    if dependency_changed:
+        added, more_reasons = dependency_additions(git, base, head, dependency_changed, ci_apps, app_resources)
+        reasons.extend(more_reasons)
+        relevant.extend(added)
+        result['dependency_additions'] = [] if more_reasons else sorted(dependency_changed)
     result['ignored_files'] = ignored
     # shared fixtures (CONTRIBUTING.md, standing rule 3): a fixture file the base already has, changed, deleted or moved
     edited = [f for f in relevant if FIXTURE_FILE.match(f)]
@@ -523,9 +548,12 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
         reasons.append(('file-cap', '%d changed files in the test apps (more than %d)' % (len(relevant), max_files)))
     if reasons:
         return full(result, *reasons)
-    if not relevant:
-        return full(result, ('nothing-to-select', 'no changed file in the test apps, so nothing to select'))
-
+    if not relevant and not range_edit:
+        # No changed file is read by a BC leg (only docs, light-job scripts, apps no BC leg builds such as the isolation
+        # probe and the web-service apps): every app gets its sentinel only, so ci-shards.py starts no BC container and
+        # each leg reports success. The light jobs and test-webservice decide on their own and still run.
+        result['no_bc_input'] = True
+        return sentinel_only(result, h.load(), test_apps)
 
     h.load()
     texts, objs, by_path, runnable, graph = h.texts, h.objs, h.by_path, h.runnable, h.graph
@@ -601,6 +629,13 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 why[n] = describe(objs, v, desc)
     if reasons:
         return full(result, *reasons)
+    if result.get('dependency_additions'):
+        # A test that counts or lists the objects of an app by its package id sees a new object of a dependency app
+        # without naming it (for example "LT Y79 Install Unrelated", which compares the AllObj rows per package during the
+        # installs of XApp A, B and D with those of the test session): run every such test codeunit too.
+        for n in range(len(objs)):
+            if runnable(n) and n not in why and PACKAGE_READ.search(objs[n].text):
+                why[n] = 'reads object metadata by app package id, and a dependency app gained objects'
     if range_edit:
         # a test codeunit the CI range edit brings into its job's range has never run in CI: run it too
         base_ranges = {}
@@ -613,7 +648,13 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 why[n] = 'brought into codeunit_range by the CI range edit in %s' % CI_YML
     if not why:
         return full(result, ('nothing-to-select', 'nothing selected'))
+    return sentinel_only(result, h, test_apps, why)
 
+
+def sentinel_only(result, h, test_apps, why=None):
+    """result with the per-app selection of why ({object index: why text}) plus each app's sentinel; no why: every app
+    gets its sentinel only."""
+    objs, runnable, why = h.objs, h.runnable, why or {}
     for app, jobs in sorted(test_apps.items()):
         if not any(j['key'] for j in jobs):
             continue
@@ -632,8 +673,60 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                                        'sentinel': True})
         entry['sentinel'] = not picked
         result['apps'][app] = entry
-    result['unwired_jobs'] = unwired
+    result['unwired_jobs'] = [j['job'] for j in h.ci if not j['key']]
     return result
+
+
+def dependency_additions(git, base, head, files, ci_apps, app_resources):
+    """(new .al files, full-run reasons) for the changed files of dependency apps (apps no test job reads the selection
+    of: the internals fixture and the cross-app fixtures). Only an additive change is selected like a change to a test app:
+    new .al files, and an app.json whose only change is new idRanges entries. The new objects then go through the same
+    rules as new objects of a test app: their users run, a subscriber selects the users of its publisher, and an Install,
+    Upgrade or TestRunner codeunit, a permission set, an entitlement, an unreadable object, a subscriber that can run in
+    any test or an object no test uses means a full run.
+
+    Why an additive change is safe there: a new object changes nothing a test can see unless the test (or what it runs)
+    names it, runs an event it subscribes to, or lists objects through metadata. Names and events are followed. Listing
+    by id range is a check-id-ranges.py gate (standing rule 10); a test codeunit that reads objects by package id runs
+    (select, PACKAGE_READ). Listing without a filter, and metadata read by install code or by a subscriber to a platform
+    event, is the gap CONTRIBUTING.md names under "What a subset run can miss", the same gap as for a new object of a test
+    app. The idRanges of app.json are read by the compiler only (an object outside them does not compile). Everything else in a dependency app (an edit,
+    a deletion, a move, a resource, a symbol package, any other app.json change) means a full run, as before."""
+    base_texts = git.read(base, files)
+    head_texts = git.read(head, files)
+    added, reasons = [], []
+    for f in files:
+        app = app_of(f, ci_apps)
+        if f == app + '/app.json':
+            why = id_ranges_only_added(base_texts.get(f), head_texts.get(f))
+            if why:
+                reasons.append(('dependency-app', 'dependency app manifest changed (%s): %s' % (why, f)))
+        elif f.startswith(app + '/.alpackages/') or any(f.startswith(r + '/') for r in app_resources.get(app, ())):
+            reasons.append(('dependency-app', 'dependency app symbols or resource changed: %s' % f))
+        elif f in base_texts:
+            reasons.append(('dependency-app', 'dependency app file changed, deleted or moved (only new .al files are '
+                                              'selected): %s' % f))
+        elif f.endswith('.al'):
+            added.append(f)
+        elif not IGNORED_INSIDE_APP.search(f):
+            reasons.append(('dependency-app', 'dependency app gained a file that is not AL code: %s' % f))
+    return added, reasons
+
+
+def id_ranges_only_added(base_text, head_text):
+    """None when the manifest head_text differs from base_text only by new idRanges entries; else why not."""
+    try:
+        b, h = json.loads(base_text), json.loads(head_text)
+    except (TypeError, ValueError) as e:
+        return 'not readable as JSON: %s' % e
+    if not isinstance(b, dict) or not isinstance(h, dict):
+        return 'not a JSON object'
+    if {k: v for k, v in b.items() if k != 'idRanges'} != {k: v for k, v in h.items() if k != 'idRanges'}:
+        return 'a key other than idRanges changed'
+    old, new = b.get('idRanges') or [], h.get('idRanges') or []
+    if not isinstance(old, list) or not isinstance(new, list) or any(r not in new for r in old):
+        return 'an idRanges entry changed or was removed'
+    return None
 
 
 def runnable_fn(objs, test_apps):
@@ -734,9 +827,11 @@ def given(git, head, text, ci_text=None):
 class Graph:
     """The reference graph of the test apps' objects: who may run what."""
 
-    def __init__(self, objs, index, runnable, symbols=lambda: {}):
+    def __init__(self, objs, index, runnable, symbols=lambda: {}, app_deps=None):
         self.objs, self.index, self.runnable = objs, index, runnable
         self.symbols, self.ms_names = symbols, None
+        # {app dir: the app dirs it depends on (app.json dependencies)}, for the apps of the objects
+        self.app_deps = app_deps or {}
         self.by_kind = {}
         for n, o in enumerate(objs):
             if o.kind in PUBLISHER_KINDS.values():
@@ -765,22 +860,47 @@ class Graph:
             if not found:
                 return [], ('subscribes to %s, which is not an object of the test apps (a platform, System or Base '
                             'Application object), so it can run in any test' % what)
-            if self.ms_names is None:
-                try:
-                    self.ms_names = self.symbols()
-                except Exception as e:  # noqa: BLE001 - any failure: the name check cannot be made
-                    self.ms_names = 'the Microsoft symbol packages could not be read (%s: %s)' % (type(e).__name__, e)
-            if isinstance(self.ms_names, str):
-                return [], 'subscribes to %s; %s, so it can run in any test' % (what, self.ms_names)
-            if (PUBLISHER_KINDS.get(kind), name) in self.ms_names:
-                return [], ('subscribes to %s; a Microsoft object has that name too, so the scan cannot tell which one, '
-                            'and it can run in any test' % what)
+            if not self.binds_to_corpus(o, name, found):
+                why = self.microsoft_twin(kind, name)
+                if why:
+                    return [], 'subscribes to %s; %s' % (what, why)
             for p in found:
                 k = self.user_count(p)
                 if k > MAX_PUBLISHER_USERS:
                     return [], 'subscribes to %s, which %d test codeunits use (more than %d)' % (what, k, MAX_PUBLISHER_USERS)
                 out.append(p)
         return out, None
+
+    def binds_to_corpus(self, o, name, found):
+        """True when the publisher reference of subscriber o can only mean an object of the corpus, whatever the Microsoft
+        symbols hold. That holds when a found publisher is in o's own app or an app o's app depends on, and either
+        - the reference is an object id: ids are unique per object kind among the published apps, or
+        - the reference is a plain name (no namespace) in a file without namespace, using or #define. Such a file sees the
+          objects of every namespace by their plain name (tests/must-not-compile/README.md, cases 2081, 2082: only inside
+          a namespace does a platform table need its `using`), and two objects of one plain name are AL0275, ambiguous
+          (case 3171: a subscriber in a file without namespace and using names a codeunit that two dependency apps
+          declare). So a Microsoft object of the same name would not compile; the name binds to the corpus object."""
+        apps = sorted(self.app_deps, key=len, reverse=True)
+        own = app_of(o.path, apps)
+        if own is None:
+            return False
+        seen = {own} | self.app_deps[own]
+        if not any(app_of(self.objs[p].path, apps) in seen for p in found):
+            return False
+        return name.isdigit() or not o.scoped
+
+    def microsoft_twin(self, kind, name):
+        """Why the name check against the Microsoft symbols says the scan cannot tell the publisher; None when it can."""
+        if self.ms_names is None:
+            try:
+                self.ms_names = self.symbols()
+            except Exception as e:  # noqa: BLE001 - any failure: the name check cannot be made
+                self.ms_names = 'the Microsoft symbol packages could not be read (%s: %s)' % (type(e).__name__, e)
+        if isinstance(self.ms_names, str):
+            return '%s, so it can run in any test' % self.ms_names
+        if (PUBLISHER_KINDS.get(kind), name) in self.ms_names:
+            return 'a Microsoft object has that name too, so the scan cannot tell which one, and it can run in any test'
+        return None
 
     def user_count(self, p):
         if p not in self.users:
@@ -886,6 +1006,22 @@ def sentinel(objs, candidates):
     return min(candidates, key=lambda n: (objs[n].handlers, objs[n].tests, objs[n].size, int(objs[n].id)))
 
 
+def app_dependencies(git, head, apps):
+    """{app dir: {app dirs it depends on}}, read from the app.json files (dependency ids); an app whose app.json
+    cannot be read is left out, so its subscribers keep the name check against the Microsoft symbols."""
+    manifests = {}
+    for a, text in git.read(head, [a + '/app.json' for a in apps]).items():
+        try:
+            manifests[a[:-len('/app.json')]] = json.loads(text)
+        except ValueError:
+            continue
+    manifests = {a: m for a, m in manifests.items() if isinstance(m, dict)}
+    by_id = {str(m['id']).lower(): a for a, m in manifests.items() if m.get('id')}
+    return {a: {by_id[str(d['id']).lower()] for d in m.get('dependencies') or []
+                if isinstance(d, dict) and d.get('id') and str(d['id']).lower() in by_id}
+            for a, m in manifests.items()}
+
+
 def resource_dirs(git, head, apps):
     out = {}
     texts = git.read(head, [a + '/app.json' for a in apps])
@@ -947,6 +1083,12 @@ def summary(result):
                 if e.get('dropped'):
                     out.append('- `%s`: listed but no runnable test codeunit of the job range: %s'
                                % (app, ', '.join(map(str, e['dropped']))))
+        if result.get('no_bc_input'):
+            out.append('- no changed file is read by a BC leg (documentation, scripts of the light jobs, apps no BC leg '
+                       'builds), so every leg runs only its sentinel: no BC container starts')
+        if result.get('dependency_additions'):
+            out.append('- dependency apps only gained objects (new .al files, new idRanges entries): %s'
+                       % ', '.join('`%s`' % f for f in result['dependency_additions']))
         if result.get('ci_range_edit'):
             out.append('- `%s`: only `codeunit_range` values changed (CI range edit), so no full run' % CI_YML)
         if result.get('unwired_jobs'):

@@ -380,14 +380,14 @@ Every test codeunit runs when one of these is true:
 - The pull request comes from `al-runtime-rs-staging` (a corpus bump).
 - The pull request has the label `full-run`.
 - The change touches one of these:
-  - a file under `.github/` (workflows and the scripts CI runs). One exception: a change to `ci.yml` that edits only the values of `codeunit_range` lines (a "CI range edit") is selected as usual, plus every test codeunit the edit brings into its job's range. Any other line changed in `ci.yml`, a comment included, means a full run;
+  - a file under `.github/` (workflows and the scripts CI runs). Exceptions: a change to `ci.yml` that edits only the values of `codeunit_range` lines (a "CI range edit") is selected as usual, plus every test codeunit the edit brings into its job's range; the scripts only the light jobs run (`test-*.py`, `facts.py`, `check-object-ids.py`, `check-id-ranges.py`, `check-install-triggers.py`, `check-cross-pr-object-ids.py`; `LIGHT_JOB_SCRIPTS` in `select-tests.py`, and its self-test checks that no BC leg or prepare step loads them) and `.github/pull_request_template.md` do not count. Any other line changed in `ci.yml`, a comment included, means a full run;
   - an `app.json`, the symbols in an app's `.alpackages/` folder, or an app's resource folder (`NavApp.ListResources` sees every resource);
-  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n`, `-t`, `-e`, `-m` and `-f`; the other apps depend on the fixture and on A, B and C);
+  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n`, `-t`, `-e`, `-m` and `-f`; the other apps depend on the fixture and on A, B and C). One exception: a change that only adds `.al` files to a dependency app, and only adds entries to its `idRanges`, is selected like new files of a test app (every rule of this section applies to the new objects), and every test codeunit that reads `"App Package ID"` or `"App Runtime Package ID"` runs too (it can count the objects of an app without naming them). An edit, a deletion, a move, a new file that is not AL code, a symbol package, a resource or any other `app.json` change of a dependency app is a full run;
   - an event subscriber that can run during any test, when the change touches it, removes it, or touches an object it uses. That is an automatic subscriber whose publisher is:
     - not an object of the test apps (a platform, System Application or Base Application object, for example `Global Triggers`, `Company Triggers`, `Caption Class`, or a table event of `Customer`);
     - an install or upgrade event (the event name contains `Install` or `Upgrade`);
     - an object of the test apps that more than 40 test codeunits use. Shared fixture publishers such as `ALT Triggered` or `ALT Event Publisher` are used by more than 250; a subscriber there changes the behavior of many unrelated tests;
-    - named the same as a Microsoft object in the symbol packages, so the scan cannot tell which one is meant. The packages are not in the repository, so when the tree has none, every such subscriber runs in any test;
+    - named the same as a Microsoft object in the symbol packages, so the scan cannot tell which one is meant. The packages are not in the repository, so when the tree has none, every such subscriber runs in any test. This check is skipped when the publisher is an object of the subscriber's own app or of an app it depends on, and the subscriber names it by id, or by its plain name in a file without `namespace`, `using` or `#define`: such a file sees the objects of every namespace, and a Microsoft object of the same name would make the name ambiguous (AL0275, `tests/must-not-compile` case 3171), so the corpus object is meant;
     - written in a way the scan cannot read;
   - an `Install` or `Upgrade` codeunit that uses an object the change touches;
   - a codeunit with `Subtype = Install`, `Upgrade` or `TestRunner`;
@@ -396,7 +396,9 @@ Every test codeunit runs when one of these is true:
   - more than 50 files in the test apps;
   - a file outside the test apps that CI may read. These paths are known to be unused by CI and do not count: `docs/`, `scripts/`, `.claude/`, `tests/must-not-compile/`, Markdown files, `tests/al-surface*.json`, `v2-classification.json`, `.gitignore`, and apps under `tests/` that no CI job builds (the isolation probe).
 - The selection is uncertain: a changed object that no test codeunit uses (a test can still reach it through metadata, for example `AllObj` filtered on an id range), an AL file with no object the script can read, or a changed non-AL file that no object names.
-- Nothing is selected, for example when a pull request changes only documentation.
+- Nothing is selected from a change to the test apps (for example a CI range edit that brings no test codeunit into a range).
+
+A pull request that changes no file a BC leg reads (documentation, the light-job scripts above, apps no BC leg builds such as the isolation probe and the web-service apps) runs only each leg's sentinel. Each leg then starts no BC container and reports success; the light jobs and `BC WebService` decide on their own and still run.
 - The selection script fails. It never fails the build.
 
 To force a full run on a pull request, add the label `full-run` and then push a commit or use **Re-run all jobs**. **Re-run failed jobs** reuses the earlier selection.
@@ -405,6 +407,7 @@ To force a full run on a pull request, add the label `full-run` and then push a 
 
 - A test that depends on data an earlier codeunit left in the database. A full run executes all codeunits one after the other on one database; a subset run skips most of them.
 - A reference the scan cannot see, for example an object id computed at run time.
+- A test that lists objects through metadata (`AllObj`, `Field`, ...) filtered by package or not filtered at all, when a change adds objects. A filter on an id range is caught by `check-id-ranges.py` (standing rule 10); a filter on `"App Package ID"` is selected when a dependency app gains objects. Code that reads metadata in an install trigger or in a subscriber to a platform event is not followed.
 
 The full run on master after the merge covers both, and so does the nightly full run.
 
