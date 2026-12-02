@@ -6,7 +6,7 @@
 // They log into "XA XRM Log" of XApp A. The main app's extensions write in OnBeforeInsert and OnBeforeDelete in the modes
 // extwrite (Name or Description), assign (xRec := Rec) and xwrite (xRec.Name or xRec.Description).
 
-tableextension 78150 "LT XRM StdText Ext" extends "Standard Text"
+tableextension 81770 "LT XRM StdText Ext" extends "Standard Text"
 {
     trigger OnBeforeInsert()
     begin
@@ -88,7 +88,7 @@ tableextension 78150 "LT XRM StdText Ext" extends "Standard Text"
     end;
 }
 
-tableextension 78151 "LT XRM Multi3 Ext" extends "XA XRM Multi3"
+tableextension 81771 "LT XRM Multi3 Ext" extends "XA XRM Multi3"
 {
     trigger OnBeforeInsert()
     begin
@@ -170,7 +170,7 @@ tableextension 78151 "LT XRM Multi3 Ext" extends "XA XRM Multi3"
     end;
 }
 
-tableextension 78152 "LT XRM Multi4 Ext" extends "XA XRM Multi4"
+tableextension 81772 "LT XRM Multi4 Ext" extends "XA XRM Multi4"
 {
     trigger OnBeforeInsert()
     begin
@@ -252,7 +252,7 @@ tableextension 78152 "LT XRM Multi4 Ext" extends "XA XRM Multi4"
     end;
 }
 
-tableextension 78157 "LT XRM WhseClass Ext" extends "Warehouse Class"
+tableextension 81777 "LT XRM WhseClass Ext" extends "Warehouse Class"
 {
     trigger OnBeforeInsert()
     begin
@@ -334,7 +334,7 @@ tableextension 78157 "LT XRM WhseClass Ext" extends "Warehouse Class"
     end;
 }
 
-tableextension 78158 "LT XRM SpecEquip Ext" extends "Special Equipment"
+tableextension 81778 "LT XRM SpecEquip Ext" extends "Special Equipment"
 {
     trigger OnBeforeInsert()
     begin
@@ -416,7 +416,7 @@ tableextension 78158 "LT XRM SpecEquip Ext" extends "Special Equipment"
     end;
 }
 
-page 78154 "LT XRM StdText Card"
+page 81774 "LT XRM StdText Card"
 {
     PageType = Card;
     SourceTable = "Standard Text";
@@ -433,7 +433,7 @@ page 78154 "LT XRM StdText Card"
     }
 }
 
-page 78155 "LT XRM Multi4 Card"
+page 81775 "LT XRM Multi4 Card"
 {
     PageType = Card;
     SourceTable = "XA XRM Multi4";
@@ -451,7 +451,7 @@ page 78155 "LT XRM Multi4 Card"
     }
 }
 
-page 78145 "LT XRM WhseClass Card"
+page 81765 "LT XRM WhseClass Card"
 {
     PageType = Card;
     SourceTable = "Warehouse Class";
@@ -468,7 +468,7 @@ page 78145 "LT XRM WhseClass Card"
     }
 }
 
-page 78146 "LT XRM SpecEquip Card"
+page 81766 "LT XRM SpecEquip Card"
 {
     PageType = Card;
     SourceTable = "Special Equipment";
@@ -485,7 +485,47 @@ page 78146 "LT XRM SpecEquip Card"
     }
 }
 
-codeunit 78153 "LT XRM Apps Subs"
+tableextension 81810 "LT XRM XA Order Ext" extends "XA XRM Order"
+{
+    trigger OnBeforeInsert()
+    begin
+        LogTrigger('L.BI');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('L.I');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('L.AI');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        LogTrigger('L.BD');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('L.D');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('L.AD');
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        Log.Add(TriggerName + ' x=' + xRec.Name);
+    end;
+}
+
+codeunit 81773 "LT XRM Apps Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"XA XRM Multi4", 'OnBeforeInsertEvent', '', false, false)]
     local procedure S4BI(var Rec: Record "XA XRM Multi4"; RunTrigger: Boolean)

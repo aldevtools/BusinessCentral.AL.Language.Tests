@@ -6,7 +6,7 @@
 // extended: Standard Text (by B, C, D and the main app), Warehouse Class (by B and the main app), Special Equipment (by B, D
 // and the main app).
 
-tableextension 78170 "XC XRM Multi4 Ext" extends "XA XRM Multi4"
+tableextension 81790 "XC XRM Multi4 Ext" extends "XA XRM Multi4"
 {
     trigger OnBeforeInsert()
     begin
@@ -72,7 +72,7 @@ tableextension 78170 "XC XRM Multi4 Ext" extends "XA XRM Multi4"
     end;
 }
 
-tableextension 78171 "XC XRM StdText Ext" extends "Standard Text"
+tableextension 81791 "XC XRM StdText Ext" extends "Standard Text"
 {
     trigger OnBeforeInsert()
     begin
@@ -138,3 +138,43 @@ tableextension 78171 "XC XRM StdText Ext" extends "Standard Text"
     end;
 }
 
+
+tableextension 81809 "XC XRM Order Ext" extends "XA XRM Order"
+{
+    trigger OnBeforeInsert()
+    begin
+        LogTrigger('C.BI');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('C.I');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('C.AI');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        LogTrigger('C.BD');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('C.D');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('C.AD');
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        Log.Add(TriggerName + ' x=' + xRec.Name);
+    end;
+}

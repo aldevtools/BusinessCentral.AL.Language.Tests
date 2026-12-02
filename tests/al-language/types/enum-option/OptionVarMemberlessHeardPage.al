@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065..79067 (OVHP Row, OVHP Card, OVHP Subscribers,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065..79069 (OVHP Row, OVHP Card, OVHP Subscribers,
 //   OVHP Page Publisher Tests, OVHP Manual Subscribers, OVHP Load, OVHP Amount Type, OVHP Load Subscribers,
-//   OVHP Manual Card, OVHP Manual Card Subscribers, OVHP Page Route Tests, OVHP Action Card, OVHP Action Card Subscribers)
+//   OVHP Manual Card, OVHP Manual Card Subscribers, OVHP Page Route Tests, OVHP Action Card, OVHP Action Card Subscribers,
+//   OVHP More Card, OVHP More Card Subscribers)
 // local object: an event publisher of a page, with a var Option parameter, that the page raises itself and a subscriber
 //   hears, is what is under test.
 // Probe (al-runner issue 9838, follow-up of OptionVarMemberlessHeard.al, which measured a codeunit publisher raised from a
@@ -29,6 +30,11 @@
 //   ListPlus page with the shape of Work Center Load (a memberless local holding 3, a second var parameter of an Enum, a
 //   manual subscriber that takes only the Enum), by each route, bound and not bound. And al-runner issue 9838's repro
 //   shape: page OVHP Action Card, whose action calls a local procedure that raises, heard by static subscribers.
+//   Follow-up (al-runner pull request 9867's review): the same Page.Run and Page.RunModal routes with a record of the
+//   page's table (Page.Run(Page::X, Row), as the partner runs Work Center Load), the record-less tests kept as they were;
+//   OnAfterGetRecord after TestPage.Next on the Card and the Manual Card, which keep Rec.Id in GetRecordId; page OVHP
+//   More Card, one test per claim: a caller A,B,C,D,E holding D, memberless callers holding 0 and 100, a subscriber that
+//   stores the Integer 0, and two subscribers on one event.
 // Facts: values are Format|ordinal, 'seen>after' is what the subscriber saw, then the caller's variable after the call.
 //   Expected literals are what BC returned (see BC versions). A bound manual subscriber answers as a static one; while it
 //   is not bound nothing runs and the caller keeps its value. Every route and both page types give the same answers.
@@ -67,6 +73,7 @@ page 79041 "OVHP Card"
             field(Id; Rec.Id) { ApplicationArea = All; }
             field(OpenLog; OpenLog) { ApplicationArea = All; Editable = false; }
             field(GetRecordLog; GetRecordLog) { ApplicationArea = All; Editable = false; }
+            field(GetRecordId; GetRecordId) { ApplicationArea = All; Editable = false; }
             field(ActionLog; ActionLog) { ApplicationArea = All; Editable = false; }
             field(LocalProcLog; LocalProcLog) { ApplicationArea = All; Editable = false; }
             field(GlobalsLog; GlobalsLog) { ApplicationArea = All; Editable = false; }
@@ -204,11 +211,13 @@ page 79041 "OVHP Card"
         W3 := W3::Second;
         OnHeardWritten(W3, Seen);
         GetRecordLog += 'W written:' + Seen + '>' + Format(W3) + '|' + Format(W3, 0, 2);
+        GetRecordId := Rec.Id;
     end;
 
     var
         OpenLog: Text;
         GetRecordLog: Text;
+        GetRecordId: Integer;
         ActionLog: Text;
         LocalProcLog: Text;
         GlobalsLog: Text;
@@ -457,6 +466,7 @@ page 79048 "OVHP Manual Card"
             field(Id; Rec.Id) { ApplicationArea = All; }
             field(OpenLog; OpenLog) { ApplicationArea = All; Editable = false; }
             field(GetRecordLog; GetRecordLog) { ApplicationArea = All; Editable = false; }
+            field(GetRecordId; GetRecordId) { ApplicationArea = All; Editable = false; }
             field(ActionLog; ActionLog) { ApplicationArea = All; Editable = false; }
         }
     }
@@ -581,11 +591,13 @@ page 79048 "OVHP Manual Card"
         Seen := '';
         OnMWritten(W3, Seen);
         GetRecordLog += 'W written:' + Seen + '>' + Format(W3) + '|' + Format(W3, 0, 2);
+        GetRecordId := Rec.Id;
     end;
 
     var
         OpenLog: Text;
         GetRecordLog: Text;
+        GetRecordId: Integer;
         ActionLog: Text;
 
     [IntegrationEvent(false, false)]
@@ -696,6 +708,7 @@ codeunit 79065 "OVHP Page Route Tests"
 
     var
         Got: Dictionary of [Text, Text];
+        RunRow: Record "OVHP Row";
 
     local procedure Initialize()
     var
@@ -705,6 +718,8 @@ codeunit 79065 "OVHP Page Route Tests"
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();
+        RunRow.Get(1);
+        RunRow.SetRecFilter();
     end;
 
     [Test]
@@ -1108,6 +1123,303 @@ codeunit 79065 "OVHP Page Route Tests"
         Observer.Expect('ProcLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
         Observer.Verify();
     end;
+    [Test]
+    procedure Card_RunTrapWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Manual Subscribers";
+        Card: TestPage "OVHP Card";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        Card.Trap();
+        Page.Run(Page::"OVHP Card", RunRow);
+        Card.Raise.Invoke();
+        Observer.Observe('OpenLog', Card.OpenLog.Value());
+        Observer.Observe('GetRecordLog', Card.GetRecordLog.Value());
+        Observer.Observe('LocalProcLog', Card.LocalProcLog.Value());
+        Observer.Observe('GlobalsLog', Card.GlobalsLog.Value());
+        Observer.Observe('ManualLog', Card.ManualLog.Value());
+        Observer.Observe('ActionLog', Card.ActionLog.Value());
+        Card.Close();
+        UnbindSubscription(Subscribers);
+        Observer.Expect('OpenLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;M7 read:7|7>7|7;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('LocalProcLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GlobalsLog', 'GM written:Q|1~R|2>2|2;GW written:Q|1~R|2>Third|2');
+        Observer.Expect('ManualLog', 'M ignored Yes:1|1;M written:Q|1~R|2>2|2;W written:Q|1~R|2>Third|2');
+        Observer.Expect('ActionLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalCard')]
+    procedure Card_RunModalWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Manual Subscribers";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        Page.RunModal(Page::"OVHP Card", RunRow);
+        Observer.Observe('OpenLog', Got.Get('OpenLog'));
+        Observer.Observe('GetRecordLog', Got.Get('GetRecordLog'));
+        Observer.Observe('LocalProcLog', Got.Get('LocalProcLog'));
+        Observer.Observe('GlobalsLog', Got.Get('GlobalsLog'));
+        Observer.Observe('ManualLog', Got.Get('ManualLog'));
+        Observer.Observe('ActionLog', Got.Get('ActionLog'));
+        UnbindSubscription(Subscribers);
+        Observer.Expect('OpenLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;M7 read:7|7>7|7;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('LocalProcLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GlobalsLog', 'GM written:Q|1~R|2>2|2;GW written:Q|1~R|2>Third|2');
+        Observer.Expect('ManualLog', 'M ignored Yes:1|1;M written:Q|1~R|2>2|2;W written:Q|1~R|2>Third|2');
+        Observer.Expect('ActionLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunCard')]
+    procedure Card_RunPageHandlerWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Manual Subscribers";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        Page.Run(Page::"OVHP Card", RunRow);
+        Observer.Observe('OpenLog', Got.Get('OpenLog'));
+        Observer.Observe('GetRecordLog', Got.Get('GetRecordLog'));
+        Observer.Observe('LocalProcLog', Got.Get('LocalProcLog'));
+        Observer.Observe('GlobalsLog', Got.Get('GlobalsLog'));
+        Observer.Observe('ManualLog', Got.Get('ManualLog'));
+        Observer.Observe('ActionLog', Got.Get('ActionLog'));
+        UnbindSubscription(Subscribers);
+        Observer.Expect('OpenLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;M7 read:7|7>7|7;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('LocalProcLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GlobalsLog', 'GM written:Q|1~R|2>2|2;GW written:Q|1~R|2>Third|2');
+        Observer.Expect('ManualLog', 'M ignored Yes:1|1;M written:Q|1~R|2>2|2;W written:Q|1~R|2>Third|2');
+        Observer.Expect('ActionLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ManualCard_RunTrapWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Manual Card Subscribers";
+        MCard: TestPage "OVHP Manual Card";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        MCard.Trap();
+        Page.Run(Page::"OVHP Manual Card", RunRow);
+        MCard.Raise.Invoke();
+        Observer.Observe('OpenLog', MCard.OpenLog.Value());
+        Observer.Observe('GetRecordLog', MCard.GetRecordLog.Value());
+        Observer.Observe('ActionLog', MCard.ActionLog.Value());
+        MCard.Close();
+        UnbindSubscription(Subscribers);
+        Observer.Expect('OpenLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('ActionLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalManualCard')]
+    procedure ManualCard_RunModalWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Manual Card Subscribers";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        Page.RunModal(Page::"OVHP Manual Card", RunRow);
+        Observer.Observe('OpenLog', Got.Get('OpenLog'));
+        Observer.Observe('GetRecordLog', Got.Get('GetRecordLog'));
+        Observer.Observe('ActionLog', Got.Get('ActionLog'));
+        UnbindSubscription(Subscribers);
+        Observer.Expect('OpenLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('ActionLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunManualCard')]
+    procedure ManualCard_RunPageHandlerWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Manual Card Subscribers";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        Page.Run(Page::"OVHP Manual Card", RunRow);
+        Observer.Observe('OpenLog', Got.Get('OpenLog'));
+        Observer.Observe('GetRecordLog', Got.Get('GetRecordLog'));
+        Observer.Observe('ActionLog', Got.Get('ActionLog'));
+        UnbindSubscription(Subscribers);
+        Observer.Expect('OpenLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Expect('ActionLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Load_RunTrapWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Load Subscribers";
+        Load: TestPage "OVHP Load";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        Load.Trap();
+        Page.Run(Page::"OVHP Load", RunRow);
+        Observer.Observe('LoadLog', Load.LoadLog.Value());
+        Load.Close();
+        UnbindSubscription(Subscribers);
+        Observer.Expect('LoadLog', '3|3 amount=Balance at Date');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ModalLoad')]
+    procedure Load_RunModalWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Load Subscribers";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        Page.RunModal(Page::"OVHP Load", RunRow);
+        Observer.Observe('LoadLog', Got.Get('LoadLog'));
+        UnbindSubscription(Subscribers);
+        Observer.Expect('LoadLog', '3|3 amount=Balance at Date');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunLoad')]
+    procedure Load_RunPageHandlerWithRecord_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Load Subscribers";
+    begin
+        Initialize();
+        BindSubscription(Subscribers);
+        Page.Run(Page::"OVHP Load", RunRow);
+        Observer.Observe('LoadLog', Got.Get('LoadLog'));
+        UnbindSubscription(Subscribers);
+        Observer.Expect('LoadLog', '3|3 amount=Balance at Date');
+        Observer.Verify();
+    end;
+    [Test]
+    procedure Card_OpenView_Next_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "OVHP Row";
+        Card: TestPage "OVHP Card";
+    begin
+        Initialize();
+        Row.Id := 2;
+        Row.Insert();
+        Card.OpenView();
+        Card.First();
+        Card.Next();
+        Observer.Observe('Id', Card.Id.Value());
+        Observer.Observe('GetRecordId', Card.GetRecordId.Value());
+        Observer.Observe('GetRecordLog', Card.GetRecordLog.Value());
+        Card.Close();
+        Observer.Expect('Id', '2');
+        Observer.Expect('GetRecordId', '2');
+        Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ManualCard_OpenView_Next_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        Subscribers: Codeunit "OVHP Manual Card Subscribers";
+        Row: Record "OVHP Row";
+        MCard: TestPage "OVHP Manual Card";
+    begin
+        Initialize();
+        Row.Id := 2;
+        Row.Insert();
+        BindSubscription(Subscribers);
+        MCard.OpenView();
+        MCard.First();
+        MCard.Next();
+        Observer.Observe('Id', MCard.Id.Value());
+        Observer.Observe('GetRecordId', MCard.GetRecordId.Value());
+        Observer.Observe('GetRecordLog', MCard.GetRecordLog.Value());
+        MCard.Close();
+        UnbindSubscription(Subscribers);
+        Observer.Expect('Id', '2');
+        Observer.Expect('GetRecordId', '2');
+        Observer.Expect('GetRecordLog', 'M ignored Yes:1|1;M read:Q|1>1|1;M written:Q|1~R|2>2|2;W ignored Yes:Second|1;W read:Q|1>Second|1;W written:Q|1~R|2>Third|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MoreCard_CallerWithFiveMembers_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        More: TestPage "OVHP More Card";
+    begin
+        Initialize();
+        More.OpenView();
+        Observer.Observe('FiveMembersLog', More.FiveMembersLog.Value());
+        More.Close();
+        Observer.Expect('FiveMembersLog', 'V5 read:3|3>D|3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MoreCard_MemberlessCallersHolding0And100_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        More: TestPage "OVHP More Card";
+    begin
+        Initialize();
+        More.OpenView();
+        Observer.Observe('MemberlessLog', More.MemberlessLog.Value());
+        More.Close();
+        Observer.Expect('MemberlessLog', 'M0 read:P|0>0|0;M100 read:100|100>100|100');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MoreCard_SubscriberStoresTheInteger0_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        More: TestPage "OVHP More Card";
+    begin
+        Initialize();
+        More.OpenView();
+        Observer.Observe('ZeroLog', More.ZeroLog.Value());
+        More.Close();
+        Observer.Expect('ZeroLog', 'M zero:P|0>0|0;W zero:P|0>First|0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MoreCard_TwoSubscribersOnOneEvent_Heard()
+    var
+        Observer: Codeunit "Probe Observer";
+        More: TestPage "OVHP More Card";
+    begin
+        Initialize();
+        More.OpenView();
+        Observer.Observe('TwiceLog', More.TwiceLog.Value());
+        More.Close();
+        Observer.Expect('TwiceLog', 'M twice:R|2>2|2;W twice:R|2>Third|2');
+        Observer.Verify();
+    end;
 }
 
 // The repro's shape of al-runner issue 9838: an action calls a local procedure of the Card without parameters, which
@@ -1214,5 +1526,119 @@ codeunit 79067 "OVHP Action Card Subscribers"
         Seen := Format(Value) + '|' + Format(Value, 0, 2);
         Value := Value::R;
         Seen += '~' + Format(Value) + '|' + Format(Value, 0, 2);
+    end;
+}
+
+
+// More callers and subscribers on a Card (review of #1798): a caller A,B,C,D,E holding D, memberless callers holding 0 and
+// 100, a subscriber that stores the Integer 0, and two subscribers on one event (one ignores the Option, one stores R),
+// raised from OnOpenPage and heard by static subscribers; one field, and one test, per claim.
+page 79068 "OVHP More Card"
+{
+    PageType = Card;
+    SourceTable = "OVHP Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(FiveMembersLog; FiveMembersLog) { ApplicationArea = All; Editable = false; }
+            field(MemberlessLog; MemberlessLog) { ApplicationArea = All; Editable = false; }
+            field(ZeroLog; ZeroLog) { ApplicationArea = All; Editable = false; }
+            field(TwiceLog; TwiceLog) { ApplicationArea = All; Editable = false; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        V5: Option A,B,C,D,E;
+        M0: Option;
+        M100: Option;
+        MZero: Option;
+        WZero: Option First,Second,Third;
+        MTwice: Option;
+        WTwice: Option First,Second,Third;
+        Seen: Text;
+    begin
+        V5 := V5::D;
+        Seen := '';
+        OnMoreRead(V5, Seen);
+        FiveMembersLog := 'V5 read:' + Seen + '>' + Format(V5) + '|' + Format(V5, 0, 2);
+        M0 := 0;
+        Seen := '';
+        OnMoreRead(M0, Seen);
+        MemberlessLog := 'M0 read:' + Seen + '>' + Format(M0) + '|' + Format(M0, 0, 2) + ';';
+        M100 := 100;
+        Seen := '';
+        OnMoreRead(M100, Seen);
+        MemberlessLog += 'M100 read:' + Seen + '>' + Format(M100) + '|' + Format(M100, 0, 2);
+        MZero := 1;
+        Seen := '';
+        OnMoreZero(MZero, Seen);
+        ZeroLog := 'M zero:' + Seen + '>' + Format(MZero) + '|' + Format(MZero, 0, 2) + ';';
+        WZero := WZero::Second;
+        Seen := '';
+        OnMoreZero(WZero, Seen);
+        ZeroLog += 'W zero:' + Seen + '>' + Format(WZero) + '|' + Format(WZero, 0, 2);
+        MTwice := 1;
+        Seen := '';
+        OnMoreTwice(MTwice, Seen);
+        TwiceLog := 'M twice:' + Seen + '>' + Format(MTwice) + '|' + Format(MTwice, 0, 2) + ';';
+        WTwice := WTwice::Second;
+        Seen := '';
+        OnMoreTwice(WTwice, Seen);
+        TwiceLog += 'W twice:' + Seen + '>' + Format(WTwice) + '|' + Format(WTwice, 0, 2);
+    end;
+
+    var
+        FiveMembersLog: Text;
+        MemberlessLog: Text;
+        ZeroLog: Text;
+        TwiceLog: Text;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnMoreRead(var Value: Option P,Q,R; var Seen: Text)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnMoreZero(var Value: Option P,Q,R; var Seen: Text)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnMoreTwice(var Value: Option P,Q,R; var Seen: Text)
+    begin
+    end;
+}
+
+codeunit 79069 "OVHP More Card Subscribers"
+{
+    [EventSubscriber(ObjectType::Page, Page::"OVHP More Card", 'OnMoreRead', '', false, false)]
+    local procedure HandleRead(var Value: Option P,Q,R; var Seen: Text)
+    begin
+        Seen := Format(Value) + '|' + Format(Value, 0, 2);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"OVHP More Card", 'OnMoreZero', '', false, false)]
+    local procedure HandleZero(var Value: Option P,Q,R; var Seen: Text)
+    begin
+        Value := 0;
+        Seen := Format(Value) + '|' + Format(Value, 0, 2);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"OVHP More Card", 'OnMoreTwice', '', false, false)]
+    local procedure HandleTwiceIgnored()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"OVHP More Card", 'OnMoreTwice', '', false, false)]
+    local procedure HandleTwiceWritten(var Value: Option P,Q,R; var Seen: Text)
+    begin
+        Value := Value::R;
+        Seen := Format(Value) + '|' + Format(Value, 0, 2);
     end;
 }

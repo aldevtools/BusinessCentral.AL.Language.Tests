@@ -6,7 +6,7 @@
 // extended: Standard Text (by B, C, D and the main app), Warehouse Class (by B and the main app), Special Equipment (by B, D
 // and the main app).
 
-tableextension 78175 "XD XRM Multi3 Ext" extends "XA XRM Multi3"
+tableextension 81795 "XD XRM Multi3 Ext" extends "XA XRM Multi3"
 {
     trigger OnBeforeInsert()
     begin
@@ -72,7 +72,7 @@ tableextension 78175 "XD XRM Multi3 Ext" extends "XA XRM Multi3"
     end;
 }
 
-tableextension 78176 "XD XRM Multi4 Ext" extends "XA XRM Multi4"
+tableextension 81796 "XD XRM Multi4 Ext" extends "XA XRM Multi4"
 {
     trigger OnBeforeInsert()
     begin
@@ -138,7 +138,7 @@ tableextension 78176 "XD XRM Multi4 Ext" extends "XA XRM Multi4"
     end;
 }
 
-tableextension 78177 "XD XRM StdText Ext" extends "Standard Text"
+tableextension 81797 "XD XRM StdText Ext" extends "Standard Text"
 {
     trigger OnBeforeInsert()
     begin
@@ -204,7 +204,7 @@ tableextension 78177 "XD XRM StdText Ext" extends "Standard Text"
     end;
 }
 
-tableextension 78178 "XD XRM SpecEquip Ext" extends "Special Equipment"
+tableextension 81798 "XD XRM SpecEquip Ext" extends "Special Equipment"
 {
     trigger OnBeforeInsert()
     begin
@@ -270,3 +270,43 @@ tableextension 78178 "XD XRM SpecEquip Ext" extends "Special Equipment"
     end;
 }
 
+
+tableextension 81806 "XD XRM Order Ext" extends "XA XRM Order"
+{
+    trigger OnBeforeInsert()
+    begin
+        LogTrigger('D.BI');
+    end;
+
+    trigger OnInsert()
+    begin
+        LogTrigger('D.I');
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        LogTrigger('D.AI');
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        LogTrigger('D.BD');
+    end;
+
+    trigger OnDelete()
+    begin
+        LogTrigger('D.D');
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        LogTrigger('D.AD');
+    end;
+
+    local procedure LogTrigger(TriggerName: Text)
+    var
+        Log: Codeunit "XA XRM Log";
+    begin
+        Log.Add(TriggerName + ' x=' + xRec.Name);
+    end;
+}

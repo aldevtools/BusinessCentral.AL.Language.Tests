@@ -3,15 +3,15 @@
 // Objects of XRecMsMultiCustTests.al (al-runner issues 6924, 9180, 9206): a table extension of Base Application's Customer.
 // local object: the extension's triggers that read xRec are the thing under test; Customer itself is only written inside the
 // tests (the test runner rolls the rows back).
-// - "LT XRM Cust Ext" (78140): every insert and delete trigger logs Rec and xRec ("No."/Name/"Invoice Disc. Code"), the same
+// - "LT XRM Cust Ext" (81760): every insert and delete trigger logs Rec and xRec ("No."/Name/"Invoice Disc. Code"), the same
 //   read in a local procedure (lp) and Rec.ReadXRec(), a procedure of this extension (rp). It writes in its OnBeforeInsert and
 //   OnBeforeDelete in the modes extwrite (Rec.Name), assign (xRec := Rec) and xwrite (xRec.Name).
-// - "LT XRM Cust Card" (78143): a card page on Customer for TestPage.OpenNew.
-// - "LT XRM Cust Log" (78141, SingleInstance): used only by test codeunit "LT XRM Cust Tests".
-// - "LT XRM Cust Subs" (78142): OnBefore/OnAfter InsertEvent and DeleteEvent subscribers, and a subscriber of Customer's
+// - "LT XRM Cust Card" (81763): a card page on Customer for TestPage.OpenNew.
+// - "LT XRM Cust Log" (81761, SingleInstance): used only by test codeunit "LT XRM Cust Tests".
+// - "LT XRM Cust Subs" (81762): OnBefore/OnAfter InsertEvent and DeleteEvent subscribers, and a subscriber of Customer's
 //   OnAfterOnInsert(var Customer; xCustomer), raised at the end of Customer's own OnInsert with the table trigger's xRec.
 
-tableextension 78140 "LT XRM Cust Ext" extends Customer
+tableextension 81760 "LT XRM Cust Ext" extends Customer
 {
     trigger OnBeforeInsert()
     begin
@@ -100,7 +100,7 @@ tableextension 78140 "LT XRM Cust Ext" extends Customer
     end;
 }
 
-page 78143 "LT XRM Cust Card"
+page 81763 "LT XRM Cust Card"
 {
     PageType = Card;
     SourceTable = Customer;
@@ -118,7 +118,7 @@ page 78143 "LT XRM Cust Card"
     }
 }
 
-codeunit 78141 "LT XRM Cust Log"
+codeunit 81761 "LT XRM Cust Log"
 {
     SingleInstance = true;
 
@@ -189,7 +189,7 @@ codeunit 78141 "LT XRM Cust Log"
     end;
 }
 
-codeunit 78142 "LT XRM Cust Subs"
+codeunit 81762 "LT XRM Cust Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::Customer, 'OnBeforeInsertEvent', '', false, false)]
     local procedure SBI(var Rec: Record Customer; RunTrigger: Boolean)

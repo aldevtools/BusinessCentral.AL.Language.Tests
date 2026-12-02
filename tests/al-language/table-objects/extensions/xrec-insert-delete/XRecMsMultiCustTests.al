@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects in XRecMsMultiCustObjects.al (78140-78143); Base Application table Customer
+// Fixtures used: Probe Observer (69160); own objects in XRecMsMultiCustObjects.al (81760-81763); Base Application table Customer
 //   (rows XRM1 to XRM5 only, written inside the tests)
 // Probe (al-runner issues 6924, 9180, 9206): what xRec holds in the insert and delete triggers of a table extension of a Microsoft
 //   table (Base Application's Customer), in a local procedure of the extension (lp), in a procedure of the extension the triggers
@@ -19,7 +19,7 @@
 //   DisableWriteInsideTryFunctions, so the write is an error before any trigger runs); Modify and Rename (other probes).
 // BC versions: 27, 28, 29
 
-codeunit 78144 "LT XRM Cust Tests"
+codeunit 81764 "LT XRM Cust Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
