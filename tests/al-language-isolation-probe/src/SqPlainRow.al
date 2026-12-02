@@ -21,32 +21,34 @@ namespace ALLanguage.IsolationProbe;
 // Scope: NumberSequence.Insert / Restart / Delete / Next / Exists / Current, Commit(), the rollback of a failed test and of
 // the end of a test codeunit.
 // Fixtures used: SqPlainRowFixture.al ("LT SQP Log" keeps each cell's sequence names for the later reading).
-// Probe: measured on local BC on Linux (the corpus CI setup), BC 27.5, 28.5 and 29.0, under Microsoft's Test Runner -
-// Isol. Codeunit (130450) only, as a standalone app first, then as this file; the same readings on all three versions.
-// Runners 61301 and 61300 and BC on Windows are NOT measured: the first Windows nightly run is their evidence, and the
-// expected strings may differ there (under 61300 the readers fail and their messages carry what was seen). Not read
-// later: EG (its codeunit runs a page with a handler; the local tool runs such a codeunit in a session of its own).
+// Probe: measured under Microsoft's Test Runner - Isol. Codeunit (130450) only, on BC 27.5, 28.5 and 29.0 (the same
+// readings on all three versions), on two platforms:
+// - local BC on Linux (the corpus CI setup), as a standalone app first, then as this file;
+// - BC on Windows (remote containers), this app, runner 130450 called through Test Suite Mgt. in one API session
+//   (discovery pass, then the run). That route cannot open a TestPage, so CK and CM read only on Linux here.
+// The expected strings are the Windows readings: this app runs only in the Windows nightly. Runners 61301 and 61300 are
+// NOT measured (under 61300 the readers fail and their messages carry what was seen). Not read later on Linux: EG (its
+// codeunit runs a page with a handler; the local tool runs such a codeunit in a session of its own).
 //
-// What BC does (local BC on Linux, runner 130450, every cell, every version measured):
-// - Next test of the codeunit, Restart or Delete in the failed test without a Commit(): undone at the end of the failed
-//   test when the failed test wrote a table row, before or after the call (PB3, PB3x, PB3n, PB4, PB4x, PB4n: cur=2, the
-//   row as OnRun left it). Not undone there when the failed test wrote no row, even with a row written in OnRun (PB3o,
-//   PB3z: cur=500; PB4o, PB4z: missing; PB4o keeps its OnRun row).
-// - Next test of the codeunit, a sequence inserted in the failed test without a Commit(): gone with or without the row,
-//   before or after the insert (PC13, PC13x, PC13z).
+// What BC does (runner 130450, every version measured). Linux and Windows agree on every cell except PB3n, PB4n, PC13z:
+// - Next test of the codeunit, Restart or Delete in the failed test without a Commit(), the failed test wrote a table
+//   row: PB3, PB3x, PB4, PB4x: undone at the end of the failed test (cur=2, the row as OnRun left it), both platforms.
+//   PB3n, PB4n (row Insert only in the failed test, OnRun writes no row): Windows: the sequence OnRun made is gone too
+//   (missing); Linux: cur=2.
+// - The failed test wrote no row, with or without a row written in OnRun (PB3o, PB3z: cur=500; PB4o, PB4z: missing;
+//   PB4o keeps its OnRun row): not undone at the end of the failed test, both platforms.
+// - Next test of the codeunit, a sequence inserted in the failed test without a Commit(): gone when the failed test wrote
+//   a row, before or after the insert (PC13, PC13x), both platforms. Without a row (PC13z): Windows keeps it (cur=1, as
+//   the pinned C13 of SqReader.al); Linux: gone.
 // - With a Commit() after the call, the next test sees the sequence and the row as committed (PB1 cur=500 with
 //   restart:500, PB2 both deleted, PS1R, PS2F, PS2G cur=1 with insert:1). MA, EA-EG, CA-CR: the row changes no other
 //   reading of the original cell; it is there exactly when the sequence is.
-// - A later test codeunit finds neither the sequence nor the row in any cell read (all but EG): at the end of the test
-//   codeunit everything a cell made is undone, committed or not, including the sequence its OnRun made (PB cells and the
-//   controls PB3z, PB4z).
-// So on this platform the row changes WHEN a Restart or Delete of the failed test is undone (end of the failed test with
-// a row written in that test, end of the codeunit without it), not WHETHER.
-// - The pinned Windows readings of B3, B4 and C13 (SqReader.al) differ from the controls here: Windows B3 and B4 keep
-//   cur=2 in a later codeunit (here missing), Windows C13 keeps the insert for the next test (here gone). The pinned
-//   SqCommitFail.al and SqReader.al, run unchanged as a standalone app on local BC 28.5 on Linux, read the same as these
-//   controls (B1-B6 later missing, C10, C11, C13 after missing, C2 and D7 after cur=1). That is a platform difference
-//   to confirm on the Windows nightly, not an effect of the row.
+// - A later test codeunit finds neither the sequence nor the row in any cell read, both platforms: at the end of the
+//   test codeunit everything a cell made is undone, committed or not, including the sequence its OnRun made.
+// - The pinned SqCommitFail.al and SqReader.al pass unchanged on the same Windows route (27.5, 28.5, 29.0). Run as a
+//   standalone app on local BC 28.5 on Linux they read differently (B1-B6 later missing, C10, C11, C13 after missing,
+//   C2 and D7 after cur=1). Open: a BC-on-Linux difference, or the test runner setup (the Windows route runs a
+//   discovery pass in the same session first). The Windows nightly is the reference.
 
 // MA: new sequence: helper and every mixed kind, Commit, Record write, then the test fails.
 // MAa: Initialize only.
@@ -2820,7 +2822,7 @@ codeunit 55881 "LT SQP PB3n"
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
         Seq.Remember('PB3n', Name(), '', false);
-        if Actual <> 'onrun=cur=2 | name=cur=2 | plain=none | next=3 | name after=cur=3' then
+        if Actual <> 'onrun=cur=2 | name=missing | plain=none | next=missing | name after=missing' then
             Error('OBSERVE %1: %2', 'PB3n', Actual);
     end;
 
@@ -2930,7 +2932,7 @@ codeunit 55883 "LT SQP PB4n"
         Actual += ' | name=' + Seq.State(Name()) + ' | plain=' + Seq.Plain(Name());
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
         Seq.Remember('PB4n', Name(), '', false);
-        if Actual <> 'onrun=cur=2 | name=cur=2 | plain=none | next=3 | name after=cur=3' then
+        if Actual <> 'onrun=cur=2 | name=missing | plain=none | next=missing | name after=missing' then
             Error('OBSERVE %1: %2', 'PB4n', Actual);
     end;
 
@@ -3131,7 +3133,7 @@ codeunit 55887 "LT SQP PC13z"
         Actual := 'name=' + Seq.State(Name());
         Actual += ' | next=' + Seq.NextAbs(Name()) + ' | name after=' + Seq.State(Name());
         Seq.RememberSeqOnly('PC13z', Name());
-        if Actual <> 'name=missing | next=missing | name after=missing' then
+        if Actual <> 'name=cur=1 | next=2 | name after=cur=2' then
             Error('OBSERVE %1: %2', 'PC13z', Actual);
     end;
 
