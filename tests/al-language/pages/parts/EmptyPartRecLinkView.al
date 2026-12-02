@@ -13,7 +13,8 @@
 //   stored source table, InsertAllowed = false against the default; read by an action of the part invoked through the TestPart, by
 //   an action of the host that calls a procedure of the part, and by the part's OnAfterGetCurrRecord; the host a Card or a Document,
 //   opened by OpenView, OpenEdit, OpenNew, or run by Page.Run with SetTableView and SetRecord behind TestPage.Trap, and moved by
-//   GoToRecord.
+//   GoToRecord; the part in the content area or the FactBoxes area; a SourceTableView const and a link const on the same key field,
+//   of the same value and of another value.
 // BC versions: 27-29
 
 table 76170 "PG EPV Head"
@@ -1224,6 +1225,230 @@ page 76193 "PG EPV Document"
     }
 }
 
+// A Card host: the ViewNonKey part as a FactBox.
+page 76199 "PG EPV Card Box ViewNonKey"
+{
+    PageType = Card;
+    SourceTable = "PG EPV Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "PG EPV Part View Temp")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No."), "Show Line" = const(true);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadBox)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG EPV Log";
+                begin
+                    Log.AddProc(CurrPage.Box.Page.RecText());
+                end;
+            }
+        }
+    }
+}
+
+// A Card host: the KeyView part as a FactBox.
+page 76209 "PG EPV Card Box KeyView"
+{
+    PageType = Card;
+    SourceTable = "PG EPV Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "PG EPV Part KeyView Temp")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadBox)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG EPV Log";
+                begin
+                    Log.AddProc(CurrPage.Box.Page.RecText());
+                end;
+            }
+        }
+    }
+}
+
+// A Card host: the NonKeyField link on a FactBox.
+page 76210 "PG EPV Card Box NonKeyField"
+{
+    PageType = Card;
+    SourceTable = "PG EPV Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Box; "PG EPV Part Temp")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No."), Kind = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadBox)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG EPV Log";
+                begin
+                    Log.AddProc(CurrPage.Box.Page.RecText());
+                end;
+            }
+        }
+    }
+}
+
+// A Card host: a SourceTableView const on the second key field, linked by the first and by a const of the same value on the second.
+page 76211 "PG EPV Card KeyViewLinkSame"
+{
+    PageType = Card;
+    SourceTable = "PG EPV Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Box; "PG EPV Part KeyView Temp")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No."), Line = const(7);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadBox)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG EPV Log";
+                begin
+                    Log.AddProc(CurrPage.Box.Page.RecText());
+                end;
+            }
+        }
+    }
+}
+
+// A Card host: a SourceTableView const on the second key field, linked by the first and by a const of another value on the second.
+page 76212 "PG EPV Card KeyViewLinkOther"
+{
+    PageType = Card;
+    SourceTable = "PG EPV Head";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+            part(Box; "PG EPV Part KeyView Temp")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No."), Line = const(3);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadBox)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                var
+                    Log: Codeunit "PG EPV Log";
+                begin
+                    Log.AddProc(CurrPage.Box.Page.RecText());
+                end;
+            }
+        }
+    }
+}
+
 codeunit 76181 "PG EPV Log"
 {
     SingleInstance = true;
@@ -2112,6 +2337,231 @@ codeunit 76194 "PG EPV Tests"
         Doc.Close();
         Observer.Observe('action', Log.ActionLog());
         Observer.Expect('action', 'act=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxViewNonKey_OpenView_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box ViewNonKey";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxViewNonKey_OpenEdit_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box ViewNonKey";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxViewNonKey_OpenView_HostActionReadsPartRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box ViewNonKey";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.ReadBox.Invoke();
+        Card.Close();
+        Observer.Observe('proc', Log.ProcLog());
+        Observer.Expect('proc', 'proc=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxKeyView_OpenView_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box KeyView";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/7/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxKeyView_OpenEdit_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box KeyView";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/7/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxKeyView_OpenView_HostActionReadsPartRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box KeyView";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.ReadBox.Invoke();
+        Card.Close();
+        Observer.Observe('proc', Log.ProcLog());
+        Observer.Expect('proc', 'proc=A/7/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxNonKeyField_OpenView_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box NonKeyField";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxNonKeyField_OpenEdit_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box NonKeyField";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_BoxNonKeyField_OpenView_HostActionReadsPartRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card Box NonKeyField";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.ReadBox.Invoke();
+        Card.Close();
+        Observer.Observe('proc', Log.ProcLog());
+        Observer.Expect('proc', 'proc=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_KeyViewLinkSame_OpenView_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card KeyViewLinkSame";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/7/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_KeyViewLinkSame_OpenEdit_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card KeyViewLinkSame";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/7/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_KeyViewLinkSame_OpenView_HostActionReadsPartRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card KeyViewLinkSame";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.ReadBox.Invoke();
+        Card.Close();
+        Observer.Observe('proc', Log.ProcLog());
+        Observer.Expect('proc', 'proc=A/7/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_KeyViewLinkOther_OpenView_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card KeyViewLinkOther";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_KeyViewLinkOther_OpenEdit_PartActionReadsRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card KeyViewLinkOther";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Box.ReadRec.Invoke();
+        Card.Close();
+        Observer.Observe('action', Log.ActionLog());
+        Observer.Expect('action', 'act=A/0/false/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmptyPart_KeyViewLinkOther_OpenView_HostActionReadsPartRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "PG EPV Card KeyViewLinkOther";
+    begin
+        Initialize();
+        Card.OpenView();
+        Card.ReadBox.Invoke();
+        Card.Close();
+        Observer.Observe('proc', Log.ProcLog());
+        Observer.Expect('proc', 'proc=A/0/false/');
         Observer.Verify();
     end;
 
