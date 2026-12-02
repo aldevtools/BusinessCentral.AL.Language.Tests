@@ -178,21 +178,25 @@ codeunit 97416 "LT WSU GetUrl Tests"
     var
         Cells: Codeunit "LT WSU GetUrl Cells";
         More: Codeunit "LT WSU GetUrl More";
+        Lf: Text[1];
+        Cr: Text[1];
         Start: Integer;
         Rest: Text;
         Stop: Integer;
     begin
+        Lf[1] := 10;
+        Cr[1] := 13;
         if Everything = '' then begin
             More.InsertServiceRow();
-            Everything := Chr(10) + Cells.All() + More.All();
+            Everything := Lf + Cells.All() + More.All();
         end;
-        Start := StrPos(Everything, Chr(10) + Name + '=');
+        Start := StrPos(Everything, Lf + Name + '=');
         if Start = 0 then
             Error('No cell %1', Name);
         Rest := CopyStr(Everything, Start + StrLen(Name) + 2);
-        Stop := StrPos(Rest, Chr(13));
-        if (StrPos(Rest, Chr(10)) > 0) and ((Stop = 0) or (StrPos(Rest, Chr(10)) < Stop)) then
-            Stop := StrPos(Rest, Chr(10));
+        Stop := StrPos(Rest, Cr);
+        if (StrPos(Rest, Lf) > 0) and ((Stop = 0) or (StrPos(Rest, Lf) < Stop)) then
+            Stop := StrPos(Rest, Lf);
         if Stop > 0 then
             Rest := CopyStr(Rest, 1, Stop - 1);
         exit(Rest);
