@@ -1029,7 +1029,8 @@ jobs:
             @{ runner = '61301'; range = '79520..79589'; out = 'xunit-sequence-mixed-codeunit.xml' },
             @{ runner = '61300'; range = '79520..79589'; out = 'xunit-sequence-mixed-function.xml' },
             # Plain-row premise check (55800..55899, SqPlainRow.al; al-runner #9473): copies of the sequence cells with a plain
-            # table row next to each sequence call; each cell codeunit asserts its own readings; tests b fail on purpose.
+            # table row next to each sequence call; each cell codeunit asserts what its next test reads, "LT SQP Reader" (55899)
+            # what a later test codeunit reads; the tests that say "fails on purpose" fail on purpose.
             @{ runner = '130450'; range = '55800..55899'; out = 'xunit-sequence-plainrow-130450.xml' },
             @{ runner = '61301'; range = '55800..55899'; out = 'xunit-sequence-plainrow-codeunit.xml' },
             @{ runner = '61300'; range = '55800..55899'; out = 'xunit-sequence-plainrow-function.xml' },
