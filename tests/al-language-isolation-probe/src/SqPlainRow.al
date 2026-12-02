@@ -26,24 +26,26 @@ namespace ALLanguage.IsolationProbe;
 // - local BC on Linux (the corpus CI setup), as a standalone app first, then as this file;
 // - BC on Windows (remote containers), this app, runner 130450 called through Test Suite Mgt. in one API session
 //   (discovery pass, then the run). That route cannot open a TestPage, so CK and CM read only on Linux here.
+// CK and CM assert the Linux reading. Three other cells differ between Linux and Windows, so the Windows nightly gives the
+// first Windows reading of CK and CM and it may differ.
 // The expected strings are the Windows readings: this app runs only in the Windows nightly. Runners 61301 and 61300 are
 // NOT measured (under 61300 the readers fail and their messages carry what was seen). Not read later on Linux: EG (its
 // codeunit runs a page with a handler; the local tool runs such a codeunit in a session of its own).
 //
-// What BC does (runner 130450, every version measured). Linux and Windows agree on every cell except PB3n, PB4n, PC13z:
+// What BC does (runner 130450, every version measured). Linux and Windows agree on every cell except PB3n, PB4n, PC13z and the named exceptions CK and CM (no Windows reading yet) and EG (no later reading on Linux):
 // - Next test of the codeunit, Restart or Delete in the failed test without a Commit(), the failed test wrote a table
-//   row: PB3, PB3x, PB4, PB4x: undone at the end of the failed test (cur=2, the row as OnRun left it), both platforms.
+//   row: PB3, PB3x, PB4, PB4x: undone at the end of the failed test (cur=2, the row as OnRun left it), on Linux and Windows.
 //   PB3n, PB4n (row Insert only in the failed test, OnRun writes no row): Windows: the sequence OnRun made is gone too
 //   (missing); Linux: cur=2.
 // - The failed test wrote no row, with or without a row written in OnRun (PB3o, PB3z: cur=500; PB4o, PB4z: missing;
-//   PB4o keeps its OnRun row): not undone at the end of the failed test, both platforms.
+//   PB4o keeps its OnRun row): not undone at the end of the failed test, on Linux and Windows.
 // - Next test of the codeunit, a sequence inserted in the failed test without a Commit(): gone when the failed test wrote
-//   a row, before or after the insert (PC13, PC13x), both platforms. Without a row (PC13z): Windows keeps it (cur=1, as
+//   a row, before or after the insert (PC13, PC13x), on Linux and Windows. Without a row (PC13z): Windows keeps it (cur=1, as
 //   the pinned C13 of SqReader.al); Linux: gone.
 // - With a Commit() after the call, the next test sees the sequence and the row as committed (PB1 cur=500 with
 //   restart:500, PB2 both deleted, PS1R, PS2F, PS2G cur=1 with insert:1). MA, EA-EG, CA-CR: the row changes no other
 //   reading of the original cell; it is there exactly when the sequence is.
-// - A later test codeunit finds neither the sequence nor the row in any cell read, both platforms: at the end of the
+// - A later test codeunit finds neither the sequence nor the row in any cell read (not EG on Linux, where it is not read later; CK and CM have no Windows reading yet): at the end of the
 //   test codeunit everything a cell made is undone, committed or not, including the sequence its OnRun made.
 // - The pinned SqCommitFail.al and SqReader.al pass unchanged on the same Windows route (27.5, 28.5, 29.0). Run as a
 //   standalone app on local BC 28.5 on Linux they read differently (B1-B6 later missing, C10, C11, C13 after missing,
