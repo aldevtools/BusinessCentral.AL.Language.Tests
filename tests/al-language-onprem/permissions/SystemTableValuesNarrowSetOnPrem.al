@@ -25,6 +25,10 @@
 //     13 2000000199 Webhook Subscription
 //     14 2000000228 Report Settings Override
 //     15 2000000293 MCP Configuration Tool
+// Facts (BC 29.0.54011.57673, BC on Linux):
+//   - Every table of this file reads the same under the narrow set and under the granting set: the same IsEmpty, the same
+//     FindFirst result and the same RecordId found ('same').
+//   Asserted from those readings on every version.
 // BC versions: 27, 28, 29
 
 // local object: Read on every system table of this file, and the own table.
@@ -78,7 +82,22 @@ codeunit 98005 "LT SV Values OnPrem"
         ValuesCase(Observer, 't199', 13);
         ValuesCase(Observer, 't228', 14);
         ValuesCase(Observer, 't293', 15);
-        Observer.Finish();
+        Observer.Expect('t095', 'same');
+        Observer.Expect('t096', 'same');
+        Observer.Expect('t098', 'same');
+        Observer.Expect('t114', 'same');
+        Observer.Expect('t115', 'same');
+        Observer.Expect('t130', 'same');
+        Observer.Expect('t135', 'same');
+        Observer.Expect('t146', 'same');
+        Observer.Expect('t157', 'same');
+        Observer.Expect('t170', 'same');
+        Observer.Expect('t187', 'same');
+        Observer.Expect('t194', 'same');
+        Observer.Expect('t199', 'same');
+        Observer.Expect('t228', 'same');
+        Observer.Expect('t293', 'same');
+        Observer.Verify();
     end;
 
     local procedure ValuesCase(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer)

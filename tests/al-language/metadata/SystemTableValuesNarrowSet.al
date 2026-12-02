@@ -50,6 +50,14 @@
 //     38 2000000280 XmlPort Metadata
 //     39 2000000288 Code Coverage Test Lookup
 //     40 2000000289 Code Coverage Tests Run
+// Facts (BC 29.0.54011.57673, BC on Linux):
+//   - Every table of this file reads the same under the narrow set and under the granting set: the same IsEmpty, the same
+//     FindFirst result and the same RecordId found ('same').
+//   - (b) With the default TestPermissions and no Permissions Mock, the reads of User go through ('LT SV ok').
+//   - (c) With the narrow set and a second assigned set that grants Read on Tenant Media, the reads of User are still denied
+//     (DB:ClientReadDenied, 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: <app name>)'),
+//     and the read of Tenant Media goes through: the second set adds its grant and nothing more.
+//   Asserted from those readings on every version.
 // BC versions: 27, 28, 29
 
 // local object: the own table the narrow sets grant, so a set grants something besides the system tables.
@@ -190,7 +198,47 @@ codeunit 75494 "LT SV Values"
         Mock.ClearAssignments();
         if not WasStarted then
             Mock.Stop();
-        Observer.Finish();
+        Observer.Expect('t004', 'same');
+        Observer.Expect('t005', 'same');
+        Observer.Expect('t026', 'same');
+        Observer.Expect('t039', 'same');
+        Observer.Expect('t049', 'same');
+        Observer.Expect('t050', 'same');
+        Observer.Expect('t053', 'same');
+        Observer.Expect('t058', 'same');
+        Observer.Expect('t063', 'same');
+        Observer.Expect('t068', 'same');
+        Observer.Expect('t078', 'same');
+        Observer.Expect('t132', 'same');
+        Observer.Expect('t136', 'same');
+        Observer.Expect('t137', 'same');
+        Observer.Expect('t138', 'same');
+        Observer.Expect('t139', 'same');
+        Observer.Expect('t140', 'same');
+        Observer.Expect('t141', 'same');
+        Observer.Expect('t142', 'same');
+        Observer.Expect('t165', 'same');
+        Observer.Expect('t166', 'same');
+        Observer.Expect('t167', 'same');
+        Observer.Expect('t178', 'same');
+        Observer.Expect('t189', 'same');
+        Observer.Expect('t196', 'same');
+        Observer.Expect('t201', 'same');
+        Observer.Expect('t203', 'same');
+        Observer.Expect('t205', 'same');
+        Observer.Expect('t211', 'same');
+        Observer.Expect('t232', 'same');
+        Observer.Expect('t234', 'same');
+        Observer.Expect('t237', 'same');
+        Observer.Expect('t238', 'same');
+        Observer.Expect('t250', 'same');
+        Observer.Expect('t252', 'same');
+        Observer.Expect('t253', 'same');
+        Observer.Expect('t255', 'same');
+        Observer.Expect('t280', 'same');
+        Observer.Expect('t288', 'same');
+        Observer.Expect('t289', 'same');
+        Observer.Verify();
     end;
 
     // (c) Two assigned sets: the narrow set, then a second set that grants Read on another system table (Tenant Media); then
@@ -211,7 +259,13 @@ codeunit 75494 "LT SV Values"
         Mock.ClearAssignments();
         if not WasStarted then
             Mock.Stop();
-        Observer.Finish();
+        Observer.Expect('user_isempty|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: AL Language Coverage Tests)');
+        Observer.Expect('user_isempty|code', 'DB:ClientReadDenied');
+        Observer.Expect('user_findfirst|text', 'Sorry, the current permissions prevented the action. (TableData 2000000120 User Read: AL Language Coverage Tests)');
+        Observer.Expect('user_findfirst|code', 'DB:ClientReadDenied');
+        Observer.Expect('tenant_media_isempty|text', 'LT SV ok');
+        Observer.Expect('tenant_media_isempty|code', 'Dialog');
+        Observer.Verify();
     end;
 
     local procedure TwoSetsCase(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer)
@@ -621,7 +675,11 @@ codeunit 75495 "LT SV Default Perms"
         Observer.ObserveError('user_isempty');
         asserterror ReadUser(2);
         Observer.ObserveError('user_findfirst');
-        Observer.Finish();
+        Observer.Expect('user_isempty|text', 'LT SV ok');
+        Observer.Expect('user_isempty|code', 'Dialog');
+        Observer.Expect('user_findfirst|text', 'LT SV ok');
+        Observer.Expect('user_findfirst|code', 'Dialog');
+        Observer.Verify();
     end;
 
     // Ends in the own error 'LT SV ok', so nothing stays.
