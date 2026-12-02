@@ -1962,11 +1962,11 @@ codeunit 79555 "LT SQM XC"
         Actual := 'onrun=' + OnRunState + ' | initialized=' + Format(IsInitialized);
         Initialize();
         Actual += ' | start=' + StartState + ' | changed=' + ChangedState + ' | taken=' + TakenNext;
-        Actual += ' | name=' + Seq.Rel(Name(), Base) + ' | preview=' + Seq.Rel(Seq.PreviewName(Name()), PreviewBase);
+        Actual += ' | name=' + Seq.Rel(Name(), Base) + ' | preview=' + Seq.Rel(Seq.PreviewName(Name()), PreviewRestart());
         Actual += ' | rows=' + Access.Rows() + ' | entries=' + Seq.EntriesRel(Base);
-        Actual += ' | next=' + Seq.NextRel(Name(), Base) + ' | preview next=' + Seq.NextRel(Seq.PreviewName(Name()), PreviewBase);
+        Actual += ' | next=' + Seq.NextRel(Name(), Base) + ' | preview next=' + Seq.NextRel(Seq.PreviewName(Name()), PreviewRestart());
         Actual += ' | name after=' + Seq.Rel(Name(), Base);
-        if Actual <> 'onrun=found,found | initialized=Yes | start=cur=S,cur=S | changed=restart cur=S+6 | taken=S+6 | name=cur=S+6 | preview=cur=S-2000000003 | rows=B1,INIT | entries=S+5,S+6 | next=S+7 | preview next=S-2000000002 | name after=cur=S+7' then
+        if Actual <> 'onrun=found,found | initialized=Yes | start=cur=S,cur=S | changed=restart cur=S+6 | taken=S+6 | name=cur=S+6 | preview=cur=S-1 | rows=B1,INIT | entries=S+5,S+6 | next=S+7 | preview next=S | name after=cur=S+7' then
             Error('OBSERVE %1: %2', Cell, Actual);
     end;
 
@@ -1974,6 +1974,15 @@ codeunit 79555 "LT SQM XC"
     procedure RowCardHandler(var RowCard: TestPage "LT SQM Row Card")
     begin
         RowCard.Close();
+    end;
+
+    // The value the helper restarts the preview sequence at, plus one. The preview readings are relative to it, not to
+    // the sequence's value at the start: a sequence outlives the app's data, so a container that ran this codeunit
+    // before (a run in which XCb stopped at Page.Run, as under a web-service session, leaves the value of the sequence
+    // higher by one per run) starts the codeunit at a higher value, and a reading relative to it moves with it.
+    local procedure PreviewRestart(): BigInteger
+    begin
+        exit(-2000000000);
     end;
 
     local procedure Name(): Text
