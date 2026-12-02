@@ -880,6 +880,11 @@ codeunit 73339 "LT SQH Install"
         Make('LTSQHE4', false);
         Make('LTSQHE5', false);
         Make('LTSQHE1C', false);
+        // Isolated storage keys of IsolatedStorageHubChain30.al (al-runner issue 9815): v0 before any test, outside any test isolation.
+        IsolatedStorage.Set('I30K4C', 'v0', DataScope::Module);
+        IsolatedStorage.Set('I30K5C', 'v0', DataScope::Company);
+        IsolatedStorage.Set('I30K4L', 'v0', DataScope::Module);
+        IsolatedStorage.Set('I30K5L', 'v0', DataScope::Company);
     end;
 
     local procedure Make(Name: Text; CompanyWide: Boolean)
