@@ -44,8 +44,8 @@
 //   - With Read granted, every read goes through.
 //   - SR_Rows reads only the tables that deny: each holds a row, so the denied reads above are measured with rows present. The
 //     tables that let a read through are not read for rows; whether they hold any depends on the database.
-//   CI on 27.5 gave the same answers for the tables its failure texts carried (the texts are cut after about 1,800 characters), so
-//   the cells are asserted on every version.
+//   CI on 27.5 passes every assert of this file, the same answers as 28 and 29, so the cells are asserted on every
+//   version.
 // BC versions: 27, 28, 29
 
 // local object: Read on every system table of this file, and the own table.
