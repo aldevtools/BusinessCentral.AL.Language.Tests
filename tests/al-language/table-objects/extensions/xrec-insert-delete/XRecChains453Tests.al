@@ -41,7 +41,6 @@ codeunit 54360 "LT WXD Chain Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
-    TestIsolation = Function;
 
     var
         Log: Codeunit "LT WXD Log";
@@ -61,6 +60,11 @@ codeunit 54360 "LT WXD Chain Tests"
         Vend.SetFilter("No.", 'XWD*');
         Vend.DeleteAll(false);
         Cont.SetFilter("No.", 'XWD*');
+        Cont.DeleteAll(false);
+        // Insert(true) of a Customer or Vendor creates a contact with the same VAT number, and a passing test keeps it.
+        // A later test with IsHandled false would then get the base duplicate-VAT message.
+        Cont.Reset();
+        Cont.SetFilter("VAT Registration No.", 'OLDVAT|NEWVAT');
         Cont.DeleteAll(false);
         for i := 1 to 3 do
             if not Country.Get('XWD' + Format(i)) then begin
