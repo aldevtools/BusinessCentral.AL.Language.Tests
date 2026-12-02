@@ -12,6 +12,8 @@
 // AllObjInstallColumns.al): the column values of the Table and TableData rows of AllObj and AllObjWithCaption for the tables of A, B and D,
 // two more tables of B and D in a namespace (AllObjInstallNsXb.al, AllObjInstallNsXd.al), two platform tables and a Base Application table.
 // Its tags start with 'col|', so the notes the Y79 test reads (tags that start with the app letter) do not change.
+// Probe also calls CodeunitLookups (al-runner issue 6924, same test file): the "Object Caption" and "Object Name" of the Codeunit rows of
+// AllObjWithCaption for the install codeunits of A, B and D, read through lookup FlowFields of table 94698 and CalcFields. Tags start with 'cu|'.
 // local object: the test asserts which objects of which app AllObj shows during an install.
 
 table 94696 "INS AllObj Inst Log"
@@ -41,6 +43,31 @@ table 94697 "INS AllObj Inst XA Row"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
+// al-runner issue 6924: lookup FlowFields into the Codeunit rows of AllObjWithCaption, as "AIT Test Method Line"."Codeunit Name" of the AI Test
+// Toolkit reads them. The hub only sets "Cu ID" and calls CalcFields; it never inserts a row.
+table 94698 "INS AllObj Inst Cu Lookup"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+        field(2; "Cu ID"; Integer) { }
+        field(3; "Cu Caption"; Text[249])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup(AllObjWithCaption."Object Caption" where("Object Type" = const(Codeunit), "Object ID" = field("Cu ID")));
+        }
+        field(4; "Cu Name"; Text[30])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup(AllObjWithCaption."Object Name" where("Object Type" = const(Codeunit), "Object ID" = field("Cu ID")));
+        }
+    }
+
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
 codeunit 94693 "INS AllObj Inst Hub"
 {
     procedure Probe(App: Text; Phase: Text)
@@ -51,6 +78,7 @@ codeunit 94693 "INS AllObj Inst Hub"
         ProbeApp(App, Phase, 'D', 'e92be076-de11-44ed-895e-17031341df29', 61396, 61395);
         PackageCounts(App, Phase);
         Columns(App, Phase);
+        CodeunitLookups(App, Phase);
     end;
 
     local procedure Note(Tag: Text; Value: Text)
@@ -320,6 +348,49 @@ codeunit 94693 "INS AllObj Inst Hub"
             Result := 'pkg=' + Format(Cap."App Package ID") + ';rt=' + Format(Cap."App Runtime Package ID") + ';app=' + Format(Cap."App ID") +
                 ';findfirst=' + Format(Cap.FindFirst()) + ';count=' + Format(Cap.Count());
         end;
+    end;
+
+    // al-runner issue 6924: the install codeunits of A, B and D, read through the lookup FlowFields of table 94698. Tags: cu|<installing app>|
+    // <phase>|<target app>.
+    procedure CuTargets(var Labels: List of [Text]; var Ids: List of [Integer])
+    begin
+        Labels.Add('A');
+        Ids.Add(94694);
+        Labels.Add('B');
+        Ids.Add(61385);
+        Labels.Add('D');
+        Ids.Add(61395);
+    end;
+
+    local procedure CodeunitLookups(App: Text; Phase: Text)
+    var
+        Labels: List of [Text];
+        Ids: List of [Integer];
+        I: Integer;
+    begin
+        CuTargets(Labels, Ids);
+        for I := 1 to Labels.Count() do
+            Note('cu|' + App + '|' + Phase + '|' + Labels.Get(I), CuDescribe(Ids.Get(I)));
+    end;
+
+    // The FlowField values for codeunit Id; a CalcFields that raises gives 'raised <code>'.
+    procedure CuDescribe(Id: Integer): Text
+    var
+        Result: Text;
+    begin
+        if TryCuDescribe(Id, Result) then
+            exit(Result);
+        exit('raised ' + GetLastErrorCode());
+    end;
+
+    [TryFunction]
+    local procedure TryCuDescribe(Id: Integer; var Result: Text)
+    var
+        Lookup: Record "INS AllObj Inst Cu Lookup";
+    begin
+        Lookup."Cu ID" := Id;
+        Lookup.CalcFields("Cu Caption", "Cu Name");
+        Result := 'caption=' + Lookup."Cu Caption" + ';name=' + Lookup."Cu Name";
     end;
 }
 
