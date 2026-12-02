@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC11: Delete of a committed sequence; Record insert after; B inserts a row, fails. Fixtures: RcFixture.al.
 // A: Delete of the sequence, write after (pre: none); passes, no Commit(). B: write, fail. C: reads.
-codeunit 79381 "LT RC RC11"
+codeunit 79488 "LT RC RC11"
 {
     Subtype = Test;
     TestPermissions = Disabled;

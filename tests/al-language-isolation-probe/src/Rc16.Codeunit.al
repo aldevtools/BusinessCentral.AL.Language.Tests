@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC16: Restart of a committed sequence; no table after; B inserts a row, fails. Fixtures: RcFixture.al.
 // A: Restart of the sequence, none after (pre: none); passes, no Commit(). B: write, fail. C: reads.
-codeunit 79386 "LT RC RC16"
+codeunit 79493 "LT RC RC16"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC8: Record insert before the insert, none after; B inserts a row, fails. Fixtures: RcFixture.al.
 // A: Insert of the sequence, none after (pre: write); passes, no Commit(). B: write, fail. C: reads.
-codeunit 79378 "LT RC RC8"
+codeunit 79485 "LT RC RC8"
 {
     Subtype = Test;
     TestPermissions = Disabled;

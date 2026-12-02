@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC20: Restart of a committed sequence; no table after; a second passing test A2 inserts a row; B inserts a row, fails. Fixtures: RcFixture.al.
 // A: Restart of the sequence, none after (pre: none); passes, no Commit(). B: write, fail. C: reads.
-codeunit 79390 "LT RC RC20"
+codeunit 79497 "LT RC RC20"
 {
     Subtype = Test;
     TestPermissions = Disabled;

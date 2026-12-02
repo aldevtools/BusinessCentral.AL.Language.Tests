@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC13: insert; Record insert after; B inserts a row, then an asserterror, and passes. Fixtures: RcFixture.al.
 // A: Insert of the sequence, write after (pre: none); passes, no Commit(). B: write, assert. C: reads.
-codeunit 79383 "LT RC RC13"
+codeunit 79490 "LT RC RC13"
 {
     Subtype = Test;
     TestPermissions = Disabled;

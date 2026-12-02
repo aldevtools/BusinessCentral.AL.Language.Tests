@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC6: insert; temporary Record insert after; B inserts a row, fails. Fixtures: RcFixture.al.
 // A: Insert of the sequence, temp after (pre: none); passes, no Commit(). B: write, fail. C: reads.
-codeunit 79376 "LT RC RC6"
+codeunit 79483 "LT RC RC6"
 {
     Subtype = Test;
     TestPermissions = Disabled;

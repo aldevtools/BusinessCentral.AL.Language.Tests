@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC3: insert; Record insert after; B reaches no table, fails. Fixtures: RcFixture.al.
 // A: Insert of the sequence, write after (pre: none); passes, no Commit(). B: none, fail. C: reads.
-codeunit 79373 "LT RC RC3"
+codeunit 79480 "LT RC RC3"
 {
     Subtype = Test;
     TestPermissions = Disabled;

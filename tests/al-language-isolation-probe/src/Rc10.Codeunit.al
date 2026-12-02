@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC10: Restart of a committed sequence; Record insert after; B inserts a row, fails. Fixtures: RcFixture.al.
 // A: Restart of the sequence, write after (pre: none); passes, no Commit(). B: write, fail. C: reads.
-codeunit 79380 "LT RC RC10"
+codeunit 79487 "LT RC RC10"
 {
     Subtype = Test;
     TestPermissions = Disabled;

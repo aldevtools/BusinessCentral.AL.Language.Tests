@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC5: insert; RecordRef read after; B inserts a row, fails. Fixtures: RcFixture.al.
 // A: Insert of the sequence, ref after (pre: none); passes, no Commit(). B: write, fail. C: reads.
-codeunit 79375 "LT RC RC5"
+codeunit 79482 "LT RC RC5"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -2,7 +2,7 @@ namespace ALLanguage.IsolationProbe;
 
 // RC18: insert; Record insert after; a second passing test A2 reaches no table; B inserts a row, fails. Fixtures: RcFixture.al.
 // A: Insert of the sequence, write after (pre: none); passes, no Commit(). B: write, fail. C: reads.
-codeunit 79388 "LT RC RC18"
+codeunit 79495 "LT RC RC18"
 {
     Subtype = Test;
     TestPermissions = Disabled;

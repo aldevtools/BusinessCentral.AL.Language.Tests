@@ -1,10 +1,10 @@
 namespace ALLanguage.IsolationProbe;
 
-// singleinstance-shared-on-purpose: "LT RC Log" (79369) is written by the cell codeunits 79371-79390 and read by "LT RC Reader" (79399) in a later one; that is the measurement.
+// singleinstance-shared-on-purpose: "LT RC Log" (79476) is written by the cell codeunits 79478-79497 and read by "LT RC Reader" (79499) in a later one; that is the measurement.
 
 // Probe P-RC (AL Runner issue 9473): a number sequence call and a table access in a test that passes with no Commit(), then a
 // test that fails, then a later test of the same codeunit and a later test codeunit. Cells RC1 to RC20 (Rc01 to Rc20
-// .Codeunit.al, 79371 to 79390), the reader "LT RC Reader" (79399, RcReader.Codeunit.al). Each cell codeunit has A (the
+// .Codeunit.al, 79478 to 79497), the reader "LT RC Reader" (79499, RcReader.Codeunit.al). Each cell codeunit has A (the
 // sequence call and the table access, passes), optionally A2 (a second passing test), B (a table access, then Error, or
 // asserterror, or nothing), and C (reads the sequence and the rows, asserts). Shapes only; no Microsoft code.
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/numbersequence/numbersequence-data-type
@@ -25,9 +25,10 @@ namespace ALLanguage.IsolationProbe;
 //   table (RC18, A wrote a row) keeps it.
 // - B passes (RC12) or runs an asserterror inside a passing test (RC13): kept, B's row too (RC12); the asserterror's row is gone.
 // - A later test codeunit finds no sequence and no row of any cell (RC1-RC20 later): the end of the test codeunit undoes all.
+// C reads four values in one string: state and rows are the measured reading; next and after are a control of the same reading (Next is a side effect of the read).
 // local object: the tests fail on purpose and read the table in a later test of the same codeunit.
 
-table 79368 "LT RC Row"
+table 79475 "LT RC Row"
 {
     DataClassification = SystemMetadata;
 
@@ -44,13 +45,18 @@ table 79368 "LT RC Row"
 }
 
 // The names of the sequences the cell codeunits made. SingleInstance: no rollback of a test or a test codeunit erases it.
-codeunit 79369 "LT RC Log"
+codeunit 79476 "LT RC Log"
 {
     SingleInstance = true;
 
     procedure Remember(Cell: Text; Name: Text)
     begin
         Names.Set(Cell, Name);
+    end;
+
+    procedure Has(Cell: Text): Boolean
+    begin
+        exit(Names.ContainsKey(Cell));
     end;
 
     procedure Name(Cell: Text): Text
@@ -64,7 +70,7 @@ codeunit 79369 "LT RC Log"
         Names: Dictionary of [Text, Text];
 }
 
-codeunit 79370 "LT RC Help"
+codeunit 79477 "LT RC Help"
 {
     procedure NewToken(): Text
     begin
