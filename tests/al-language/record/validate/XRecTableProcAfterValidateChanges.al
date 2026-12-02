@@ -25,7 +25,25 @@
 //     subscriber of OnAfterValidateEvent for "No." that calls a table extension procedure through a helper: the trigger runs Init
 //     itself, nothing else, and the helper then validates Quantity, assigns Description and the extension field, modifies, or
 //     runs Init.
-// Facts: what each procedure reads of xRec, and the record after the Validate, per cell (the Expect lines of each test).
+// Facts (measured on 27.5, 28.5 and 29.0, the same on all three):
+//   - the table extension procedure and the table procedure that the subscriber calls through the helper read the before-image of the
+//     running Validate (E1:X/1/OLD/OLD: the old "No.", the old base fields and the old extension field), not the record as the change
+//     left it and not the stored row, whatever the change is and wherever it happens (trigger, subscriber or helper): assignments of
+//     base and extension fields, Validate of another field, Validate of a field whose trigger validates another field, Init, Modify,
+//     Modify(true), Get of the record's own key, TransferFields, Rec := another record, a Modify of the stored row by another variable,
+//     ModifyAll, Delete then Insert; also on a record that was never inserted, with Insert as the change;
+//   - the subscriber's xRec parameter and the trigger's own xRec agree with that, in every cell but Rename;
+//   - a Validate of the same field nested in the change: the inner trigger reads the record before the inner assignment (E1:Y), the
+//     procedures called inside the inner Validate read that, and once the inner Validate has returned the outer procedures read the
+//     before-image of the outer Validate again (E1:X);
+//   - a Validate of another field inside the change: the trigger of that field reads the record as it then is (E1:Y), and the
+//     procedures read the outer before-image (E1:X) after it;
+//   - Rename is the exception: after Rec.Rename the procedures (and the subscriber's xRec parameter when the trigger renamed) read
+//     the record as it was before the rename with the new "No." (E1:Y/1/OLD/OLD, the old key), not E1:X; a Rename in the subscriber or
+//     in the helper changes only what the procedures read after it (the subscriber's own xRec parameter was read before);
+//   - a real Sales Line "No." Validate from an item to another item (the trigger runs Init itself): the subscriber's xRec parameter and
+//     the table extension procedure read the before-image (the old "No.", Description, Quantity and extension field), also after the
+//     helper assigned Description and the extension field, validated Quantity, modified the line or ran Init.
 // BC versions: 27.5, 28.5, 29.0
 
 table 96004 "XAV Line"
@@ -341,7 +359,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'none', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -350,7 +371,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'assign', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/NEW/NEW');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -359,7 +383,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'validate-other', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -368,7 +395,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'validate-chain', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; P E1:Y/1/OLD/OLD; Q E1:Y/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/9/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -377,7 +407,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'init', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/0//');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -386,7 +419,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'modify', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/1/MOD/MOD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -395,7 +431,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'modify-true', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/1/MOD/MOD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -404,7 +443,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'get', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:X/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -413,7 +455,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'transferfields', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/55/TF/TF');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -422,7 +467,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'copy', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:CP/44/CP/CP');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -431,7 +479,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'nested-same', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; T E1:Y/1/OLD/OLD; A E1:Y/1/OLD/OLD; X E1:Y/1/OLD/OLD; B E1:Y/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Z/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -440,7 +491,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'rename', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:Y/1/OLD/OLD; X E1:Y/1/OLD/OLD; B E1:Y/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E2:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E2:Y/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -449,7 +503,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'other-modify', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OTH/OTH');
+        Observer.Verify();
     end;
 
     [Test]
@@ -458,7 +515,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'modifyall', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/ALL/ALL');
+        Observer.Verify();
     end;
 
     [Test]
@@ -467,7 +527,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('T', 'delete-insert', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:Y/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -476,7 +539,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'none', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -485,7 +551,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'assign', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/NEW/NEW');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -494,7 +563,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'validate-other', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -503,7 +575,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'validate-chain', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; P E1:Y/1/OLD/OLD; Q E1:Y/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/9/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -512,7 +587,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'init', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/0//');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -521,7 +599,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'modify', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/1/MOD/MOD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -530,7 +611,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'modify-true', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/1/MOD/MOD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -539,7 +623,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'get', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:X/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -548,7 +635,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'transferfields', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/55/TF/TF');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -557,7 +647,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'copy', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:CP/44/CP/CP');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -566,7 +659,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'nested-same', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; T E1:Y/1/OLD/OLD; A E1:Y/1/OLD/OLD; X E1:Y/1/OLD/OLD; B E1:Y/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Z/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -575,7 +671,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'rename', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:Y/1/OLD/OLD; B E1:Y/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E2:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E2:Y/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -584,7 +683,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'other-modify', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OTH/OTH');
+        Observer.Verify();
     end;
 
     [Test]
@@ -593,7 +695,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'modifyall', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/ALL/ALL');
+        Observer.Verify();
     end;
 
     [Test]
@@ -602,7 +707,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('S', 'delete-insert', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:Y/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -611,7 +719,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'none', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -620,7 +731,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'assign', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/NEW/NEW');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -629,7 +743,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'validate-other', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -638,7 +755,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'validate-chain', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; P E1:Y/1/OLD/OLD; Q E1:Y/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/9/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -647,7 +767,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'init', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/0//');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -656,7 +779,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'modify', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/1/MOD/MOD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -665,7 +791,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'modify-true', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/1/MOD/MOD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -674,7 +803,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'get', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:X/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -683,7 +815,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'transferfields', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/55/TF/TF');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -692,7 +827,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'copy', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:CP/44/CP/CP');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -701,7 +839,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'nested-same', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; T E1:Y/1/OLD/OLD; A E1:Y/1/OLD/OLD; X E1:Y/1/OLD/OLD; B E1:Y/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Z/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -710,7 +851,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'rename', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:Y/1/OLD/OLD; B E1:Y/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E2:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E2:Y/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -719,7 +863,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'other-modify', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OTH/OTH');
+        Observer.Verify();
     end;
 
     [Test]
@@ -728,7 +875,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'modifyall', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/ALL/ALL');
+        Observer.Verify();
     end;
 
     [Test]
@@ -737,7 +887,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Run('H', 'delete-insert', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:Y/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -746,7 +899,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('T', 'none', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -755,7 +911,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('T', 'assign', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/NEW/NEW');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -764,7 +923,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('T', 'init', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/0//');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -773,7 +935,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('T', 'insert', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:Y/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -782,7 +947,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('T', 'validate-other', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -791,7 +959,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('H', 'none', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -800,7 +971,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('H', 'assign', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/NEW/NEW');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -809,7 +983,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('H', 'init', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/0//');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -818,7 +995,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('H', 'insert', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/1/OLD/OLD');
+        Observer.Expect('stored', 'E1:Y/1/OLD/OLD');
+        Observer.Verify();
     end;
 
     [Test]
@@ -827,7 +1007,10 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunFresh('H', 'validate-other', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -836,7 +1019,9 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunSales('none', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/OLD; ');
+        Observer.Expect('rec', 'XAVITEM//5/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -845,7 +1030,9 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunSales('assign', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/OLD; ');
+        Observer.Expect('rec', 'XAVITEM/HELPER/5/HELPER');
+        Observer.Verify();
     end;
 
     [Test]
@@ -854,7 +1041,9 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunSales('validate-other', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/OLD; ');
+        Observer.Expect('rec', 'XAVITEM//3/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -863,7 +1052,9 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunSales('init', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/OLD; ');
+        Observer.Expect('rec', '//0/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -872,7 +1063,9 @@ codeunit 96010 "XAV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RunSales('modify', Observer);
-        Observer.Finish();
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/OLD; ');
+        Observer.Expect('rec', 'XAVITEM/HELPER/5/HELPER');
+        Observer.Verify();
     end;
 
     local procedure Run(WhereV: Text; ChangeV: Text; var Observer: Codeunit "Probe Observer")
