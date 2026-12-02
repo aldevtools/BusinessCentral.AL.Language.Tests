@@ -35,6 +35,9 @@ codeunit 79485 "LT RC RC8"
         Actual: Text;
     begin
         Initialize();
+        // Control: Initialize ran once for A, B and C, so the token C reads is the one A used.
+        if Log.InitCount('RC8') <> 1 then
+            Error('RC8: Initialize ran %1 times', Log.InitCount('RC8'));
         Actual := 'state=' + Help.State(Name());
         Actual += ' | rows=' + Help.Rows('RC8');
         Actual += ' | next=' + Help.NextText(Name());
@@ -55,6 +58,7 @@ codeunit 79485 "LT RC RC8"
         if IsInitialized then
             exit;
         IsInitialized := true;
+        Log.CountInit('RC8');
         Token := Help.NewToken();
         Help.DeleteRows('RC8');
         Help.WriteRow('RC8', 'INIT');

@@ -25,6 +25,7 @@ namespace ALLanguage.IsolationProbe;
 //   table (RC18, A wrote a row) keeps it.
 // - B passes (RC12) or runs an asserterror inside a passing test (RC13): kept, B's row too (RC12); the asserterror's row is gone.
 // - A later test codeunit finds no sequence and no row of any cell (RC1-RC20 later): the end of the test codeunit undoes all.
+// Control: each cell counts its Initialize calls in "LT RC Log"; C asserts the count is 1 (A, B and C ran on one codeunit instance, so C reads the sequence name A made).
 // C reads four values in one string: state and rows are the measured reading; next and after are a control of the same reading (Next is a side effect of the read).
 // local object: the tests fail on purpose and read the table in a later test of the same codeunit.
 
@@ -54,6 +55,21 @@ codeunit 79476 "LT RC Log"
         Names.Set(Cell, Name);
     end;
 
+    procedure CountInit(Cell: Text)
+    begin
+        if Inits.ContainsKey(Cell) then
+            Inits.Set(Cell, Inits.Get(Cell) + 1)
+        else
+            Inits.Add(Cell, 1);
+    end;
+
+    procedure InitCount(Cell: Text): Integer
+    begin
+        if Inits.ContainsKey(Cell) then
+            exit(Inits.Get(Cell));
+        exit(0);
+    end;
+
     procedure Has(Cell: Text): Boolean
     begin
         exit(Names.ContainsKey(Cell));
@@ -68,6 +84,7 @@ codeunit 79476 "LT RC Log"
 
     var
         Names: Dictionary of [Text, Text];
+        Inits: Dictionary of [Text, Integer];
 }
 
 codeunit 79477 "LT RC Help"

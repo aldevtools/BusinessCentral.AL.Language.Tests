@@ -35,6 +35,9 @@ codeunit 79490 "LT RC RC13"
         Actual: Text;
     begin
         Initialize();
+        // Control: Initialize ran once for A, B and C, so the token C reads is the one A used.
+        if Log.InitCount('RC13') <> 1 then
+            Error('RC13: Initialize ran %1 times', Log.InitCount('RC13'));
         Actual := 'state=' + Help.State(Name());
         Actual += ' | rows=' + Help.Rows('RC13');
         Actual += ' | next=' + Help.NextText(Name());
@@ -55,6 +58,7 @@ codeunit 79490 "LT RC RC13"
         if IsInitialized then
             exit;
         IsInitialized := true;
+        Log.CountInit('RC13');
         Token := Help.NewToken();
         Help.DeleteRows('RC13');
         Help.WriteRow('RC13', 'INIT');
