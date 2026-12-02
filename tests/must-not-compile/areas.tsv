@@ -1765,3 +1765,7 @@ stem	area
 3919-interface-list-implementation-local-tryfunction-and-temporary	codeunits
 3920-interface-list-implementation-tryfunction-with-boolean-member	codeunits
 3921-interface-list-implementation-onprem-scope	codeunits
+3922-interface-list-other-app-root-member-missing	codeunits
+3923-interface-list-other-app-root-and-local-same-member	codeunits
+3924-interface-list-redeclares-other-app-root-member	codeunits
+3925-interface-list-other-app-root-to-list-and-sibling	codeunits
