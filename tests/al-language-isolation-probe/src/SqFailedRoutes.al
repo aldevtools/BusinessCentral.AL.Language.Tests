@@ -8,6 +8,7 @@
 // the runner answers with an unpinned rule: the TestRunnerHub, a run without test isolation (a runner with TestIsolation = Disabled,
 // 61304 of this app, or the hub with RequiredTestIsolation = Disabled; the nearest BC shape of a scratch run), and tests with TransactionModel AutoRollback or None.
 // Neighbours: SqFailedSeq.al and SqFailedSeqFixture.al (the same question under runners 130450 and 61301).
+// Nightly note: each run of reader 76997 and the D cells under runner 61304 leaves five sequences (DZ, DP, DC, DN3, DP3) and one row in the container, because that runner does not roll back; the readings use new names each run, so repeated nightly runs do not disturb each other.
 //
 // Each cell is one test codeunit. Its tests run in declaration order. A test whose name ends in _Fails raises an Error on purpose
 // at its end. A test whose name ends in _Reads passes: it notes the state of the cell's sequences ('cur=<Current>' or 'missing')
