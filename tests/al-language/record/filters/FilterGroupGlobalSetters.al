@@ -13,6 +13,19 @@
 //   - a reader that holds its own filter in group 0, and CopyFilters from such a reader;
 //   - Reset while the setter's current group is 1, and Clear of the setter;
 //   - groups 10 and 255 (FilterGroupOtherVariable.al measures 0 and 2 to 7).
+// What BC did (local BC 27.5, 28.5 and 29.0 gave the same values):
+//   - a key field filter in group 1 is seen by every other variable of the table, in its own group 1 (GetFilters 'Id: 2');
+//     its group 0 stays empty;
+//   - filters on two fields set by two variables both stay ('Id: 2..4, Tag: 0'); a second SetRange on the same field
+//     replaces the first, for the first setter too;
+//   - a SingleInstance codeunit's global, or a local of another codeunit's procedure that has returned, sets it for the test
+//     codeunit's records, the other codeunit's records and a temporary record of the table filled there (Count 1 of 5);
+//   - SetFilter(Id, '2|4') is shared the same way; SetFilter(Id, '') by another variable takes it back;
+//   - a reader's own group 0 filter is applied on top of it (Id 3 inside: 1 row, Id 5 outside: 0 rows); CopyFilters copies
+//     only the reader's group 0 filter, the copy still sees group 1;
+//   - Reset of the setter while its current group is 1, and Clear of the setter, leave the filter on the table; after Reset the
+//     setter's current group is 0;
+//   - groups 10 and 255 are not shared.
 // Every test starts and ends by taking group 1 back through a fresh variable (SetRange(Field) in its group 1), so no filter stays.
 // Not measured here: whether the filter is still there in the next test codeunit (the order of test codeunits depends on the CI
 //   shard; a local standalone run saw it there).
@@ -170,7 +183,14 @@ codeunit 96918 "REC G1W Setters"
         TakeBack();
         Observer.Observe('after_takeback_count', FreshCount());
         Observer.Observe('after_takeback_setter_count', Format(Setter.Count()));
-        Observer.Finish();
+        Observer.Expect('base', '5');
+        Observer.Expect('setter_count', '1');
+        Observer.Expect('other_count', '1');
+        Observer.Expect('other_group1', 'Id: 2');
+        Observer.Expect('other_group0', '');
+        Observer.Expect('after_takeback_count', '5');
+        Observer.Expect('after_takeback_setter_count', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -195,7 +215,12 @@ codeunit 96918 "REC G1W Setters"
         First.FilterGroup(0);
         TakeBack();
         Observer.Observe('after_takeback_count', FreshCount());
-        Observer.Finish();
+        Observer.Expect('other_count', '2');
+        Observer.Expect('other_group1', 'Id: 2..4, Tag: 0');
+        Observer.Expect('first_count', '2');
+        Observer.Expect('first_group1', 'Id: 2..4, Tag: 0');
+        Observer.Expect('after_takeback_count', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -220,7 +245,12 @@ codeunit 96918 "REC G1W Setters"
         Observer.Observe('first_count', Format(First.Count()));
         TakeBack();
         Observer.Observe('after_takeback_count', FreshCount());
-        Observer.Finish();
+        Observer.Expect('other_count', '1');
+        Observer.Expect('other_group1', 'Id: 3');
+        Observer.Expect('first_group1', 'Id: 3');
+        Observer.Expect('first_count', '1');
+        Observer.Expect('after_takeback_count', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -242,7 +272,15 @@ codeunit 96918 "REC G1W Setters"
         TakeBack();
         Observer.Observe('after_takeback_holder_count', Format(Holder.HeldCount()));
         Observer.Observe('after_takeback_helper_count', Format(Helper.LocalCount()));
-        Observer.Finish();
+        Observer.Expect('holder_count', '1');
+        Observer.Expect('helper_local_count', '1');
+        Observer.Expect('helper_local_group1', 'Id: 2');
+        Observer.Expect('helper_temporary_count', '1');
+        Observer.Expect('test_count', '1');
+        Observer.Expect('second_set_helper_group1', 'Id: 4');
+        Observer.Expect('after_takeback_holder_count', '5');
+        Observer.Expect('after_takeback_helper_count', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -258,7 +296,11 @@ codeunit 96918 "REC G1W Setters"
         Observer.Observe('helper_local_count', Format(Helper.LocalCount()));
         TakeBack();
         Observer.Observe('after_takeback_count', FreshCount());
-        Observer.Finish();
+        Observer.Expect('test_count', '1');
+        Observer.Expect('test_group1', 'Id: 3');
+        Observer.Expect('helper_local_count', '1');
+        Observer.Expect('after_takeback_count', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -281,7 +323,12 @@ codeunit 96918 "REC G1W Setters"
         Observer.Observe('after_empty_setfilter_group1', FreshGroup1());
         Observer.Observe('after_empty_setfilter_setter_count', Format(Setter.Count()));
         TakeBack();
-        Observer.Finish();
+        Observer.Expect('other_count', '2');
+        Observer.Expect('other_group1', 'Id: 2|4');
+        Observer.Expect('after_empty_setfilter_count', '5');
+        Observer.Expect('after_empty_setfilter_group1', '');
+        Observer.Expect('after_empty_setfilter_setter_count', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -309,7 +356,14 @@ codeunit 96918 "REC G1W Setters"
         Observer.Observe('reader_outside_count', Format(Reader.Count()));
         TakeBack();
         Observer.Observe('after_takeback_reader_count', Format(Reader.Count()));
-        Observer.Finish();
+        Observer.Expect('reader_inside_count', '1');
+        Observer.Expect('reader_group0', 'Id: 3');
+        Observer.Expect('reader_group1', 'Id: 2..4');
+        Observer.Expect('copy_count', '1');
+        Observer.Expect('copy_group0', 'Id: 3');
+        Observer.Expect('reader_outside_count', '0');
+        Observer.Expect('after_takeback_reader_count', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -334,7 +388,13 @@ codeunit 96918 "REC G1W Setters"
         Observer.Observe('after_clear_group1', FreshGroup1());
         TakeBack();
         Observer.Observe('after_takeback_count', FreshCount());
-        Observer.Finish();
+        Observer.Expect('after_reset_in_group1_count', '1');
+        Observer.Expect('after_reset_in_group1_group1', 'Id: 2');
+        Observer.Expect('after_reset_in_group1_setter_group', '0');
+        Observer.Expect('after_clear_count', '1');
+        Observer.Expect('after_clear_group1', 'Id: 3');
+        Observer.Expect('after_takeback_count', '5');
+        Observer.Verify();
     end;
 
     [Test]
@@ -363,6 +423,13 @@ codeunit 96918 "REC G1W Setters"
         Observer.Observe('g255_other_group255', Other.GetFilters());
         Other.FilterGroup(0);
         Observer.Observe('fresh_group1', FreshGroup1());
-        Observer.Finish();
+        Observer.Expect('g10_setter_count', '1');
+        Observer.Expect('g10_other_count', '5');
+        Observer.Expect('g10_other_group10', '');
+        Observer.Expect('g255_setter_count', '1');
+        Observer.Expect('g255_other_count', '5');
+        Observer.Expect('g255_other_group255', '');
+        Observer.Expect('fresh_group1', '');
+        Observer.Verify();
     end;
 }
