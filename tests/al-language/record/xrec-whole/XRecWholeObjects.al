@@ -3,6 +3,16 @@
 // gets Rec and xRec by var and by value, a table procedure called after the operation), per origin of the record
 // variable, operation and record kind. Every read site logs Rec and xRec into "LT XRM Log".
 // Fixtures used: own objects 55400-55449 (this file), Probe Observer (codeunit 69160) in the test file.
+// Objects of the xRec whole-topic probe (al-runner 6924, 9498, 9995; owner decision 2026-12-02: xRec as one topic).
+// Scope: what xRec holds at every read site (table trigger, table extension trigger, trigger events, a codeunit that
+// gets Rec and xRec by var and by value, a table procedure called after the operation), per origin of the record
+// variable, operation and record kind. Every read site logs Rec and xRec into "LT XRM Log".
+// Fixtures used: own objects 55400-55449 (this file), Probe Observer (codeunit 69160) in the test file.
+// Objects of the xRec whole-topic probe (al-runner 6924, 9498, 9995; owner decision 2026-12-02: xRec as one topic).
+// Scope: what xRec holds at every read site (table trigger, table extension trigger, trigger events, a codeunit that
+// gets Rec and xRec by var and by value, a table procedure called after the operation), per origin of the record
+// variable, operation and record kind. Every read site logs Rec and xRec into "LT XRM Log".
+// Fixtures used: own objects 55400-55449 (this file), Probe Observer (codeunit 69160) in the test file.
 table 55401 "LT XRM Row"
 {
     DataClassification = CustomerContent;
@@ -10,23 +20,25 @@ table 55401 "LT XRM Row"
     fields
     {
         field(1; K; Code[10]) { }
-        field(2; A; Code[10])
+        field(2; FldA; Code[10])
         {
             trigger OnValidate()
             begin
                 Log.Add('T.VA', Rec, xRec);
+        if Log.GetMutate() = 'T.VA.proc' then
+            AssignXRec();
                 Helper.RowByVar('H.VA.var', Rec, xRec);
                 Helper.RowByVal('H.VA.val', Rec, xRec);
             end;
         }
-        field(3; B; Integer)
+        field(3; FldB; Integer)
         {
             trigger OnValidate()
             begin
                 Log.Add('T.VB', Rec, xRec);
             end;
         }
-        field(4; C; Code[10]) { }
+        field(4; FldC; Code[10]) { }
     }
 
     keys
@@ -41,11 +53,15 @@ table 55401 "LT XRM Row"
     trigger OnInsert()
     begin
         Log.Add('T.I', Rec, xRec);
+        if Log.GetMutate() = 'T.I.proc' then
+            AssignXRec();
     end;
 
     trigger OnModify()
     begin
         Log.Add('T.M', Rec, xRec);
+        if Log.GetMutate() = 'T.M.proc' then
+            AssignXRec();
         Helper.RowByVar('H.M.var', Rec, xRec);
         Helper.RowByVal('H.M.val', Rec, xRec);
     end;
@@ -53,17 +69,27 @@ table 55401 "LT XRM Row"
     trigger OnDelete()
     begin
         Log.Add('T.D', Rec, xRec);
+        if Log.GetMutate() = 'T.D.proc' then
+            AssignXRec();
     end;
 
     trigger OnRename()
     begin
         Log.Add('T.R', Rec, xRec);
+        if Log.GetMutate() = 'T.R.proc' then
+            AssignXRec();
+    end;
+
+    procedure AssignXRec()
+    begin
+        xRec.FldC := 'PMUT';
+        Log.Add('P.AX', Rec, xRec);
     end;
 
     procedure ReadX()
     begin
         Log.Add('P.X', Rec, xRec);
-        Log.AddText('P.XK ' + xRec.K + '|' + xRec.A + '|' + Format(xRec.B) + '|' + xRec.C);
+        Log.AddText('P.XK ' + xRec.K + '|' + xRec.FldA + '|' + Format(xRec.FldB) + '|' + xRec.FldC);
     end;
 }
 
@@ -225,6 +251,164 @@ tableextension 55405 "LT XRM Cust Ext" extends Customer
     end;
 }
 
+tableextension 55428 "LT XRM Cont Ext" extends Contact
+{
+    fields
+    {
+        field(55400; "LT XRM E"; Code[10])
+        {
+            DataClassification = CustomerContent;
+        }
+    }
+
+    var
+        Log: Codeunit "LT XRM Log";
+
+    trigger OnBeforeInsert()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.BI', MaskR, MaskX);
+    end;
+
+    trigger OnInsert()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.I', MaskR, MaskX);
+    end;
+
+    trigger OnAfterInsert()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.AI', MaskR, MaskX);
+    end;
+
+    trigger OnBeforeModify()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.BM', MaskR, MaskX);
+    end;
+
+    trigger OnModify()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.M', MaskR, MaskX);
+    end;
+
+    trigger OnAfterModify()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.AM', MaskR, MaskX);
+    end;
+
+    trigger OnBeforeDelete()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.BD', MaskR, MaskX);
+    end;
+
+    trigger OnDelete()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.D', MaskR, MaskX);
+    end;
+
+    trigger OnAfterDelete()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.AD', MaskR, MaskX);
+    end;
+
+    trigger OnBeforeRename()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.BR', MaskR, MaskX);
+    end;
+
+    trigger OnRename()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.R', MaskR, MaskX);
+    end;
+
+    trigger OnAfterRename()
+    var
+        MaskR: Record Contact;
+        MaskX: Record Contact;
+    begin
+        MaskR := Rec;
+        MaskX := xRec;
+        MaskR."No." := 'CTn';
+        MaskX."No." := 'CTn';
+        Log.Add('C.AR', MaskR, MaskX);
+    end;
+}
+
 tableextension 55406 "LT XRM SL Ext" extends "Sales Line"
 {
     fields
@@ -302,7 +486,7 @@ table 55426 "LT XRM One"
     fields
     {
         field(1; K; Code[10]) { }
-        field(2; A; Code[10]) { }
+        field(2; FldA; Code[10]) { }
     }
 
     keys
@@ -364,7 +548,7 @@ tableextension 55427 "LT XRM One Ext 1" extends "LT XRM One"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X1' then
-            xR.A := 'MUT1';
+            xR.FldA := 'MUT1';
         Helper.ReadOne('X1.P', xR);
     end;
 }
@@ -376,7 +560,7 @@ table 55423 "LT XRM Two"
     fields
     {
         field(1; K; Code[10]) { }
-        field(2; A; Code[10]) { }
+        field(2; FldA; Code[10]) { }
     }
 
     keys
@@ -438,7 +622,7 @@ tableextension 55424 "LT XRM Two Ext 1" extends "LT XRM Two"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X1' then
-            xR.A := 'MUT1';
+            xR.FldA := 'MUT1';
         Helper.ReadTwo('X1.P', xR);
     end;
 }
@@ -483,7 +667,7 @@ tableextension 55425 "LT XRM Two Ext 2" extends "LT XRM Two"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X2' then
-            xR.A := 'MUT2';
+            xR.FldA := 'MUT2';
         Helper.ReadTwo('X2.P', xR);
     end;
 }
@@ -495,7 +679,7 @@ table 55410 "LT XRM Many"
     fields
     {
         field(1; K; Code[10]) { }
-        field(2; A; Code[10]) { }
+        field(2; FldA; Code[10]) { }
     }
 
     keys
@@ -557,7 +741,7 @@ tableextension 55411 "LT XRM Many Ext 1" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X1' then
-            xR.A := 'MUT1';
+            xR.FldA := 'MUT1';
         Helper.ReadMany('X1.P', xR);
     end;
 }
@@ -602,7 +786,7 @@ tableextension 55412 "LT XRM Many Ext 2" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X2' then
-            xR.A := 'MUT2';
+            xR.FldA := 'MUT2';
         Helper.ReadMany('X2.P', xR);
     end;
 }
@@ -647,7 +831,7 @@ tableextension 55413 "LT XRM Many Ext 3" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X3' then
-            xR.A := 'MUT3';
+            xR.FldA := 'MUT3';
         Helper.ReadMany('X3.P', xR);
     end;
 }
@@ -692,7 +876,7 @@ tableextension 55414 "LT XRM Many Ext 4" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X4' then
-            xR.A := 'MUT4';
+            xR.FldA := 'MUT4';
         Helper.ReadMany('X4.P', xR);
     end;
 }
@@ -737,7 +921,7 @@ tableextension 55415 "LT XRM Many Ext 5" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X5' then
-            xR.A := 'MUT5';
+            xR.FldA := 'MUT5';
         Helper.ReadMany('X5.P', xR);
     end;
 }
@@ -782,7 +966,7 @@ tableextension 55416 "LT XRM Many Ext 6" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X6' then
-            xR.A := 'MUT6';
+            xR.FldA := 'MUT6';
         Helper.ReadMany('X6.P', xR);
     end;
 }
@@ -827,7 +1011,7 @@ tableextension 55417 "LT XRM Many Ext 7" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X7' then
-            xR.A := 'MUT7';
+            xR.FldA := 'MUT7';
         Helper.ReadMany('X7.P', xR);
     end;
 }
@@ -872,7 +1056,7 @@ tableextension 55418 "LT XRM Many Ext 8" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X8' then
-            xR.A := 'MUT8';
+            xR.FldA := 'MUT8';
         Helper.ReadMany('X8.P', xR);
     end;
 }
@@ -917,7 +1101,7 @@ tableextension 55419 "LT XRM Many Ext 9" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X9' then
-            xR.A := 'MUT9';
+            xR.FldA := 'MUT9';
         Helper.ReadMany('X9.P', xR);
     end;
 }
@@ -962,7 +1146,7 @@ tableextension 55420 "LT XRM Many Ext 10" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X10' then
-            xR.A := 'MUT10';
+            xR.FldA := 'MUT10';
         Helper.ReadMany('X10.P', xR);
     end;
 }
@@ -1007,7 +1191,7 @@ tableextension 55421 "LT XRM Many Ext 11" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X11' then
-            xR.A := 'MUT11';
+            xR.FldA := 'MUT11';
         Helper.ReadMany('X11.P', xR);
     end;
 }
@@ -1052,7 +1236,7 @@ tableextension 55422 "LT XRM Many Ext 12" extends "LT XRM Many"
         Helper: Codeunit "LT XRM Helper";
     begin
         if Log.GetMutate() = 'X12' then
-            xR.A := 'MUT12';
+            xR.FldA := 'MUT12';
         Helper.ReadMany('X12.P', xR);
     end;
 }
@@ -1157,7 +1341,7 @@ codeunit 55404 "LT XRM Helper"
     begin
         Log.Add(Site, R, X);
         if Log.GetMutate() = Site then
-            X.C := 'MUT';
+            X.FldC := 'MUT';
     end;
 
     procedure RowByVal(Site: Text; R: Record "LT XRM Row"; X: Record "LT XRM Row")
@@ -1207,7 +1391,7 @@ codeunit 55407 "LT XRM Lib"
     begin
         R.Init();
         R.K := 'K2';
-        R.A := 'LIB';
+        R.FldA := 'LIB';
         R.Insert(true);
     end;
 
@@ -1220,7 +1404,7 @@ codeunit 55407 "LT XRM Lib"
     begin
         R.Init();
         R.K := 'K2';
-        R.A := 'LIB';
+        R.FldA := 'LIB';
         R.Insert(true);
     end;
 
@@ -1233,7 +1417,7 @@ codeunit 55407 "LT XRM Lib"
     begin
         R.Init();
         R.K := 'K2';
-        R.A := 'LIB';
+        R.FldA := 'LIB';
         R.Insert(true);
     end;
 
@@ -1275,7 +1459,7 @@ codeunit 55403 "LT XRM Subs"
     begin
         Log.Add('S.BM ' + Format(RunTrigger), Rec, xRec);
         if Log.GetMutate() = 'S.BM' then
-            xRec.C := 'MUT';
+            xRec.FldC := 'MUT';
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnAfterModifyEvent', '', false, false)]
@@ -1296,15 +1480,15 @@ codeunit 55403 "LT XRM Subs"
         Log.Add('S.AR ' + Format(RunTrigger), Rec, xRec);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnBeforeValidateEvent', 'A', false, false)]
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnBeforeValidateEvent', 'FldA', false, false)]
     local procedure RowBeforeValidate(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
     begin
         Log.Add('S.BV', Rec, xRec);
         if Log.GetMutate() = 'S.BV' then
-            xRec.C := 'MUT';
+            xRec.FldC := 'MUT';
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnAfterValidateEvent', 'A', false, false)]
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnAfterValidateEvent', 'FldA', false, false)]
     local procedure RowAfterValidate(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
     begin
         Log.Add('S.AV', Rec, xRec);
@@ -1466,26 +1650,26 @@ codeunit 55403 "LT XRM Subs"
         Log.Add('S.AV', Rec, xRec);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnBeforeValidateEvent', 'B', false, false)]
-    local procedure RowBeforeValidateB(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnBeforeValidateEvent', 'FldB', false, false)]
+    local procedure RowBeforeValidateFldB(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
     begin
         Log.Add('S.BVB', Rec, xRec);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnAfterValidateEvent', 'B', false, false)]
-    local procedure RowAfterValidateB(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnAfterValidateEvent', 'FldB', false, false)]
+    local procedure RowAfterValidateFldB(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
     begin
         Log.Add('S.AVB', Rec, xRec);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnBeforeValidateEvent', 'C', false, false)]
-    local procedure RowBeforeValidateC(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnBeforeValidateEvent', 'FldC', false, false)]
+    local procedure RowBeforeValidateFldC(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
     begin
         Log.Add('S.BVC', Rec, xRec);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnAfterValidateEvent', 'C', false, false)]
-    local procedure RowAfterValidateC(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
+    [EventSubscriber(ObjectType::Table, Database::"LT XRM Row", 'OnAfterValidateEvent', 'FldC', false, false)]
+    local procedure RowAfterValidateFldC(var Rec: Record "LT XRM Row"; var xRec: Record "LT XRM Row"; CurrFieldNo: Integer)
     begin
         Log.Add('S.AVC', Rec, xRec);
     end;
