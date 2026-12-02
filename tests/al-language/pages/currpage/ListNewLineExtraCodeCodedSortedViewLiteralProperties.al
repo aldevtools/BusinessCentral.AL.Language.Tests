@@ -3,10 +3,10 @@
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task, whose table
 //   field's OnValidate inserts the page's new line, with a sorted SourceTableView, and whose field controls carry Editable =
 //   true, Visible = false and Style = None as literals, are what is under test
-// Fixtures used: own tables 87621 to 87623, 87639 to 87641, 87657 to 87659, pages 87626 to 87628, 87630, 87632, 87634, 87636,
-//   87644 to 87646, 87648, 87650, 87652, 87654, 87662 to 87664, 87666, 87669, 87671, 87673, 87675, codeunits 87624 and 87625,
-//   87629, 87631, 87633, 87635, 87637, 87642 and 87643, 87647, 87649, 87651, 87653, 87655, 87660 and 87661, 87665, 87667,
-//   87670, 87672, 87674, 87676, test codeunits 87638, 87656, 87668
+// Fixtures used: own tables 87801 to 87803, 87819 to 87821, 87837 to 87839, pages 87806 to 87808, 87810, 87812, 87814, 87816,
+//   87824 to 87826, 87828, 87830, 87832, 87834, 87842 to 87844, 87846, 87849, 87851, 87853, 87855, codeunits 87804 and 87805,
+//   87809, 87811, 87813, 87815, 87817, 87822 and 87823, 87827, 87829, 87831, 87833, 87835, 87840 and 87841, 87845, 87847,
+//   87850, 87852, 87854, 87856, test codeunits 87818, 87836, 87848
 // Probe (al-runner issue 10024): the objects and tests of ListNewLineExtraCodeCodedLiteralProperties.al (pull request 1692,
 //   prefix LT NS6 here: the repro's page with a Remark control carrying Editable = true and Style = None and a Hint control
 //   carrying Visible = false and Editable = true, and three pages with one of the literals each, the cells :826-:868) and of
@@ -26,7 +26,7 @@
 //   Strong, Visible as a literal on a part's control, a literal on a control with a TableRelation, the literal control after
 //   the Value control on the page with every property kind, a view on two fields or descending.
 // BC versions: 27, 28, 29
-table 87621 "LT NS6 Line"
+table 87801 "LT NS6 Line"
 {
     DataClassification = CustomerContent;
 
@@ -92,7 +92,7 @@ table 87621 "LT NS6 Line"
     end;
 }
 
-table 87622 "LT NS6 Detail"
+table 87802 "LT NS6 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -109,7 +109,7 @@ table 87622 "LT NS6 Detail"
     }
 }
 
-table 87623 "LT NS6 Stamp"
+table 87803 "LT NS6 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -127,7 +127,7 @@ table 87623 "LT NS6 Stamp"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 87624 "LT NS6 Applier"
+codeunit 87804 "LT NS6 Applier"
 {
     procedure Apply(var Line: Record "LT NS6 Line")
     begin
@@ -137,7 +137,7 @@ codeunit 87624 "LT NS6 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 87625 "LT NS6 Stamper"
+codeunit 87805 "LT NS6 Stamper"
 {
     procedure Stamp(Line: Record "LT NS6 Line")
     var
@@ -151,7 +151,7 @@ codeunit 87625 "LT NS6 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 87626 "LT NS6 Info"
+page 87806 "LT NS6 Info"
 {
     PageType = CardPart;
     SourceTable = "LT NS6 Line";
@@ -176,7 +176,7 @@ page 87626 "LT NS6 Info"
 }
 
 // FactBox 2: a field and an action.
-page 87627 "LT NS6 Picture"
+page 87807 "LT NS6 Picture"
 {
     PageType = CardPart;
     SourceTable = "LT NS6 Line";
@@ -208,7 +208,7 @@ page 87627 "LT NS6 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 87628 "LT NS6 Usage"
+page 87808 "LT NS6 Usage"
 {
     PageType = CardPart;
     SourceTable = "LT NS6 Line";
@@ -249,7 +249,7 @@ page 87628 "LT NS6 Usage"
         Usage: Text;
 }
 
-codeunit 87629 "LT NS6 Usage Task"
+codeunit 87809 "LT NS6 Usage Task"
 {
     trigger OnRun()
     var
@@ -269,7 +269,7 @@ codeunit 87629 "LT NS6 Usage Task"
 // control's OnValidate sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to
 // a codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page. Two more field controls carry
 // Editable = true and Style = None, and Visible = false and Editable = true, as literals.
-page 87630 "LT NS6 Lines"
+page 87810 "LT NS6 Lines"
 {
     PageType = List;
     SourceTable = "LT NS6 Line";
@@ -401,7 +401,7 @@ page 87630 "LT NS6 Lines"
         Kind: Text;
 }
 
-codeunit 87631 "LT NS6 Opener"
+codeunit 87811 "LT NS6 Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -413,7 +413,7 @@ codeunit 87631 "LT NS6 Opener"
 }
 
 // The repro's page with one more control only, which carries Editable = true.
-page 87632 "LT NS6 Editable Lines"
+page 87812 "LT NS6 Editable Lines"
 {
     PageType = List;
     SourceTable = "LT NS6 Line";
@@ -544,7 +544,7 @@ page 87632 "LT NS6 Editable Lines"
         Kind: Text;
 }
 
-codeunit 87633 "LT NS6 Editable Opener"
+codeunit 87813 "LT NS6 Editable Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -556,7 +556,7 @@ codeunit 87633 "LT NS6 Editable Opener"
 }
 
 // The repro's page with one more control only, which carries Style = None.
-page 87634 "LT NS6 Style Lines"
+page 87814 "LT NS6 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NS6 Line";
@@ -687,7 +687,7 @@ page 87634 "LT NS6 Style Lines"
         Kind: Text;
 }
 
-codeunit 87635 "LT NS6 Style Opener"
+codeunit 87815 "LT NS6 Style Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -699,7 +699,7 @@ codeunit 87635 "LT NS6 Style Opener"
 }
 
 // The repro's page with one more control only, which carries Visible = false.
-page 87636 "LT NS6 Hidden Lines"
+page 87816 "LT NS6 Hidden Lines"
 {
     PageType = List;
     SourceTable = "LT NS6 Line";
@@ -830,7 +830,7 @@ page 87636 "LT NS6 Hidden Lines"
         Kind: Text;
 }
 
-codeunit 87637 "LT NS6 Hidden Opener"
+codeunit 87817 "LT NS6 Hidden Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -841,7 +841,7 @@ codeunit 87637 "LT NS6 Hidden Opener"
     end;
 }
 
-codeunit 87638 "LT NS6 Tests"
+codeunit 87818 "LT NS6 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1015,7 +1015,7 @@ codeunit 87638 "LT NS6 Tests"
 }
 
 // The objects of ListNewLineExtraCodeCodedLiteralPropertiesValidate.al (prefix LT NS7 here) with the same sorted view.
-table 87639 "LT NS7 Line"
+table 87819 "LT NS7 Line"
 {
     DataClassification = CustomerContent;
 
@@ -1081,7 +1081,7 @@ table 87639 "LT NS7 Line"
     end;
 }
 
-table 87640 "LT NS7 Detail"
+table 87820 "LT NS7 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -1098,7 +1098,7 @@ table 87640 "LT NS7 Detail"
     }
 }
 
-table 87641 "LT NS7 Stamp"
+table 87821 "LT NS7 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -1116,7 +1116,7 @@ table 87641 "LT NS7 Stamp"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 87642 "LT NS7 Applier"
+codeunit 87822 "LT NS7 Applier"
 {
     procedure Apply(var Line: Record "LT NS7 Line")
     begin
@@ -1126,7 +1126,7 @@ codeunit 87642 "LT NS7 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 87643 "LT NS7 Stamper"
+codeunit 87823 "LT NS7 Stamper"
 {
     procedure Stamp(Line: Record "LT NS7 Line")
     var
@@ -1140,7 +1140,7 @@ codeunit 87643 "LT NS7 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 87644 "LT NS7 Info"
+page 87824 "LT NS7 Info"
 {
     PageType = CardPart;
     SourceTable = "LT NS7 Line";
@@ -1165,7 +1165,7 @@ page 87644 "LT NS7 Info"
 }
 
 // FactBox 2: a field and an action.
-page 87645 "LT NS7 Picture"
+page 87825 "LT NS7 Picture"
 {
     PageType = CardPart;
     SourceTable = "LT NS7 Line";
@@ -1197,7 +1197,7 @@ page 87645 "LT NS7 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 87646 "LT NS7 Usage"
+page 87826 "LT NS7 Usage"
 {
     PageType = CardPart;
     SourceTable = "LT NS7 Line";
@@ -1238,7 +1238,7 @@ page 87646 "LT NS7 Usage"
         Usage: Text;
 }
 
-codeunit 87647 "LT NS7 Usage Task"
+codeunit 87827 "LT NS7 Usage Task"
 {
     trigger OnRun()
     var
@@ -1258,7 +1258,7 @@ codeunit 87647 "LT NS7 Usage Task"
 // control's OnValidate sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to
 // a codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page. Two more field controls carry
 // Editable = true and Style = None, and Visible = false and Editable = true, as literals.
-page 87648 "LT NS7 Lines"
+page 87828 "LT NS7 Lines"
 {
     PageType = List;
     SourceTable = "LT NS7 Line";
@@ -1410,7 +1410,7 @@ page 87648 "LT NS7 Lines"
         Kind: Text;
 }
 
-codeunit 87649 "LT NS7 Opener"
+codeunit 87829 "LT NS7 Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1422,7 +1422,7 @@ codeunit 87649 "LT NS7 Opener"
 }
 
 // The repro's page with one more control only, which carries Editable = true.
-page 87650 "LT NS7 Editable Lines"
+page 87830 "LT NS7 Editable Lines"
 {
     PageType = List;
     SourceTable = "LT NS7 Line";
@@ -1562,7 +1562,7 @@ page 87650 "LT NS7 Editable Lines"
         Kind: Text;
 }
 
-codeunit 87651 "LT NS7 Editable Opener"
+codeunit 87831 "LT NS7 Editable Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1574,7 +1574,7 @@ codeunit 87651 "LT NS7 Editable Opener"
 }
 
 // The repro's page with one more control only, which carries Style = None.
-page 87652 "LT NS7 Style Lines"
+page 87832 "LT NS7 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NS7 Line";
@@ -1714,7 +1714,7 @@ page 87652 "LT NS7 Style Lines"
         Kind: Text;
 }
 
-codeunit 87653 "LT NS7 Style Opener"
+codeunit 87833 "LT NS7 Style Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1726,7 +1726,7 @@ codeunit 87653 "LT NS7 Style Opener"
 }
 
 // The repro's page with one more control only, which carries Visible = false.
-page 87654 "LT NS7 Hidden Lines"
+page 87834 "LT NS7 Hidden Lines"
 {
     PageType = List;
     SourceTable = "LT NS7 Line";
@@ -1866,7 +1866,7 @@ page 87654 "LT NS7 Hidden Lines"
         Kind: Text;
 }
 
-codeunit 87655 "LT NS7 Hidden Opener"
+codeunit 87835 "LT NS7 Hidden Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1877,7 +1877,7 @@ codeunit 87655 "LT NS7 Hidden Opener"
     end;
 }
 
-codeunit 87656 "LT NS7 Tests"
+codeunit 87836 "LT NS7 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2052,7 +2052,7 @@ codeunit 87656 "LT NS7 Tests"
 
 // The objects of ListNewLineExtraCodeCodedSortedViewPageProperties.al (prefix LT NS8 here) for its page with every property
 // kind and its cell, with the Remark control of ListNewLineExtraCodeCodedLiteralProperties.al :296 and its reading.
-table 87657 "LT NS8 Line"
+table 87837 "LT NS8 Line"
 {
     DataClassification = CustomerContent;
 
@@ -2119,7 +2119,7 @@ table 87657 "LT NS8 Line"
     end;
 }
 
-table 87658 "LT NS8 Detail"
+table 87838 "LT NS8 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -2136,7 +2136,7 @@ table 87658 "LT NS8 Detail"
     }
 }
 
-table 87659 "LT NS8 Stamp"
+table 87839 "LT NS8 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -2154,7 +2154,7 @@ table 87659 "LT NS8 Stamp"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 87660 "LT NS8 Applier"
+codeunit 87840 "LT NS8 Applier"
 {
     procedure Apply(var Line: Record "LT NS8 Line")
     begin
@@ -2164,7 +2164,7 @@ codeunit 87660 "LT NS8 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 87661 "LT NS8 Stamper"
+codeunit 87841 "LT NS8 Stamper"
 {
     procedure Stamp(Line: Record "LT NS8 Line")
     var
@@ -2178,7 +2178,7 @@ codeunit 87661 "LT NS8 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 87662 "LT NS8 Info"
+page 87842 "LT NS8 Info"
 {
     Caption = 'Line Info';
     Editable = false;
@@ -2208,7 +2208,7 @@ page 87662 "LT NS8 Info"
 }
 
 // FactBox 2: a field and an action.
-page 87663 "LT NS8 Picture"
+page 87843 "LT NS8 Picture"
 {
     Caption = 'Line Picture';
     Editable = false;
@@ -2248,7 +2248,7 @@ page 87663 "LT NS8 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 87664 "LT NS8 Usage"
+page 87844 "LT NS8 Usage"
 {
     Caption = 'Line Usage';
     Editable = false;
@@ -2318,7 +2318,7 @@ page 87664 "LT NS8 Usage"
         TempTotal: Record "LT NS8 Detail" temporary;
 }
 
-codeunit 87665 "LT NS8 Usage Task"
+codeunit 87845 "LT NS8 Usage Task"
 {
     trigger OnRun()
     var
@@ -2340,7 +2340,7 @@ codeunit 87665 "LT NS8 Usage Task"
 // table procedure, saves the row, reads it again, writes another table, passes Rec to a codeunit that sets Status and modifies it,
 // calls a procedure of a FactBox and updates the page.
 // A Remark control carries Editable = true and Style = None as literals.
-page 87666 "LT NS8 Lines"
+page 87846 "LT NS8 Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -2566,7 +2566,7 @@ page 87666 "LT NS8 Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87667 "LT NS8 Opener"
+codeunit 87847 "LT NS8 Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2577,7 +2577,7 @@ codeunit 87667 "LT NS8 Opener"
     end;
 }
 
-codeunit 87668 "LT NS8 Tests"
+codeunit 87848 "LT NS8 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2780,7 +2780,7 @@ codeunit 87668 "LT NS8 Tests"
 
 // The page with every property kind whose Remark control carries only Editable = true, as
 // ListNewLineExtraCodeCodedLiteralProperties.al :439.
-page 87669 "LT NS8 Editable Lines"
+page 87849 "LT NS8 Editable Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3006,7 +3006,7 @@ page 87669 "LT NS8 Editable Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87670 "LT NS8 Editable Opener"
+codeunit 87850 "LT NS8 Editable Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3019,7 +3019,7 @@ codeunit 87670 "LT NS8 Editable Opener"
 
 // The page with every property kind whose Remark control carries only Style = None, as
 // ListNewLineExtraCodeCodedLiteralProperties.al :581.
-page 87671 "LT NS8 Style Lines"
+page 87851 "LT NS8 Style Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3245,7 +3245,7 @@ page 87671 "LT NS8 Style Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87672 "LT NS8 Style Opener"
+codeunit 87852 "LT NS8 Style Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3258,7 +3258,7 @@ codeunit 87672 "LT NS8 Style Opener"
 
 // The page with every property kind with a Hint control carrying Visible = false in place of Remark, as
 // ListNewLineExtraCodeCodedLiteralProperties.al :723; the test never reads it.
-page 87673 "LT NS8 Hidden Lines"
+page 87853 "LT NS8 Hidden Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3484,7 +3484,7 @@ page 87673 "LT NS8 Hidden Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87674 "LT NS8 Hidden Opener"
+codeunit 87854 "LT NS8 Hidden Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3497,7 +3497,7 @@ codeunit 87674 "LT NS8 Hidden Opener"
 
 // The page with every property kind whose Remark control also has an OnValidate of its own, which writes the line's Mark, as
 // ListNewLineExtraCodeCodedLiteralPropertiesValidate.al :294; the test never sets Remark, so it never runs.
-page 87675 "LT NS8 Validate Lines"
+page 87855 "LT NS8 Validate Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3733,7 +3733,7 @@ page 87675 "LT NS8 Validate Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 87676 "LT NS8 Validate Opener"
+codeunit 87856 "LT NS8 Validate Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
