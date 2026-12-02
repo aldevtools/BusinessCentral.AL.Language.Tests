@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-method
 // Scope: in-scope
-// Fixtures used: own objects 97410-97416 (this file)
+// Fixtures used: own objects 97410-97417 (this file)
 // Probe (observe only): GetUrl(ClientType::Current, ...) in a web-service session, where CurrentClientType is ODataV4 (al-runner
 //   issue 9707, the --no-client option of al-runner). Each cell gives the text of ClientType::Current, ODataV4 and Web with the same
 //   arguments. The scheme and host name are replaced by <host> (the port stays): only the shape is compared.
@@ -10,8 +10,8 @@
 //   UseFilters, UseFilters false, UseFilters true); the empty company with a page.
 // How to run: publish this app alone. Codeunit 97414 is the web service LTWSUGetUrlProbe; POST to
 //   <ODataV4 base>/LTWSUGetUrlProbe_Observe?company=<company> with an empty JSON body. The answer holds one cell per line
-//   (name=Current|ODataV4|Web). The test codeunit 97416 asserts the cells; ci.yml and the Windows nightly cannot run it (their
-//   sessions have a client); run it through codeunit 130454 over OData.
+//   (name=Current|ODataV4|Web). The test codeunit 97416 asserts the cells; the job "BC WebService" of ci.yml runs it (the other legs and the Windows
+//   nightly have a session with a client).
 // BC versions: 27, 28, 29
 
 table 97410 "LT WSU Row"

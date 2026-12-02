@@ -1,10 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-method
 // Scope: in-scope
 // Fixtures used: own objects 97410-97417 (WsGetUrlCurrent.al)
-// The cells of WsGetUrlCurrent.al as asserts, measured in a web-service session (its web service called as an ODataV4 unbound
-//   action) on local BC 27.5, 28.5 and 29.0, the same in every cell (al-runner issue 9707). The scheme and host name are replaced by <host>; the Web part of each cell is left out (it is the server's own web address).
-// How to run: in a web-service session only: Microsoft's test runner codeunit 130454 called over OData for codeunit 97416. ci.yml
-//   and the Windows nightly cannot run it (their sessions have a client, where ClientType::Current is Web).
+// The cells of WsGetUrlCurrent.al as asserts, measured in a web-service session (the ODataV4 unbound action LTWSTestRunner_RunTests of
+//   tests/al-language-webservice-runner runs the tests) on BC 27.5, 28.5 and 29.0, the same in every cell (al-runner issue 9707). The scheme and host
+//   name are replaced by <host>; the Web part of each cell is left out (it is the server's own web address).
+//   Record forms (page with a record, UseFilters false and true, RecordRef) and the Microsoft page give the empty text, like every object form.
+// How to run: in a web-service session only: the job "BC WebService" of ci.yml (.github/scripts/run-webservice-tests.sh), which lists this app.
+//   The other legs and the Windows nightly cannot run it (their sessions have a client, where ClientType::Current is Web).
 // BC versions: 27, 28, 29
 
 codeunit 97416 "LT WSU GetUrl Tests"
@@ -53,6 +55,60 @@ codeunit 97416 "LT WSU GetUrl Tests"
         Expect(NoWeb(Cells.Object('o', ObjectType::Page, 0)), 'o=|');
         Expect(NoWeb(Cells.PageNoId()), 'page_no_id=|');
         Expect(NoWeb(Cells.EmptyCompanyPage()), 'empty_company_page=|');
+    end;
+
+    [Test]
+    procedure WSU_Current_PageWithRecord_IsEmpty()
+    var
+        Row: Record "LT WSU Row";
+    begin
+        SetRow(Row);
+        Expect(NoWeb(Cells.PageRecord(Row)), 'page_record=|');
+    end;
+
+    [Test]
+    procedure WSU_Current_PageWithRecord_UseFiltersFalse_IsEmpty()
+    var
+        Row: Record "LT WSU Row";
+    begin
+        SetRow(Row);
+        Expect(NoWeb(Cells.PageRecordFilters('page_record_usefilters_false', Row, false)), 'page_record_usefilters_false=|');
+    end;
+
+    [Test]
+    procedure WSU_Current_PageWithRecord_UseFiltersTrue_IsEmpty()
+    var
+        Row: Record "LT WSU Row";
+    begin
+        SetRow(Row);
+        Expect(NoWeb(Cells.PageRecordFilters('page_record_usefilters_true', Row, true)), 'page_record_usefilters_true=|');
+    end;
+
+    [Test]
+    procedure WSU_Current_PageWithRecordRef_IsEmpty()
+    var
+        Row: Record "LT WSU Row";
+        Ref: RecordRef;
+    begin
+        SetRow(Row);
+        Ref.GetTable(Row);
+        Expect(NoWeb(Cells.PageRecordRef(Ref)), 'page_recordref=|');
+    end;
+
+    [Test]
+    procedure WSU_Current_MicrosoftPage_IsEmpty()
+    begin
+        Expect(NoWeb(Cells.Object('page_microsoft_21', ObjectType::Page, 21)), 'page_microsoft_21=|');
+    end;
+
+    /// The row the record cells are read with (as Cells.All inserts it): one row, filtered on its number.
+    local procedure SetRow(var Row: Record "LT WSU Row")
+    begin
+        Row."No." := 'WSU1';
+        Row.Name := 'One';
+        if not Row.Insert() then
+            Row.Modify();
+        Row.SetRange("No.", 'WSU1');
     end;
 
     /// The cell without its Web part, which holds the server's own web address.
