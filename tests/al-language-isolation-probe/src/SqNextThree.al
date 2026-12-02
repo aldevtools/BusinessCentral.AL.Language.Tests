@@ -14,7 +14,10 @@ namespace ALLanguage.IsolationProbe;
 // a_taken = the numbers test a took relative to the first, S; a_ok = whether the TryFunction returned true; b_start, b_taken, b_after =
 // Current, the number Next hands out and Current again in test b, relative to S.
 // Cells T1-T6 are L1, L2, L3, L4, L5, L6 of SeqNextTryDefault.al with the same shapes.
-// Object ids 79368-79374.
+// Cells T7-T10 (AL Runner issue 8002, review of the runner fix): the three Next with a guarded Codeunit.Run or a table row in test a.
+// T7 = the three Next inside an `if Runee.Run()` whose OnRun raises after them; T8 = a succeeding guarded run (it commits) before the three Next;
+// T9 = a succeeding guarded run after the three Next; T10 = a table row insert, then the three Next.
+// Object ids 79368-79380.
 // BC versions: the Windows nightly's.
 
 codeunit 79368 "LT SQT3 Seq"
@@ -395,5 +398,269 @@ codeunit 79374 "LT SQT3 T6"
     local procedure Name(): Text
     begin
         exit('LTSQT3T6');
+    end;
+}
+
+table 79375 "LT SQT3 Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Key"; Code[40]) { }
+    }
+
+    keys
+    {
+        key(PK; "Key") { Clustered = true; }
+    }
+}
+
+// The codeunit that test a runs with `if Runee.Run()`: Count Next calls on Name, then an Error when Fail is set.
+codeunit 79376 "LT SQT3 Runee"
+{
+    var
+        SeqName: Text;
+        NextCount: Integer;
+        FailAfter: Boolean;
+        Taken: List of [BigInteger];
+
+    procedure Setup(NewName: Text; NewCount: Integer; NewFail: Boolean)
+    begin
+        SeqName := NewName;
+        NextCount := NewCount;
+        FailAfter := NewFail;
+        Clear(Taken);
+    end;
+
+    procedure GetTaken(var Values: List of [BigInteger])
+    var
+        Value: BigInteger;
+    begin
+        foreach Value in Taken do
+            Values.Add(Value);
+    end;
+
+    trigger OnRun()
+    var
+        i: Integer;
+    begin
+        for i := 1 to NextCount do
+            Taken.Add(NumberSequence.Next(SeqName));
+        if FailAfter then
+            Error('raised after the Next calls');
+    end;
+}
+
+// T7: 3 Next inside a guarded run (`if Runee.Run()`) whose OnRun raises after them; the run returns false, test a passes.
+// T7a takes the numbers and passes; T7b asserts the readings.
+codeunit 79377 "LT SQT3 T7"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQT3 Seq";
+        Runee: Codeunit "LT SQT3 Runee";
+        Values: List of [BigInteger];
+        IsInitialized: Boolean;
+        Ok: Boolean;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+
+    [Test]
+    procedure T7a_TakesNextAndPasses()
+    begin
+        IsInitialized := true;
+        Runee.Setup(Name(), 3, true);
+        Ok := Runee.Run();
+        Runee.GetTaken(Values);
+        ClearLastError();
+    end;
+
+    [Test]
+    procedure T7b_ReadsAndAsserts()
+    var
+        Base: BigInteger;
+        Readings: Text;
+    begin
+        if Values.Count() > 0 then
+            Base := Values.Get(1);
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
+            Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // OBSERVE
+        Error('readings: %1', Readings);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQT3T7');
+    end;
+}
+
+// T8: a succeeding guarded run (it commits) BEFORE the 3 Next.
+// T8a takes the numbers and passes; T8b asserts the readings.
+codeunit 79378 "LT SQT3 T8"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQT3 Seq";
+        Runee: Codeunit "LT SQT3 Runee";
+        Values: List of [BigInteger];
+        IsInitialized: Boolean;
+        Ok: Boolean;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+
+    [Test]
+    procedure T8a_TakesNextAndPasses()
+    begin
+        IsInitialized := true;
+        Runee.Setup(Name(), 0, false);
+        Ok := Runee.Run();
+        Seq.Nexts(Name(), 3, Values);
+    end;
+
+    [Test]
+    procedure T8b_ReadsAndAsserts()
+    var
+        Base: BigInteger;
+        Readings: Text;
+    begin
+        if Values.Count() > 0 then
+            Base := Values.Get(1);
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
+            Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // OBSERVE
+        Error('readings: %1', Readings);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQT3T8');
+    end;
+}
+
+// T9: a succeeding guarded run (it commits) AFTER the 3 Next.
+// T9a takes the numbers and passes; T9b asserts the readings.
+codeunit 79379 "LT SQT3 T9"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQT3 Seq";
+        Runee: Codeunit "LT SQT3 Runee";
+        Values: List of [BigInteger];
+        IsInitialized: Boolean;
+        Ok: Boolean;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+
+    [Test]
+    procedure T9a_TakesNextAndPasses()
+    begin
+        IsInitialized := true;
+        Seq.Nexts(Name(), 3, Values);
+        Runee.Setup(Name(), 0, false);
+        Ok := Runee.Run();
+    end;
+
+    [Test]
+    procedure T9b_ReadsAndAsserts()
+    var
+        Base: BigInteger;
+        Readings: Text;
+    begin
+        if Values.Count() > 0 then
+            Base := Values.Get(1);
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
+            Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // OBSERVE
+        Error('readings: %1', Readings);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQT3T9');
+    end;
+}
+
+// T10: a table row insert in test a, then the 3 Next.
+// T10a takes the numbers and passes; T10b asserts the readings.
+codeunit 79380 "LT SQT3 T10"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    trigger OnRun()
+    begin
+        OnRunCalls += 1;
+        OnRunState := Seq.Prepare(Name());
+    end;
+
+    var
+        Seq: Codeunit "LT SQT3 Seq";
+        Runee: Codeunit "LT SQT3 Runee";
+        Values: List of [BigInteger];
+        IsInitialized: Boolean;
+        Ok: Boolean;
+        OnRunCalls: Integer;
+        OnRunState: Text;
+
+    [Test]
+    procedure T10a_TakesNextAndPasses()
+    var
+        Row: Record "LT SQT3 Row";
+    begin
+        IsInitialized := true;
+        Row.Init();
+        Row."Key" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(Row."Key"));
+        Row.Insert();
+        Seq.Nexts(Name(), 3, Values);
+        Ok := true;
+    end;
+
+    [Test]
+    procedure T10b_ReadsAndAsserts()
+    var
+        Base: BigInteger;
+        Readings: Text;
+    begin
+        if Values.Count() > 0 then
+            Base := Values.Get(1);
+        Readings := StrSubstNo('onrun=%1; initialized=%2; a_taken=%3; a_ok=%4; b_start=%5; b_taken=%6; b_after=%7',
+            OnRunState, IsInitialized, Seq.RelList(Values), Ok,
+            Seq.RelCurrent(Name(), Base), Seq.RelNext(Name(), Base), Seq.RelCurrent(Name(), Base));
+        // OBSERVE
+        Error('readings: %1', Readings);
+    end;
+
+    local procedure Name(): Text
+    begin
+        exit('LTSQT3T10');
     end;
 }
