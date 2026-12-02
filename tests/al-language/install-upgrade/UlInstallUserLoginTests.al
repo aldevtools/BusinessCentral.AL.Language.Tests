@@ -9,14 +9,22 @@
 //   test session), "My Company" (the other company of the CI database, by name) or "other company"; no ids. Count is bucketed
 //   (0, 1, more than 1). For a found row only blank / not blank of its fields is recorded, and whether its SID is the current user.
 // Measured on BC 27.5 (27.5.54899.59044), 28.5 (28.5.54976.59048) and 29.0 (29.0.54011.59052), W1 sandbox artifacts on the
-//   corpus-pinned bc-linux stack (local observation, fresh stack per leg as in CI). The results are the same on all three:
-//   - The install session runs as the test user, and every read in it (company-open subscriber, per-company and per-database
-//     install code) finds no "User Login" row: IsEmpty = Yes, Count = 0, FindFirst and Get fail, in the session company and
-//     in My Company, directly and through ChangeCompany.
+//   corpus-pinned bc-linux stack: first as a local observation (fresh stack per leg as in CI), then by corpus CI run 46379501815
+//   on the same three versions, with the same values. The results are the same on all three:
+//   - In a fresh database (every CI leg starts from the artifact database and publishes this app first), the install session
+//     reads no "User Login" row: IsEmpty = Yes, Count = 0, FindFirst and Get fail, in the company-open subscriber and in the
+//     per-company and per-database install code, in the session company and in My Company, directly and through ChangeCompany.
+//     The install session runs as the test user. The cells show that no row exists at that time. They do not separate "install
+//     code cannot see a row" from "no row exists yet": the control row below appears only when the test session logs in, after
+//     the install (a reading, not measured: the publish session writes no row).
 //   - In the per-database install code (blank company) a direct read raises "You must choose a company before you can access
 //     the "User Login" table."; through ChangeCompany it reads like the other cells (no row).
 //   - Control, test session: the session company holds one row, for the current user (penultimate login blank); My Company
 //     holds none.
+// Not measured: whether install code sees a User Login row that exists before the app installs (for example a user who
+//   logged in to a company first, or an app installed a second time while the session company holds the control row);
+//   upgrade code; install code running as another user; Windows (this probe has run only on BC for Linux; the
+//   Windows nightly will compare it).
 // BC versions: 27 - 29
 codeunit 76433 "LT UL9 Install Read Tests"
 {
