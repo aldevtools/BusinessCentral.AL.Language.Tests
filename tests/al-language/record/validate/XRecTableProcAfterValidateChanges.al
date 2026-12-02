@@ -900,7 +900,7 @@ codeunit 96010 "XAV Tests"
         else
             Observer.Observe('stored', 'none');
         Cfg.Setup('', '');
-        Observer.Finish();
+        Line.DeleteAll();
     end;
 
     local procedure RunFresh(WhereV: Text; ChangeV: Text; var Observer: Codeunit "Probe Observer")
@@ -928,7 +928,6 @@ codeunit 96010 "XAV Tests"
             Observer.Observe('stored', 'none');
         Cfg.Setup('', '');
         Line.DeleteAll();
-        Observer.Finish();
     end;
 
     local procedure RunSales(ChangeV: Text; var Observer: Codeunit "Probe Observer")
@@ -954,7 +953,6 @@ codeunit 96010 "XAV Tests"
         Observer.Observe('rec', Cfg.FmtSales(Line));
         Cfg.Setup('', '');
         TeardownSales(InsertedSetup);
-        Observer.Finish();
     end;
 
     local procedure SetupSales() InsertedSetup: Boolean
