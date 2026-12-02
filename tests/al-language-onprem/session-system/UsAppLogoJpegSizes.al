@@ -28,7 +28,11 @@
 // Columns (asserted): 'columns' and 'icon columns' list every column but Mime Type (Blob, Guid, DateTime only whether set).
 //   - Logo Media row: empty Description and File Name, no company, Prohibit Cache No, no expiration, no user, no token.
 //   - Icon Tenant Media row: Description = the app id, a company, otherwise as the logo row.
-//   - Observed on BC on Linux 28.5 (local, 2026-11-30); 27.5 and 29.0 are measured by this pull request's CI run.
+//   - Measured on BC on Linux only: 28.5 locally (2026-11-30), then corpus CI run 46388413579 on 27.5, 28.5 and 29.0 (same
+//     values). The two cells were NOT read on a Windows container. Media rows differ by host in the cells above (Mime Type,
+//     icon length, icon bytes), so these columns are BC on Linux values until a Windows read confirms them. Do not cite them as Windows or as BC in general.
+// No test pins the Windows values of the ignored cells (Mime Type, icon bytes, icon length on 27 and 28); they are only in
+//   the header text above, from the local Windows readings, so nothing fails if Windows changes them.
 // Not measured: JPEG logos whose JFIF header already has density units 1 or another density, JPEG without a JFIF header (EXIF
 //   only), CMYK or grayscale JPEG, EXIF orientation, PNG, GIF or BMP logos of other sizes, the Icon of a manual setup
 //   (InsertManualSetup), and a second registration that modifies an existing item.
