@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-method
 // Scope: in-scope
-// Fixtures used: own objects 97400-97403 (this file) and 97410-97417 (WsGetUrlCurrent.al)
+// Fixtures used: own objects 97400, 97401, 97418, 97419, 97428, 97429 (this file) and 97410-97417 (WsGetUrlCurrent.al)
 // Probe (observe only), part 2 of WsGetUrlCurrent.al (al-runner issue 9707): more cells of GetUrl(ClientType::Current, ...) in a
 //   web-service session, in the same form name=Current|ODataV4|Web.
 //   Cells: page id -1; the empty company with page 0, a page without an id, a report, a query, a table and an xmlport; another
@@ -9,9 +9,11 @@
 //   records (unfiltered, not stored, filtered on another value, filtered on a field outside the key, temporary, a RecordRef
 //   with UseFilters false and true, a List page and the published page with a record); Microsoft objects of each kind and a
 //   Microsoft Card page with a Customer filtered on its "No.".
-//   Login: CurrentClientType() and GetUrl(ClientType::Current) in an own OnCompanyOpenCompleted subscriber (codeunit 97402),
+//   Login: CurrentClientType() and GetUrl(ClientType::Current) in an own OnCompanyOpenCompleted subscriber (codeunit 97418),
 //   read back by the web-service call.
-//   Test method: codeunit 97403 is a TestRunner; RunTests of the web service runs the test codeunit 97416 under it, inside the
+//   Service rows: page 1314, query 100 and codeunit 1801 (Microsoft objects with a Web Service row in a fresh tenant, or none), each
+//   with the empty company and with 'My Company'; a page that a Tenant Web Service row inserted at run time names (page 97429).
+//   Test method: codeunit 97428 is a TestRunner; RunTests of the web service runs the test codeunit 97416 under it, inside the
 //   web-service session, and returns each test result.
 // How to run: as WsGetUrlCurrent.al (Observe returns these cells after its own); POST <ODataV4 base>/LTWSUGetUrlProbe_RunTests
 //   for the test results.
@@ -46,7 +48,20 @@ page 97401 "LT WSU Published Card"
     }
 }
 
-codeunit 97402 "LT WSU Store"
+page 97429 "LT WSU Inserted Card"
+{
+    PageType = Card;
+    SourceTable = "LT WSU Row";
+    layout
+    {
+        area(Content)
+        {
+            field("No."; Rec."No.") { }
+        }
+    }
+}
+
+codeunit 97418 "LT WSU Store"
 {
     SingleInstance = true;
 
@@ -126,7 +141,7 @@ codeunit 97402 "LT WSU Store"
     end;
 }
 
-codeunit 97403 "LT WSU Test Runner"
+codeunit 97428 "LT WSU Test Runner"
 {
     Subtype = TestRunner;
     TestIsolation = Disabled;
@@ -182,6 +197,8 @@ codeunit 97419 "LT WSU GetUrl More"
         // Codeunit 1801 and page 1314 are named by rows of the Web Service table of a fresh tenant.
         Lines.AppendLine(Cells.Object('codeunit_web_service_row', ObjectType::Codeunit, 1801));
         Lines.AppendLine(Cells.Object('page_web_service_row', ObjectType::Page, 1314));
+        Lines.AppendLine(Cells.Object('page_row_inserted', ObjectType::Page, Page::"LT WSU Inserted Card"));
+        Lines.AppendLine(ServiceRows());
         Lines.AppendLine(At('other_company_page', 'My Company', ObjectType::Page, Page::"LT WSU Card"));
         Lines.AppendLine(At('other_company_report', 'My Company', ObjectType::Report, Report::"LT WSU Report"));
         Lines.AppendLine(MicrosoftCells());
@@ -199,6 +216,46 @@ codeunit 97419 "LT WSU GetUrl More"
         Service."Service Name" := 'LTWSUGetUrlMore';
         Service.Published := true;
         if Service.Insert() then;
+        Clear(Service);
+        Service."Object Type" := Service."Object Type"::Page;
+        Service."Object ID" := Page::"LT WSU Inserted Card";
+        Service."Service Name" := 'LTWSUInsertedCard';
+        Service.Published := true;
+        if Service.Insert() then;
+    end;
+
+    /// Page 1314, query 100 and codeunit 1801 with the empty company and with 'My Company'.
+    local procedure ServiceRows(): Text
+    var
+        Lines: TextBuilder;
+    begin
+        Lines.AppendLine(At('service_row_page_1314_empty_company', '', ObjectType::Page, 1314));
+        Lines.AppendLine(At('service_row_page_1314_other_company', 'My Company', ObjectType::Page, 1314));
+        Lines.AppendLine(At('service_row_query_100_empty_company', '', ObjectType::Query, 100));
+        Lines.AppendLine(At('service_row_query_100_other_company', 'My Company', ObjectType::Query, 100));
+        Lines.AppendLine(At('service_row_codeunit_1801_empty_company', '', ObjectType::Codeunit, 1801));
+        Lines.AppendLine(At('service_row_codeunit_1801_other_company', 'My Company', ObjectType::Codeunit, 1801));
+        Lines.AppendLine(ServiceState('page_1314', ObjectType::Page, 1314));
+        Lines.AppendLine(ServiceState('query_100', ObjectType::Query, 100));
+        Lines.AppendLine(ServiceState('codeunit_1801', ObjectType::Codeunit, 1801));
+        exit(Lines.ToText());
+    end;
+
+    /// Not an assert: whether the Web Service and Tenant Web Service tables hold a row of the object, and its name and Published.
+    local procedure ServiceState(Name: Text; Kind: ObjectType; Id: Integer): Text
+    var
+        Service: Record "Tenant Web Service";
+        Result: Text;
+    begin
+        Service.SetRange("Object Type", Kind);
+        Service.SetRange("Object ID", Id);
+        if Service.FindSet() then
+            repeat
+                Result += 'tenant:' + Service."Service Name" + '/' + Format(Service.Published) + ' ';
+            until Service.Next() = 0
+        else
+            Result := 'tenant:none ';
+        exit('service_state_' + Name + '=' + Result);
     end;
 
     local procedure MicrosoftCells(): Text
