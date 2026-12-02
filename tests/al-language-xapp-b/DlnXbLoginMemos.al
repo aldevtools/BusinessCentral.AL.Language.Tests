@@ -13,6 +13,8 @@
 //   - "LT DLN XB Subs".ReadOnTriggerSetup subscribes to Base Application's GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup
 //     (as the reporter's app does) and notes in "LT DLN XB GTM Seen" the fill counts of the four XApp B memos at every ask, without
 //     filling them.
+//   - the same subscriber hands every ask (table id and the state of the four memos) to "LT DLN XA Seq" of XApp A, which numbers it
+//     in one sequence with the marks of the login and of the two fills.
 //   Every fill counts itself (Fills), so a test tells a fill kept from the login (1 before its own call) from a fill of its own.
 //   The subscribers never fail and write no table.
 // Install code is not used here (check-install-triggers.py).
@@ -280,7 +282,9 @@ codeunit 54316 "LT DLN XB Subs"
         NestedDict: Codeunit "LT DLN XB Nested Dict Memo";
         Typed: Codeunit "LT DLN XB Typed Memo";
         LowerDict: Codeunit "LT DLN XA Nested Dict Memo";
+        Seq: Codeunit "LT DLN XA Seq";
     begin
+        Seq.Mark('fill nested');
         NestedBool.IsOn();
         NestedDict.HasAccess();
         Typed.Fill();
@@ -292,7 +296,9 @@ codeunit 54316 "LT DLN XB Subs"
     var
         DirectBool: Codeunit "LT DLN XB Direct Bool Memo";
         DirectDict: Codeunit "LT DLN XB Direct Dict Memo";
+        Seq: Codeunit "LT DLN XA Seq";
     begin
+        Seq.Mark('fill direct');
         DirectBool.IsOn();
         DirectDict.HasAccess();
     end;
@@ -301,7 +307,9 @@ codeunit 54316 "LT DLN XB Subs"
     local procedure ReadOnTriggerSetup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
     var
         Seen: Codeunit "LT DLN XB GTM Seen";
+        Seq: Codeunit "LT DLN XA Seq";
     begin
+        Seq.Ask(TableId, State());
         Seen.Note(State());
     end;
 

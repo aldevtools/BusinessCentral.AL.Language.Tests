@@ -240,3 +240,74 @@ codeunit 54326 "LT DLN Login Memo B"
         Observer.Verify();
     end;
 }
+
+codeunit 54323 "LT DLN Ask Order"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    local procedure WriteRow(TableId: Integer): Text
+    var
+        Ref: RecordRef;
+    begin
+        Ref.Open(TableId);
+        Ref.Init();
+        if Ref.Insert(true) then
+            exit('inserted');
+        exit('not inserted');
+    end;
+
+    [Test]
+    procedure DLN_C01_OrderBeforeTheTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        Seq: Codeunit "LT DLN XA Seq";
+    begin
+        Observer.Observe('marks in order', Seq.MarkOrder());
+        Observer.Observe('asks before login start', Format(Seq.AsksBefore('login start')));
+        Observer.Observe('states of asks before login start', Seq.StatesBefore('login start'));
+        Observer.Observe('asks after login start', Format(Seq.AsksAfter('login start')));
+        Observer.Observe('asks after login end', Format(Seq.AsksAfter('login end')));
+        Observer.Observe('asks after fill direct', Format(Seq.AsksAfter('fill direct')));
+        Observer.Observe('asks for 130450', Format(Seq.AsksFor(130450)));
+        Observer.Observe('asks for 130451', Format(Seq.AsksFor(130451)));
+        Observer.Observe('first ask for 130450', Seq.FirstAskFor(130450));
+        Observer.Observe('first ask for 130451', Seq.FirstAskFor(130451));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DLN_C02_TestWritesTheRunnerTables()
+    var
+        Observer: Codeunit "Probe Observer";
+        Seq: Codeunit "LT DLN XA Seq";
+        Before: Integer;
+    begin
+        Before := Seq.AsksTotal();
+        Observer.Observe('insert 130450', WriteRow(130450));
+        Observer.Observe('insert 130451', WriteRow(130451));
+        Observer.Observe('asks added', Format(Seq.AsksTotal() - Before));
+        Observer.Observe('asks for 130450', Format(Seq.AsksFor(130450)));
+        Observer.Observe('asks for 130451', Format(Seq.AsksFor(130451)));
+        Observer.Observe('first ask for 130450', Seq.FirstAskFor(130450));
+        Observer.Observe('first ask for 130451', Seq.FirstAskFor(130451));
+        Observer.Observe('state at first ask for 130450', Seq.StateAtFirstAskFor(130450));
+        Observer.Observe('state at first ask for 130451', Seq.StateAtFirstAskFor(130451));
+        Observer.Observe('insert 130450 again', WriteRow(130450));
+        Observer.Observe('asks for 130450 after again', Format(Seq.AsksFor(130450)));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DLN_C03_NextTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        Seq: Codeunit "LT DLN XA Seq";
+    begin
+        Observer.Observe('asks for 130450', Format(Seq.AsksFor(130450)));
+        Observer.Observe('asks for 130451', Format(Seq.AsksFor(130451)));
+        Observer.Observe('insert 130450', WriteRow(130450));
+        Observer.Observe('asks for 130450 after insert', Format(Seq.AsksFor(130450)));
+        Observer.Finish();
+    end;
+}
