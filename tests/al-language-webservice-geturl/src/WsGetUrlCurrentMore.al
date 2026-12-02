@@ -172,6 +172,14 @@ codeunit 97419 "LT WSU GetUrl More"
         Lines.AppendLine(At('empty_company_query', '', ObjectType::Query, Query::"LT WSU Query"));
         Lines.AppendLine(At('empty_company_table', '', ObjectType::Table, Database::"LT WSU Row"));
         Lines.AppendLine(At('empty_company_xmlport', '', ObjectType::XmlPort, Xmlport::"LT WSU Xmlport"));
+        Lines.AppendLine(At('empty_company_codeunit', '', ObjectType::Codeunit, Codeunit::"LT WSU GetUrl Cells"));
+        Lines.AppendLine(At('empty_company_published', '', ObjectType::Page, Page::"LT WSU Published Card"));
+        Lines.AppendLine(At('other_company_published', 'My Company', ObjectType::Page, Page::"LT WSU Published Card"));
+        Lines.AppendLine(At('other_company_query', 'My Company', ObjectType::Query, Query::"LT WSU Query"));
+        Lines.AppendLine(At('other_company_table', 'My Company', ObjectType::Table, Database::"LT WSU Row"));
+        Lines.AppendLine(At('other_company_codeunit', 'My Company', ObjectType::Codeunit, Codeunit::"LT WSU GetUrl Cells"));
+        Lines.AppendLine(At('other_company_xmlport', 'My Company', ObjectType::XmlPort, Xmlport::"LT WSU Xmlport"));
+        Lines.AppendLine(Cells.Object('codeunit_web_service_row', ObjectType::Codeunit, Codeunit::"LT WSU GetUrl Cells"));
         Lines.AppendLine(At('other_company_page', 'My Company', ObjectType::Page, Page::"LT WSU Card"));
         Lines.AppendLine(At('other_company_report', 'My Company', ObjectType::Report, Report::"LT WSU Report"));
         Lines.AppendLine(MicrosoftCells());
@@ -183,12 +191,18 @@ codeunit 97419 "LT WSU GetUrl More"
     procedure InsertServiceRow()
     var
         Service: Record "Tenant Web Service";
+        WebService: Record "Web Service";
     begin
         Service."Object Type" := Service."Object Type"::Codeunit;
         Service."Object ID" := Codeunit::"LT WSU GetUrl More";
         Service."Service Name" := 'LTWSUGetUrlMore';
         Service.Published := true;
         if Service.Insert() then;
+        WebService."Object Type" := WebService."Object Type"::Codeunit;
+        WebService."Object ID" := Codeunit::"LT WSU GetUrl Cells";
+        WebService."Service Name" := 'LTWSUGetUrlCells';
+        WebService.Published := true;
+        if WebService.Insert() then;
     end;
 
     local procedure MicrosoftCells(): Text

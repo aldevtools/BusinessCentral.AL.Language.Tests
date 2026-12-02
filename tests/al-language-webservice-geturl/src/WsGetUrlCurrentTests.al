@@ -20,6 +20,14 @@ codeunit 97416 "LT WSU GetUrl Tests"
             Error('Expected %1, actual %2', Expected, Actual);
     end;
 
+    trigger OnRun()
+    var
+        Store: Codeunit "LT WSU Store";
+    begin
+        Store.Note('onrun_clienttype=' + Format(CurrentClientType()));
+        Store.Note(Cells.Plain());
+    end;
+
     [Test]
     procedure WSU_ClientType_IsODataV4()
     begin
