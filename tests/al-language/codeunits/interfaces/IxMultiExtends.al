@@ -13,8 +13,8 @@
 //   to be unreachable") on 27.5, 28.5 and 29.0, with one base (`extends IFirst`) as with a list. An enum that implements two
 //   unrelated interfaces directly can be assigned to both. Assigning the enum to the derived interface itself works (below).
 //   Not measured, so a runner must refuse these shapes: a Variant that holds a derived interface (`is`, `as`, assignment); a Dictionary
-//   of the derived interface; a List of a base filled from a derived interface; an interface that extends an interface of another app
-//   and has default members (a base from another app is measured only without default members); a table field or `Format` of an
+//   of the derived interface; a List of a base filled from a derived interface; a default member in a list or chain that another app declares
+//   (the cross-app shapes, with and without defaults of a root of the other app, are in IxMultiExtendsCrossApp.al); a table field or `Format` of an
 //   interface (not applicable); AL0185 with one bad base in a list (the compiler reports it once or twice from run to run for the same
 //   file, so no must-not-compile case can hold); a parameter redeclared as Code[10] in one base and Text in another as a run-time cell
 //   (it compiles, no AL0867; no call was made); `var` versus value parameter of one name in two bases (compiles, not called).

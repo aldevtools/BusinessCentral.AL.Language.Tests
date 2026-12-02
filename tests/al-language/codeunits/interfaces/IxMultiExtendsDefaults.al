@@ -24,7 +24,8 @@
 //     codeunit 50101 Tests { Subtype = Test; [Test] procedure P() var I: Codeunit Impl; D: Interface IDerived; begin D := I; D.BaseDef(); end; }
 //     `Base: Interface IBase; Base := I; Base.BaseDef();` returns 'base default'.
 //   Not measured, so a runner must refuse these shapes: a default member that calls an omitted default member of another base through
-//   `this`; a default member on an interface that extends an interface of another app; a Variant, Dictionary or List holding the
+//   `this`; a default member in a list or chain that another app declares
+//   (a root of the other app with a default, and a list with its own default over such a root, are in IxMultiExtendsCrossApp.al); a Variant, Dictionary or List holding the
 //   derived interface of this family; an extension app that adds an implementation of a default member; the crash on BC 29.0 on
 //   Windows.
 //   Runtime 17.1 and earlier refuse a body in an interface, so the whole file is BC29PLUS. Compile-time halves: must-not-compile
