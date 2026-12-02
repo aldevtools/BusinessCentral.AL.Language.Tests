@@ -39,6 +39,32 @@ codeunit 93712 "LT Y69 Install Trigger Setup"
         exit(Result);
     end;
 
+    local procedure TagsNow(var Tags: List of [Text])
+    var
+        Row: Record "LT Y64 XA Install Subs";
+    begin
+        Clear(Tags);
+        if Row.FindSet() then
+            repeat
+                Tags.Add(Row.Tag);
+            until Row.Next() = 0;
+    end;
+
+    // Deletes the notes a test session wrote, so the notes of the installs are all that is left for the test that reads them.
+    local procedure DeleteNotesNotIn(Tags: List of [Text])
+    var
+        Row: Record "LT Y64 XA Install Subs";
+        Doomed: Record "LT Y64 XA Install Subs";
+    begin
+        if Row.FindSet() then
+            repeat
+                if not Tags.Contains(Row.Tag) then begin
+                    Doomed := Row;
+                    Doomed.Delete();
+                end;
+            until Row.Next() = 0;
+    end;
+
     local procedure RowsB(): Text
     var
         Row: Record "LT Y69 XB Row";
@@ -111,7 +137,9 @@ codeunit 93712 "LT Y69 Install Trigger Setup"
         Data: Record "LT Y8 XA Data";
         RowB: Record "LT Y69 XB Row";
         Text: Text;
+        TagsBefore: List of [Text];
     begin
+        TagsNow(TagsBefore);
         Data.Init();
         Data."No." := 9969;
         Data.Insert(true);
@@ -119,6 +147,7 @@ codeunit 93712 "LT Y69 Install Trigger Setup"
         RowB."No." := 9970;
         RowB.Insert(true);
         Text := Notes();
+        DeleteNotesNotIn(TagsBefore);
         Data.Delete();
         RowB.SetFilter("No.", '9969..9970');
         RowB.DeleteAll();

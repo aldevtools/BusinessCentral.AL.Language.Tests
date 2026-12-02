@@ -62,6 +62,8 @@ codeunit 94700 "LT Y88 Package Data"
         Row.Get('A1');
         Row.Description := 'one';
         Row.Modify();
+        Log.SetRange(Kind, 'event');
+        Log.DeleteAll(); // the event the restoring Modify logged: Y88_Events_LoadRaisesNoTableEvent expects none
         Observer.Expect('events', 'before validate -> A1=changed;after validate -> A1=changed;before modify Yes -> A1=changed;before insert Yes -> A3=changed;after insert Yes -> A3=changed;');
         Observer.Verify();
     end;
