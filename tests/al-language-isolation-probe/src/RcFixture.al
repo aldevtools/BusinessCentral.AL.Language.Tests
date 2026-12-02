@@ -1,0 +1,156 @@
+namespace ALLanguage.IsolationProbe;
+
+// singleinstance-shared-on-purpose: "LT RC Log" (79369) is written by the cell codeunits 79371-79390 and read by "LT RC Reader" (79399) in a later one; that is the measurement.
+
+// Probe P-RC (AL Runner issue 9473): a number sequence call and a table access in a test that passes with no Commit(), then a
+// test that fails, then a later test of the same codeunit and a later test codeunit. Cells RC1 to RC20 (Rc01 to Rc20
+// .Codeunit.al, 79371 to 79390), the reader "LT RC Reader" (79399, RcReader.Codeunit.al). Each cell codeunit has A (the
+// sequence call and the table access, passes), optionally A2 (a second passing test), B (a table access, then Error, or
+// asserterror, or nothing), and C (reads the sequence and the rows, asserts). Shapes only; no Microsoft code.
+// BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/numbersequence/numbersequence-data-type
+// Scope: NumberSequence.Insert / Restart / Delete / Next / Exists / Current, the rollback of a failed test and of the end of a test codeunit.
+// Fixtures used: this file ("LT RC Row", "LT RC Log", "LT RC Help").
+// Probe: measured on BC 27.5, 28.5 and 29.0 (the same readings on all three), runner 130450 (Test Runner - Isol. Codeunit)
+// through BcContainerHelper's route (page 130455, one session, discovery pass in the same session). Like SqPlainRow.al, this
+// app runs only in the Windows nightly; the B tests fail on purpose.
+// What BC does (A's sequence call in a passing test with no Commit(), B fails, C reads in the same codeunit):
+// - A reaches a table after the sequence call (write: RC1-RC3, RC9-RC11, RC13, RC18; read: RC4; RecordRef read: RC5), or
+//   reached it before the call (RC8, a row insert before the Insert): the sequence call is kept after B fails, whatever B
+//   does (B inserts a row RC1; B reads RC2; B reaches no table RC3). Insert, Insert plus Next (the Next counter stays),
+//   Restart (cur=500) and Delete of a committed sequence are all kept. A's row is kept, B's row is gone.
+// - A reaches no table after the call, or only a temporary table (RC6, RC7): B inserts a row and fails: the sequence is gone.
+//   Restart and Delete of a committed sequence are undone (RC16 cur=1, RC17 exists with cur=1). B reaches no table and fails
+//   (RC14): kept. B only reads and fails (RC15): gone.
+// - A second passing test A2 that inserts a row after the call keeps it (RC19, RC20 Restart cur=500). A2 that reaches no
+//   table (RC18, A wrote a row) keeps it.
+// - B passes (RC12) or runs an asserterror inside a passing test (RC13): kept, B's row too (RC12); the asserterror's row is gone.
+// - A later test codeunit finds no sequence and no row of any cell (RC1-RC20 later): the end of the test codeunit undoes all.
+// local object: the tests fail on purpose and read the table in a later test of the same codeunit.
+
+table 79368 "LT RC Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Key"; Code[30]) { }
+        field(2; Data; Blob) { }
+    }
+
+    keys
+    {
+        key(PK; "Key") { Clustered = true; }
+    }
+}
+
+// The names of the sequences the cell codeunits made. SingleInstance: no rollback of a test or a test codeunit erases it.
+codeunit 79369 "LT RC Log"
+{
+    SingleInstance = true;
+
+    procedure Remember(Cell: Text; Name: Text)
+    begin
+        Names.Set(Cell, Name);
+    end;
+
+    procedure Name(Cell: Text): Text
+    begin
+        if Names.ContainsKey(Cell) then
+            exit(Names.Get(Cell));
+        exit('LTRCunknown');
+    end;
+
+    var
+        Names: Dictionary of [Text, Text];
+}
+
+codeunit 79370 "LT RC Help"
+{
+    procedure NewToken(): Text
+    begin
+        exit(CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 10));
+    end;
+
+    procedure SeqName(Cell: Text; Token: Text): Text
+    begin
+        exit('LTRC' + Cell + Token);
+    end;
+
+    procedure State(Name: Text): Text
+    begin
+        if not NumberSequence.Exists(Name) then
+            exit('missing');
+        exit('cur=' + Format(NumberSequence.Current(Name)));
+    end;
+
+    // The next number, or 'missing' when the sequence is not there.
+    procedure NextText(Name: Text): Text
+    begin
+        if not NumberSequence.Exists(Name) then
+            exit('missing');
+        exit(Format(NumberSequence.Next(Name)));
+    end;
+
+    procedure WriteRow(Cell: Text; "Key": Text)
+    var
+        Row: Record "LT RC Row";
+    begin
+        Row.Init();
+        Row."Key" := CopyStr(Cell + ':' + "Key", 1, MaxStrLen(Row."Key"));
+        Row.Insert();
+    end;
+
+    procedure TempWrite("Key": Text)
+    var
+        Row: Record "LT RC Row" temporary;
+    begin
+        Row.Init();
+        Row."Key" := CopyStr("Key", 1, MaxStrLen(Row."Key"));
+        Row.Insert();
+    end;
+
+    // A read of the table: FindFirst on the cell's rows.
+    procedure ReadRows(Cell: Text)
+    var
+        Row: Record "LT RC Row";
+    begin
+        Row.SetFilter("Key", Cell + ':*');
+        if Row.FindFirst() then;
+    end;
+
+    // A read through a RecordRef.
+    procedure RefRead(Cell: Text)
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.Open(Database::"LT RC Row");
+        if RecRef.FindFirst() then;
+        RecRef.Close();
+    end;
+
+    procedure DeleteRows(Cell: Text)
+    var
+        Row: Record "LT RC Row";
+    begin
+        Row.SetFilter("Key", Cell + ':*');
+        Row.DeleteAll();
+    end;
+
+    // The keys of the cell's rows, without the cell prefix.
+    procedure Rows(Cell: Text): Text
+    var
+        Row: Record "LT RC Row";
+        Result: Text;
+    begin
+        Row.SetFilter("Key", Cell + ':*');
+        if Row.FindSet() then
+            repeat
+                if Result <> '' then
+                    Result += ',';
+                Result += CopyStr(Row."Key", StrLen(Cell) + 2);
+            until Row.Next() = 0;
+        if Result = '' then
+            exit('none');
+        exit(Result);
+    end;
+}
