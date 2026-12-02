@@ -115,17 +115,23 @@ batch, and the old rules "one claim per codeunit" and "never define an object in
    values (enforced by `find-similar.py`, added in a later restructure pull request; until then, search the corpus by hand). When it
    finds one, cite the existing test and write nothing.
 5. **Extend the existing codeunit, at its end.** Add `[Test]` procedures to the existing codeunit of the topic (writers claim the
-   topic first, as today), always at the end of the codeunit. Never insert lines above existing code in a line-sensitive file
-   (other projects cite its line numbers); the area README lists those files.
-6. **Keys never change.** Never renumber a codeunit, and never rename a `[Test]` procedure or a must-not-compile case: the codeunit id
-   and the test name (or the case file name) are the key of a result. Moving a file is fine. Removing or merging a test needs a line
-   in `tests/rename-map.tsv` and a green `Coverage facts must not shrink` check (`.github/scripts/facts.py`). When real BC does
-   something else than a test asserted and the test is corrected, the old asserted fact is gone too: add a line to
-   `tests/facts-changes.tsv` (test key, old fact, new fact, reason; the check's report prints the start of the line). Both files
-   are append-only, and the owner reviews their new lines in each pull request. The check is advisory (not a required check)
-   during the corpus restructure; it becomes a required check after the restructure ends.
+   topic first, as today), always at the end of the codeunit. A line-sensitive file (the area README lists them) has tests that
+   assert line numbers or call stacks that BC reports: never add or remove lines above existing code there, because that changes
+   what BC reports. Elsewhere, lines may move: other projects cite a test by its codeunit and test name, not by a line number.
+6. **Keys change only with a rename-map line.** The key of a result is the codeunit id and the test name (`<codeunit id>/<test
+   name>`), or the case file name of a must-not-compile case. The app folder is not part of the key. Moving a file, also to another
+   app, needs no line. Renaming a `[Test]` procedure or a must-not-compile case, renumbering a codeunit, and removing or merging a
+   test each need a line `old_key<TAB>new_key` in `tests/rename-map.tsv` in the same pull request (a renumbered codeunit: one line
+   per test). A key in that file is written `<app folder>/<codeunit id>/<test name>` or `mnc/<case file stem>`. Other projects cite
+   a codeunit by its name, so a changed codeunit name (any codeunit; AL compares names without case) needs a line
+   `codeunit-name/<id>/<old name><TAB>codeunit-name/<id>/<new name>` too. The required `Coverage facts must not shrink` check
+   (`.github/scripts/facts.py`) fails when an old key or a changed codeunit name has no line, when an old key's facts are not held
+   by its new keys, and when a map line is edited, removed or not in that format. When real BC does something else than a test asserted and the test is corrected,
+   the old asserted fact is gone too: add a line to `tests/facts-changes.tsv` (test key, old fact, new fact, reason; the check's
+   report prints the start of the line). Both files are append-only, and the owner reviews their new lines in each pull request.
+   Git merges `tests/rename-map.tsv` as the union of both sides (`.gitattributes`), so parallel pull requests do not conflict on it.
 7. **Names.** A new object is named `<area code> <topic> <role>` (for example `REC SetFilter Row`), and the name is unique.
-   Existing names stay. Id blocks stay per writer: they are only a way to hand out ids.
+   An existing codeunit name changes only with a rename-map line (standing rule 6). Id blocks stay per writer: they are only a way to hand out ids.
 8. **README.** A pull request that adds a topic, a shared fixture or a must-not-compile case updates the area README. A new
    must-not-compile case also adds its line `<file stem><TAB><area>` to `tests/must-not-compile/areas.tsv`.
 9. **No build outputs.** Do not commit build outputs or generated layouts (`.app` files, `bc-full-results.json`). Microsoft's symbol packages are not committed either; `.alpackages/` folders are git-ignored.
@@ -506,8 +512,8 @@ Before opening a PR, verify:
 - [ ] The file is in `<area>/<topic>/` (no writer id, issue number or batch name in a folder name), and a new topic is in the area README
 - [ ] Shared fixtures used; each local object has a `// local object: <reason>` line
 - [ ] No test asserts over an object id range that other files can add to (standing rule 10)
-- [ ] New tests are at the end of the topic's existing codeunit; no codeunit renumbered, no test or must-not-compile case renamed
-- [ ] A removed or merged test has a line in `tests/rename-map.tsv`
+- [ ] New tests are at the end of the topic's existing codeunit
+- [ ] A renamed, renumbered, removed or merged test or must-not-compile case, and a renamed codeunit, has a line in `tests/rename-map.tsv`
 - [ ] Test name uniquely identifies the claim without opening the body
 - [ ] Doc-link comment block is present at the top of the file
 - [ ] Out-of-scope tests are in the area of the feature and confirm the error only

@@ -61,6 +61,7 @@ codeunit 73664 "LT P131 Hdl Two"
         A1: Action;
         A2: Action;
     begin
+        Calls := '';
         Seed(Rec);
         Rec.Get(2);
         Card.SetRecord(Rec);
@@ -96,6 +97,7 @@ codeunit 73664 "LT P131 Hdl Two"
         A1: Action;
         A2: Action;
     begin
+        Calls := 'card;rec=two;list;rec=one;'; // what the calls of the test before leave, which the expected values below include
         Seed(Rec);
         Rec.Get(1);
         A1 := Page.RunModal(Page::"LT P131 List", Rec);

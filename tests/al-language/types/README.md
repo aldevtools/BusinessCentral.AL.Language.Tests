@@ -9,7 +9,7 @@ The simple data types: Date, Time, DateTime, Duration, Decimal, Integer, BigInte
 - `caption-class-events/`: CaptionClass and language change events (1 AL file).
 - `clear/`: Clear and ClearAll (1 AL file).
 - `date-time/`: Date, Time and DateTime, date formulas and date functions (96 AL files).
-- `decimal-integer/`: Decimal, Integer, BigInteger and rounding (24 AL files).
+- `decimal-integer/`: Decimal, Integer, BigInteger and rounding (25 AL files).
 - `duration/`: Duration and its arithmetic (16 AL files).
 - `enum-option/`: Enum and Option values, ordinals, names and conversions (22 AL files).
 - `guid/`: Guid (4 AL files).
@@ -41,4 +41,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 2. Add `[Test]` procedures at the end of the existing codeunit of the topic. Make a new codeunit only for a new topic.
 3. Use the shared fixtures. A local object needs a `// local object: <reason>` line.
 4. Name the folder after the topic, never after a writer, an issue or a batch.
-5. Never renumber a codeunit or rename a test. Read the standing rules in `CONTRIBUTING.md` first.
+5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
