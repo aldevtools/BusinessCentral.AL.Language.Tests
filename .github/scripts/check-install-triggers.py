@@ -118,6 +118,11 @@ ALLOWED = {
     # writes only `if Insert() then;` into a DataPerCompany = false log. Not published on a local container before the pull request:
     # the staging batch run is its first publish. (TableSynchSetupRows.al)
     'tests/al-language-onprem codeunit 98207',  # "MD TableSync Install"
+    # al-runner 9028 (partner login caches): a test app whose install code writes the table a dependency app's login subscriber writes.
+    # OnInstallAppPerCompany writes one row with `if Insert() then;` into a DataPerCompany = false table of XApp A (through the corpus
+    # app's reader 75901); nothing else, nothing that can raise. Published on fresh local BC 27.5, 28.5 and 29.0 stacks before the
+    # pull request. (LmLoginAskCacheInstallTests.al)
+    'tests/al-language-onprem codeunit 98560',  # "LT LA OP Install"
     # al-runner issues 6924 and 9793: install code runs a test runner codeunit. The cells that can raise run in TryFunctions that write nothing;
     # writes are `if Insert() then;` into DataPerCompany = false tables; published from an empty database on BC 27.5, 28.5 and 29.0. (TriInstallFixtures.al)
     'tests/al-language codeunit 76560',  # "LT TRI Install"
