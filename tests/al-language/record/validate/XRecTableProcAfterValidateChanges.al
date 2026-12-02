@@ -337,370 +337,549 @@ codeunit 96010 "XAV Tests"
 
     [Test]
     procedure Trigger_None()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'none');
+        Run('T', 'none', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_Assign()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'assign');
+        Run('T', 'assign', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_ValidateOther()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'validate-other');
+        Run('T', 'validate-other', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_ValidateChain()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'validate-chain');
+        Run('T', 'validate-chain', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_Init()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'init');
+        Run('T', 'init', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'modify');
+        Run('T', 'modify', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_ModifyTrue()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'modify-true');
+        Run('T', 'modify-true', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_Get()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'get');
+        Run('T', 'get', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_TransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'transferfields');
+        Run('T', 'transferfields', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_CopyRecord()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'copy');
+        Run('T', 'copy', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_NestedSameField()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'nested-same');
+        Run('T', 'nested-same', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_Rename()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'rename');
+        Run('T', 'rename', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_OtherVariableModify()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'other-modify');
+        Run('T', 'other-modify', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_ModifyAll()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'modifyall');
+        Run('T', 'modifyall', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Trigger_DeleteInsert()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('T', 'delete-insert');
+        Run('T', 'delete-insert', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_None()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'none');
+        Run('S', 'none', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_Assign()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'assign');
+        Run('S', 'assign', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_ValidateOther()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'validate-other');
+        Run('S', 'validate-other', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_ValidateChain()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'validate-chain');
+        Run('S', 'validate-chain', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_Init()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'init');
+        Run('S', 'init', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'modify');
+        Run('S', 'modify', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_ModifyTrue()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'modify-true');
+        Run('S', 'modify-true', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_Get()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'get');
+        Run('S', 'get', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_TransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'transferfields');
+        Run('S', 'transferfields', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_CopyRecord()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'copy');
+        Run('S', 'copy', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_NestedSameField()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'nested-same');
+        Run('S', 'nested-same', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_Rename()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'rename');
+        Run('S', 'rename', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_OtherVariableModify()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'other-modify');
+        Run('S', 'other-modify', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_ModifyAll()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'modifyall');
+        Run('S', 'modifyall', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Subscriber_DeleteInsert()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('S', 'delete-insert');
+        Run('S', 'delete-insert', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_None()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'none');
+        Run('H', 'none', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_Assign()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'assign');
+        Run('H', 'assign', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_ValidateOther()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'validate-other');
+        Run('H', 'validate-other', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_ValidateChain()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'validate-chain');
+        Run('H', 'validate-chain', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_Init()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'init');
+        Run('H', 'init', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_Modify()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'modify');
+        Run('H', 'modify', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_ModifyTrue()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'modify-true');
+        Run('H', 'modify-true', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_Get()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'get');
+        Run('H', 'get', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_TransferFields()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'transferfields');
+        Run('H', 'transferfields', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_CopyRecord()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'copy');
+        Run('H', 'copy', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_NestedSameField()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'nested-same');
+        Run('H', 'nested-same', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_Rename()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'rename');
+        Run('H', 'rename', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_OtherVariableModify()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'other-modify');
+        Run('H', 'other-modify', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_ModifyAll()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'modifyall');
+        Run('H', 'modifyall', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Helper_DeleteInsert()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        Run('H', 'delete-insert');
+        Run('H', 'delete-insert', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Trigger_None()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('T', 'none');
+        RunFresh('T', 'none', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Trigger_Assign()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('T', 'assign');
+        RunFresh('T', 'assign', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Trigger_Init()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('T', 'init');
+        RunFresh('T', 'init', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Trigger_Insert()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('T', 'insert');
+        RunFresh('T', 'insert', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Trigger_ValidateOther()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('T', 'validate-other');
+        RunFresh('T', 'validate-other', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Helper_None()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('H', 'none');
+        RunFresh('H', 'none', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Helper_Assign()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('H', 'assign');
+        RunFresh('H', 'assign', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Helper_Init()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('H', 'init');
+        RunFresh('H', 'init', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Helper_Insert()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('H', 'insert');
+        RunFresh('H', 'insert', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure Fresh_Helper_ValidateOther()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunFresh('H', 'validate-other');
+        RunFresh('H', 'validate-other', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure SalesLineNo_None()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunSales('none');
+        RunSales('none', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure SalesLineNo_HelperAssign()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunSales('assign');
+        RunSales('assign', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure SalesLineNo_HelperValidateQuantity()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunSales('validate-other');
+        RunSales('validate-other', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure SalesLineNo_HelperInit()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunSales('init');
+        RunSales('init', Observer);
+        Observer.Finish();
     end;
 
     [Test]
     procedure SalesLineNo_HelperModify()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunSales('modify');
+        RunSales('modify', Observer);
+        Observer.Finish();
     end;
 
-    local procedure Run(WhereV: Text; ChangeV: Text)
+    local procedure Run(WhereV: Text; ChangeV: Text; var Observer: Codeunit "Probe Observer")
     var
         Line: Record "XAV Line";
         Stored: Record "XAV Line";
         Cfg: Codeunit "XAV Cfg";
-        Observer: Codeunit "Probe Observer";
     begin
         Line.DeleteAll();
         Cfg.Setup('', '');
@@ -724,12 +903,11 @@ codeunit 96010 "XAV Tests"
         Observer.Finish();
     end;
 
-    local procedure RunFresh(WhereV: Text; ChangeV: Text)
+    local procedure RunFresh(WhereV: Text; ChangeV: Text; var Observer: Codeunit "Probe Observer")
     var
         Line: Record "XAV Line";
         Stored: Record "XAV Line";
         Cfg: Codeunit "XAV Cfg";
-        Observer: Codeunit "Probe Observer";
     begin
         Line.DeleteAll();
         Cfg.Setup('', '');
@@ -753,11 +931,10 @@ codeunit 96010 "XAV Tests"
         Observer.Finish();
     end;
 
-    local procedure RunSales(ChangeV: Text)
+    local procedure RunSales(ChangeV: Text; var Observer: Codeunit "Probe Observer")
     var
         Line: Record "Sales Line";
         Cfg: Codeunit "XAV Cfg";
-        Observer: Codeunit "Probe Observer";
         InsertedSetup: Boolean;
     begin
         InsertedSetup := SetupSales();
