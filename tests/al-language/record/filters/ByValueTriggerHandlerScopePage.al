@@ -46,7 +46,7 @@ table 81500 "BTS Value"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "BTS Log";
+                Log: Codeunit "BTS Page Log";
                 Mode: Text;
             begin
                 Mode := Log.Mode();
@@ -87,7 +87,7 @@ table 81500 "BTS Value"
 
     local procedure CheckValueUniqueness(ItemAttributeValue: Record "BTS Value"; NameToCheck: Text[250])
     var
-        Log: Codeunit "BTS Log";
+        Log: Codeunit "BTS Page Log";
     begin
         Log.Put('callee', Log.Describe(ItemAttributeValue));
         ItemAttributeValue.SetRange("Attribute ID", "Attribute ID");
@@ -100,7 +100,7 @@ table 81500 "BTS Value"
 
     local procedure DeleteTranslationsConditionally(ItemAttributeValue: Record "BTS Value"; NameToCheck: Text[250])
     var
-        Log: Codeunit "BTS Log";
+        Log: Codeunit "BTS Page Log";
     begin
         Log.Put('xrec copy', Log.Describe(ItemAttributeValue));
         if (ItemAttributeValue.Value <> '') and (ItemAttributeValue.Value <> NameToCheck) then
@@ -304,7 +304,7 @@ table 81513 "BTS Other"
     }
 }
 
-codeunit 81507 "BTS Log"
+codeunit 81507 "BTS Page Log"
 {
     SingleInstance = true;
 
@@ -372,7 +372,7 @@ report 81508 "BTS Sender"
 
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "BTS Log";
+                Log: Codeunit "BTS Page Log";
             begin
                 Log.Put('item', Log.Describe(Row));
                 OnRowAfterGet(Row);
@@ -385,7 +385,7 @@ report 81508 "BTS Sender"
     procedure CreateFrom(var R: Record "BTS Value"; Slot: Text)
     var
         Target: Report "BTS Target";
-        Log: Codeunit "BTS Log";
+        Log: Codeunit "BTS Page Log";
     begin
         Log.Put(Slot + ' hand on', Log.Describe(R));
         R.SetRecFilter();
@@ -417,7 +417,7 @@ report 81509 "BTS Target"
         {
             trigger OnPreDataItem()
             var
-                Log: Codeunit "BTS Log";
+                Log: Codeunit "BTS Page Log";
             begin
                 Log.Put('target', Log.Describe(T));
                 CurrReport.Break();
@@ -426,12 +426,12 @@ report 81509 "BTS Target"
     }
 }
 
-codeunit 81510 "BTS Subscriber"
+codeunit 81510 "BTS Page Subscriber"
 {
     [EventSubscriber(ObjectType::Report, Report::"BTS Sender", 'OnRowAfterGet', '', true, false)]
     local procedure OnRow(R: Record "BTS Value"; sender: Report "BTS Sender")
     var
-        Log: Codeunit "BTS Log";
+        Log: Codeunit "BTS Page Log";
     begin
         if R."Attribute ID" <> 1 then
             exit;
@@ -446,7 +446,7 @@ codeunit 81511 "BTS Scoped Subscriber"
     [Scope('OnPrem')]
     local procedure OnRow(R: Record "BTS Value"; sender: Report "BTS Sender")
     var
-        Log: Codeunit "BTS Log";
+        Log: Codeunit "BTS Page Log";
     begin
         if R."Attribute ID" <> 1 then
             exit;
@@ -461,7 +461,7 @@ codeunit 81512 "BTS Scope Page Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "BTS Log";
+        Log: Codeunit "BTS Page Log";
         Answer: Boolean;
 
     local procedure Setup(NewMode: Text; Used: Boolean)
