@@ -1,0 +1,162 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
+//   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); XApp A tests/al-language-xapp-a/DlnXaLoginRelay.al (login subscriber 54300 that raises
+//   OnLoginRelay, witness 54301, lower-app memo 54302); XApp B tests/al-language-xapp-b/DlnXbLoginMemos.al (memos 54310-54314,
+//   trigger setup notes 54315, subscribers 54316); table 54328 below.
+// Probe (al-runner issue 9977, probe A): what the test session finds in the globals of SingleInstance codeunits of a higher
+//   dependency app (XApp B) that were changed during the login, before the first test. Cells:
+//   - nested: XApp A's OnAfterLogin subscriber raises its own integration event, XApp B's subscriber of that event fills XApp B's
+//     memos (and one memo of XApp A) vs direct: XApp B's own OnAfterLogin subscriber fills XApp B's memos;
+//   - Boolean and Integer globals vs a Dictionary of [Integer, Boolean] global (the reporter's license cache) vs Dictionary of
+//     [Code[20], Decimal], [Text, Text] and [Guid, Integer] globals;
+//   - read in the first test of the codeunit (raw, before any fill call of the test), in the second test (after the first test
+//     called the fill procedures and added a key), in the next test codeunit, and in XApp B's
+//     GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup subscriber when a test writes a table the session has not asked for.
+// BC result: see the Expect lines; summary in the pull request and in the runner's probe hand-over.
+// Not measured: a nested event raised by a login subscriber of an app that is not a dependency of the memo's app; a login subscriber
+//   that fails; a memo global of a Record, temporary Record, JsonObject or interface type; a session other than the test runner's
+//   (background sessions, page background tasks).
+// BC versions: 27 - 29
+
+table 54328 "LT DLN Fresh Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+codeunit 54327 "LT DLN Reads"
+{
+    procedure ObserveAll(var Observer: Codeunit "Probe Observer")
+    var
+        Witness: Codeunit "LT DLN XA Login Witness";
+        NestedBool: Codeunit "LT DLN XB Nested Bool Memo";
+        NestedDict: Codeunit "LT DLN XB Nested Dict Memo";
+        DirectBool: Codeunit "LT DLN XB Direct Bool Memo";
+        DirectDict: Codeunit "LT DLN XB Direct Dict Memo";
+        Typed: Codeunit "LT DLN XB Typed Memo";
+        LowerDict: Codeunit "LT DLN XA Nested Dict Memo";
+    begin
+        Observer.Observe('login raised', Format(Witness.RawRaised()));
+        Observer.Observe('nested bool initialized', Format(NestedBool.RawInitialized()));
+        Observer.Observe('nested bool value', Format(NestedBool.RawValue()));
+        Observer.Observe('nested bool fills', Format(NestedBool.RawFills()));
+        Observer.Observe('nested dict count', Format(NestedDict.RawCount()));
+        Observer.Observe('nested dict get', NestedDict.RawGet());
+        Observer.Observe('nested dict fills', Format(NestedDict.RawFills()));
+        Observer.Observe('direct bool initialized', Format(DirectBool.RawInitialized()));
+        Observer.Observe('direct bool value', Format(DirectBool.RawValue()));
+        Observer.Observe('direct bool fills', Format(DirectBool.RawFills()));
+        Observer.Observe('direct dict count', Format(DirectDict.RawCount()));
+        Observer.Observe('direct dict get', DirectDict.RawGet());
+        Observer.Observe('direct dict fills', Format(DirectDict.RawFills()));
+        Observer.Observe('typed code', Typed.RawCode());
+        Observer.Observe('typed text', Typed.RawText());
+        Observer.Observe('typed guid', Typed.RawGuid());
+        Observer.Observe('typed fills', Format(Typed.RawFills()));
+        Observer.Observe('lower dict count', Format(LowerDict.RawCount()));
+        Observer.Observe('lower dict get', LowerDict.RawGet());
+        Observer.Observe('lower dict fills', Format(LowerDict.RawFills()));
+    end;
+}
+
+codeunit 54325 "LT DLN Login Memo A"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure DLN_01_FirstTest_RawRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "LT DLN Reads";
+    begin
+        Reads.ObserveAll(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DLN_02_FillCalls_ThenAddKey()
+    var
+        Observer: Codeunit "Probe Observer";
+        NestedBool: Codeunit "LT DLN XB Nested Bool Memo";
+        NestedDict: Codeunit "LT DLN XB Nested Dict Memo";
+        DirectBool: Codeunit "LT DLN XB Direct Bool Memo";
+        DirectDict: Codeunit "LT DLN XB Direct Dict Memo";
+        Typed: Codeunit "LT DLN XB Typed Memo";
+        LowerDict: Codeunit "LT DLN XA Nested Dict Memo";
+    begin
+        Observer.Observe('nested bool is on', Format(NestedBool.IsOn()));
+        Observer.Observe('nested dict has access', Format(NestedDict.HasAccess()));
+        Observer.Observe('direct bool is on', Format(DirectBool.IsOn()));
+        Observer.Observe('direct dict has access', Format(DirectDict.HasAccess()));
+        Typed.Fill();
+        Observer.Observe('lower dict has access', Format(LowerDict.HasAccess()));
+        Observer.Observe('nested bool fills', Format(NestedBool.RawFills()));
+        Observer.Observe('nested dict fills', Format(NestedDict.RawFills()));
+        Observer.Observe('direct bool fills', Format(DirectBool.RawFills()));
+        Observer.Observe('direct dict fills', Format(DirectDict.RawFills()));
+        Observer.Observe('typed fills', Format(Typed.RawFills()));
+        Observer.Observe('lower dict fills', Format(LowerDict.RawFills()));
+        NestedDict.AddKey(42);
+        DirectDict.AddKey(42);
+        Observer.Observe('nested dict count after add', Format(NestedDict.RawCount()));
+        Observer.Observe('direct dict count after add', Format(DirectDict.RawCount()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DLN_03_NextTest_RawRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "LT DLN Reads";
+    begin
+        Reads.ObserveAll(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DLN_04_TriggerSetupSubscriber_Reads()
+    var
+        Observer: Codeunit "Probe Observer";
+        Seen: Codeunit "LT DLN XB GTM Seen";
+        Subs: Codeunit "LT DLN XB Subs";
+        Row: Record "LT DLN Fresh Row";
+        CallsBefore: Integer;
+    begin
+        CallsBefore := Seen.RawCalls();
+        Observer.Observe('asked before this test', Format(CallsBefore > 0));
+        Observer.Observe('state now', Subs.State());
+        Row.DeleteAll();
+        Row."No." := 1;
+        Row.Insert();
+        Observer.Observe('asked for the fresh table', Format(Seen.RawCalls() > CallsBefore));
+        Observer.Observe('state at that ask', Seen.RawLast());
+        Observer.Finish();
+    end;
+}
+
+codeunit 54326 "LT DLN Login Memo B"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure DLN_B01_NextCodeunit_RawRead()
+    var
+        Observer: Codeunit "Probe Observer";
+        Reads: Codeunit "LT DLN Reads";
+    begin
+        Reads.ObserveAll(Observer);
+        Observer.Finish();
+    end;
+}
