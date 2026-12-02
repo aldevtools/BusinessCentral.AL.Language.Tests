@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 96004..96013 (XAV Line, XAV Line Ext, XAV Sales Line Ext, XAV Cfg,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 96004..96010 (XAV Line, XAV Line Ext, XAV Sales Line Ext, XAV Cfg,
 //   XAV Changer, XAV Helper, XAV Subscriber, XAV Sales Sub, XAV Sales Helper, XAV Tests); Base Application's Sales Line "No." and
 //   its Sales Header, Customer, Item and posting setup rows, which the Sales Line cells create and delete
 // local object: the table and table extension procedures, the field trigger, the event subscribers and the changes made to the
@@ -21,10 +21,17 @@
 //     stored row by another variable, ModifyAll; Delete then Insert; each in the trigger, in the subscriber and in the helper;
 //   - a record never inserted (Init, assignments, then Validate): no change, assignment, Init, Insert, Validate of another field,
 //     in the trigger and in the helper;
+//   - sequences of three and four changes in one place (Seq_* cells, in the trigger, in the subscriber and in the helper): three
+//     Validates of other fields (one of them a field whose trigger validates another field); the same with a fourth; Init, then an
+//     assignment and Modify, then a Validate of another field; Get, TransferFields, then a Validate of another field; Init, Modify,
+//     Get, Validate; Get, TransferFields, Modify, Validate; Validate, Init, Modify, Validate of the chain field; assignment,
+//     Validate, Modify, Get; on a never-inserted record: three Validates, Init + assignment + Validate, and the same + Insert;
 //   - (Base Application's Sales Line "No.") a real Sales Line of an order, Type Item, "No." Validate to another item, with a
 //     subscriber of OnAfterValidateEvent for "No." that calls a table extension procedure through a helper: the trigger runs Init
 //     itself, nothing else, and the helper then validates Quantity, assigns Description and the extension field, modifies, or
-//     runs Init.
+//     runs Init; also the helper validates three other fields first (Quantity, Unit Price, Line Discount %) or Quantity three
+//     times, alone, then assigning Description and the extension field, then modifying; the extension procedure logs the base
+//     fields Description, Quantity, Unit Price, Line Discount % and the extension field of xRec.
 // Facts (measured on 27.5, 28.5 and 29.0, the same on all three):
 //   - the table extension procedure and the table procedure that the subscriber calls through the helper read the before-image of the
 //     running Validate (E1:X/1/OLD/OLD: the old "No.", the old base fields and the old extension field), not the record as the change
@@ -44,6 +51,11 @@
 //   - a real Sales Line "No." Validate from an item to another item (the trigger runs Init itself): the subscriber's xRec parameter and
 //     the table extension procedure read the before-image (the old "No.", Description, Quantity and extension field), also after the
 //     helper assigned Description and the extension field, validated Quantity, modified the line or ran Init.
+//   - sequences of three and four changes read the same: the table extension procedure, the table procedure and the subscriber's xRec
+//     parameter read E1:X/1/OLD/OLD whatever the order of the changes and wherever they happen, also after Init, Modify and Get have
+//     run in the same Validate; the triggers of the fields that a Validate in the sequence runs read the record as it then is, not the before-image;
+//   - a Sales Line "No." Validate whose helper validated Quantity, Unit Price and Line Discount % first (or Quantity three times):
+//     xRec read by the extension procedure still holds the old Description, Quantity, Unit Price, Line Discount % and extension field.
 // BC versions: 27.5, 28.5, 29.0
 
 table 96004 "XAV Line"
@@ -133,6 +145,13 @@ tableextension 96005 "XAV Sales Line Ext" extends "Sales Line"
     begin
         Cfg.Add('X ' + Cfg.FmtSales(xRec));
     end;
+
+    procedure XavExtProc2()
+    var
+        Cfg: Codeunit "XAV Cfg";
+    begin
+        Cfg.Add('X ' + Cfg.FmtSales2(xRec));
+    end;
 }
 
 codeunit 96004 "XAV Cfg"
@@ -188,6 +207,11 @@ codeunit 96004 "XAV Cfg"
         exit(StrSubstNo('%1/%2/%3/%4', R."No.", R.Description, R.Quantity, R."XAV Ext Code"));
     end;
 
+    procedure FmtSales2(R: Record "Sales Line"): Text
+    begin
+        exit(StrSubstNo('%1/%2/%3/%4/%5/%6', R."No.", R.Description, R.Quantity, R."Unit Price", R."Line Discount %", R."XAV Ext Code"));
+    end;
+
     procedure Fmt(R: Record "XAV Line"): Text
     begin
         exit(StrSubstNo('E%1:%2/%3/%4/%5', R."Entry No.", R."No.", R.Qty, R."Profile Code", R."Ext Profile Code"));
@@ -199,7 +223,13 @@ codeunit 96005 "XAV Changer"
     procedure Apply(var Line: Record "XAV Line"; What: Text)
     var
         Other: Record "XAV Line";
+        Part: Text;
     begin
+        if What.Contains('+') then begin
+            foreach Part in What.Split('+') do
+                Apply(Line, Part);
+            exit;
+        end;
         case What of
             'none':
                 ;
@@ -344,8 +374,39 @@ codeunit 96009 "XAV Sales Helper"
                     end;
                 'init':
                     Line.Init();
+                'validate-three':
+                    ValidateThree(Line);
+                'validate-quantity-three':
+                    begin
+                        Line.Validate(Quantity, 3);
+                        Line.Validate(Quantity, 4);
+                        Line.Validate(Quantity, 6);
+                    end;
+                'validate-three-assign':
+                    begin
+                        ValidateThree(Line);
+                        Line.Description := 'HELPER';
+                        Line."XAV Ext Code" := 'HELPER';
+                    end;
+                'validate-three-modify':
+                    begin
+                        ValidateThree(Line);
+                        Line.Description := 'HELPER';
+                        Line."XAV Ext Code" := 'HELPER';
+                        Line.Modify();
+                    end;
             end;
-        Line.XavExtProc();
+        if Cfg.Change().StartsWith('validate-') and (Cfg.Change() <> 'validate-other') then
+            Line.XavExtProc2()
+        else
+            Line.XavExtProc();
+    end;
+
+    local procedure ValidateThree(var Line: Record "Sales Line")
+    begin
+        Line.Validate(Quantity, 3);
+        Line.Validate("Unit Price", 11);
+        Line.Validate("Line Discount %", 5);
     end;
 }
 
@@ -1068,6 +1129,410 @@ codeunit 96010 "XAV Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Seq_Trigger_ValidateThree()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('T', 'validate-other+validate-chain+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; Q E1:Y/9/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Trigger_ValidateFour()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('T', 'validate-other+validate-chain+validate-other+validate-chain', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; Q E1:Y/9/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/9/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Trigger_InitModifyValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('T', 'init+modify+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:/0/MOD/MOD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Trigger_GetTransferValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('T', 'get+transferfields+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:TF/55/TF/TF; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/7/TF/TF');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Trigger_InitModifyGetValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('T', 'init+modify+get+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:/0/MOD/MOD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Trigger_GetTransferModifyValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('T', 'get+transferfields+modify+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:TF/55/MOD/MOD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:TF/55/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Trigger_ValidateInitModifyChain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('T', 'validate-other+init+modify+validate-chain', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:/0/MOD/MOD; Q E1:/0/MOD/MOD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/9/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Trigger_AssignValidateModifyGet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('T', 'assign+validate-other+modify+get', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:Y/1/NEW/NEW; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/7/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Subscriber_ValidateThree()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('S', 'validate-other+validate-chain+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; Q E1:Y/9/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Subscriber_ValidateFour()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('S', 'validate-other+validate-chain+validate-other+validate-chain', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; Q E1:Y/9/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/9/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Subscriber_InitModifyValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('S', 'init+modify+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:/0/MOD/MOD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Subscriber_GetTransferValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('S', 'get+transferfields+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:TF/55/TF/TF; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/7/TF/TF');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Subscriber_InitModifyGetValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('S', 'init+modify+get+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:/0/MOD/MOD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Subscriber_GetTransferModifyValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('S', 'get+transferfields+modify+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:TF/55/MOD/MOD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:TF/55/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Subscriber_ValidateInitModifyChain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('S', 'validate-other+init+modify+validate-chain', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:/0/MOD/MOD; Q E1:/0/MOD/MOD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/9/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Subscriber_AssignValidateModifyGet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('S', 'assign+validate-other+modify+get', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/NEW/NEW; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/7/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Helper_ValidateThree()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('H', 'validate-other+validate-chain+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; Q E1:Y/9/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Helper_ValidateFour()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('H', 'validate-other+validate-chain+validate-other+validate-chain', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; Q E1:Y/9/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/9/OLD/OLD');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Helper_InitModifyValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('H', 'init+modify+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:/0/MOD/MOD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Helper_GetTransferValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('H', 'get+transferfields+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:TF/55/TF/TF; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/7/TF/TF');
+        Observer.Expect('stored', 'E1:X/1/OLD/OLD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Helper_InitModifyGetValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('H', 'init+modify+get+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:/0/MOD/MOD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Helper_GetTransferModifyValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('H', 'get+transferfields+modify+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:TF/55/MOD/MOD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:TF/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:TF/55/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Helper_ValidateInitModifyChain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('H', 'validate-other+init+modify+validate-chain', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:/0/MOD/MOD; Q E1:/0/MOD/MOD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/9/MOD/MOD');
+        Observer.Expect('stored', 'E1:/0/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Helper_AssignValidateModifyGet()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Run('H', 'assign+validate-other+modify+get', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/NEW/NEW; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/MOD/MOD');
+        Observer.Expect('stored', 'E1:Y/7/MOD/MOD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Fresh_Trigger_ValidateThree()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFresh('T', 'validate-other+validate-chain+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; Q E1:Y/9/OLD/OLD; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Fresh_Trigger_InitAssignValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFresh('T', 'init+assign+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:/0/NEW/NEW; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/NEW/NEW');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Fresh_Trigger_InitAssignValidateInsert()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFresh('T', 'init+assign+validate-other+insert', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; Q E1:/0/NEW/NEW; A E1:X/1/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/NEW/NEW');
+        Observer.Expect('stored', 'E1:/7/NEW/NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Fresh_Helper_ValidateThree()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFresh('H', 'validate-other+validate-chain+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:Y/1/OLD/OLD; P E1:Y/7/OLD/OLD; Q E1:Y/7/OLD/OLD; Q E1:Y/9/OLD/OLD; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:Y/7/OLD/OLD');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Fresh_Helper_InitAssignValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFresh('H', 'init+assign+validate-other', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:/0/NEW/NEW; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/NEW/NEW');
+        Observer.Expect('stored', 'none');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Seq_Fresh_Helper_InitAssignValidateInsert()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFresh('H', 'init+assign+validate-other+insert', Observer);
+        Observer.Expect('reads', 'T E1:X/1/OLD/OLD; A E1:X/1/OLD/OLD; Q E1:/0/NEW/NEW; X E1:X/1/OLD/OLD; B E1:X/1/OLD/OLD; ');
+        Observer.Expect('rec', 'E1:/7/NEW/NEW');
+        Observer.Expect('stored', 'E1:/7/NEW/NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLineNo_HelperValidateThree()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunSales2('validate-three', Observer);
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/8.00/2/OLD; ');
+        Observer.Expect('rec', 'XAVITEM//3/11.00/5/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLineNo_HelperValidateQuantityThree()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunSales2('validate-quantity-three', Observer);
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/8.00/2/OLD; ');
+        Observer.Expect('rec', 'XAVITEM//6/0.00/0/');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLineNo_HelperValidateThreeAssign()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunSales2('validate-three-assign', Observer);
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/8.00/2/OLD; ');
+        Observer.Expect('rec', 'XAVITEM/HELPER/3/11.00/5/HELPER');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLineNo_HelperValidateThreeModify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunSales2('validate-three-modify', Observer);
+        Observer.Expect('reads', 'A XAVOLD/OLD DESC/5/OLD; X XAVOLD/OLD DESC/5/8.00/2/OLD; ');
+        Observer.Expect('rec', 'XAVITEM/HELPER/3/11.00/5/HELPER');
+        Observer.Verify();
+    end;
+
     local procedure Run(WhereV: Text; ChangeV: Text; var Observer: Codeunit "Probe Observer")
     var
         Line: Record "XAV Line";
@@ -1144,6 +1609,33 @@ codeunit 96010 "XAV Tests"
         Line.Validate("No.", 'XAVITEM');
         Observer.Observe('reads', Cfg.Take());
         Observer.Observe('rec', Cfg.FmtSales(Line));
+        Cfg.Setup('', '');
+        TeardownSales(InsertedSetup);
+    end;
+
+    local procedure RunSales2(ChangeV: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Line: Record "Sales Line";
+        Cfg: Codeunit "XAV Cfg";
+        InsertedSetup: Boolean;
+    begin
+        InsertedSetup := SetupSales();
+        Line.Init();
+        Line."Document Type" := Line."Document Type"::Order;
+        Line."Document No." := 'XAVORD1';
+        Line."Line No." := 10000;
+        Line.Type := Line.Type::Item;
+        Line."No." := 'XAVOLD';
+        Line.Description := 'OLD DESC';
+        Line.Quantity := 5;
+        Line."Unit Price" := 8;
+        Line."Line Discount %" := 2;
+        Line."XAV Ext Code" := 'OLD';
+        Line.Insert(false);
+        Cfg.Setup('H', ChangeV);
+        Line.Validate("No.", 'XAVITEM');
+        Observer.Observe('reads', Cfg.Take());
+        Observer.Observe('rec', Cfg.FmtSales2(Line));
         Cfg.Setup('', '');
         TeardownSales(InsertedSetup);
     end;
