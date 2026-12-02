@@ -4,9 +4,21 @@ namespace ALLanguage.IsolationProbe;
 // that Commit() and a failed test (AL Runner issue 9473); and four insert shapes beside SqEarlierCommit.al (cells UA to
 // UD). Extends SqEarlierCommit.al, whose cell EG uses Page.Run with a handler. Shapes only; no Microsoft code.
 // Fixtures: SqMixedAccessFixture.al, SqTestPageFixture.al.
-// Runners: Test Runner - Isol. Codeunit (130450) and Isol Probe Runner Codeunit (61301).
+// Routes measured (BC 27.5, 28.5 and 29.0, 2026-12-02; the same readings on every version). A reading depends on
+// the route that runs the test codeunit, not on the platform (corpus issue 1817):
+// - Runner 130450 (Test Runner - Isol. Codeunit), the route of the Windows nightly: BC on Windows, 130450 called through
+//   Test Suite Mgt. in one API session (every cell without a TestPage), and local BC on Linux, every codeunit through the
+//   websocket test runner under 130450 in one session (every cell; each failure's call stack shows 130450). The
+//   expected strings are these readings. The Windows route cannot open a TestPage: TA to TM stop there with a
+//   NotSupportedException.
+// - Runner 61301 (Isol Probe Runner Codeunit): the same readings, on the same two routes.
+// - Earlier local runs went through the hub (TestRunnerHub, no runner codeunit), because the corpus tool runs a
+//   codeunit with TestPermissions = Disabled and no handler there. The hub gave the same readings for every cell of this
+//   file. Runner 61300 is not measured.
+// Name tokens: each sequence name carries a token made once per codeunit run, in Initialize. A discovery pass runs no
+// test method, so it cannot make a sequence that a reading sees.
 //
-// What BC did (local BC on Linux 27.5, 28.5 and 29.0; both runners; the same on every leg):
+// What BC did (runners 130450 and 61301, every version):
 // - TA to TL: the sequence made and committed by the earlier test is kept after a failed test that opened a TestPage
 //   (card or list; OpenEdit, OpenNew, OpenView or Trap with Page.Run; with or without a field set and Close; a page
 //   still open at the failure; a failure raised by a TestPage field assertion). The rows and field values that the

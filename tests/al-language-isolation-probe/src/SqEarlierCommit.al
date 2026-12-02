@@ -3,6 +3,18 @@ namespace ALLanguage.IsolationProbe;
 // Probe: a number sequence that an earlier test of the codeunit made and committed in a stretch that mixes
 // access kinds, then a later test fails (AL Runner issue 9473). Extends SqMixedAccess.al, whose cells make the sequence
 // in the failed test itself. Shapes only; no Microsoft code. Fixtures: SqMixedAccessFixture.al.
+// Routes measured (BC 27.5, 28.5 and 29.0, 2026-12-02; the same readings on every version). A reading depends on
+// the route that runs the test codeunit, not on the platform (corpus issue 1817):
+// - Runner 130450 (Test Runner - Isol. Codeunit), the route of the Windows nightly: BC on Windows, 130450 called through
+//   Test Suite Mgt. in one API session (every cell but EG), and local BC on Linux, every codeunit through the websocket
+//   test runner under 130450 in one session (every cell; each failure's call stack shows 130450). The expected strings
+//   are these readings. The Windows route cannot run EG's page: EGb stops there with a NotSupportedException.
+// - Runner 61301 (Isol Probe Runner Codeunit): the same readings, on the same two routes.
+// - Earlier local runs (2026-11-30) went through the hub (TestRunnerHub, no runner codeunit) for every cell but EG,
+//   because the corpus tool runs a codeunit with TestPermissions = Disabled and no handler there. The hub gave the same
+//   readings for every cell of this file. Runner 61300 is not measured.
+// Name tokens: each sequence name carries a token made once per codeunit run, in Initialize. A discovery pass runs no
+// test method, so it cannot make a sequence that a reading sees.
 
 // EA: rollbacks before the insert, then an earlier test that passes makes the sequence in a mixed stretch and commits, then a later test fails.
 // EAa: fails on purpose before any sequence exists (a Record write, then Error).
@@ -582,7 +594,7 @@ codeunit 79584 "LT SQM EG"
 // EHb: entry 6 inserted without the sequence, the helper takes the next number (its check restarts the sequence after entry
 // 6) and inserts the entry, Record insert C1, then fails.
 // EHc: reads the sequence and the tables and asserts them.
-// BC 27.5, 28.5 and 29.0 (local BC on Linux, 2026-11-30, test runners 130450 and 61301 alike):
+// BC 27.5, 28.5 and 29.0 (runners 130450 and 61301, the routes in the file header):
 // BC: the failed test's restart, entry 6 and C1 are rolled back; the sequence keeps the value EHa committed (cur=1).
 codeunit 79364 "LT SQM EH"
 {
@@ -658,7 +670,7 @@ codeunit 79364 "LT SQM EH"
 // EI: as EH, but the failed test commits after the restart: entry 6 inserted without the sequence, the helper takes the next
 // number (restart) and inserts the entry, Record insert C1, Commit(), Record insert C2, then fails.
 // EIc: reads the sequence and the tables and asserts them.
-// BC 27.5, 28.5 and 29.0 (local BC on Linux, 2026-11-30, test runners 130450 and 61301 alike):
+// BC 27.5, 28.5 and 29.0 (runners 130450 and 61301, the routes in the file header):
 // BC: the Commit() keeps the restart, entries 6 and 7 and C1; only C2 is rolled back (cur=7).
 codeunit 79365 "LT SQM EI"
 {
@@ -736,7 +748,7 @@ codeunit 79365 "LT SQM EI"
 // EJ: as EH, but the restart is in a test that passes, and the next test fails: EJb inserts entry 6 without the sequence,
 // the helper takes the next number (restart) and inserts the entry, Record insert C1; passes. EJb2: Record insert D1, then
 // fails. EJc: reads the sequence and the tables and asserts them.
-// BC 27.5, 28.5 and 29.0 (local BC on Linux, 2026-11-30, test runners 130450 and 61301 alike):
+// BC 27.5, 28.5 and 29.0 (runners 130450 and 61301, the routes in the file header):
 // BC: EJb's restart, entries 6 and 7 and C1 stay; EJb2's D1 is rolled back (cur=7).
 codeunit 79366 "LT SQM EJ"
 {
@@ -818,7 +830,7 @@ codeunit 79366 "LT SQM EJ"
 
 // EK: as EH, but the failed test calls NumberSequence.Restart(Name, 100) itself (no helper, no entry), Record insert C1,
 // then fails. EKc: reads the sequence and the tables and asserts them.
-// BC 27.5, 28.5 and 29.0 (local BC on Linux, 2026-11-30, test runners 130450 and 61301 alike):
+// BC 27.5, 28.5 and 29.0 (runners 130450 and 61301, the routes in the file header):
 // BC: NumberSequence.Restart(Name, 100) in the failed test is rolled back with C1 (cur=1).
 codeunit 79367 "LT SQM EK"
 {

@@ -21,36 +21,46 @@ namespace ALLanguage.IsolationProbe;
 // Scope: NumberSequence.Insert / Restart / Delete / Next / Exists / Current, Commit(), the rollback of a failed test and of
 // the end of a test codeunit.
 // Fixtures used: SqPlainRowFixture.al ("LT SQP Log" keeps each cell's sequence names for the later reading).
-// Probe: measured under Microsoft's Test Runner - Isol. Codeunit (130450) only, on BC 27.5, 28.5 and 29.0 (the same
-// readings on all three versions), on two platforms:
-// - local BC on Linux (the corpus CI setup), as a standalone app first, then as this file;
-// - BC on Windows (remote containers), this app, runner 130450 called through Test Suite Mgt. in one API session
-//   (discovery pass, then the run). That route cannot open a TestPage, so CK and CM read only on Linux here.
-// CK and CM assert the Linux reading. Three other cells differ between Linux and Windows, so the Windows nightly gives the
-// first Windows reading of CK and CM and it may differ.
-// The expected strings are the Windows readings: this app runs only in the Windows nightly. Runners 61301 and 61300 are
-// NOT measured (under 61300 the readers fail and their messages carry what was seen). Not read later on Linux: EG (its
-// codeunit runs a page with a handler; the local tool runs such a codeunit in a session of its own).
+// Probe: measured on BC 27.5, 28.5 and 29.0 (the same readings on all three versions). A reading depends on the route
+// that runs the test codeunit, not on the platform (corpus issue 1817). Routes measured:
+// - Runner 130450 (Microsoft's Test Runner - Isol. Codeunit), the route of the Windows nightly:
+//   - BC on Windows (remote containers), this app, 130450 called through Test Suite Mgt. in one API session (discovery
+//     pass, then the run). This route cannot open a TestPage: CK, CM and EG stop there with a NotSupportedException.
+//   - local BC on Linux, this app as a standalone app, every codeunit through the websocket test runner under 130450, in
+//     one session (2026-12-02; each failure's call stack shows 130450). This route opens TestPages. It gives the 130450
+//     reading of CK, CM and EG, and the same reading as the Windows route on every other cell.
+// - The hub (TestRunnerHub, no runner codeunit): local BC on Linux, where the corpus tool runs every codeunit with
+//   TestPermissions = Disabled and no handler on the hub. A Windows hub gives the same values as the Linux hub. The hub
+//   readings are evidence only; no CI leg runs this app on the hub.
+// The expected strings are the 130450 readings: this app runs only in the Windows nightly (runners 130450, 61301, 61300).
+// Runner 61301 (Isol Probe Runner Codeunit): the same readings on the local websocket route (2026-12-02, every version)
+// and on the Windows route (non-TestPage cells). Runner 61300 is NOT measured (under 61300 the readers fail and their
+// messages carry what was seen).
+// Name tokens: each sequence name carries a token made once per codeunit run in Initialize, once per OnRun call (PB1 to
+// PB4z) or in the failed test itself (PC13z). A discovery pass runs no test method, and the sequence an OnRun makes during
+// discovery has a name of its own that no reading looks at. So the discovery pass cannot change a reading: PB3n and PB4n
+// read missing under 130450 with discovery in the same session and in another session.
 //
-// What BC does (runner 130450, every version measured). Linux and Windows agree on every cell except PB3n, PB4n, PC13z and the named exceptions CK and CM (no Windows reading yet) and EG (no later reading on Linux):
+// What BC does (runner 130450, every version measured). 130450 and the hub agree on every cell except PB3n, PB4n and
+// PC13z:
 // - Next test of the codeunit, Restart or Delete in the failed test without a Commit(), the failed test wrote a table
-//   row: PB3, PB3x, PB4, PB4x: undone at the end of the failed test (cur=2, the row as OnRun left it), on Linux and Windows.
-//   PB3n, PB4n (row Insert only in the failed test, OnRun writes no row): Windows: the sequence OnRun made is gone too
-//   (missing); Linux: cur=2.
+//   row: PB3, PB3x, PB4, PB4x: undone at the end of the failed test (cur=2, the row as OnRun left it).
+//   PB3n, PB4n (row Insert only in the failed test, OnRun writes no row): 130450: the sequence OnRun made is gone too
+//   (missing); hub: cur=2.
 // - The failed test wrote no row, with or without a row written in OnRun (PB3o, PB3z: cur=500; PB4o, PB4z: missing;
-//   PB4o keeps its OnRun row): not undone at the end of the failed test, on Linux and Windows.
+//   PB4o keeps its OnRun row): not undone at the end of the failed test.
 // - Next test of the codeunit, a sequence inserted in the failed test without a Commit(): gone when the failed test wrote
-//   a row, before or after the insert (PC13, PC13x), on Linux and Windows. Without a row (PC13z): Windows keeps it (cur=1, as
-//   the pinned C13 of SqReader.al); Linux: gone.
+//   a row, before or after the insert (PC13, PC13x). Without a row (PC13z): 130450 keeps it (cur=1, as the pinned C13 of
+//   SqReader.al); hub: gone.
 // - With a Commit() after the call, the next test sees the sequence and the row as committed (PB1 cur=500 with
 //   restart:500, PB2 both deleted, PS1R, PS2F, PS2G cur=1 with insert:1). MA, EA-EG, CA-CR: the row changes no other
 //   reading of the original cell; it is there exactly when the sequence is.
-// - A later test codeunit finds neither the sequence nor the row in any cell read (not EG on Linux, where it is not read later; CK and CM have no Windows reading yet): at the end of the
+// - A later test codeunit finds neither the sequence nor the row in any cell, CK, CM and EG included: at the end of the
 //   test codeunit everything a cell made is undone, committed or not, including the sequence its OnRun made.
-// - The pinned SqCommitFail.al and SqReader.al pass unchanged on the same Windows route (27.5, 28.5, 29.0). Run as a
-//   standalone app on local BC 28.5 on Linux they read differently (B1-B6 later missing, C10, C11, C13 after missing,
-//   C2 and D7 after cur=1). Open: a BC-on-Linux difference, or the test runner setup (the Windows route runs a
-//   discovery pass in the same session first). The Windows nightly is the reference.
+// - The pinned SqCommitFail.al and SqReader.al pass unchanged under 130450 on the Windows route (27.5, 28.5, 29.0). On
+//   the hub (Linux and Windows) they read differently: B1-B6 later missing, C10, C11, C13 after missing, C2 and D7 after
+//   cur=1. B1-B6 later cur=2 needs discovery in the same session under 130450 (corpus issue 1817); the hub and 130450
+//   with discovery in another session read missing.
 
 // MA: new sequence: helper and every mixed kind, Commit, Record write, then the test fails.
 // MAa: Initialize only.
@@ -3223,6 +3233,12 @@ codeunit 55899 "LT SQP Reader"
     procedure EF_Later()
     begin
         Check('EF', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
+    end;
+
+    [Test]
+    procedure EG_Later()
+    begin
+        Check('EG', 'name=missing | plain=none | preview=missing | plain preview=none | next=missing');
     end;
 
     [Test]
