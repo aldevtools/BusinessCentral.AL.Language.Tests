@@ -71,6 +71,22 @@ tableextension 78296 "XB XSD SameAB Ext" extends "XA XSD SameAB"
         LogTrigger('B.AD');
     end;
 
+    trigger OnBeforeRename()
+    begin
+        LogTrigger('B.BR');
+        WriteStep();
+    end;
+
+    trigger OnRename()
+    begin
+        LogTrigger('B.R');
+    end;
+
+    trigger OnAfterRename()
+    begin
+        LogTrigger('B.AR');
+    end;
+
     local procedure LogTrigger(TriggerName: Text)
     var
         Log: Codeunit "XA XSD Log";
@@ -156,6 +172,22 @@ tableextension 78297 "XB XSD SameABM Ext" extends "XA XSD SameABM"
     trigger OnAfterDelete()
     begin
         LogTrigger('B.AD');
+    end;
+
+    trigger OnBeforeRename()
+    begin
+        LogTrigger('B.BR');
+        WriteStep();
+    end;
+
+    trigger OnRename()
+    begin
+        LogTrigger('B.R');
+    end;
+
+    trigger OnAfterRename()
+    begin
+        LogTrigger('B.AR');
     end;
 
     local procedure LogTrigger(TriggerName: Text)

@@ -3,13 +3,14 @@
 // Objects of the xRec probe on a table and its extension in the same dependency app (main app tests XRecSameDepTests.al,
 // al-runner issue 6924, the shape of a table and its extension in one ISV app with the tests in another app):
 // - "XA XSD SameA", "XA XSD SameAM", "XA XSD SameAB", "XA XSD SameABM" (78344-78347): own tables. Each logs Rec and xRec
-//   (fields, filters, key, Count) in OnInsert, OnModify, OnDelete and in the OnValidate of field Name.
-// - "XA XSD <table> Ext" (78348-78351): this app's extension of each table. It declares OnBefore/On/OnAfter Insert, Modify
-//   and Delete and OnBeforeValidate/OnAfterValidate of Name; each OnBefore trigger adds 500 to Serial after it logged.
+//   (fields, filters, key, Count) in OnInsert, OnModify, OnDelete, OnRename and in the OnValidate of field Name.
+// - "XA XSD <table> Ext" (78348-78351): this app's extension of each table. It declares OnBefore/On/OnAfter Insert, Modify,
+//   Delete and Rename and OnBeforeValidate/OnAfterValidate of Name; each OnBefore trigger adds 500 to Serial after it logged.
 //   The other extensions: "XB XSD SameAB Ext" and "XB XSD SameABM Ext" in XApp B (78296, 78297; + 100), "LT XSD SameAM Ext"
 //   and "LT XSD SameABM Ext" in the main app (78292, 78293; + 400). Their object ids are lower than this app's on purpose.
 // - "XA XSD Log" (78352), SingleInstance: the log, used only by "LT XSD Same Tests". Nothing logs or writes while its mode is
 //   empty.
+// No subscriber subscribes to these tables' events (the tables with subscribers are in XsdXaSubObjects.al).
 
 table 78344 "XA XSD SameA"
 {
@@ -47,6 +48,11 @@ table 78344 "XA XSD SameA"
     trigger OnDelete()
     begin
         LogTrigger('T.D');
+    end;
+
+    trigger OnRename()
+    begin
+        LogTrigger('T.R');
     end;
 
     local procedure LogTrigger(TriggerName: Text)
@@ -98,6 +104,11 @@ table 78345 "XA XSD SameAM"
         LogTrigger('T.D');
     end;
 
+    trigger OnRename()
+    begin
+        LogTrigger('T.R');
+    end;
+
     local procedure LogTrigger(TriggerName: Text)
     var
         Log: Codeunit "XA XSD Log";
@@ -147,6 +158,11 @@ table 78346 "XA XSD SameAB"
         LogTrigger('T.D');
     end;
 
+    trigger OnRename()
+    begin
+        LogTrigger('T.R');
+    end;
+
     local procedure LogTrigger(TriggerName: Text)
     var
         Log: Codeunit "XA XSD Log";
@@ -194,6 +210,11 @@ table 78347 "XA XSD SameABM"
     trigger OnDelete()
     begin
         LogTrigger('T.D');
+    end;
+
+    trigger OnRename()
+    begin
+        LogTrigger('T.R');
     end;
 
     local procedure LogTrigger(TriggerName: Text)
@@ -271,6 +292,22 @@ tableextension 78348 "XA XSD SameA Ext" extends "XA XSD SameA"
     trigger OnAfterDelete()
     begin
         LogTrigger('A.AD');
+    end;
+
+    trigger OnBeforeRename()
+    begin
+        LogTrigger('A.BR');
+        WriteStep();
+    end;
+
+    trigger OnRename()
+    begin
+        LogTrigger('A.R');
+    end;
+
+    trigger OnAfterRename()
+    begin
+        LogTrigger('A.AR');
     end;
 
     local procedure LogTrigger(TriggerName: Text)
@@ -360,6 +397,22 @@ tableextension 78349 "XA XSD SameAM Ext" extends "XA XSD SameAM"
         LogTrigger('A.AD');
     end;
 
+    trigger OnBeforeRename()
+    begin
+        LogTrigger('A.BR');
+        WriteStep();
+    end;
+
+    trigger OnRename()
+    begin
+        LogTrigger('A.R');
+    end;
+
+    trigger OnAfterRename()
+    begin
+        LogTrigger('A.AR');
+    end;
+
     local procedure LogTrigger(TriggerName: Text)
     var
         Log: Codeunit "XA XSD Log";
@@ -447,6 +500,22 @@ tableextension 78350 "XA XSD SameAB Ext" extends "XA XSD SameAB"
         LogTrigger('A.AD');
     end;
 
+    trigger OnBeforeRename()
+    begin
+        LogTrigger('A.BR');
+        WriteStep();
+    end;
+
+    trigger OnRename()
+    begin
+        LogTrigger('A.R');
+    end;
+
+    trigger OnAfterRename()
+    begin
+        LogTrigger('A.AR');
+    end;
+
     local procedure LogTrigger(TriggerName: Text)
     var
         Log: Codeunit "XA XSD Log";
@@ -532,6 +601,22 @@ tableextension 78351 "XA XSD SameABM Ext" extends "XA XSD SameABM"
     trigger OnAfterDelete()
     begin
         LogTrigger('A.AD');
+    end;
+
+    trigger OnBeforeRename()
+    begin
+        LogTrigger('A.BR');
+        WriteStep();
+    end;
+
+    trigger OnRename()
+    begin
+        LogTrigger('A.R');
+    end;
+
+    trigger OnAfterRename()
+    begin
+        LogTrigger('A.AR');
     end;
 
     local procedure LogTrigger(TriggerName: Text)
