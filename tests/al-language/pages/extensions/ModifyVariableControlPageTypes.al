@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from XApp A (tests/al-language-xapp-a/ModVarPTXaObjects.al): table "XA ModVarPT Row",
 //   enum "XA ModVarPT Period", codeunit "XA ModVarPT Log" and page "XA ModVarPT ListPlus"
-// local object: the pages' controls and the page extensions' modify() triggers are under test (pages 77651-77667, page
-//   extensions 77650-77668).
+// local object: the pages' controls and the page extensions' modify() triggers are under test (pages 77651-77667 and 77670,
+//   page extensions 77650-77668 and 77671).
 // Area: OnBeforeValidate and OnAfterValidate in a pageextension modify() of a control bound to a page VARIABLE, by page type and
 //   by the route that opened the page (al-runner issue 9956: page 99000887 "Work Center Load" of Base Application is a ListPlus
 //   page with a source table and the control `field(PeriodType; PeriodType)` over a protected page variable of an enum type with
@@ -20,14 +20,18 @@
 //     ModalPageHandler (the reported apps and route).
 //   - List, Document, Worksheet, NavigatePage, ConfirmationDialog and StandardDialog pages with a source table: OpenEdit.
 //   - A Card run by Page.Run(Id, Rec) under a PageHandler and by Page.RunModal(Id, Rec) under a ModalPageHandler.
+//   - A ListPlus page with one control of each further type (Boolean, Integer, Decimal, Date, Code, Option, and an Enum in a
+//     page variable that is not protected), each with an OnValidate of its own, one extension, OpenEdit (page 77670, last).
 //   Every cell gives the same answer: the extensions' OnBeforeValidate in extension order, the control's own OnValidate (and
 //   what it calls), the extensions' OnAfterValidate in extension order; every trigger reads the new value; OnAfterGetRecord
 //   does not run again; the control shows the new value; OpenView lets the variable control be set.
 // Already pinned elsewhere: a Card with a temporary source table opened with OpenEdit (pages/extensions/W2ExtModify.al,
 //   Validate_VariableControl) and a StandardDialog without a source table (pages/extensions/ModifyVariableControlOnDialog.al).
 // Skipped: a part as the page that holds the control (CardPart, ListPart), RoleCenter, HeadlinePart, API and PromptDialog
-//   pages (no TestPage control to set or not the reported shape); control types other than Enum and Text; an error in a
-//   trigger; SaveValues (Work Center Load sets it; it keeps a value between opens and is not this area).
+//   pages (no TestPage control to set or not the reported shape); other control types (Time, DateTime, BigInteger, Guid,
+//   Duration, a record or array element); an error in a trigger; SaveValues (Work Center Load sets it; it keeps a value
+//   between opens and is not this area). The values a Boolean, Decimal or Date control shows are not read: the test client
+//   formats them in the session's language (a local container answered Ja for Yes).
 // BC versions: 27-29
 page 77651 "PAG ModVarPT ListPlus"
 {
@@ -637,12 +641,6 @@ codeunit 77669 "PAG ModVarPT Tests"
         Row.SetRecFilter();
     end;
 
-    [TryFunction]
-    local procedure TrySetViewBy(var LP: TestPage "PAG ModVarPT ListPlus")
-    begin
-        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-    end;
-
     // ---- The ListPlus page of this app (Work Center Load's shape: a part the control's OnValidate refreshes, OnAfterGetRecord) ----
 
     [Test]
@@ -703,17 +701,12 @@ codeunit 77669 "PAG ModVarPT Tests"
         InsertRow(Row);
         LP.OpenView();
         Observer.Observe('open', Log.Take());
-        ClearLastError();
-        Observer.Observe('set ok', Format(TrySetViewBy(LP)));
-        Observer.ObserveError('set');
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
         Observer.Observe('set log', Log.Take());
         Observer.Observe('value', LP.ViewBy.Value());
         LP.Close();
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
-        Observer.Expect('set ok', 'Yes');
-        Observer.Expect('set|text', '');
-        Observer.Expect('set|code', '');
         Observer.Expect('set log', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
         Observer.Expect('value', 'Month');
         Observer.Expect('close', '');
@@ -1100,4 +1093,240 @@ codeunit 77669 "PAG ModVarPT Tests"
         Observer.Observe('set month', Log.Take());
         Observer.Observe('value month', P.ViewBy.Value());
     end;
+
+    // One control of each further type on a ListPlus page opened with OpenEdit, each with an OnValidate of its own, wrapped by
+    // one extension's OnBeforeValidate and OnAfterValidate; the last control is bound to a page variable that is not protected.
+    [Test]
+    procedure ModifyVariableControl_ListPlus_OpenEdit_ControlTypes_BeforePageAfter()
+    var
+        Row: Record "XA ModVarPT Row";
+        TP: TestPage "PAG ModVarPT Types";
+    begin
+        Initialize();
+        InsertRow(Row);
+        TP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        TP.FlagCtl.SetValue(true);
+        Observer.Observe('flag', Log.Take());
+        TP.CountCtl.SetValue(7);
+        Observer.Observe('count', Log.Take());
+        Observer.Observe('count value', TP.CountCtl.Value());
+        TP.AmountCtl.SetValue(2.5);
+        Observer.Observe('amount', Log.Take());
+        TP.DayCtl.SetValue(DMY2Date(3, 2, 2025));
+        Observer.Observe('day', Log.Take());
+        TP.CodeCtl.SetValue('ab');
+        Observer.Observe('code', Log.Take());
+        Observer.Observe('code value', TP.CodeCtl.Value());
+        TP.OptCtl.SetValue('Beta');
+        Observer.Observe('option', Log.Take());
+        Observer.Observe('option value', TP.OptCtl.Value());
+        TP.PlainCtl.SetValue(Enum::"XA ModVarPT Period"::Week);
+        Observer.Observe('plain', Log.Take());
+        Observer.Observe('plain value', TP.PlainCtl.Value());
+        TP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('flag', 'ext.before.FlagCtl(Yes);page.FlagCtl(Yes);ext.after.FlagCtl(Yes);');
+        Observer.Expect('count', 'ext.before.CountCtl(7);page.CountCtl(7);ext.after.CountCtl(7);');
+        Observer.Expect('count value', '7');
+        Observer.Expect('amount', 'ext.before.AmountCtl(2.5);page.AmountCtl(2.5);ext.after.AmountCtl(2.5);');
+        Observer.Expect('day', 'ext.before.DayCtl(02/03/25);page.DayCtl(02/03/25);ext.after.DayCtl(02/03/25);');
+        Observer.Expect('code', 'ext.before.CodeCtl(AB);page.CodeCtl(AB);ext.after.CodeCtl(AB);');
+        Observer.Expect('code value', 'AB');
+        Observer.Expect('option', 'ext.before.OptCtl(Beta);page.OptCtl(Beta);ext.after.OptCtl(Beta);');
+        Observer.Expect('option value', 'Beta');
+        Observer.Expect('plain', 'ext.before.PlainCtl;page.PlainCtl(Week);ext.after.PlainCtl;');
+        Observer.Expect('plain value', 'Week');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+}
+
+// The control types of ModifyVariableControl_ListPlus_OpenEdit_ControlTypes_BeforePageAfter.
+page 77670 "PAG ModVarPT Types"
+{
+    PageType = ListPlus;
+    SourceTable = "XA ModVarPT Row";
+    UsageCategory = None;
+    Caption = 'PAG ModVarPT Types';
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(FlagCtl; FlagValue)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.FlagCtl(' + Format(FlagValue) + ')');
+                    end;
+                }
+                field(CountCtl; CountValue)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.CountCtl(' + Format(CountValue) + ')');
+                    end;
+                }
+                field(AmountCtl; AmountValue)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.AmountCtl(' + Format(AmountValue) + ')');
+                    end;
+                }
+                field(DayCtl; DayValue)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.DayCtl(' + Format(DayValue) + ')');
+                    end;
+                }
+                field(CodeCtl; CodeValue)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.CodeCtl(' + CodeValue + ')');
+                    end;
+                }
+                field(OptCtl; OptValue)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.OptCtl(' + Format(OptValue) + ')');
+                    end;
+                }
+                field(PlainCtl; PlainViewBy)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.PlainCtl(' + Format(PlainViewBy) + ')');
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+        PlainViewBy: Enum "XA ModVarPT Period";
+
+    protected var
+        FlagValue: Boolean;
+        CountValue: Integer;
+        AmountValue: Decimal;
+        DayValue: Date;
+        CodeValue: Code[20];
+        OptValue: Option Alpha,Beta,Gamma;
+}
+
+pageextension 77671 "PAG ModVarPT Types Ext" extends "PAG ModVarPT Types"
+{
+    layout
+    {
+        modify(FlagCtl)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.FlagCtl(' + Format(FlagValue) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.FlagCtl(' + Format(FlagValue) + ')');
+            end;
+        }
+        modify(CountCtl)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.CountCtl(' + Format(CountValue) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.CountCtl(' + Format(CountValue) + ')');
+            end;
+        }
+        modify(AmountCtl)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.AmountCtl(' + Format(AmountValue) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.AmountCtl(' + Format(AmountValue) + ')');
+            end;
+        }
+        modify(DayCtl)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.DayCtl(' + Format(DayValue) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.DayCtl(' + Format(DayValue) + ')');
+            end;
+        }
+        modify(CodeCtl)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.CodeCtl(' + CodeValue + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.CodeCtl(' + CodeValue + ')');
+            end;
+        }
+        modify(OptCtl)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.OptCtl(' + Format(OptValue) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.OptCtl(' + Format(OptValue) + ')');
+            end;
+        }
+        modify(PlainCtl)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.PlainCtl');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.PlainCtl');
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
 }
