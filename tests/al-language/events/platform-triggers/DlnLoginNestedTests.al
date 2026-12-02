@@ -17,6 +17,13 @@
 //   (fill count 1), for the nested and the direct subscriber, for Boolean, Dictionary [Integer, Boolean], the typed Dictionaries, and
 //   the memo in the lower app. Later tests and the next test codeunit see the same instance (no refill; a key added by a test stays).
 //   The GlobalTriggerManagement subscriber sees the memos filled when a test writes a table the session has not asked for.
+// Ask order (codeunit "LT DLN Ask Order", tests DLN_C01 to DLN_C03; 27.5, 28.5, 29.0 identical): the subscriber of
+//   GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup in XApp B numbers every ask in one sequence with the marks of the login.
+//   Every ask before the login saw the four memos unfilled (the memos fill during the login, after those asks). The test session never asks
+//   for tables 130450 and 130451 (Test Method Line) before the first test; the first ask for each comes at the first write to it, by a
+//   test, after the login, and sees all four memos filled. A second write to the same table, and the next test, ask again for neither
+//   (one ask per table in the session). Not measured: the state of Change Log Management's ChangeLogSetupRead (a local variable of
+//   codeunit 423, not readable from AL), writes to these tables by the runner itself (only tests write them here).
 // Not measured: a nested event raised by a login subscriber of an app that is not a dependency of the memo's app; a login subscriber
 //   that fails; a memo global of a Record, temporary Record, JsonObject or interface type; a session other than the test runner's
 //   (background sessions, page background tasks).
@@ -264,16 +271,18 @@ codeunit 54323 "LT DLN Ask Order"
         Seq: Codeunit "LT DLN XA Seq";
     begin
         Observer.Observe('marks in order', Seq.MarkOrder());
-        Observer.Observe('asks before login start', Format(Seq.AsksBefore('login start')));
         Observer.Observe('states of asks before login start', Seq.StatesBefore('login start'));
-        Observer.Observe('asks after login start', Format(Seq.AsksAfter('login start')));
-        Observer.Observe('asks after login end', Format(Seq.AsksAfter('login end')));
-        Observer.Observe('asks after fill direct', Format(Seq.AsksAfter('fill direct')));
         Observer.Observe('asks for 130450', Format(Seq.AsksFor(130450)));
         Observer.Observe('asks for 130451', Format(Seq.AsksFor(130451)));
         Observer.Observe('first ask for 130450', Seq.FirstAskFor(130450));
         Observer.Observe('first ask for 130451', Seq.FirstAskFor(130451));
-        Observer.Finish();
+        Observer.Expect('marks in order', 'login start < fill nested < login end < fill direct');
+        Observer.Expect('states of asks before login start', 'nb0 nd0 db0 dd0');
+        Observer.Expect('asks for 130450', '0');
+        Observer.Expect('asks for 130451', '0');
+        Observer.Expect('first ask for 130450', 'none');
+        Observer.Expect('first ask for 130451', 'none');
+        Observer.Verify();
     end;
 
     [Test]
@@ -295,7 +304,18 @@ codeunit 54323 "LT DLN Ask Order"
         Observer.Observe('state at first ask for 130451', Seq.StateAtFirstAskFor(130451));
         Observer.Observe('insert 130450 again', WriteRow(130450));
         Observer.Observe('asks for 130450 after again', Format(Seq.AsksFor(130450)));
-        Observer.Finish();
+        Observer.Expect('insert 130450', 'inserted');
+        Observer.Expect('insert 130451', 'inserted');
+        Observer.Expect('asks added', '2');
+        Observer.Expect('asks for 130450', '1');
+        Observer.Expect('asks for 130451', '1');
+        Observer.Expect('first ask for 130450', 'after fill direct');
+        Observer.Expect('first ask for 130451', 'after fill direct');
+        Observer.Expect('state at first ask for 130450', 'nb1 nd1 db1 dd1');
+        Observer.Expect('state at first ask for 130451', 'nb1 nd1 db1 dd1');
+        Observer.Expect('insert 130450 again', 'inserted');
+        Observer.Expect('asks for 130450 after again', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -308,6 +328,10 @@ codeunit 54323 "LT DLN Ask Order"
         Observer.Observe('asks for 130451', Format(Seq.AsksFor(130451)));
         Observer.Observe('insert 130450', WriteRow(130450));
         Observer.Observe('asks for 130450 after insert', Format(Seq.AsksFor(130450)));
-        Observer.Finish();
+        Observer.Expect('asks for 130450', '1');
+        Observer.Expect('asks for 130451', '1');
+        Observer.Expect('insert 130450', 'inserted');
+        Observer.Expect('asks for 130450 after insert', '1');
+        Observer.Verify();
     end;
 }
