@@ -28,6 +28,14 @@ namespace ALLanguage.IsolationProbe;
 // Control: each cell counts its Initialize calls in "LT RC Log"; C asserts the count is 1 (A, B and C ran on one codeunit instance, so C reads the sequence name A made).
 // C reads four values in one string: state and rows are the measured reading; next and after are a control of the same reading (Next is a side effect of the read).
 // local object: the tests fail on purpose and read the table in a later test of the same codeunit.
+// Every A calls Initialize first; Initialize writes the INIT row and commits it before the sequence call. So "reaches no table after
+// the call" (RC6, RC7, RC14-RC17) means: no table access after that commit; and "reached it before the call" (RC8) means a row
+// inserted between that commit and the sequence call, in the same test.
+// One run per session: "LT RC Log" counts Initialize calls per session and never resets; a second run of a cell in one session
+// (a rerun, or a runner that runs a codeunit twice) fails C with "Initialize ran 2 times".
+// Not measured: runners 61301 and 61300 (the readers fail there, no reading); no CI leg other than the Windows nightly runs this
+// app (the isolation app has no BC leg elsewhere); the extension-id and range-only modes gave the same readings.
+// History: the ids moved here from the range of the open pull request 1749 (AL Runner issue 9473), which keeps its own cells.
 
 table 79475 "LT RC Row"
 {

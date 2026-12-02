@@ -1031,6 +1031,12 @@ jobs:
             # Probe P-RC (79475..79499, RcFixture.al; AL Runner issue 9473): a sequence call and a table access in a passing test,
             # then a failing test. Measured under 130450 only. Not measured: runners 61301 and 61300 (the readers fail there, no reading).
             @{ runner = '130450'; range = '79475..79499'; out = 'xunit-sequence-rc-130450.xml' },
+            # Plain-row premise check (55800..55899, SqPlainRow.al; al-runner #9473): copies of the sequence cells with a plain
+            # table row next to each sequence call; each cell codeunit asserts what its next test reads, "LT SQP Reader" (55899)
+            # what a later test codeunit reads; the tests that say "fails on purpose" fail on purpose.
+            @{ runner = '130450'; range = '55800..55899'; out = 'xunit-sequence-plainrow-130450.xml' },
+            @{ runner = '61301'; range = '55800..55899'; out = 'xunit-sequence-plainrow-codeunit.xml' },
+            @{ runner = '61300'; range = '55800..55899'; out = 'xunit-sequence-plainrow-function.xml' },
             # Two handlers of one kind in one [HandlerFunctions] list (79420..79421, RpP9TwoHandlers.al; al-runner #9712): the cells
             # (79420) fail on purpose with "The following UI handlers were not executed"; "LT RP Reader P9" (79421) asserts what the
             # probe runners recorded for each cell.
@@ -1217,6 +1223,36 @@ jobs:
             --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-scm-shapes-codeunit.xml" \
             --run "TestIsolation = Function (runner 61300)=xunit-sequence-scm-shapes-function.xml" \
             --outdir test-results/sequence-scm-shapes
+
+      # The mixed-access cells (SqMixedAccess.al): every test of the cell codeunits 79530-79577.
+      - name: Sequence with mixed access kinds and two failed tests -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence with mixed access kinds between two transaction ends, a posting preview rollback and two failed tests in one codeunit" \
+            --note "Not part of the headline above. In each cell codeunit (79530-79577) test b fails on purpose (not in XP; b2 too in FA-FE) and test c asserts what the cell left; a failure message of test c carries what was observed. The cells of SqEarlierCommit.al and SqTestPageAfterCommit.al in the same range are in the XUnit file only." \
+            --fixture tests/al-language-isolation-probe/src/SqMixedAccess.al \
+            --run "Runner 130450=xunit-sequence-mixed-130450.xml" \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-mixed-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-mixed-function.xml" \
+            --outdir test-results/sequence-mixed
+
+      # The plain-row premise cells (SqPlainRow.al): every test of the cell codeunits 55830-55887 and of "LT SQP Reader" (55899).
+      - name: Sequence next to a plain table row after a failed test -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence and a plain table row written next to it, after a failed test" \
+            --note "Not part of the headline above. Measured under runners 130450 and 61301 on Windows (Test Suite Mgt. route) and on Linux (websocket route), and on the hub on Linux (evidence only); this is the first run under 61300. Each cell codeunit (55830-55887) asserts the next test's reading; LT SQP Reader (55899) asserts the later codeunit's reading. The tests whose message says fails on purpose fail on purpose." \
+            --fixture tests/al-language-isolation-probe/src/SqPlainRow.al \
+            --run "Runner 130450=xunit-sequence-plainrow-130450.xml" \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-plainrow-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-plainrow-function.xml" \
+            --outdir test-results/sequence-plainrow
 
       # Fails the job, loudly, when a test codeunit is silently missing: neither reported nor
       # recorded as a runner stop. It
