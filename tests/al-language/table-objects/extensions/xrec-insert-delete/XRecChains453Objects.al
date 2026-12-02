@@ -162,7 +162,8 @@ codeunit 54351 "LT WXD Reg"
 codeunit 54355 "LT WXD Subscribers"
 {
     // The subscriber takes the base event's var record and calls the no-argument extension procedure on it.
-    // Mode 'h': IsHandled := true; 'f': IsHandled stays false (the base validation goes on); 'copy': the procedure runs on a copy.
+    // Mode 'h': IsHandled := true; 'f': IsHandled stays false (the base validation goes on); 'copy': the procedure runs on a copy;
+    // 'e': the procedure runs, then the subscriber raises an error.
     [EventSubscriber(ObjectType::Table, Database::Customer, 'OnBeforeVATRegistrationValidation', '', false, false)]
     local procedure OnBeforeCustVATRegistrationValidation(var Customer: Record Customer; var IsHandled: Boolean)
     var
@@ -172,7 +173,7 @@ codeunit 54355 "LT WXD Subscribers"
         case Log.Mode() of
             '':
                 exit;
-            'h', 'f':
+            'h', 'f', 'e':
                 Customer.ValidateRegistrationNoWxd();
             'copy':
                 begin
@@ -181,6 +182,8 @@ codeunit 54355 "LT WXD Subscribers"
                 end;
         end;
         IsHandled := Log.Mode() <> 'f';
+        if Log.Mode() = 'e' then
+            Error('WXD flow error');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::Vendor, 'OnBeforeVATRegistrationValidation', '', false, false)]
@@ -193,7 +196,7 @@ codeunit 54355 "LT WXD Subscribers"
             exit;
         Log.Add('S fno=' + Format(CurrFieldNo));
         case Log.Mode() of
-            'h', 'f':
+            'h', 'f', 'e':
                 Vendor.ValidateRegistrationNoWxd();
             'copy':
                 begin
@@ -202,6 +205,8 @@ codeunit 54355 "LT WXD Subscribers"
                 end;
         end;
         IsHandled := Log.Mode() <> 'f';
+        if Log.Mode() = 'e' then
+            Error('WXD flow error');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::Contact, 'OnBeforeVATRegistrationValidation', '', false, false)]
@@ -213,7 +218,7 @@ codeunit 54355 "LT WXD Subscribers"
         case Log.Mode() of
             '':
                 exit;
-            'h', 'f':
+            'h', 'f', 'e':
                 Contact.ValidateRegistrationNoWxd();
             'copy':
                 begin
@@ -222,6 +227,8 @@ codeunit 54355 "LT WXD Subscribers"
                 end;
         end;
         IsHandled := Log.Mode() <> 'f';
+        if Log.Mode() = 'e' then
+            Error('WXD flow error');
     end;
 }
 
