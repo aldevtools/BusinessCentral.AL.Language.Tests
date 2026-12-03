@@ -5,16 +5,17 @@
 //   OnValidate of its own, has field and const conditions, is what is under test
 // Fixtures used: own tables 87102 to 87105, pages 87108 to 87110, 87112, 87114, 87116, 87118, 87120, 87122, 87124, 87126,
 //   codeunits 87106 and 87107, 87111, 87113, 87115, 87117, 87119, 87121, 87123, 87125, 87127, test codeunit 87128
-// Probe (coordinator review of al-runner pull request 9739, 2026-12-02): the objects and tests of
-//   ListNewLineExtraCodeCodedLaterRelationSixConditions.al (pull request 1722, prefix LT NQ1 here), line for line, with one
-//   fact added: on each of its pages (three field and three const conditions :282, three and one :424, two and three :566, no
-//   where part :708, one and one :850, two and none :992, two and two :1134, four and three :1276) the value classes of
-//   ListNewLineExtraCodeCodedLaterRelationCode.al (pull request 1681) that 1722 does not measure there: no choice row, the
-//   line's row inactive, another line's row, the line's row in another case (v), a row that starts with the typed value (VX).
-//   Each added row matches every other condition of the pages (slot 0, not blocked, Listed); on a page without the condition a
-//   class breaks (Active, the line's Entry No.), that row is a row the relation holds. The comment on the choice table says
-//   that most cells add one row (1722: the test keeps it empty). The readings are those of 1722, the choice reading included.
-//   Measured on a local BC 29.1 OnPrem w1 container.
+// Probe (coordinator review of al-runner pull request 9739, 2026-12-02): the objects of
+//   ListNewLineExtraCodeCodedLaterRelationSixConditions.al (pull request 1722, prefix LT NQ1 here), line for line, without its
+//   eleven cells (they run in 1722), with one fact added: on each of its pages (three field and three const conditions :282,
+//   three and one :424, two and three :566, no where part :708, one and one :850, two and none :992, two and two :1134, four
+//   and three :1276) the value classes of ListNewLineExtraCodeCodedLaterRelationCode.al (pull request 1681) that 1722 does not
+//   measure there: no choice row, the line's row inactive, another line's row, the line's row in another case (v), a row that
+//   starts with the typed value (VX). Each added row matches every other condition of the pages (slot 0, not blocked, Listed);
+//   on a page without the condition a class breaks (Active, the line's Entry No.), that row is a row the relation holds. The
+//   comment on the choice table says that most cells add one row (1722: the test keeps it empty). The readings are those of
+//   1722, the choice reading included. Measured on a local BC 29.1 OnPrem w1 container; CI on BC 27.5, 28.5 and 29.0 gives the
+//   same values.
 // Not measured: a filter condition, a field condition to a field of another type, a Code field, more than four field or three
 //   const conditions; a row filtered out by an extra field or const condition on the pages other than the first (1722 measures
 //   it on the first, :1459 and :1475); field conditions other than the two key links first and extra links between non-key
@@ -1425,181 +1426,6 @@ codeunit 87128 "LT NQ1 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueSixConditionsNoRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 Opener";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'none', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueSixConditionsRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueSixConditionsRowInOtherSlot_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 Opener";
-    begin
-        Initialize();
-        AddChoice(0, 1, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueSixConditionsRowBlocked_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('FieldHandler')]
-    procedure NewLine_LaterSetValueThreeFieldOneConstRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 Field Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('ConstHandler')]
-    procedure NewLine_LaterSetValueTwoFieldThreeConstRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 Const Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('NoneHandler')]
-    procedure NewLine_LaterSetValueNoConditionsRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 None Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('OneFieldHandler')]
-    procedure NewLine_LaterSetValueOneFieldOneConstRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 One Field Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('NoConstHandler')]
-    procedure NewLine_LaterSetValueTwoFieldNoConstRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 No Const Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('TwoConstHandler')]
-    procedure NewLine_LaterSetValueTwoFieldTwoConstRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 Two Const Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('FourFieldHandler')]
-    procedure NewLine_LaterSetValueFourFieldThreeConstRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT NQ1 Four Field Opener";
-    begin
-        Initialize();
-        AddChoice(0, 0, false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
     procedure NewLine_LaterSetValueSixConditionsRowInactive_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NQ1 Opener";
@@ -2366,29 +2192,9 @@ codeunit 87128 "LT NQ1 Tests"
             until Stamp.Next() = 0;
     end;
 
-    // Inserts the choice V for group G1 and the line the next new line becomes plus Offset, with the given facts: the line's
-    // AutoIncrement number is read from a row inserted and deleted in another group first.
-    local procedure AddChoice(Offset: Integer; Slot: Integer; Blocked: Boolean)
-    var
-        Line: Record "LT NQ1 Line";
-        Choice: Record "LT NQ1 Choice";
-    begin
-        Line."Group Code" := 'G0';
-        Line.Insert();
-        Choice."Group Code" := 'G1';
-        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
-        Choice.Value := 'V';
-        Choice.Active := true;
-        Choice."Slot No." := Slot;
-        Choice.Blocked := Blocked;
-        Choice."Choice Type" := Choice."Choice Type"::Listed;
-        Choice.Insert();
-        Line.Delete();
-        Commit();
-    end;
-
     // Inserts a choice with the given value for group G1 and the line the next new line becomes plus Offset, active or not,
-    // matching every other condition of the pages (slot 0, not blocked, Listed), as AddChoice reads the line's number.
+    // matching every other condition of the pages (slot 0, not blocked, Listed): the line's AutoIncrement number is read from a
+    // row inserted and deleted in another group first.
     local procedure AddValue(Offset: Integer; Active: Boolean; Value: Text[30])
     var
         Line: Record "LT NQ1 Line";
