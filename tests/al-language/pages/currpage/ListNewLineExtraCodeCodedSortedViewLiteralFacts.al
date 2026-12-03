@@ -1,10 +1,17 @@
-// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/properties/devenv-editable-property
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-editable-property
 // Scope: in-scope
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task, whose table
 //   field's OnValidate inserts the page's new line, with a sorted SourceTableView, with and without page and control
 //   properties, and field controls that carry Editable = true, Visible = false or Style = None as literals, are what is under
 //   test
-// Fixtures used: own tables, pages and codeunits 66100 to 66225, test codeunits 66143, 66165, 66186, 66199, 66212, 66225
+// Fixtures used: own tables 66100 to 66102, 66144 to 66146, 66166 to 66168, 66187 to 66190, 66200 to 66203, 66213 to 66216,
+//   pages 66105 to 66107, 66109, 66111, 66113, 66115, 66117, 66119, 66121, 66123, 66125, 66127, 66129, 66131, 66133, 66135,
+//   66137, 66139, 66141, 66149 to 66151, 66153, 66155, 66157, 66159, 66161, 66163, 66171 to 66173, 66175 to 66178, 66180,
+//   66182, 66184, 66193 to 66195, 66197, 66206 to 66208, 66210, 66219 to 66221, 66223, codeunits 66103 and 66104, 66108, 66110,
+//   66112, 66114, 66116, 66118, 66120, 66122, 66124, 66126, 66128, 66130, 66132, 66134, 66136, 66138, 66140, 66142, 66147 and
+//   66148, 66152, 66154, 66156, 66158, 66160, 66162, 66164, 66169 and 66170, 66174, 66179, 66181, 66183, 66185, 66191 and
+//   66192, 66196, 66198, 66204 and 66205, 66209, 66211, 66217 and 66218, 66222, 66224, test codeunits 66143, 66165, 66186,
+//   66199, 66212, 66225
 // Probe (al-runner issue 10169, the facts F1, F2, F3 and F5 of its 80707f repros, each alone): the sorted page with every
 //   property kind of ListNewLineExtraCodeCodedSortedViewLiteralProperties.al (pull request 1847, prefix LT NS8 there, page
 //   :2343, cell :2591) with one literal control that carries one property more (F1, prefix LT NA0: a Caption, DrillDown =
