@@ -34,11 +34,15 @@
 //     the Contact extension triggers see xRec = the contact as passed to Insert, while Rec has the Last Date Modified the Contact's own
 //     trigger set (BaseApp_CustInsertTrue, BaseApp_VendInsertTrue and every Cust_*_InsertTrue). The Contact number comes from a number
 //     series and is logged as CTn.
-//   - Cust_LoadFields_DeleteTrue (SetLoadFields(Name), Get, Delete(true)) depends on the other objects of the app. In the standalone app
-//     Delete(true) raised 'JIT loading of field(s): ''Address'' failed for table: ''Customer'' ...' (code JustInTimeFieldLoad) after E.BD and E.D.
-//     In the corpus app (corpus PR CI on 27.5, 28.5 and 29.0, and a local BC 28.5 leg of the corpus app) it raises no error and E.AD runs too.
-//     Likely cause, not isolated: other table extensions of Customer in the corpus app (for example 81760 in XRecMsMultiCustObjects.al) read
-//     fields of Rec in their triggers of the same Delete.
+//   - Cust_LoadFields_DeleteTrue (SetLoadFields(Name), Get, Delete(true)) asserts only E.BD and E.D, the lines both app contexts log.
+//     What follows E.D depends on the other Customer extensions of the app, so it is not pinned: in a standalone app with no other
+//     Customer extension, Delete(true) raised 'JIT loading of field(s): ''Address'' failed for table: ''Customer'' ...' (code
+//     JustInTimeFieldLoad) and E.AD did not run; in the corpus app (corpus PR CI on 27.5, 28.5 and 29.0) it raises no error and E.AD runs.
+//     Read of the code (not measured as its own cell): "LT XRM Log".Add gets Rec and xRec as Variants, so the fields it reads load
+//     into a copy, not into the trigger's Rec; E.AD then reads a field that is not loaded after the row is gone. In the corpus app,
+//     table extension 81760 (XRecMsMultiCustObjects.al) reads "Invoice Disc. Code" on Rec itself in its OnBeforeDelete, which loads
+//     the record's fields while the row still exists. The shape with no other extension is pinned on an own table by
+//     Row_LoadFields_DeleteTrue (JIT error after E.D). The test ends in asserterror so that it passes in both contexts.
 // Not measured: page triggers (own topic in testpage/ and pages/); extensions in several apps (corpus 1843 shows no layout effect;
 //   trigger order across apps: al-runner issue 9785); Insert from Base Application code other than the contact update of a Customer or Vendor.
 // BC versions: 27, 28, 29
@@ -9160,15 +9164,20 @@ codeunit 55449 "LT XRM Tests"
         R.Get('XRM1');
         R."Address 2" := 'NC';
         Log.Reset();
-        R.Delete(true);
-        Observer.Observe('err', 'no error');
-        Flush(Observer);
-        Observer.Expect('err', 'no error');
-        Observer.Expect('lines', '3');
+        // Error or no error after E.D depends on the other Customer extensions of the app (header); only E.BD and E.D are asserted.
+        asserterror DeleteTrueThenStop(R);
+        Observer.Observe('1', Log.Line(1));
+        Observer.Observe('2', Log.Line(2));
+        Log.Reset();
         Observer.Expect('1', 'E.BD r=XRM1/OA/OB/NC/L0/OE x=XRM1/OA/OB/NC/L0/OE');
         Observer.Expect('2', 'E.D r=XRM1/OA/OB/NC/L0/OE x=XRM1/OA/OB/NC/L0/OE');
-        Observer.Expect('3', 'E.AD r=XRM1/OA/OB/NC/L0/OE x=XRM1/OA/OB/NC/L0/OE');
         Observer.Verify();
+    end;
+
+    local procedure DeleteTrueThenStop(var R: Record Customer)
+    begin
+        R.Delete(true);
+        Error('stop');
     end;
 
     [Test]

@@ -3,16 +3,6 @@
 // gets Rec and xRec by var and by value, a table procedure called after the operation), per origin of the record
 // variable, operation and record kind. Every read site logs Rec and xRec into "LT XRM Log".
 // Fixtures used: own objects 55400-55449 (this file), Probe Observer (codeunit 69160) in the test file.
-// Objects of the xRec whole-topic probe (al-runner 6924, 9498, 9995; owner decision 2026-12-02: xRec as one topic).
-// Scope: what xRec holds at every read site (table trigger, table extension trigger, trigger events, a codeunit that
-// gets Rec and xRec by var and by value, a table procedure called after the operation), per origin of the record
-// variable, operation and record kind. Every read site logs Rec and xRec into "LT XRM Log".
-// Fixtures used: own objects 55400-55449 (this file), Probe Observer (codeunit 69160) in the test file.
-// Objects of the xRec whole-topic probe (al-runner 6924, 9498, 9995; owner decision 2026-12-02: xRec as one topic).
-// Scope: what xRec holds at every read site (table trigger, table extension trigger, trigger events, a codeunit that
-// gets Rec and xRec by var and by value, a table procedure called after the operation), per origin of the record
-// variable, operation and record kind. Every read site logs Rec and xRec into "LT XRM Log".
-// Fixtures used: own objects 55400-55449 (this file), Probe Observer (codeunit 69160) in the test file.
 table 55401 "LT XRM Row"
 {
     DataClassification = CustomerContent;
