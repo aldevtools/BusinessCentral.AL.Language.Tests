@@ -1031,6 +1031,12 @@ jobs:
             @{ runner = '130450'; range = '79520..79589'; out = 'xunit-sequence-mixed-130450.xml' },
             @{ runner = '61301'; range = '79520..79589'; out = 'xunit-sequence-mixed-codeunit.xml' },
             @{ runner = '61300'; range = '79520..79589'; out = 'xunit-sequence-mixed-function.xml' },
+            # Number sequences after a failed test, by route and transaction model (76950..76999, SqFailedRoutes.al; AL Runner
+            # issue 9473, corpus issue 1817): each cell's tests ending in _Fails fail on purpose; the readers 76996, 76998 and 76999 assert (76997 under 61304).
+            @{ runner = '130450'; range = '76950..76996|76998..76999'; out = 'xunit-sequence-routes-130450.xml' },
+            @{ runner = '61301'; range = '76950..76996|76998..76999'; out = 'xunit-sequence-routes-codeunit.xml' },
+            # The five D cells (RequiredTestIsolation = Disabled) under a runner with TestIsolation = Disabled; reader 76997.
+            @{ runner = '61304'; range = '76984..76988|76997'; out = 'xunit-sequence-routes-disabled.xml' },
             # Probe P-RC (79475..79499, RcFixture.al; AL Runner issue 9473): a sequence call and a table access in a passing test,
             # then a failing test. Measured under 130450 only. Not measured: runners 61301 and 61300 (the readers fail there, no reading).
             @{ runner = '130450'; range = '79475..79499'; out = 'xunit-sequence-rc-130450.xml' },
@@ -1170,6 +1176,23 @@ jobs:
             --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-next-codeunit.xml" \
             --run "TestIsolation = Function (runner 61300)=xunit-sequence-next-function.xml" \
             --outdir test-results/sequence-next
+
+      # NumberSequence.Next without Commit() (one to three Nexts, a chained third test, the No. Series overloads), and Range, SetEncrypted
+      # and DataScope::Company after a Commit()
+      # (79380..79394, SqNextNoCommit.al; AL Runner issue 8002): the same three runs over 79350..79399 as above.
+      - name: Sequence or key changed by an earlier test, Next without Commit and other kinds -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence.Next without Commit (several Nexts, a chained third test), and Range and other key kinds after a Commit, read by a later test" \
+            --note "Not part of the headline above. AL Runner issue 8002, a follow-up of corpus pull request 1624: in each cell codeunit (79381-79388, 79390-79391) the last test asserts the reading for the runner of the run (61300, or 130450 and 61301); it fails only on a difference. D3 (79394) is an observe round under every runner: its last test fails on purpose with its reading." \
+            --fixture tests/al-language-isolation-probe/src/SqNextNoCommit.al \
+            --run "Runner 130450=xunit-sequence-next-130450.xml" \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-next-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-next-function.xml" \
+            --outdir test-results/sequence-no-commit
 
       - name: Number sequence call and table access in a passing test -- per-test rows
         if: always()
