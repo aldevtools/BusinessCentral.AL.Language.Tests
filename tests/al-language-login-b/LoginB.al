@@ -71,6 +71,7 @@ codeunit 80878 "ML B Hold"
         Help: Codeunit "ML B Help";
         Calls: Integer;
         ROCalls: Integer;
+        PeekHit: Boolean;
         Started: Boolean;
         Ended: Boolean;
         RV: BigInteger;
@@ -90,6 +91,11 @@ codeunit 80878 "ML B Hold"
     procedure NoteRO()
     begin
         ROCalls += 1;
+    end;
+
+    procedure NotePeek(Hit: Boolean)
+    begin
+        PeekHit := Hit;
     end;
 
     procedure NotePreAsks(N: Integer)
@@ -167,6 +173,7 @@ codeunit 80878 "ML B Hold"
     begin
         Kv(R, 'calls', Format(Calls));
         Kv(R, 'ro', Format(ROCalls));
+        Kv(R, 'peekHit', Format(PeekHit));
         Kv(R, 'phase', Format(Phase()));
         Kv(R, 'preAsksSeen', Format(PreAsksSeen));
         Kv(R, 'int', Format(Int));
@@ -322,9 +329,10 @@ codeunit 80884 "ML B Peek"
     var
         Shared: Codeunit "ML Shared";
         Hold: Codeunit "ML B Hold";
-        Sink: Boolean;
+        Hit: Boolean;
     begin
-        Sink := Shared.Peek();
+        Hit := Shared.Peek();
+        Hold.NotePeek(Hit);
         Hold.NoteRO();
     end;
 }

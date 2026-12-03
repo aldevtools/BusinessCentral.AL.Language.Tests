@@ -71,6 +71,7 @@ codeunit 80907 "ML E Hold"
         Help: Codeunit "ML E Help";
         Calls: Integer;
         ROCalls: Integer;
+        CompanyInfoRead: Boolean;
         Started: Boolean;
         Ended: Boolean;
         RV: BigInteger;
@@ -90,6 +91,11 @@ codeunit 80907 "ML E Hold"
     procedure NoteRO()
     begin
         ROCalls += 1;
+    end;
+
+    procedure NoteCompanyInfo(Read: Boolean)
+    begin
+        CompanyInfoRead := Read;
     end;
 
     procedure NotePreAsks(N: Integer)
@@ -167,6 +173,7 @@ codeunit 80907 "ML E Hold"
     begin
         Kv(R, 'calls', Format(Calls));
         Kv(R, 'ro', Format(ROCalls));
+        Kv(R, 'companyInfoRead', Format(CompanyInfoRead));
         Kv(R, 'phase', Format(Phase()));
         Kv(R, 'preAsksSeen', Format(PreAsksSeen));
         Kv(R, 'int', Format(Int));
@@ -255,11 +262,14 @@ codeunit 80909 "ML E Login"
         Hold: Codeunit "ML E Hold";
         Shared: Codeunit "ML Shared";
         CompanyInfo: Record "Company Information";
+        Read: Boolean;
     begin
         Hold.Start();
         Hold.Write();
         Shared.Touch('E');
-        if CompanyInfo.Get() then
+        Read := CompanyInfo.Get();
+        Hold.NoteCompanyInfo(Read);
+        if Read then
             Hold.NoteRO();
         Hold.Finish();
     end;

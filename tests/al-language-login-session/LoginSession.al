@@ -8,7 +8,8 @@
 //   of a higher app inside a lower app's event, a license-shaped Dictionary filled by an ask and by a login, and the effects of the
 //   asks before, inside and after the login of app A (rows, WorkDate, IsolatedStorage, a filter on a global Record). Four test
 //   codeunits read the same state: hub and web-service route (TestPermissions Disabled / NonRestrictive), each with
-//   RequiredTestIsolation Function and Disabled. They only read; ML T Change (last) changes holders and writes a fresh table.
+//   RequiredTestIsolation Function and Disabled. On 27.5 the hub is not available, so every codeunit runs on the websocket runner and
+//   the "Hub" codeunits (80919, 80920) are a hub cell only on 28.5 and 29.0. They only read; ML T Change (last) changes holders and writes a fresh table.
 //   Counts of asks, the list of tables asked before the login and the order of independent apps differ per route and per
 //   environment: only relations are asserted.
 // Measured on BC 27.5, 28.5 and 29.0 (standalone apps, local observe), 2026-12-02/03: same cells on all three.
@@ -1672,7 +1673,7 @@ codeunit 80924 "ML T Change"
         Observer.Observe('fresh asked after', Format(Kv.Asked(DA.Dump(), Database::"ML Fresh")));
         Fresh."No." := 2;
         Fresh.Insert();
-        Fresh.DeleteAll();
+        Observer.Observe('fresh rows at the end of the test', Format(Fresh.Count()));
         Observer.Observe('D asks added by all writes', Format(Kv.Int(DA.Dump(), 'asks') - D0));
         HA.Touch();
         HB.Touch();
@@ -1680,13 +1681,14 @@ codeunit 80924 "ML T Change"
         HD.Touch();
         HE.Touch();
         Kv.Kv(Observer, 'A ', HA.Dump(), ',calls,ro,phase,preAsksSeen,big,dec,bool,txt,txt20,cod,dat,tim,dtm,gd,opt,en,dur,dictT,dictC,lstT,perm,json,');
-        Kv.Kv(Observer, 'E ', HE.Dump(), ',calls,ro,phase,preAsksSeen,big,dec,bool,txt,txt20,cod,dat,tim,dtm,gd,opt,en,dur,dictT,dictC,lstT,perm,json,');
+        Kv.Kv(Observer, 'E ', HE.Dump(), ',calls,ro,companyInfoRead,phase,preAsksSeen,big,dec,bool,txt,txt20,cod,dat,tim,dtm,gd,opt,en,dur,dictT,dictC,lstT,perm,json,');
         Observer.Expect('fresh asked before', 'No');
         Observer.Expect('D asks added by the first insert', '1');
         Observer.Expect('license asks added by the first insert', '1');
         Observer.Expect('post asks added by the first insert', '1');
         Observer.Expect('fresh asked after', 'Yes');
         Observer.Expect('D asks added by all writes', '1');
+        Observer.Expect('fresh rows at the end of the test', '2');
         Observer.Expect('A int', '111');
         Observer.Expect('A dict', '2[1,1011,]');
         Observer.Expect('A lst', '2');
@@ -1710,7 +1712,7 @@ codeunit 80924 "ML T Change"
         Fresh: Record "ML Fresh";
     begin
         Kv.Kv(Observer, 'A ', HA.Dump(), ',calls,ro,phase,preAsksSeen,big,dec,bool,txt,txt20,cod,dat,tim,dtm,gd,opt,en,dur,dictT,dictC,lstT,perm,json,');
-        Kv.Kv(Observer, 'E ', HE.Dump(), ',calls,ro,phase,preAsksSeen,big,dec,bool,txt,txt20,cod,dat,tim,dtm,gd,opt,en,dur,dictT,dictC,lstT,perm,json,');
+        Kv.Kv(Observer, 'E ', HE.Dump(), ',calls,ro,companyInfoRead,phase,preAsksSeen,big,dec,bool,txt,txt20,cod,dat,tim,dtm,gd,opt,en,dur,dictT,dictC,lstT,perm,json,');
         Observer.Observe('fresh rows', Format(Fresh.Count()));
         Observer.Expect('A int', '111');
         Observer.Expect('A dict', '2[1,1011,]');

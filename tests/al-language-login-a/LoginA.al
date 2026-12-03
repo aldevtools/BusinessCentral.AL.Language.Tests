@@ -333,14 +333,15 @@ table 80869 "ML A Ask Row"
     DataClassification = SystemMetadata;
     fields
     {
-        field(1; Phase; Code[10]) { }
-        field(2; RV; BigInteger) { }
-        field(3; SessionNo; Integer) { }
+        field(1; "No."; Integer) { AutoIncrement = true; }
+        field(2; Phase; Code[10]) { }
+        field(3; RV; BigInteger) { }
+        field(4; SessionNo; Integer) { }
     }
-    keys { key(PK; Phase, SessionNo) { Clustered = true; } }
+    keys { key(PK; "No.") { Clustered = true; } }
 }
 
-// Ask effects in phase Pre (relative to the A login): state, rows, WorkDate, IsolatedStorage, a group 1 filter.
+// Ask effects in phase Pre (relative to the A login): state, rows, WorkDate, IsolatedStorage, a filter on a global Record.
 codeunit 80870 "ML A AskH Pre"
 {
     SingleInstance = true;
@@ -420,7 +421,7 @@ codeunit 80870 "ML A AskH Pre"
     end;
 }
 
-// Ask effects in phase In (relative to the A login): state, rows, WorkDate, IsolatedStorage, a group 1 filter.
+// Ask effects in phase In (relative to the A login): state, rows, WorkDate, IsolatedStorage, a filter on a global Record.
 codeunit 80871 "ML A AskH In"
 {
     SingleInstance = true;
@@ -500,7 +501,7 @@ codeunit 80871 "ML A AskH In"
     end;
 }
 
-// Ask effects in phase Post (relative to the A login): state, rows, WorkDate, IsolatedStorage, a group 1 filter.
+// Ask effects in phase Post (relative to the A login): state, rows, WorkDate, IsolatedStorage, a filter on a global Record.
 codeunit 80872 "ML A AskH Post"
 {
     SingleInstance = true;
