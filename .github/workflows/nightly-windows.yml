@@ -1040,6 +1040,11 @@ jobs:
             @{ runner = '130450'; range = '55800..55899'; out = 'xunit-sequence-plainrow-130450.xml' },
             @{ runner = '61301'; range = '55800..55899'; out = 'xunit-sequence-plainrow-codeunit.xml' },
             @{ runner = '61300'; range = '55800..55899'; out = 'xunit-sequence-plainrow-function.xml' },
+            # NumberSequence after seven commit kinds before or after a Next (93111..93159, SqCommitKindFunction.al; AL Runner
+            # PR 10177): each cell codeunit asserts the Function readings in its Z_Report; under 61301 the row-writing cells
+            # fail and their messages carry the Codeunit readings.
+            @{ runner = '61301'; range = '93111..93159'; out = 'xunit-sequence-commitkind-codeunit.xml' },
+            @{ runner = '61300'; range = '93111..93159'; out = 'xunit-sequence-commitkind-function.xml' },
             # Two handlers of one kind in one [HandlerFunctions] list (79420..79421, RpP9TwoHandlers.al; al-runner #9712): the cells
             # (79420) fail on purpose with "The following UI handlers were not executed"; "LT RP Reader P9" (79421) asserts what the
             # probe runners recorded for each cell.
@@ -1256,6 +1261,20 @@ jobs:
             --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-plainrow-codeunit.xml" \
             --run "TestIsolation = Function (runner 61300)=xunit-sequence-plainrow-function.xml" \
             --outdir test-results/sequence-plainrow
+
+      # The commit-kind cells (SqCommitKindFunction.al): every test of the cell codeunits 93117-93158 and of "LT SQK Cross" (93159).
+      - name: Sequence after a commit kind before or after a Next -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence after seven commit kinds before or after a Next" \
+            --note "Not part of the headline above. Measured on Linux under a copy of runner 61300 (BC 27.5, 28.5, 29.0) and of 61301 (29.0, 27.5); this is the first Windows run. Each cell codeunit asserts the Function readings in its Z_Report; under 61301 the row-writing cells fail and their messages carry the Codeunit readings." \
+            --fixture tests/al-language-isolation-probe/src/SqCommitKindFunction.al \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-commitkind-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-commitkind-function.xml" \
+            --outdir test-results/sequence-commitkind
 
       # Fails the job, loudly, when a test codeunit is silently missing: neither reported nor
       # recorded as a runner stop. It
