@@ -27,9 +27,13 @@
 //   "Table <n>" with the number as written without leading zeros; 0 gives Table 0; a number too large gives Table -1.
 // - Decimal filter values are stored normalized (9.90 -> 9.9, 00 -> 0, 09 -> 9); ranges keep what was written.
 // - Inside a report: the error texts follow GlobalLanguage; captions in the texts (table caption in FieldNotFound, field
-//   captions) and Format(Boolean) follow CurrReport.Language. CurrReport.Language starts equal to GlobalLanguage. The same in
-//   OnInitReport, OnPreReport, OnAfterGetRecord and OnPostReport.
-// - Dependency apps: see codeunit 82955 below.
+//   captions) and Format(Boolean) follow CurrReport.Language. CurrReport.Language starts equal to GlobalLanguage. Set in
+//   OnPreReport, it holds in OnPreReport, OnAfterGetRecord and OnPostReport. Set in OnInitReport, it has no effect: reading it
+//   right after the assignment, and in every later trigger, still gives GlobalLanguage.
+// - Dependency apps (codeunit 82955): the table prefix picks the lowest table id over this app and its dependencies (a
+//   dependency table with a lower id wins over this app's table and the other way round); an exact name wins over a lower id;
+//   a dependency table number works. A table name cannot repeat in an app that depends on the app declaring it (AL0197), so
+//   there is no same-name cell.
 // BC versions: 27+
 
 
@@ -480,32 +484,29 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('ex_exact', E.Ret('TNX Éx: No.=A'));
         Observer.Observe('ex_long_lower', E.Ret('TNX éx long: No.=A'));
         Observer.Observe('ex_dq_lower', E.Ret('"TNX éx": No.=A'));
-        Observer.Finish();
+        Observer.Expect('ae_lower', 'Yes|[TNX Ärger A: No.=A]||');
+        Observer.Expect('ae_upper_prefix', 'Yes|[TNX Ärger A: No.=A]||');
+        Observer.Expect('ae_mixed_exact', 'Yes|[TNX Ärger A: No.=A]||');
+        Observer.Expect('ae_exact_lower', 'Yes|[TNX Ärger A: No.=A]||');
+        Observer.Expect('ae_exact_b', 'Yes|[TNX ärger B: No.=A]||');
+        Observer.Expect('ae_exact_b_upper', 'Yes|[TNX ärger B: No.=A]||');
+        Observer.Expect('oe_lower', 'Yes|[TNX Øre A: No.=A]||');
+        Observer.Expect('oe_upper', 'Yes|[TNX Øre A: No.=A]||');
+        Observer.Expect('oe_b_upper', 'Yes|[TNX øre B: No.=A]||');
+        Observer.Expect('ss_sharp_upper', 'Yes|[TNX Faß A: No.=A]||');
+        Observer.Expect('ss_sharp_lower', 'Yes|[TNX Faß A: No.=A]||');
+        Observer.Expect('ss_ascii_upper', 'Yes|[TNX Faß A: No.=A]||');
+        Observer.Expect('ss_ascii_lower', 'Yes|[TNX FaSS B: No.=A]||');
+        Observer.Expect('ex_lower', 'Yes|[TNX Éx: No.=A]||');
+        Observer.Expect('ex_upper', 'Yes|[TNX Éx: No.=A]||');
+        Observer.Expect('ex_exact', 'Yes|[TNX Éx: No.=A]||');
+        Observer.Expect('ex_long_lower', 'Yes|[TNX Éx Long: No.=A]||');
+        Observer.Expect('ex_dq_lower', 'Yes|[TNX Éx: No.=A]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Unicode_TableNames_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Unicode_TableNames_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Unicode_TableNames_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Unicode_FieldNames()
@@ -525,32 +526,24 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('ue_lower', E.Ret('TNX Uni Fld: ürg=1'));
         Observer.Observe('ue_b_upper', E.Ret('TNX Uni Fld: ÜRG B=1'));
         Observer.Observe('ue_dq_lower', E.Ret('TNX Uni Fld: "ürg"=1'));
-        Observer.Finish();
+        Observer.Expect('ae_lower', 'Yes|[TNX Ärger A: Ärger A F=1]||');
+        Observer.Expect('ae_exact_case', 'Yes|[TNX Ärger A: Ärger A F=1]||');
+        Observer.Expect('ae_upper', 'Yes|[TNX Ärger A: Ärger A F=1]||');
+        Observer.Expect('ae_b_lower', 'Yes|[TNX Ärger A: ärger B F=1]||');
+        Observer.Expect('cap_oe_lower', 'Yes|[TNX Ärger A: Ørken Cap=1]||');
+        Observer.Expect('cap_oe_upper', 'Yes|[TNX Ärger A: Ørken Cap=1]||');
+        Observer.Expect('cap_ae_lower', 'Yes|[TNX Ärger A: Ärger Cap=1]||');
+        Observer.Expect('ex_lower', 'Yes|[TNX Uni Fld: Éx=1]||');
+        Observer.Expect('ex_upper', 'Yes|[TNX Uni Fld: Éx=1]||');
+        Observer.Expect('ex_long_lower', 'Yes|[TNX Uni Fld: Éx Long=1]||');
+        Observer.Expect('ue_lower', 'Yes|[TNX Uni Fld: Ürg A=1]||');
+        Observer.Expect('ue_b_upper', 'Yes|[TNX Uni Fld: ürg B=1]||');
+        Observer.Expect('ue_dq_lower', 'Yes|[TNX Uni Fld: Ürg A=1]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Unicode_FieldNames_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Unicode_FieldNames_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Unicode_FieldNames_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Unicode_TableNames_Deu()
@@ -566,32 +559,16 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('ex_lower', E.Ret('TNX éx: No.=A'));
         Observer.Observe('ue_field', E.Ret('TNX Uni Fld: ürg=1'));
         GlobalLanguage(Old);
-        Observer.Finish();
+        Observer.Expect('ae_lower', 'Ja|[TNX Ärger A: No.=A]||');
+        Observer.Expect('ae_exact_lower', 'Ja|[TNX Ärger A: No.=A]||');
+        Observer.Expect('ss_ascii_upper', 'Ja|[TNX Faß A: No.=A]||');
+        Observer.Expect('ex_lower', 'Ja|[TNX Éx: No.=A]||');
+        Observer.Expect('ue_field', 'Ja|[TNX Uni Fld: Ürg A=1]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Unicode_TableNames_Deu_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Unicode_TableNames_Deu_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Unicode_TableNames_Deu_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure CaptionClass_Prefix()
@@ -610,32 +587,23 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('plain_prefix', E.Ret('TNX Cls: Plain=1'));
         Observer.Observe('number', E.Ret('TNX Cls: 2=1'));
         Observer.Observe('unknown_field', E.Ret('TNX Cls: Nope=1'));
-        Observer.Finish();
+        Observer.Expect('pre', 'Yes|[TNX Cls: Pre Cls=1]||');
+        Observer.Expect('pre_cls_exact', 'Yes|[TNX Cls: Pre Cls=1]||');
+        Observer.Expect('pre_plain', 'Yes|[TNX Cls: Plain Cap=1]||');
+        Observer.Expect('class_text', 'No|[]|The value "TNX Cls: Cls Cap=1" can''t be evaluated into type TableFilter. The supplied field number ''Cls Cap'' cannot be found in the ''TNX Cls'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('four_class_text', 'No|[]|The value "TNX Cls: Cls Four Class=1" can''t be evaluated into type TableFilter. The supplied field number ''Cls Four Class'' cannot be found in the ''TNX Cls'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('four_caption', 'Yes|[TNX Cls: Cls Four Cap=1]||');
+        Observer.Expect('four_name', 'Yes|[TNX Cls: Cls Four Cap=1]||');
+        Observer.Expect('four_prefix', 'Yes|[TNX Cls: Cls Four Cap=1]||');
+        Observer.Expect('plain_caption', 'Yes|[TNX Cls: Plain Cap=1]||');
+        Observer.Expect('plain_prefix', 'Yes|[TNX Cls: Plain Cap=1]||');
+        Observer.Expect('number', 'Yes|[TNX Cls: Pre Cls=1]||');
+        Observer.Expect('unknown_field', 'No|[]|The value "TNX Cls: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Cls'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure CaptionClass_Prefix_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure CaptionClass_Prefix_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure CaptionClass_Prefix_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure TableExtension_FieldOrder()
@@ -659,32 +627,28 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('tw_two_exact', E.Ret('TNX Ext Base: Tw Two=1'));
         Observer.Observe('ext_number', E.Ret('TNX Ext Base: 50310=1'));
         Observer.Observe('unknown_field', E.Ret('TNX Ext Base: Nope=1'));
-        Observer.Finish();
+        Observer.Expect('pre', 'Yes|[TNX Ext Base: Pre Base=1]||');
+        Observer.Expect('pre_ext_exact', 'Yes|[TNX Ext Base: Pre Ext=1]||');
+        Observer.Expect('pre_base_exact', 'Yes|[TNX Ext Base: Pre Base=1]||');
+        Observer.Expect('pre_e', 'Yes|[TNX Ext Base: Pre Ext=1]||');
+        Observer.Expect('low', 'Yes|[TNX Ext Base: Low Base=1]||');
+        Observer.Expect('low_ext', 'Yes|[TNX Ext Base: Low Ext=1]||');
+        Observer.Expect('zed_caption', 'Yes|[TNX Ext Base: Zed Ext Cap=1]||');
+        Observer.Expect('zed_ext_cap', 'Yes|[TNX Ext Base: Zed Ext Cap=1]||');
+        Observer.Expect('zed_base_cap', 'Yes|[TNX Ext Base: Zed Base Cap=1]||');
+        Observer.Expect('zed_ext_name', 'Yes|[TNX Ext Base: Zed Ext Cap=1]||');
+        Observer.Expect('zc_caption_prefix', 'Yes|[TNX Ext Base: Zc Cap Base=1]||');
+        Observer.Expect('zc_name_prefix', 'Yes|[TNX Ext Base: Zc Cap Base=1]||');
+        Observer.Expect('ord_prefix', 'Yes|[TNX Ext Base: Ord Hi=1]||');
+        Observer.Expect('tw_two_extensions', 'Yes|[TNX Ext Base: Tw One=1]||');
+        Observer.Expect('tw_two_exact', 'Yes|[TNX Ext Base: Tw Two=1]||');
+        Observer.Expect('ext_number', 'Yes|[TNX Ext Base: Pre Ext=1]||');
+        Observer.Expect('unknown_field', 'No|[]|The value "TNX Ext Base: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Ext Base'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure TableExtension_FieldOrder_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure TableExtension_FieldOrder_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure TableExtension_FieldOrder_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Obsolete_FieldsAndTables()
@@ -703,32 +667,23 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('table_pending_prefix', E.Ret('TNX ObsT: No.=A'));
         Observer.Observe('table_pending_exact', E.Ret('TNX ObsT A: No.=A'));
         Observer.Observe('table_pending_number', E.Ret('50315: No.=A'));
-        Observer.Finish();
+        Observer.Expect('pending_prefix', 'Yes|[TNX Obs: Obs Pre Old=1]||');
+        Observer.Expect('pending_exact', 'Yes|[TNX Obs: Obs Pre Old=1]||');
+        Observer.Expect('pending_caption_prefix', 'Yes|[TNX Obs: Oc Cap Old=1]||');
+        Observer.Expect('pending_caption_exact', 'Yes|[TNX Obs: Oc Cap Old=1]||');
+        Observer.Expect('pending_number', 'Yes|[TNX Obs: Obs Pre Old=1]||');
+        Observer.Expect('removed_prefix', 'Yes|[TNX ObsRem: Rem Pre Old=1]||');
+        Observer.Expect('removed_exact', 'Yes|[TNX ObsRem: Rem Pre Old=1]||');
+        Observer.Expect('removed_new', 'Yes|[TNX ObsRem: Rem Pre New=1]||');
+        Observer.Expect('removed_number', 'Yes|[TNX ObsRem: Rem Pre Old=1]||');
+        Observer.Expect('table_pending_prefix', 'Yes|[TNX ObsT A: No.=A]||');
+        Observer.Expect('table_pending_exact', 'Yes|[TNX ObsT A: No.=A]||');
+        Observer.Expect('table_pending_number', 'No|[]|The value "50315: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 50315 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 50315 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Obsolete_FieldsAndTables_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Obsolete_FieldsAndTables_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Obsolete_FieldsAndTables_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure FieldKinds_Prefix()
@@ -757,32 +712,33 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('kb_b', E.Ret('TNX Kinds3: Kb B=1'));
         Observer.Observe('kb_n', E.Ret('TNX Kinds3: Kb N=1'));
         Observer.Observe('kb_f', E.Ret('TNX Kinds3: Kb F=1'));
-        Observer.Finish();
+        Observer.Expect('kd', 'Yes|[TNX Kinds: Kd Blob=*]||');
+        Observer.Expect('kd_disabled_exact', 'No|[]|The value "TNX Kinds: Kd Disabled=1" can''t be evaluated into type TableFilter. The supplied field number ''Kd Disabled'' cannot be found in the ''TNX Kinds'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('kd_dis', 'No|[]|The value "TNX Kinds: Kd Dis=1" can''t be evaluated into type TableFilter. The supplied field number ''Kd Dis'' cannot be found in the ''TNX Kinds'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('kd_f', 'Yes|[TNX Kinds: Kd Filter=1]||');
+        Observer.Expect('kd_fl', 'Yes|[TNX Kinds: Kd Flow=1]||');
+        Observer.Expect('kd_fi', 'Yes|[TNX Kinds: Kd Filter=1]||');
+        Observer.Expect('kd_blob', 'Yes|[TNX Kinds: Kd Blob=*]||');
+        Observer.Expect('kd_norm', 'Yes|[TNX Kinds: Kd Norm=1]||');
+        Observer.Expect('kd_disabled_number', 'Yes|[TNX Kinds: Kd Disabled=1]||');
+        Observer.Expect('kd_blob_number', 'Yes|[TNX Kinds: Kd Blob=*]||');
+        Observer.Expect('ka', 'Yes|[TNX Kinds2: Ka Norm=1]||');
+        Observer.Expect('ka_f', 'Yes|[TNX Kinds2: Ka Filter=1]||');
+        Observer.Expect('ka_n', 'Yes|[TNX Kinds2: Ka Norm=1]||');
+        Observer.Expect('ka_dis', 'No|[]|The value "TNX Kinds2: Ka Dis=1" can''t be evaluated into type TableFilter. The supplied field number ''Ka Dis'' cannot be found in the ''TNX Kinds2'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('kc', 'Yes|[TNX Kinds4: Kc Cap Norm=1]||');
+        Observer.Expect('kc_cap', 'Yes|[TNX Kinds4: Kc Cap Norm=1]||');
+        Observer.Expect('kc_cap_f', 'Yes|[TNX Kinds4: Kc Cap Filter=1]||');
+        Observer.Expect('kc_cap_fl', 'Yes|[TNX Kinds4: Kc Cap Flow=1]||');
+        Observer.Expect('kb', 'Yes|[TNX Kinds3: Kb Blob=*]||');
+        Observer.Expect('kb_b', 'Yes|[TNX Kinds3: Kb Blob=*]||');
+        Observer.Expect('kb_n', 'Yes|[TNX Kinds3: Kb Norm=1]||');
+        Observer.Expect('kb_f', 'Yes|[TNX Kinds3: Kb Flow=1]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure FieldKinds_Prefix_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure FieldKinds_Prefix_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure FieldKinds_Prefix_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure SystemFields_Names()
@@ -802,32 +758,24 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('sys_caption_system_id', E.Ret('TNX Kinds: System ID=00000000-0000-0000-0000-000000000001'));
         Observer.Observe('sys_number', E.Ret('TNX Kinds: 2000000000=00000000-0000-0000-0000-000000000001'));
         Observer.Observe('sys_number_created', E.Ret('TNX Kinds: 2000000001=1/2/2020'));
-        Observer.Finish();
+        Observer.Expect('sys_id', 'No|[]|The value "TNX Kinds: SystemId=1" can''t be evaluated into type TableFilter. The supplied field number ''SystemId'' cannot be found in the ''TNX Kinds'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('sys_id_dq', 'No|[]|The value "TNX Kinds: "$systemId"=1" can''t be evaluated into type TableFilter. Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|Evaluate:InvalidFilterExpression');
+        Observer.Expect('sys_dollar', 'No|[]|The value "TNX Kinds: $systemId=1" can''t be evaluated into type TableFilter. Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|Evaluate:InvalidFilterExpression');
+        Observer.Expect('sys_dollar_guid', 'Yes|[TNX Kinds: System ID={00000000-0000-0000-0000-000000000001}]||');
+        Observer.Expect('sys_dollar_prefix', 'Yes|[TNX Kinds: System ID={00000000-0000-0000-0000-000000000001}]||');
+        Observer.Expect('sys_prefix', 'Yes|[TNX Kinds: Created At=01/02/20 12:00 AM..01/02/20 11:59:59 PM]||');
+        Observer.Expect('sys_created', 'Yes|[TNX Kinds: Created At=01/02/20 12:00 AM..01/02/20 11:59:59 PM]||');
+        Observer.Expect('sys_modified', 'Yes|[TNX Kinds: Modified At=01/02/20 12:00 AM..01/02/20 11:59:59 PM]||');
+        Observer.Expect('sys_created_by', 'Yes|[TNX Kinds: Created By={00000000-0000-0000-0000-000000000001}]||');
+        Observer.Expect('sys_created_caption', 'Yes|[TNX Kinds: Created At=01/02/20 12:00 AM..01/02/20 11:59:59 PM]||');
+        Observer.Expect('sys_caption_system_id', 'Yes|[TNX Kinds: System ID={00000000-0000-0000-0000-000000000001}]||');
+        Observer.Expect('sys_number', 'Yes|[TNX Kinds: System ID={00000000-0000-0000-0000-000000000001}]||');
+        Observer.Expect('sys_number_created', 'Yes|[TNX Kinds: Created At=01/02/20 12:00 AM..01/02/20 11:59:59 PM]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure SystemFields_Names_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure SystemFields_Names_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure SystemFields_Names_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure DeclarationOrder_TablesAndFields()
@@ -839,32 +787,16 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('fld_three', E.Ret('TNX Order: Dc=1'));
         Observer.Observe('fld_blob_norm_filter', E.Ret('TNX Order: Dd=1'));
         Observer.Observe('fld_caption_prefix', E.Ret('TNX Order: De Cap=1'));
-        Observer.Finish();
+        Observer.Expect('tbl_three', 'Yes|[TNX Dt Mike: No.=A]||');
+        Observer.Expect('tbl_alpha_exact', 'Yes|[TNX Dt Alpha: No.=A]||');
+        Observer.Expect('fld_three', 'Yes|[TNX Order: Dc Mike=1]||');
+        Observer.Expect('fld_blob_norm_filter', 'Yes|[TNX Order: Dd Blob=*]||');
+        Observer.Expect('fld_caption_prefix', 'Yes|[TNX Order: De Cap M=1]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure DeclarationOrder_TablesAndFields_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure DeclarationOrder_TablesAndFields_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure DeclarationOrder_TablesAndFields_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure TableNumber_Forms()
@@ -886,32 +818,26 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('minus_one', E.Ret('-1: No.=A'));
         Observer.Observe('huge', E.Ret('99999999999: No.=A'));
         Observer.Observe('dq_empty', E.Ret('"": No.=A'));
-        Observer.Finish();
+        Observer.Expect('known', 'No|[]|The value "50320: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 50320 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 50320 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('known_space', 'No|[]|The value "50320 : No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 50320 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 50320 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('known_dq', 'No|[]|The value ""50320": No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 50320 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 50320 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('known_zero', 'No|[]|The value "050320: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 50320 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 50320 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('known_dq_zero', 'No|[]|The value ""050320": No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 50320 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 50320 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('known_plus', 'No|[]|The value "+50320: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 50320 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 50320 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('known_trail', 'No|[]|The value "50320x: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('unknown', 'No|[]|The value "99499: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('unknown_dq', 'No|[]|The value ""99499": No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('unknown_zero', 'No|[]|The value "099499: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('unknown_dq_zero', 'No|[]|The value ""099499": No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('zero', 'No|[]|The value "0: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 0 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('minus_one', 'No|[]|The value "-1: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('huge', 'No|[]|The value "99999999999: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('dq_empty', 'No|[]|The value """: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure TableNumber_Forms_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure TableNumber_Forms_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure TableNumber_Forms_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure TableNumber_Forms_Bare()
@@ -923,32 +849,16 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('unknown_zero', E.Bare('099499: No.=A'));
         Observer.Observe('zero', E.Bare('0: No.=A'));
         Observer.Observe('huge', E.Bare('99999999999: No.=A'));
-        Observer.Finish();
+        Observer.Expect('unknown', 'The value "99499: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('unknown_dq', 'The value ""99499": No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('unknown_zero', 'The value "099499: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('zero', 'The value "0: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 0 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('huge', 'The value "99999999999: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure TableNumber_Forms_Bare_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure TableNumber_Forms_Bare_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure TableNumber_Forms_Bare_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Decimal_Digits()
@@ -969,32 +879,25 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('or09', E.Ret('TNX Dec: Amount=0|9'));
         Observer.Observe('gt9', E.Ret('TNX Dec: Amount=>9'));
         Observer.Observe('d10', E.Ret('TNX Dec: Amount=10'));
-        Observer.Finish();
+        Observer.Expect('d5', 'Yes|[TNX Dec: Amount=5]||');
+        Observer.Expect('d0', 'Yes|[TNX Dec: Amount=0]||');
+        Observer.Expect('d9', 'Yes|[TNX Dec: Amount=9]||');
+        Observer.Expect('d1', 'Yes|[TNX Dec: Amount=1]||');
+        Observer.Expect('d00', 'Yes|[TNX Dec: Amount=0]||');
+        Observer.Expect('d09', 'Yes|[TNX Dec: Amount=9]||');
+        Observer.Expect('d90', 'Yes|[TNX Dec: Amount=9.9]||');
+        Observer.Expect('neg9', 'Yes|[TNX Dec: Amount=-9]||');
+        Observer.Expect('d05', 'Yes|[TNX Dec: Amount=0.5]||');
+        Observer.Expect('r09', 'Yes|[TNX Dec: Amount=0..9]||');
+        Observer.Expect('ne0', 'Yes|[TNX Dec: Amount=<>0]||');
+        Observer.Expect('or09', 'Yes|[TNX Dec: Amount=0|9]||');
+        Observer.Expect('gt9', 'Yes|[TNX Dec: Amount=>9]||');
+        Observer.Expect('d10', 'Yes|[TNX Dec: Amount=10]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Decimal_Digits_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Decimal_Digits_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Decimal_Digits_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Decimal_Digits_Format9()
@@ -1009,32 +912,19 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('neg9', E.Ret9('TNX Dec: Amount=-9'));
         Observer.Observe('r09', E.Ret9('TNX Dec: Amount=0..9'));
         Observer.Observe('gt9', E.Ret9('TNX Dec: Amount=>9'));
-        Observer.Finish();
+        Observer.Expect('d5', 'Yes|[TNX Dec: Amount=5]|[TNX Dec: Amount=5]||');
+        Observer.Expect('d0', 'Yes|[TNX Dec: Amount=0]|[TNX Dec: Amount=0]||');
+        Observer.Expect('d9', 'Yes|[TNX Dec: Amount=9]|[TNX Dec: Amount=9]||');
+        Observer.Expect('d1', 'Yes|[TNX Dec: Amount=1]|[TNX Dec: Amount=1]||');
+        Observer.Expect('d90', 'Yes|[TNX Dec: Amount=9.9]|[TNX Dec: Amount=9.9]||');
+        Observer.Expect('neg9', 'Yes|[TNX Dec: Amount=-9]|[TNX Dec: Amount=-9]||');
+        Observer.Expect('r09', 'Yes|[TNX Dec: Amount=0..9]|[TNX Dec: Amount=0..9]||');
+        Observer.Expect('gt9', 'Yes|[TNX Dec: Amount=>9]|[TNX Dec: Amount=>9]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Decimal_Digits_Format9_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Decimal_Digits_Format9_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Decimal_Digits_Format9_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_Cr1031_AtPre_init()
@@ -1056,32 +946,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_init_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_init_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_init_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_Cr1031_AtPre_pre()
@@ -1103,32 +979,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1031');
+        Observer.Expect('tbl_unk', 'Nein|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_deu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_enu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_unk', 'Nein|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Beleg'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_pre_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_pre_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_pre_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_Cr1031_AtPre_row()
@@ -1150,32 +1012,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1031');
+        Observer.Expect('tbl_unk', 'Nein|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_deu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_enu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_unk', 'Nein|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Beleg'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_row_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_row_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_row_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_Cr1031_AtPre_post()
@@ -1197,32 +1045,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1031');
+        Observer.Expect('tbl_unk', 'Nein|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_deu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_enu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_unk', 'Nein|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Beleg'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_post_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_post_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtPre_post_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1031_Cr1033_AtPre_init()
@@ -1244,32 +1078,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1031');
+        Observer.Expect('cr', '1031');
+        Observer.Expect('tbl_unk', 'Nein|[]|Der Wert "TNX Nope: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_deu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_enu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_unk', 'Nein|[]|Der Wert "TNX Doc: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNX Beleg'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_init_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_init_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_init_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1031_Cr1033_AtPre_pre()
@@ -1291,32 +1111,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1031');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|Der Wert "TNX Nope: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|Der Wert "TNX Doc: Betrag=5" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Betrag'' kann in der Tabelle ''TNX Doc'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|Der Wert "TNX Doc: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNX Doc'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_pre_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_pre_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_pre_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1031_Cr1033_AtPre_row()
@@ -1338,32 +1144,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1031');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|Der Wert "TNX Nope: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|Der Wert "TNX Doc: Betrag=5" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Betrag'' kann in der Tabelle ''TNX Doc'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|Der Wert "TNX Doc: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNX Doc'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_row_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_row_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_row_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1031_Cr1033_AtPre_post()
@@ -1385,32 +1177,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1031');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|Der Wert "TNX Nope: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|Der Wert "TNX Doc: Betrag=5" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Betrag'' kann in der Tabelle ''TNX Doc'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|Der Wert "TNX Doc: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNX Doc'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_post_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_post_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_Cr1033_AtPre_post_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_Cr1031_AtInit_init()
@@ -1432,32 +1210,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_init_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_init_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_init_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_Cr1031_AtInit_pre()
@@ -1479,32 +1243,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_pre_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_pre_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_pre_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_Cr1031_AtInit_row()
@@ -1526,32 +1276,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_row_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_row_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_row_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_Cr1031_AtInit_post()
@@ -1573,32 +1309,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_post_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_post_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_Cr1031_AtInit_post_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1031_CrUnset_init()
@@ -1620,32 +1342,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1031');
+        Observer.Expect('cr', '1031');
+        Observer.Expect('tbl_unk', 'Nein|[]|Der Wert "TNX Nope: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_deu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_enu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_unk', 'Nein|[]|Der Wert "TNX Doc: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNX Beleg'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_init_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_init_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_init_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1031_CrUnset_pre()
@@ -1667,32 +1375,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1031');
+        Observer.Expect('cr', '1031');
+        Observer.Expect('tbl_unk', 'Nein|[]|Der Wert "TNX Nope: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_deu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_enu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_unk', 'Nein|[]|Der Wert "TNX Doc: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNX Beleg'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_pre_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_pre_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_pre_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1031_CrUnset_row()
@@ -1714,32 +1408,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1031');
+        Observer.Expect('cr', '1031');
+        Observer.Expect('tbl_unk', 'Nein|[]|Der Wert "TNX Nope: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_deu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_enu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_unk', 'Nein|[]|Der Wert "TNX Doc: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNX Beleg'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_row_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_row_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_row_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1031_CrUnset_post()
@@ -1761,32 +1441,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1031');
+        Observer.Expect('cr', '1031');
+        Observer.Expect('tbl_unk', 'Nein|[]|Der Wert "TNX Nope: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_deu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_enu', 'Ja|[TNX Doc: Betrag=5]||');
+        Observer.Expect('f_unk', 'Nein|[]|Der Wert "TNX Doc: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNX Beleg'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_post_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_post_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1031_CrUnset_post_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_CrUnset_init()
@@ -1808,32 +1474,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_init_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_init_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_init_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_CrUnset_pre()
@@ -1855,32 +1507,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_pre_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_pre_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_pre_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_CrUnset_row()
@@ -1902,32 +1540,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_row_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_row_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_row_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
     [Test]
     procedure Report_Gl1033_CrUnset_post()
@@ -1949,32 +1573,18 @@ codeunit 82984 "TNX Name Resolve R1 Test"
         Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
         Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
         Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
-        Observer.Finish();
+        Observer.Expect('gl', '1033');
+        Observer.Expect('cr', '1033');
+        Observer.Expect('tbl_unk', 'No|[]|The value "TNX Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_deu', 'No|[]|The value "TNX Doc: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_enu', 'Yes|[TNX Doc: Amount=5]||');
+        Observer.Expect('f_unk', 'No|[]|The value "TNX Doc: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNX Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_post_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_post_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure Report_Gl1033_CrUnset_post_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 }
 
 table 82935 "TNX Xa One B"
@@ -2019,30 +1629,16 @@ codeunit 82955 "TNX Cross App Resolve"
         Observer.Observe('own_prefix_long_full', E.Ret('TNX Xd Four Long: No.=A'));
         Observer.Observe('dep_number', E.Ret('61353: No.=A'));
         Observer.Observe('dep_number_dq', E.Ret('"61353": No.=A'));
-        Observer.Finish();
+        Observer.Expect('dep_lower_than_own', 'Yes|[TNX Xa One A: No.=A]||');
+        Observer.Expect('own_lower_than_dep', 'Yes|[TNX Xb Two A: No.=A]||');
+        Observer.Expect('two_deps_second_has_lower_id', 'Yes|[TNX Xc Three B: No.=A]||');
+        Observer.Expect('dep_exact_vs_own_lower_prefix', 'Yes|[TNX Xd Four: No.=A]||');
+        Observer.Expect('own_prefix_long_full', 'Yes|[TNX Xd Four Long: No.=A]||');
+        Observer.Expect('dep_number', 'Yes|[TNX Xa One A: No.=A]||');
+        Observer.Expect('dep_number_dq', 'Yes|[TNX Xa One A: No.=A]||');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure LowestId_AcrossApps_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure LowestId_AcrossApps_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 
-    [Test]
-    procedure LowestId_AcrossApps_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
 }
