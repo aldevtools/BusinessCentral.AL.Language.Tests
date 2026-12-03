@@ -38,9 +38,10 @@
 // Not measured: an action invoked; the joined forms true on the new line; the literal controls without the other facts
 //   (ListNewLineExtraCodeCodedSortedViewLiteralFacts.al, same pull request); which of the partner's controls carry which
 //   of the other properties (here the first eleven carry all of them); the six-condition relation on the sorted page with
-//   every property kind without the other facts (al-runner issue 10022, corpus pull request 1897 (planned cell)); other
-//   relation condition counts, a landing control with a TableRelation, and a table field with a TableRelation of its own
-//   beside a joined Visible; a joined Visible on another action or with another operator than and/or.
+//   every property kind without the other facts (al-runner issue 10022, pull request 1897:
+//   ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationSixShapes.al :55835, prefix LT NU6); other relation
+//   condition counts, a landing control with a TableRelation, and a table field with a TableRelation of its own beside a
+//   joined Visible; a joined Visible on another action or with another operator than and/or.
 // BC versions: 27, 28, 29
 
 // LT NW4: each clause of the issue alone beside the joined Visible. The objects of the sorted page with every property
