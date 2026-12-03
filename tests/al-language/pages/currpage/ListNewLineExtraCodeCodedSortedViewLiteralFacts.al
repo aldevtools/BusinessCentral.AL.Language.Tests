@@ -4,14 +4,14 @@
 //   field's OnValidate inserts the page's new line, with a sorted SourceTableView, with and without page and control
 //   properties, and field controls that carry Editable = true, Visible = false or Style = None as literals, are what is under
 //   test
-// Fixtures used: own tables 66100 to 66102, 66144 to 66146, 66166 to 66168, 66187 to 66190, 66200 to 66203, 66213 to 66216,
-//   pages 66105 to 66107, 66109, 66111, 66113, 66115, 66117, 66119, 66121, 66123, 66125, 66127, 66129, 66131, 66133, 66135,
-//   66137, 66139, 66141, 66149 to 66151, 66153, 66155, 66157, 66159, 66161, 66163, 66171 to 66173, 66175 to 66178, 66180,
-//   66182, 66184, 66193 to 66195, 66197, 66206 to 66208, 66210, 66219 to 66221, 66223, codeunits 66103 and 66104, 66108, 66110,
-//   66112, 66114, 66116, 66118, 66120, 66122, 66124, 66126, 66128, 66130, 66132, 66134, 66136, 66138, 66140, 66142, 66147 and
-//   66148, 66152, 66154, 66156, 66158, 66160, 66162, 66164, 66169 and 66170, 66174, 66179, 66181, 66183, 66185, 66191 and
-//   66192, 66196, 66198, 66204 and 66205, 66209, 66211, 66217 and 66218, 66222, 66224, test codeunits 66143, 66165, 66186,
-//   66199, 66212, 66225
+// Fixtures used: own tables 66430 to 66432, 66474 to 66476, 66496 to 66498, 66517 to 66520, 66530 to 66533, 66543 to 66546,
+//   pages 66435 to 66437, 66439, 66441, 66443, 66445, 66447, 66449, 66451, 66453, 66455, 66457, 66459, 66461, 66463, 66465,
+//   66467, 66469, 66471, 66479 to 66481, 66483, 66485, 66487, 66489, 66491, 66493, 66501 to 66503, 66505 to 66508, 66510,
+//   66512, 66514, 66523 to 66525, 66527, 66536 to 66538, 66540, 66549 to 66551, 66553, codeunits 66433 and 66434, 66438, 66440,
+//   66442, 66444, 66446, 66448, 66450, 66452, 66454, 66456, 66458, 66460, 66462, 66464, 66466, 66468, 66470, 66472, 66477 and
+//   66478, 66482, 66484, 66486, 66488, 66490, 66492, 66494, 66499 and 66500, 66504, 66509, 66511, 66513, 66515, 66521 and
+//   66522, 66526, 66528, 66534 and 66535, 66539, 66541, 66547 and 66548, 66552, 66554, test codeunits 66473, 66495, 66516,
+//   66529, 66542, 66555
 // Probe (al-runner issue 10169, the facts F1, F2, F3 and F5 of its 80707f repros, each alone): the sorted page with every
 //   property kind of ListNewLineExtraCodeCodedSortedViewLiteralProperties.al (pull request 1847, prefix LT NS8 there, page
 //   :2343, cell :2591) with one literal control that carries one property more (F1, prefix LT NA0: a Caption, DrillDown =
@@ -34,7 +34,7 @@
 // The objects of the LT NS8 section of ListNewLineExtraCodeCodedSortedViewLiteralProperties.al (pull request 1847: the
 // sorted page with every property kind, :2343, and its cell :2591, prefix LT NA0 here), with copies of its page and its
 // cell, each with one literal control that carries one property more (fact F1 of al-runner issue 10169).
-table 66100 "LT NA0 Line"
+table 66430 "LT NA0 Line"
 {
     DataClassification = CustomerContent;
 
@@ -101,7 +101,7 @@ table 66100 "LT NA0 Line"
     end;
 }
 
-table 66101 "LT NA0 Detail"
+table 66431 "LT NA0 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -118,7 +118,7 @@ table 66101 "LT NA0 Detail"
     }
 }
 
-table 66102 "LT NA0 Stamp"
+table 66432 "LT NA0 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -136,7 +136,7 @@ table 66102 "LT NA0 Stamp"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 66103 "LT NA0 Applier"
+codeunit 66433 "LT NA0 Applier"
 {
     procedure Apply(var Line: Record "LT NA0 Line")
     begin
@@ -146,7 +146,7 @@ codeunit 66103 "LT NA0 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 66104 "LT NA0 Stamper"
+codeunit 66434 "LT NA0 Stamper"
 {
     procedure Stamp(Line: Record "LT NA0 Line")
     var
@@ -160,7 +160,7 @@ codeunit 66104 "LT NA0 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 66105 "LT NA0 Info"
+page 66435 "LT NA0 Info"
 {
     Caption = 'Line Info';
     Editable = false;
@@ -190,7 +190,7 @@ page 66105 "LT NA0 Info"
 }
 
 // FactBox 2: a field and an action.
-page 66106 "LT NA0 Picture"
+page 66436 "LT NA0 Picture"
 {
     Caption = 'Line Picture';
     Editable = false;
@@ -230,7 +230,7 @@ page 66106 "LT NA0 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 66107 "LT NA0 Usage"
+page 66437 "LT NA0 Usage"
 {
     Caption = 'Line Usage';
     Editable = false;
@@ -300,7 +300,7 @@ page 66107 "LT NA0 Usage"
         TempTotal: Record "LT NA0 Detail" temporary;
 }
 
-codeunit 66108 "LT NA0 Usage Task"
+codeunit 66438 "LT NA0 Usage Task"
 {
     trigger OnRun()
     var
@@ -316,7 +316,7 @@ codeunit 66108 "LT NA0 Usage Task"
 }
 
 // The page with every property kind whose Remark control carries Editable = true and Style = None, and also a Caption.
-page 66109 "LT NA0 ES Caption Lines"
+page 66439 "LT NA0 ES Caption Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -549,7 +549,7 @@ page 66109 "LT NA0 ES Caption Lines"
 }
 
 
-codeunit 66110 "LT NA0 ES Caption Opener"
+codeunit 66440 "LT NA0 ES Caption Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -562,7 +562,7 @@ codeunit 66110 "LT NA0 ES Caption Opener"
 
 // The page with every property kind whose Remark control carries Editable = true and Style = None, and also DrillDown =
 // false.
-page 66111 "LT NA0 ES DrillDown Lines"
+page 66441 "LT NA0 ES DrillDown Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -795,7 +795,7 @@ page 66111 "LT NA0 ES DrillDown Lines"
 }
 
 
-codeunit 66112 "LT NA0 ES DrillDown Opener"
+codeunit 66442 "LT NA0 ES DrillDown Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -807,7 +807,7 @@ codeunit 66112 "LT NA0 ES DrillDown Opener"
 }
 
 // The page with every property kind whose Remark control carries Editable = true and Style = None, and also Lookup = false.
-page 66113 "LT NA0 ES Lookup Lines"
+page 66443 "LT NA0 ES Lookup Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -1040,7 +1040,7 @@ page 66113 "LT NA0 ES Lookup Lines"
 }
 
 
-codeunit 66114 "LT NA0 ES Lookup Opener"
+codeunit 66444 "LT NA0 ES Lookup Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1053,7 +1053,7 @@ codeunit 66114 "LT NA0 ES Lookup Opener"
 
 // The page with every property kind whose Remark control carries Editable = true and Style = None, and also a Visible
 // expression over Rec.
-page 66115 "LT NA0 ES VisibleExpr Lines"
+page 66445 "LT NA0 ES VisibleExpr Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -1286,7 +1286,7 @@ page 66115 "LT NA0 ES VisibleExpr Lines"
 }
 
 
-codeunit 66116 "LT NA0 ES VisibleExpr Opener"
+codeunit 66446 "LT NA0 ES VisibleExpr Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1299,7 +1299,7 @@ codeunit 66116 "LT NA0 ES VisibleExpr Opener"
 
 // The page with every property kind whose Remark control carries Editable = true and Style = None, and also ObsoleteState,
 // ObsoleteTag and ObsoleteReason.
-page 66117 "LT NA0 ES Obsolete Lines"
+page 66447 "LT NA0 ES Obsolete Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -1534,7 +1534,7 @@ page 66117 "LT NA0 ES Obsolete Lines"
 }
 
 
-codeunit 66118 "LT NA0 ES Obsolete Opener"
+codeunit 66448 "LT NA0 ES Obsolete Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1547,7 +1547,7 @@ codeunit 66118 "LT NA0 ES Obsolete Opener"
 
 // The page with every property kind whose Remark control carries Editable = true and Style = None, and also a Caption,
 // DrillDown = false, Lookup = false, a Visible expression over Rec, ObsoleteState, ObsoleteTag and ObsoleteReason.
-page 66119 "LT NA0 ES All Lines"
+page 66449 "LT NA0 ES All Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -1786,7 +1786,7 @@ page 66119 "LT NA0 ES All Lines"
 }
 
 
-codeunit 66120 "LT NA0 ES All Opener"
+codeunit 66450 "LT NA0 ES All Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1798,7 +1798,7 @@ codeunit 66120 "LT NA0 ES All Opener"
 }
 
 // The page with every property kind whose Remark control carries Editable = true alone, and also a Caption.
-page 66121 "LT NA0 E Caption Lines"
+page 66451 "LT NA0 E Caption Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -2030,7 +2030,7 @@ page 66121 "LT NA0 E Caption Lines"
 }
 
 
-codeunit 66122 "LT NA0 E Caption Opener"
+codeunit 66452 "LT NA0 E Caption Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2042,7 +2042,7 @@ codeunit 66122 "LT NA0 E Caption Opener"
 }
 
 // The page with every property kind whose Remark control carries Editable = true alone, and also DrillDown = false.
-page 66123 "LT NA0 E DrillDown Lines"
+page 66453 "LT NA0 E DrillDown Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -2274,7 +2274,7 @@ page 66123 "LT NA0 E DrillDown Lines"
 }
 
 
-codeunit 66124 "LT NA0 E DrillDown Opener"
+codeunit 66454 "LT NA0 E DrillDown Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2286,7 +2286,7 @@ codeunit 66124 "LT NA0 E DrillDown Opener"
 }
 
 // The page with every property kind whose Remark control carries Editable = true alone, and also Lookup = false.
-page 66125 "LT NA0 E Lookup Lines"
+page 66455 "LT NA0 E Lookup Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -2518,7 +2518,7 @@ page 66125 "LT NA0 E Lookup Lines"
 }
 
 
-codeunit 66126 "LT NA0 E Lookup Opener"
+codeunit 66456 "LT NA0 E Lookup Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2531,7 +2531,7 @@ codeunit 66126 "LT NA0 E Lookup Opener"
 
 // The page with every property kind whose Remark control carries Editable = true alone, and also a Visible expression over
 // Rec.
-page 66127 "LT NA0 E VisibleExpr Lines"
+page 66457 "LT NA0 E VisibleExpr Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -2763,7 +2763,7 @@ page 66127 "LT NA0 E VisibleExpr Lines"
 }
 
 
-codeunit 66128 "LT NA0 E VisibleExpr Opener"
+codeunit 66458 "LT NA0 E VisibleExpr Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2776,7 +2776,7 @@ codeunit 66128 "LT NA0 E VisibleExpr Opener"
 
 // The page with every property kind whose Remark control carries Editable = true alone, and also ObsoleteState, ObsoleteTag
 // and ObsoleteReason.
-page 66129 "LT NA0 E Obsolete Lines"
+page 66459 "LT NA0 E Obsolete Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3010,7 +3010,7 @@ page 66129 "LT NA0 E Obsolete Lines"
 }
 
 
-codeunit 66130 "LT NA0 E Obsolete Opener"
+codeunit 66460 "LT NA0 E Obsolete Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3023,7 +3023,7 @@ codeunit 66130 "LT NA0 E Obsolete Opener"
 
 // The page with every property kind whose Remark control carries Editable = true alone, and also a Caption, DrillDown =
 // false, Lookup = false, a Visible expression over Rec, ObsoleteState, ObsoleteTag and ObsoleteReason.
-page 66131 "LT NA0 E All Lines"
+page 66461 "LT NA0 E All Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3261,7 +3261,7 @@ page 66131 "LT NA0 E All Lines"
 }
 
 
-codeunit 66132 "LT NA0 E All Opener"
+codeunit 66462 "LT NA0 E All Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3274,7 +3274,7 @@ codeunit 66132 "LT NA0 E All Opener"
 
 // The page with every property kind whose Hint control carries Visible = false and Editable = true, in place of Remark
 // (never read), and also a Caption.
-page 66133 "LT NA0 VE Caption Lines"
+page 66463 "LT NA0 VE Caption Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3507,7 +3507,7 @@ page 66133 "LT NA0 VE Caption Lines"
 }
 
 
-codeunit 66134 "LT NA0 VE Caption Opener"
+codeunit 66464 "LT NA0 VE Caption Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3520,7 +3520,7 @@ codeunit 66134 "LT NA0 VE Caption Opener"
 
 // The page with every property kind whose Hint control carries Visible = false and Editable = true, in place of Remark
 // (never read), and also DrillDown = false.
-page 66135 "LT NA0 VE DrillDown Lines"
+page 66465 "LT NA0 VE DrillDown Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3753,7 +3753,7 @@ page 66135 "LT NA0 VE DrillDown Lines"
 }
 
 
-codeunit 66136 "LT NA0 VE DrillDown Opener"
+codeunit 66466 "LT NA0 VE DrillDown Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3766,7 +3766,7 @@ codeunit 66136 "LT NA0 VE DrillDown Opener"
 
 // The page with every property kind whose Hint control carries Visible = false and Editable = true, in place of Remark
 // (never read), and also Lookup = false.
-page 66137 "LT NA0 VE Lookup Lines"
+page 66467 "LT NA0 VE Lookup Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -3999,7 +3999,7 @@ page 66137 "LT NA0 VE Lookup Lines"
 }
 
 
-codeunit 66138 "LT NA0 VE Lookup Opener"
+codeunit 66468 "LT NA0 VE Lookup Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4012,7 +4012,7 @@ codeunit 66138 "LT NA0 VE Lookup Opener"
 
 // The page with every property kind whose Hint control carries Visible = false and Editable = true, in place of Remark
 // (never read), and also ObsoleteState, ObsoleteTag and ObsoleteReason.
-page 66139 "LT NA0 VE Obsolete Lines"
+page 66469 "LT NA0 VE Obsolete Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -4247,7 +4247,7 @@ page 66139 "LT NA0 VE Obsolete Lines"
 }
 
 
-codeunit 66140 "LT NA0 VE Obsolete Opener"
+codeunit 66470 "LT NA0 VE Obsolete Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4260,7 +4260,7 @@ codeunit 66140 "LT NA0 VE Obsolete Opener"
 
 // The page with every property kind whose Hint control carries Visible = false and Editable = true, in place of Remark
 // (never read), and also a Caption, DrillDown = false, Lookup = false, ObsoleteState, ObsoleteTag and ObsoleteReason.
-page 66141 "LT NA0 VE All Lines"
+page 66471 "LT NA0 VE All Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -4498,7 +4498,7 @@ page 66141 "LT NA0 VE All Lines"
 }
 
 
-codeunit 66142 "LT NA0 VE All Opener"
+codeunit 66472 "LT NA0 VE All Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4509,7 +4509,7 @@ codeunit 66142 "LT NA0 VE All Opener"
     end;
 }
 
-codeunit 66143 "LT NA0 Tests"
+codeunit 66473 "LT NA0 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -5046,7 +5046,7 @@ codeunit 66143 "LT NA0 Tests"
 // sorted page with every property kind, :2343, and its cell :2591, prefix LT NB0 here), with copies of its page and its
 // cell, each with several literal controls, every one of a set the merged cells measure (fact F2 of al-runner issue 10169);
 // the line table has a Text field for each control.
-table 66144 "LT NB0 Line"
+table 66474 "LT NB0 Line"
 {
     DataClassification = CustomerContent;
 
@@ -5125,7 +5125,7 @@ table 66144 "LT NB0 Line"
     end;
 }
 
-table 66145 "LT NB0 Detail"
+table 66475 "LT NB0 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -5142,7 +5142,7 @@ table 66145 "LT NB0 Detail"
     }
 }
 
-table 66146 "LT NB0 Stamp"
+table 66476 "LT NB0 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -5160,7 +5160,7 @@ table 66146 "LT NB0 Stamp"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 66147 "LT NB0 Applier"
+codeunit 66477 "LT NB0 Applier"
 {
     procedure Apply(var Line: Record "LT NB0 Line")
     begin
@@ -5170,7 +5170,7 @@ codeunit 66147 "LT NB0 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 66148 "LT NB0 Stamper"
+codeunit 66478 "LT NB0 Stamper"
 {
     procedure Stamp(Line: Record "LT NB0 Line")
     var
@@ -5184,7 +5184,7 @@ codeunit 66148 "LT NB0 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 66149 "LT NB0 Info"
+page 66479 "LT NB0 Info"
 {
     Caption = 'Line Info';
     Editable = false;
@@ -5214,7 +5214,7 @@ page 66149 "LT NB0 Info"
 }
 
 // FactBox 2: a field and an action.
-page 66150 "LT NB0 Picture"
+page 66480 "LT NB0 Picture"
 {
     Caption = 'Line Picture';
     Editable = false;
@@ -5254,7 +5254,7 @@ page 66150 "LT NB0 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 66151 "LT NB0 Usage"
+page 66481 "LT NB0 Usage"
 {
     Caption = 'Line Usage';
     Editable = false;
@@ -5324,7 +5324,7 @@ page 66151 "LT NB0 Usage"
         TempTotal: Record "LT NB0 Detail" temporary;
 }
 
-codeunit 66152 "LT NB0 Usage Task"
+codeunit 66482 "LT NB0 Usage Task"
 {
     trigger OnRun()
     var
@@ -5342,7 +5342,7 @@ codeunit 66152 "LT NB0 Usage Task"
 // The page with every property kind with a Remark control with Editable = true and Style = None, a Comment control with
 // Editable = true alone and a Hint control with Visible = false and Editable = true, before the Value control; the test
 // reads the visible ones.
-page 66153 "LT NB0 Three Lines"
+page 66483 "LT NB0 Three Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -5571,7 +5571,7 @@ page 66153 "LT NB0 Three Lines"
 }
 
 
-codeunit 66154 "LT NB0 Three Opener"
+codeunit 66484 "LT NB0 Three Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5584,7 +5584,7 @@ codeunit 66154 "LT NB0 Three Opener"
 
 // The page with every property kind with a Remark control with Editable = true and Style = None and a Comment control with
 // Editable = true alone, before the Value control; the test reads the visible ones.
-page 66155 "LT NB0 ES E Lines"
+page 66485 "LT NB0 ES E Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -5812,7 +5812,7 @@ page 66155 "LT NB0 ES E Lines"
 }
 
 
-codeunit 66156 "LT NB0 ES E Opener"
+codeunit 66486 "LT NB0 ES E Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5825,7 +5825,7 @@ codeunit 66156 "LT NB0 ES E Opener"
 
 // The page with every property kind with a Comment control with Editable = true alone and a Hint control with Visible =
 // false and Editable = true, in place of Remark, before the Value control; the test reads the visible ones.
-page 66157 "LT NB0 E VE Lines"
+page 66487 "LT NB0 E VE Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -6053,7 +6053,7 @@ page 66157 "LT NB0 E VE Lines"
 }
 
 
-codeunit 66158 "LT NB0 E VE Opener"
+codeunit 66488 "LT NB0 E VE Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6066,7 +6066,7 @@ codeunit 66158 "LT NB0 E VE Opener"
 
 // The page with every property kind with two controls with Editable = true alone, Comment and Comment2, in place of Remark,
 // before the Value control; the test reads the visible ones.
-page 66159 "LT NB0 Two E Lines"
+page 66489 "LT NB0 Two E Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -6294,7 +6294,7 @@ page 66159 "LT NB0 Two E Lines"
 }
 
 
-codeunit 66160 "LT NB0 Two E Opener"
+codeunit 66490 "LT NB0 Two E Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6307,7 +6307,7 @@ codeunit 66160 "LT NB0 Two E Opener"
 
 // The page with every property kind with two controls with Visible = false and Editable = true, Hint and Hint2, in place of
 // Remark, before the Value control; the test reads the visible ones.
-page 66161 "LT NB0 Two VE Lines"
+page 66491 "LT NB0 Two VE Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -6535,7 +6535,7 @@ page 66161 "LT NB0 Two VE Lines"
 }
 
 
-codeunit 66162 "LT NB0 Two VE Opener"
+codeunit 66492 "LT NB0 Two VE Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6549,7 +6549,7 @@ codeunit 66162 "LT NB0 Two VE Opener"
 // The page with every property kind with the Remark control with Editable = true and Style = None, five controls with
 // Editable = true alone (Comment to Comment5) and eight with Visible = false and Editable = true (Hint to Hint8), before the
 // Value control; the test reads the visible ones.
-page 66163 "LT NB0 Many Lines"
+page 66493 "LT NB0 Many Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -6789,7 +6789,7 @@ page 66163 "LT NB0 Many Lines"
 }
 
 
-codeunit 66164 "LT NB0 Many Opener"
+codeunit 66494 "LT NB0 Many Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6800,7 +6800,7 @@ codeunit 66164 "LT NB0 Many Opener"
     end;
 }
 
-codeunit 66165 "LT NB0 Tests"
+codeunit 66495 "LT NB0 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7042,7 +7042,7 @@ codeunit 66165 "LT NB0 Tests"
 // :2591, prefix LT NC0 here), with copies of its page and its cell, each with one fact more beside the Remark control (fact
 // F3 of al-runner issue 10169): the Kind control bound to an element of an array variable, a cuegroup on the third FactBox,
 // that FactBox enqueuing its task through a procedure, and the three together.
-table 66166 "LT NC0 Line"
+table 66496 "LT NC0 Line"
 {
     DataClassification = CustomerContent;
 
@@ -7109,7 +7109,7 @@ table 66166 "LT NC0 Line"
     end;
 }
 
-table 66167 "LT NC0 Detail"
+table 66497 "LT NC0 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -7126,7 +7126,7 @@ table 66167 "LT NC0 Detail"
     }
 }
 
-table 66168 "LT NC0 Stamp"
+table 66498 "LT NC0 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -7144,7 +7144,7 @@ table 66168 "LT NC0 Stamp"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 66169 "LT NC0 Applier"
+codeunit 66499 "LT NC0 Applier"
 {
     procedure Apply(var Line: Record "LT NC0 Line")
     begin
@@ -7154,7 +7154,7 @@ codeunit 66169 "LT NC0 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 66170 "LT NC0 Stamper"
+codeunit 66500 "LT NC0 Stamper"
 {
     procedure Stamp(Line: Record "LT NC0 Line")
     var
@@ -7168,7 +7168,7 @@ codeunit 66170 "LT NC0 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 66171 "LT NC0 Info"
+page 66501 "LT NC0 Info"
 {
     Caption = 'Line Info';
     Editable = false;
@@ -7198,7 +7198,7 @@ page 66171 "LT NC0 Info"
 }
 
 // FactBox 2: a field and an action.
-page 66172 "LT NC0 Picture"
+page 66502 "LT NC0 Picture"
 {
     Caption = 'Line Picture';
     Editable = false;
@@ -7238,7 +7238,7 @@ page 66172 "LT NC0 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 66173 "LT NC0 Usage"
+page 66503 "LT NC0 Usage"
 {
     Caption = 'Line Usage';
     Editable = false;
@@ -7308,7 +7308,7 @@ page 66173 "LT NC0 Usage"
         TempTotal: Record "LT NC0 Detail" temporary;
 }
 
-codeunit 66174 "LT NC0 Usage Task"
+codeunit 66504 "LT NC0 Usage Task"
 {
     trigger OnRun()
     var
@@ -7325,7 +7325,7 @@ codeunit 66174 "LT NC0 Usage Task"
 
 // FactBox 3 of the section, which shows a cuegroup of one Integer field with DrillDown = true, Style = Unfavorable and an
 // OnDrillDown in place of its group.
-page 66175 "LT NC0 Cue Usage"
+page 66505 "LT NC0 Cue Usage"
 {
     Caption = 'Line Usage';
     Editable = false;
@@ -7392,7 +7392,7 @@ page 66175 "LT NC0 Cue Usage"
 }
 
 // FactBox 3 of the section, which enqueues its page background task through a local procedure.
-page 66176 "LT NC0 Indirect Usage"
+page 66506 "LT NC0 Indirect Usage"
 {
     Caption = 'Line Usage';
     Editable = false;
@@ -7470,7 +7470,7 @@ page 66176 "LT NC0 Indirect Usage"
 
 // FactBox 3 of the section, which shows a cuegroup of one Integer field with DrillDown = true, Style = Unfavorable and an
 // OnDrillDown in place of its group and enqueues its page background task through a local procedure.
-page 66177 "LT NC0 Cue Indirect Usage"
+page 66507 "LT NC0 Cue Indirect Usage"
 {
     Caption = 'Line Usage';
     Editable = false;
@@ -7544,7 +7544,7 @@ page 66177 "LT NC0 Cue Indirect Usage"
 
 // The page with every property kind and the Remark control, with the Kind control bound to Kind[1], an element of an
 // array[2] of Text[30], with its CaptionClass.
-page 66178 "LT NC0 Array Lines"
+page 66508 "LT NC0 Array Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -7771,7 +7771,7 @@ page 66178 "LT NC0 Array Lines"
 }
 
 
-codeunit 66179 "LT NC0 Array Opener"
+codeunit 66509 "LT NC0 Array Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -7783,7 +7783,7 @@ codeunit 66179 "LT NC0 Array Opener"
 }
 
 // The page with every property kind and the Remark control, with the third FactBox showing a cuegroup.
-page 66180 "LT NC0 Cue Lines"
+page 66510 "LT NC0 Cue Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -8010,7 +8010,7 @@ page 66180 "LT NC0 Cue Lines"
 }
 
 
-codeunit 66181 "LT NC0 Cue Opener"
+codeunit 66511 "LT NC0 Cue Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -8023,7 +8023,7 @@ codeunit 66181 "LT NC0 Cue Opener"
 
 // The page with every property kind and the Remark control, with the third FactBox enqueuing its task through a local
 // procedure.
-page 66182 "LT NC0 Indirect Lines"
+page 66512 "LT NC0 Indirect Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -8250,7 +8250,7 @@ page 66182 "LT NC0 Indirect Lines"
 }
 
 
-codeunit 66183 "LT NC0 Indirect Opener"
+codeunit 66513 "LT NC0 Indirect Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -8263,7 +8263,7 @@ codeunit 66183 "LT NC0 Indirect Opener"
 
 // The page with every property kind and the Remark control, with the Kind control bound to Kind[1], and the third FactBox
 // showing a cuegroup and enqueuing its task through a local procedure.
-page 66184 "LT NC0 All Lines"
+page 66514 "LT NC0 All Lines"
 {
     AutoSplitKey = true;
     Caption = 'Lines';
@@ -8490,7 +8490,7 @@ page 66184 "LT NC0 All Lines"
 }
 
 
-codeunit 66185 "LT NC0 All Opener"
+codeunit 66515 "LT NC0 All Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -8501,7 +8501,7 @@ codeunit 66185 "LT NC0 All Opener"
     end;
 }
 
-codeunit 66186 "LT NC0 Tests"
+codeunit 66516 "LT NC0 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8679,7 +8679,7 @@ codeunit 66186 "LT NC0 Tests"
 // later-relation half, page :1035, prefix LT NY7 there; prefix LT ND0 here), line for line, with one fact added (fact F5 of
 // al-runner issue 10169): a Remark control with Editable = true alone before the Value control, which carries the
 // TableRelation, its Text field on the line table, and its reading after the Value SetValue.
-table 66187 "LT ND0 Line"
+table 66517 "LT ND0 Line"
 {
     DataClassification = CustomerContent;
 
@@ -8753,7 +8753,7 @@ table 66187 "LT ND0 Line"
     end;
 }
 
-table 66188 "LT ND0 Detail"
+table 66518 "LT ND0 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -8770,7 +8770,7 @@ table 66188 "LT ND0 Detail"
     }
 }
 
-table 66189 "LT ND0 Stamp"
+table 66519 "LT ND0 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -8788,7 +8788,7 @@ table 66189 "LT ND0 Stamp"
 }
 
 // The values a line may choose from; the page's Value control looks them up. Each cell but the first adds one row.
-table 66190 "LT ND0 Choice"
+table 66520 "LT ND0 Choice"
 {
     DataClassification = CustomerContent;
 
@@ -8807,7 +8807,7 @@ table 66190 "LT ND0 Choice"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 66191 "LT ND0 Applier"
+codeunit 66521 "LT ND0 Applier"
 {
     procedure Apply(var Line: Record "LT ND0 Line")
     begin
@@ -8817,7 +8817,7 @@ codeunit 66191 "LT ND0 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 66192 "LT ND0 Stamper"
+codeunit 66522 "LT ND0 Stamper"
 {
     procedure Stamp(Line: Record "LT ND0 Line")
     var
@@ -8831,7 +8831,7 @@ codeunit 66192 "LT ND0 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 66193 "LT ND0 Info"
+page 66523 "LT ND0 Info"
 {
     PageType = CardPart;
     SourceTable = "LT ND0 Line";
@@ -8856,7 +8856,7 @@ page 66193 "LT ND0 Info"
 }
 
 // FactBox 2: a field and an action.
-page 66194 "LT ND0 Picture"
+page 66524 "LT ND0 Picture"
 {
     PageType = CardPart;
     SourceTable = "LT ND0 Line";
@@ -8888,7 +8888,7 @@ page 66194 "LT ND0 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 66195 "LT ND0 Usage"
+page 66525 "LT ND0 Usage"
 {
     PageType = CardPart;
     SourceTable = "LT ND0 Line";
@@ -8929,7 +8929,7 @@ page 66195 "LT ND0 Usage"
         Usage: Text;
 }
 
-codeunit 66196 "LT ND0 Usage Task"
+codeunit 66526 "LT ND0 Usage Task"
 {
     trigger OnRun()
     var
@@ -8949,7 +8949,7 @@ codeunit 66196 "LT ND0 Usage Task"
 // control, which carries a TableRelation filtered on the line, shows a table field with an OnValidate of its own; its OnValidate
 // sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to a
 // codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page.
-page 66197 "LT ND0 Lines"
+page 66527 "LT ND0 Lines"
 {
     PageType = List;
     SourceTable = "LT ND0 Line";
@@ -9090,7 +9090,7 @@ page 66197 "LT ND0 Lines"
         Kind: Text;
 }
 
-codeunit 66198 "LT ND0 Opener"
+codeunit 66528 "LT ND0 Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -9101,7 +9101,7 @@ codeunit 66198 "LT ND0 Opener"
     end;
 }
 
-codeunit 66199 "LT ND0 Tests"
+codeunit 66529 "LT ND0 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9307,7 +9307,7 @@ codeunit 66199 "LT ND0 Tests"
 // whose Value control's TableRelation has three field and three const conditions; prefix LT NE0 here), line for line, with
 // one fact added (fact F5 of al-runner issue 10169): a Remark control with Editable = true alone before the Value control,
 // which carries the TableRelation, its Text field on the line table, and its reading after the Value SetValue.
-table 66200 "LT NE0 Line"
+table 66530 "LT NE0 Line"
 {
     DataClassification = CustomerContent;
 
@@ -9382,7 +9382,7 @@ table 66200 "LT NE0 Line"
     end;
 }
 
-table 66201 "LT NE0 Detail"
+table 66531 "LT NE0 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -9399,7 +9399,7 @@ table 66201 "LT NE0 Detail"
     }
 }
 
-table 66202 "LT NE0 Stamp"
+table 66532 "LT NE0 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -9417,7 +9417,7 @@ table 66202 "LT NE0 Stamp"
 }
 
 // The values a line may choose from; the page's Value control looks them up. Each cell but the first adds one row.
-table 66203 "LT NE0 Choice"
+table 66533 "LT NE0 Choice"
 {
     DataClassification = CustomerContent;
 
@@ -9439,7 +9439,7 @@ table 66203 "LT NE0 Choice"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 66204 "LT NE0 Applier"
+codeunit 66534 "LT NE0 Applier"
 {
     procedure Apply(var Line: Record "LT NE0 Line")
     begin
@@ -9449,7 +9449,7 @@ codeunit 66204 "LT NE0 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 66205 "LT NE0 Stamper"
+codeunit 66535 "LT NE0 Stamper"
 {
     procedure Stamp(Line: Record "LT NE0 Line")
     var
@@ -9463,7 +9463,7 @@ codeunit 66205 "LT NE0 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 66206 "LT NE0 Info"
+page 66536 "LT NE0 Info"
 {
     PageType = CardPart;
     SourceTable = "LT NE0 Line";
@@ -9488,7 +9488,7 @@ page 66206 "LT NE0 Info"
 }
 
 // FactBox 2: a field and an action.
-page 66207 "LT NE0 Picture"
+page 66537 "LT NE0 Picture"
 {
     PageType = CardPart;
     SourceTable = "LT NE0 Line";
@@ -9520,7 +9520,7 @@ page 66207 "LT NE0 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 66208 "LT NE0 Usage"
+page 66538 "LT NE0 Usage"
 {
     PageType = CardPart;
     SourceTable = "LT NE0 Line";
@@ -9561,7 +9561,7 @@ page 66208 "LT NE0 Usage"
         Usage: Text;
 }
 
-codeunit 66209 "LT NE0 Usage Task"
+codeunit 66539 "LT NE0 Usage Task"
 {
     trigger OnRun()
     var
@@ -9581,7 +9581,7 @@ codeunit 66209 "LT NE0 Usage Task"
 // control, which carries a TableRelation filtered on the line, shows a table field with an OnValidate of its own; its OnValidate
 // sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to a
 // codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page.
-page 66210 "LT NE0 Lines"
+page 66540 "LT NE0 Lines"
 {
     PageType = List;
     SourceTable = "LT NE0 Line";
@@ -9722,7 +9722,7 @@ page 66210 "LT NE0 Lines"
         Kind: Text;
 }
 
-codeunit 66211 "LT NE0 Opener"
+codeunit 66541 "LT NE0 Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -9733,7 +9733,7 @@ codeunit 66211 "LT NE0 Opener"
     end;
 }
 
-codeunit 66212 "LT NE0 Tests"
+codeunit 66542 "LT NE0 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -9991,7 +9991,7 @@ codeunit 66212 "LT NE0 Tests"
 // later-relation half, page :1035, prefix LT NY7 there; prefix LT NF0 here), line for line, with one fact added (fact F5 of
 // al-runner issue 10169): a Hint control with Visible = false and Editable = true (never read) before the Value control,
 // which carries the TableRelation, its Text field on the line table.
-table 66213 "LT NF0 Line"
+table 66543 "LT NF0 Line"
 {
     DataClassification = CustomerContent;
 
@@ -10065,7 +10065,7 @@ table 66213 "LT NF0 Line"
     end;
 }
 
-table 66214 "LT NF0 Detail"
+table 66544 "LT NF0 Detail"
 {
     DataClassification = CustomerContent;
 
@@ -10082,7 +10082,7 @@ table 66214 "LT NF0 Detail"
     }
 }
 
-table 66215 "LT NF0 Stamp"
+table 66545 "LT NF0 Stamp"
 {
     DataClassification = CustomerContent;
 
@@ -10100,7 +10100,7 @@ table 66215 "LT NF0 Stamp"
 }
 
 // The values a line may choose from; the page's Value control looks them up. Each cell but the first adds one row.
-table 66216 "LT NF0 Choice"
+table 66546 "LT NF0 Choice"
 {
     DataClassification = CustomerContent;
 
@@ -10119,7 +10119,7 @@ table 66216 "LT NF0 Choice"
 }
 
 // Marks a line as applied, through the record it is given.
-codeunit 66217 "LT NF0 Applier"
+codeunit 66547 "LT NF0 Applier"
 {
     procedure Apply(var Line: Record "LT NF0 Line")
     begin
@@ -10129,7 +10129,7 @@ codeunit 66217 "LT NF0 Applier"
 }
 
 // Writes a stamp row for the line into another table.
-codeunit 66218 "LT NF0 Stamper"
+codeunit 66548 "LT NF0 Stamper"
 {
     procedure Stamp(Line: Record "LT NF0 Line")
     var
@@ -10143,7 +10143,7 @@ codeunit 66218 "LT NF0 Stamper"
 }
 
 // FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
-page 66219 "LT NF0 Info"
+page 66549 "LT NF0 Info"
 {
     PageType = CardPart;
     SourceTable = "LT NF0 Line";
@@ -10168,7 +10168,7 @@ page 66219 "LT NF0 Info"
 }
 
 // FactBox 2: a field and an action.
-page 66220 "LT NF0 Picture"
+page 66550 "LT NF0 Picture"
 {
     PageType = CardPart;
     SourceTable = "LT NF0 Line";
@@ -10200,7 +10200,7 @@ page 66220 "LT NF0 Picture"
 }
 
 // FactBox 3: counts the line's detail rows in a page background task.
-page 66221 "LT NF0 Usage"
+page 66551 "LT NF0 Usage"
 {
     PageType = CardPart;
     SourceTable = "LT NF0 Line";
@@ -10241,7 +10241,7 @@ page 66221 "LT NF0 Usage"
         Usage: Text;
 }
 
-codeunit 66222 "LT NF0 Usage Task"
+codeunit 66552 "LT NF0 Usage Task"
 {
     trigger OnRun()
     var
@@ -10261,7 +10261,7 @@ codeunit 66222 "LT NF0 Usage Task"
 // control, which carries a TableRelation filtered on the line, shows a table field with an OnValidate of its own; its OnValidate
 // sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to a
 // codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page.
-page 66223 "LT NF0 Lines"
+page 66553 "LT NF0 Lines"
 {
     PageType = List;
     SourceTable = "LT NF0 Line";
@@ -10402,7 +10402,7 @@ page 66223 "LT NF0 Lines"
         Kind: Text;
 }
 
-codeunit 66224 "LT NF0 Opener"
+codeunit 66554 "LT NF0 Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -10413,7 +10413,7 @@ codeunit 66224 "LT NF0 Opener"
     end;
 }
 
-codeunit 66225 "LT NF0 Tests"
+codeunit 66555 "LT NF0 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
