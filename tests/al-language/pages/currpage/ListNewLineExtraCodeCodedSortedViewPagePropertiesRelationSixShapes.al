@@ -5,7 +5,7 @@
 //   Value control's TableRelation, over a table field with an OnValidate of its own, has field and const conditions, are what
 //   is under test
 // Fixtures used: own tables, pages and codeunits 65600 to 65708, 65840 to 65911
-//   and 63500 to 63931, test codeunit 65709
+//   and 63500 to 63931, 63940 to 63951, test codeunits 65709 and 63952
 // Probe (al-runner issue 10022, review of al-runner pull request 10037): the objects of
 //   ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationSix.al (pull request 1845, prefix LT NU7 here), line for line,
 //   with the Bin No. field of ListNewLineExtraCodeCodedLaterRelationSixConditions.al (pull request 1722, :52 and :130) added to
@@ -16,24 +16,24 @@
 //     line's row (:472), the line's row inactive (:488), another line's row (:503), the line's row in another case (:519), a
 //     row that starts with the typed value (:535); and the line's row in another slot (:551) where the relation has the Slot
 //     No. field condition, and the line's row blocked (:567) where it has the Blocked const condition. Each choice row matches
-//     every condition of 1845's relation unless its class says otherwise; on a page without that condition, the relation holds
-//     it.
-//   - Page shapes: 36 pages with 1845's three field and three const conditions and one other fact added or changed (a style, an
-//     action group, a promoted action, an array element control, captions, a read-only Rec field, a third control with code,
-//     the Value control in the last slot, a ninth field, a compared Editable, a ToolTip, an Integer field, an action without
-//     code, a field without ApplicationArea, other variable types, FactBox pages with one fact changed), and the same 36 at
-//     each other count above (one group per count after the test codeunit, cells at its end). Each runs 1845's cell :472.
-//   The readings and the expected values are those of 1845. Business Central's differ on eight shapes, at every count: an
+//     every condition of 1845's relation unless its class says otherwise; without that condition, the relation holds it.
+//   - Page shapes: 36 pages with 1845's three field and three const conditions and one other fact added or changed (style,
+//     action group, promoted action, array element, captions, read-only Rec field, third coded control, last slot, ninth field,
+//     compared Editable, ToolTip, Integer field, action without code, field without ApplicationArea, variable types, FactBox
+//     pages), and the same 36 at each other count above (after the codeunit, cells at its end). Each runs 1845's cell :472.
+//   - Every-kind page: the page of ListNewLineExtraCodeCodedSortedViewPageProperties.al :303 (pull request 1761, cell :1318)
+//     with 1845's relation (:334) and ToolTip (:333) on its Value control, and the Choice table (:132), Value field code and
+//     fields it needs (prefix LT NU6, last); its own codeunit runs 1845's cell :472, its rows with Checked as 1845's.
+//   Readings and expected values are 1845's (1761's on the every-kind page). BC's differ on eight shapes, at every count: an
 //   Integer Status shows 0, an unset array element nothing, a Code variable capitals, Kind on Note Resolved, Checked on Value
 //   V; the FactBox shows Info's name in Note, the Integer Sort No. in Mark, or nothing over the other table. A FactBox field
-//   without ApplicationArea shows like the others when the session sets no application area, as on the corpus legs; a local
-//   container with application areas set (BC OnPrem w1, its demo company) raises "is not found on the page" instead. Measured
-//   on a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3; the FactBox field cells with the session's
-//   application areas cleared first) and with bc-linux on the corpus legs.
-// Not measured: the page shapes with a value class other than the line's row, at any count; two of these facts on one page; a
-//   session with application areas set (no cell); the counts and shapes on the sorted page without the page properties, or with
-//   them and no sorted view; a filter condition, a field condition to a field of another type, a Code field, more than four
-//   field or three const conditions.
+//   without ApplicationArea shows when the session sets no application area, as on the corpus legs; a local container with
+//   application areas set raises "is not found on the page" instead. Measured on a local BC 29.1.57326.57497 OnPrem w1
+//   container, 3 runs of 3 (the FactBox field cells with application areas cleared), and with bc-linux on the corpus legs.
+// Not measured: the page shapes with a value class other than the line's row, at any count; two of these facts on one page, but
+//   for the every-kind page with 1845's relation; a session with application areas set (no cell); the counts and shapes on the
+//   sorted page without the page properties, or with them and no sorted view; a filter condition, a field condition to a field
+//   of another type, a Code field, more than four field or three const conditions.
 // BC versions: 27, 28, 29
 table 65600 "LT NU7 Line"
 {
@@ -55258,5 +55258,690 @@ codeunit 63931 "LT NU7 Triggered C43 Opener"
     begin
         Line.SetRange("Group Code", GroupCode);
         Page.RunModal(Page::"LT NU7 Triggered C43 Lines", Line);
+    end;
+}
+
+// The page of ListNewLineExtraCodeCodedSortedViewPageProperties.al (:303, pull request 1761) with the TableRelation of
+//   ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationSix.al (:334, pull request 1845) and its ToolTip (:333) on the
+//   Value control, which has none, and what that relation needs from 1845: the Choice table (:132), the Value field's
+//   OnValidate, and the Checked and Slot No. fields. Its own test codeunit runs 1845's cell :472.
+table 63940 "LT NU6 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                Shown := '';
+                Checked := 'Checked';
+            end;
+        }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        field(9; "Style Text"; Text[30]) { }
+        field(10; "Sort No."; Integer) { }
+        // Written only by the OnValidate of Value.
+        field(11; Checked; Text[10]) { }
+        field(12; "Slot No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+        key(BySort; "Group Code", "Sort No.") { }
+    }
+
+    // Numbers a new line after the last line of its group.
+    trigger OnInsert()
+    var
+        Last: Record "LT NU6 Line";
+    begin
+        Last.SetCurrentKey("Sort No.");
+        Last.SetRange("Group Code", "Group Code");
+        if Last.FindLast() then
+            "Sort No." := Last."Sort No." + 10;
+    end;
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT NU6 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 63941 "LT NU6 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 63942 "LT NU6 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// The values a line may choose from; the page's Value control looks them up. The cell adds one row.
+table 63943 "LT NU6 Choice"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Value; Text[30]) { }
+        field(4; Active; Boolean) { }
+        field(5; "Slot No."; Integer) { }
+        field(6; Blocked; Boolean) { }
+        field(7; "Choice Type"; Option) { OptionMembers = Free,Listed; }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Line Entry No.", Value) { Clustered = true; }
+    }
+}
+
+// Marks a line as applied, through the record it is given.
+codeunit 63944 "LT NU6 Applier"
+{
+    procedure Apply(var Line: Record "LT NU6 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+// Writes a stamp row for the line into another table.
+codeunit 63945 "LT NU6 Stamper"
+{
+    procedure Stamp(Line: Record "LT NU6 Line")
+    var
+        Stamp: Record "LT NU6 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+// FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
+page 63946 "LT NU6 Info"
+{
+    Caption = 'Line Info';
+    Editable = false;
+    PageType = CardPart;
+    SourceTable = "LT NU6 Line";
+    UsageCategory = None;
+    ApplicationArea = All;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; Caption = 'Note'; ToolTip = 'Specifies the note.'; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; Caption = 'Mark'; ToolTip = 'Specifies the mark.'; }
+            field(Info; Info) { ApplicationArea = All; MultiLine = true; ShowCaption = false; ToolTip = 'Specifies the name.'; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+// FactBox 2: a field and an action.
+page 63947 "LT NU6 Picture"
+{
+    Caption = 'Line Picture';
+    Editable = false;
+    PageType = CardPart;
+    SourceTable = "LT NU6 Line";
+    UsageCategory = None;
+    ApplicationArea = All;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; ShowCaption = false; ToolTip = 'Specifies the value.'; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+                Caption = 'Clear Value';
+                Image = Delete;
+                ToolTip = 'Clears the value.';
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+// FactBox 3: counts the line's detail rows in a page background task.
+page 63948 "LT NU6 Usage"
+{
+    Caption = 'Line Usage';
+    Editable = false;
+    Extensible = false;
+    PageType = CardPart;
+    SourceTable = "LT NU6 Line";
+    UsageCategory = None;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Counts)
+            {
+                Caption = 'Counts';
+                field(Usage; Usage)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Usage';
+                    ToolTip = 'Specifies how many detail rows the line has.';
+                    StyleExpr = UsageStyle;
+
+                    trigger OnDrillDown()
+                    begin
+                        Message(Usage);
+                    end;
+                }
+                field(Total; TempTotal."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Total';
+                    ToolTip = 'Specifies a total.';
+                    StyleExpr = UsageStyle;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NU6 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+        UsageStyle: Text;
+        TempTotal: Record "LT NU6 Detail" temporary;
+}
+
+codeunit 63949 "LT NU6 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT NU6 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+// A List page with OnOpenPage, OnAfterGetRecord and OnDeleteRecord, actions and three FactBoxes, whose page, controls, actions
+// and parts also carry captions, tooltips, images, styles, Visible, Editable and Enabled expressions, a CaptionClass, promoted
+// and prompting actions, a Notes part and an UpdatePropagation: the Name control's OnValidate sets another field of Rec, saves the
+// new line, modifies the row through another record and updates the page; the Value control's OnValidate sets a field through a
+// table procedure, saves the row, reads it again, writes another table, passes Rec to a codeunit that sets Status and modifies it,
+// calls a procedure of a FactBox and updates the page.
+page 63950 "LT NU6 Lines"
+{
+    AutoSplitKey = true;
+    Caption = 'Lines';
+    Editable = true;
+    PageType = List;
+    SourceTable = "LT NU6 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    UsageCategory = None;
+    ApplicationArea = All;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+                    ToolTip = 'Specifies the value.';
+                    TableRelation = "LT NU6 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NU6 Stamper";
+                        Applier: Codeunit "LT NU6 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT NU6 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT NU6 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NU6 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NU6 Line")
+    var
+        Other: Record "LT NU6 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        NoteVisible: Boolean;
+        SuggestVisible: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 63951 "LT NU6 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NU6 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NU6 Lines", Line);
+    end;
+}
+
+
+codeunit 63952 "LT NU6 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LaterSetValueSixConditionsOnThePageWithCaptionsStylesAndPropertyExpressions_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NU6 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT NU6 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT NU6 Line";
+        Detail: Record "LT NU6 Detail";
+        Stamp: Record "LT NU6 Stamp";
+        Choice: Record "LT NU6 Choice";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Choice.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT NU6 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT NU6 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT NU6 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
+    // AutoIncrement number is read from a row inserted and deleted in another group first.
+    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
+    var
+        Line: Record "LT NU6 Line";
+        Choice: Record "LT NU6 Choice";
+    begin
+        Line."Group Code" := 'G0';
+        Line.Insert();
+        Choice."Group Code" := 'G1';
+        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
+        Choice.Value := Value;
+        Choice.Active := Active;
+        Choice."Choice Type" := Choice."Choice Type"::Listed;
+        Choice.Insert();
+        Line.Delete();
+        Commit();
+    end;
+
+    // Whether the choice row's line is the line the page saved: same or other.
+    local procedure ChoiceLine(): Text
+    var
+        Line: Record "LT NU6 Line";
+        Choice: Record "LT NU6 Choice";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if not (Line.FindFirst() and Choice.FindFirst()) then
+            exit('none');
+        if Choice."Line Entry No." = Line."Entry No." then
+            exit('same');
+        exit('other');
+    end;
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
     end;
 }
