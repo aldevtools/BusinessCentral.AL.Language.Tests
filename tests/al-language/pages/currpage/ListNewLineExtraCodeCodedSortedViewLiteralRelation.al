@@ -23,14 +23,14 @@
 //   After them, the LT NT8 section seven times, each with one fact more (review of al-runner pull request 10040): a Caption
 //   on each of the Note, Mark, Shown and Status controls of both host pages (prefix LT NE9), a Caption on the Info part page
 //   (prefix LT NF9), a ToolTip on the landing control with the TableRelation of both host pages (prefix LT NG9), and a
-//   Caption on the Note, the Mark, the Shown or the Status control alone (prefixes LT NM9, LT NP9, LT NQ9 and LT NR9, the
-//   first cell only). Each Caption differs from its control's name. Their readings and expected values are those of LT NT8;
+//   Caption on the Note, the Mark, the Shown or the Status control alone (prefixes LT NM9, LT NP9, LT NQ9 and LT NR9). Each
+//   Caption differs from its control's name. Each section has the six cells of LT NT8, with its readings and expected values;
 //   measured on the same container (3 runs of 3).
 // Not measured: two of those facts together, a Caption on two or three of the plain controls, a Caption or a ToolTip on the
-//   other halves; the Remark control in another slot,
-//   the other literal shapes of 1692 and 1847 (Editable = true alone, Style = None alone, a hidden Hint control, the pair with
-//   an OnValidate) beside a TableRelation, a literal on the control with the TableRelation, a SetValue into the literal
-//   control; the page properties without the sorted view; a view on two fields or descending.
+//   other halves; the Remark control in another slot, the other literal shapes of 1692 and 1847 (Editable = true alone, Style
+//   = None alone, a hidden Hint control, the pair with an OnValidate) beside a TableRelation, a literal on the control with the
+//   TableRelation, a SetValue into the literal control; the page properties without the sorted view; a view on two fields or
+//   descending.
 // BC versions: 27, 28, 29
 // The landing-relation half of ListNewLineExtraCodeCodedSortedViewPagePropertiesRelation.al (pull request 1761, prefix LT NH7
 // here), the sorted page and the page properties, with the Remark pair before the Value control on its Lines page and its Plain
@@ -3333,7 +3333,7 @@ codeunit 65926 "LT NE9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationBesideALiteralAndCaptionedControls_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralAndCaptionedPlainControls_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE9 Opener";
     begin
@@ -3348,7 +3348,7 @@ codeunit 65926 "LT NE9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationNoRelatedRowBesideALiteralAndCaptionedControls_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationNoRelatedRowBesideALiteralAndCaptionedPlainControls_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE9 Opener";
     begin
@@ -3362,7 +3362,7 @@ codeunit 65926 "LT NE9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutBesideALiteralAndCaptionedControls_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutBesideALiteralAndCaptionedPlainControls_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE9 Opener";
     begin
@@ -3377,7 +3377,7 @@ codeunit 65926 "LT NE9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseBesideALiteralAndCaptionedControls_KeepsTypedCase()
+    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseBesideALiteralAndCaptionedPlainControls_KeepsTypedCase()
     var
         Opener: Codeunit "LT NE9 Opener";
     begin
@@ -3392,7 +3392,7 @@ codeunit 65926 "LT NE9 Tests"
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure NewLine_LandingControlWithUnfilteredTableRelationBesideALiteralAndCaptionedControls_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithUnfilteredTableRelationBesideALiteralAndCaptionedPlainControls_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE9 Plain Opener";
     begin
@@ -3407,7 +3407,7 @@ codeunit 65926 "LT NE9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedBesideALiteralAndCaptionedControls_KeepsTypedValue()
+    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedBesideALiteralAndCaptionedPlainControls_KeepsTypedValue()
     var
         Opener: Codeunit "LT NE9 Opener";
     begin
@@ -5002,7 +5002,7 @@ codeunit 65956 "LT NG9 Tests"
 
 // The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
 // the LT NT8 section above (prefix LT NM9 here), with one fact more: a Caption on the Note control alone of its Lines page
-// and its Plain Lines page; its first cell only.
+// and its Plain Lines page.
 table 65957 "LT NM9 Line"
 {
     DataClassification = CustomerContent;
@@ -5561,12 +5561,86 @@ codeunit 65971 "LT NM9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndACaptionedNoteControl_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralAndACaptionedNote_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NM9 Opener";
     begin
         Initialize();
         AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationNoRelatedRowBesideALiteralAndACaptionedNote_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NM9 Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutBesideALiteralAndACaptionedNote_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NM9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseBesideALiteralAndACaptionedNote_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT NM9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure NewLine_LandingControlWithUnfilteredTableRelationBesideALiteralAndACaptionedNote_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NM9 Plain Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedBesideALiteralAndACaptionedNote_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NM9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
         Opener.Open('G1');
         Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
@@ -5670,7 +5744,7 @@ codeunit 65971 "LT NM9 Tests"
 
 // The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
 // the LT NT8 section above (prefix LT NP9 here), with one fact more: a Caption on the Mark control alone of its Lines page
-// and its Plain Lines page; its first cell only.
+// and its Plain Lines page.
 table 65972 "LT NP9 Line"
 {
     DataClassification = CustomerContent;
@@ -6229,12 +6303,86 @@ codeunit 65986 "LT NP9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndACaptionedMarkControl_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralAndACaptionedMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NP9 Opener";
     begin
         Initialize();
         AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationNoRelatedRowBesideALiteralAndACaptionedMark_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NP9 Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutBesideALiteralAndACaptionedMark_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NP9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseBesideALiteralAndACaptionedMark_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT NP9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure NewLine_LandingControlWithUnfilteredTableRelationBesideALiteralAndACaptionedMark_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NP9 Plain Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedBesideALiteralAndACaptionedMark_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NP9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
         Opener.Open('G1');
         Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
@@ -6338,7 +6486,7 @@ codeunit 65986 "LT NP9 Tests"
 
 // The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
 // the LT NT8 section above (prefix LT NQ9 here), with one fact more: a Caption on the Shown control alone of its Lines page
-// and its Plain Lines page; its first cell only.
+// and its Plain Lines page.
 table 65987 "LT NQ9 Line"
 {
     DataClassification = CustomerContent;
@@ -6897,12 +7045,86 @@ codeunit 66001 "LT NQ9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndACaptionedShownControl_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralAndACaptionedShown_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NQ9 Opener";
     begin
         Initialize();
         AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationNoRelatedRowBesideALiteralAndACaptionedShown_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ9 Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutBesideALiteralAndACaptionedShown_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseBesideALiteralAndACaptionedShown_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT NQ9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure NewLine_LandingControlWithUnfilteredTableRelationBesideALiteralAndACaptionedShown_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ9 Plain Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedBesideALiteralAndACaptionedShown_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
         Opener.Open('G1');
         Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
@@ -7006,7 +7228,7 @@ codeunit 66001 "LT NQ9 Tests"
 
 // The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
 // the LT NT8 section above (prefix LT NR9 here), with one fact more: a Caption on the Status control alone of its Lines page
-// and its Plain Lines page; its first cell only.
+// and its Plain Lines page.
 table 66002 "LT NR9 Line"
 {
     DataClassification = CustomerContent;
@@ -7565,12 +7787,86 @@ codeunit 66016 "LT NR9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndACaptionedStatusControl_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralAndACaptionedStatus_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NR9 Opener";
     begin
         Initialize();
         AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationNoRelatedRowBesideALiteralAndACaptionedStatus_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NR9 Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutBesideALiteralAndACaptionedStatus_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NR9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseBesideALiteralAndACaptionedStatus_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT NR9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure NewLine_LandingControlWithUnfilteredTableRelationBesideALiteralAndACaptionedStatus_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NR9 Plain Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedBesideALiteralAndACaptionedStatus_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NR9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
         Opener.Open('G1');
         Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
