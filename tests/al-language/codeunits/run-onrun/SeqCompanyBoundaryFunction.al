@@ -38,6 +38,16 @@
 //   - Rows: the row of CM, GW, IW and UW is there right after the commit kind (rows=1). Under Codeunit isolation (W, and F on
 //     27.5) the later tests of the codeunit see it (rows=1); under Function isolation (F on 28.5 and 29.0) the next test sees
 //     0 rows: the commit does not survive the test. The next codeunit counts 0 rows on every route.
+// Position P (AL Runner PR 10177, review round 2): the commit kind BEFORE the first Next, in the codeunit's FIRST test, on a
+//   sequence that existed before the test ("SQFI Setup <route> P" made it). Codeunit "SQFI <route> <kind> <C|F> P":
+//   test A runs the commit kind, counts the rows, then takes the first Next; B and C read the rows and Current, then take
+//   Next. Route W P = 83785-83798 (W CM P is SeqCompanyBoundary.al CCB/FCB under 130450), route F P = 83799-83814; the
+//   routes and the BC28PLUS guards mean the same as above. "SQFI Cross <route> P" reads the P sequences in the next codeunit.
+//   Measured (standalone app with the same objects; BC 29.0, 28.5, 27.5):
+//   - No commit kind before the first Next changes it: A's Next returns the seed (seedoff S+0), B reads Current S and takes
+//     S+1, C reads S+1 and takes S+2; the next codeunit reads seed+2. Every kind, both sequence kinds, both routes.
+//   - The guarded runs return true; the row of CM, GW, IW and UW is there right after the kind (rows=1). Later tests see it
+//     under Codeunit isolation (W, and F on 27.5) and do not under Function isolation (F on 28.5 and 29.0).
 // BC versions: 27.5, 28.5, 29.0
 
 table 83475 "SQFI Row"
@@ -1845,7 +1855,7 @@ codeunit 83509 "SQFI Cross W"
         L += ' UWFA=' + Seq.Rel(Seq.Cur('SQFI-WUWFA', false), 100) + '/' + Format(Seq.Rows('SQFI-WUWFA'));
         L += ' UWFB=' + Seq.Rel(Seq.Cur('SQFI-WUWFB', false), 100) + '/' + Format(Seq.Rows('SQFI-WUWFB'));
         Observer.Observe('log', L);
-        Observer.Expect('log', 'CMCB=S+2/0 CMFB=S+2/0 GECA=S+2/0 GECB=S+2/0 GEFA=S+2/0 GEFB=S+2/0 GWCA=S+2/0 GWCB=S+2/0 GWFA=S+2/0 GWFB=S+2/0 IECA=S+2/0 IECB=S+2/0 IEFA=S+2/0 IEFB=S+2/0 IWCA=S+2/0 IWCB=S+2/0 IWFA=S+2/0 IWFB=S+2/0 UECA=S+2/0 UECB=S+2/0 UEFA=S+2/0 UEFB=S+2/0 UWCA=S+2/0 UWCB=S+2/0 UWFA=S+2/0 UWFB=S+2/0');
+        Observer.Expect('log', ' CMCB=S+2/0 CMFB=S+2/0 GECA=S+2/0 GECB=S+2/0 GEFA=S+2/0 GEFB=S+2/0 GWCA=S+2/0 GWCB=S+2/0 GWFA=S+2/0 GWFB=S+2/0 IECA=S+2/0 IECB=S+2/0 IEFA=S+2/0 IEFB=S+2/0 IWCA=S+2/0 IWCB=S+2/0 IWFA=S+2/0 IWFB=S+2/0 UECA=S+2/0 UECB=S+2/0 UEFA=S+2/0 UEFB=S+2/0 UWCA=S+2/0 UWCB=S+2/0 UWFA=S+2/0 UWFB=S+2/0');
         Observer.Verify();
     end;
 }
@@ -3697,8 +3707,1780 @@ codeunit 83539 "SQFI Cross F"
         L += ' UWFA=' + Seq.Rel(Seq.Cur('SQFI-FUWFA', false), 100) + '/' + Format(Seq.Rows('SQFI-FUWFA'));
         L += ' UWFB=' + Seq.Rel(Seq.Cur('SQFI-FUWFB', false), 100) + '/' + Format(Seq.Rows('SQFI-FUWFB'));
         Observer.Observe('log', L);
-        Observer.Expect('log', 'CMCA=S+2/0 CMCB=S+2/0 CMFA=S+2/0 CMFB=S+2/0 GECA=S+2/0 GECB=S+2/0 GEFA=S+2/0 GEFB=S+2/0 GWCA=S+2/0 GWCB=S+2/0 GWFA=S+2/0 GWFB=S+2/0 IECA=S+2/0 IECB=S+2/0 IEFA=S+2/0 IEFB=S+2/0 IWCA=S+2/0 IWCB=S+2/0 IWFA=S+2/0 IWFB=S+2/0 UECA=S+2/0 UECB=S+2/0 UEFA=S+2/0 UEFB=S+2/0 UWCA=S+2/0 UWCB=S+2/0 UWFA=S+2/0 UWFB=S+2/0');
+        Observer.Expect('log', ' CMCA=S+2/0 CMCB=S+2/0 CMFA=S+2/0 CMFB=S+2/0 GECA=S+2/0 GECB=S+2/0 GEFA=S+2/0 GEFB=S+2/0 GWCA=S+2/0 GWCB=S+2/0 GWFA=S+2/0 GWFB=S+2/0 IECA=S+2/0 IECB=S+2/0 IEFA=S+2/0 IEFB=S+2/0 IWCA=S+2/0 IWCB=S+2/0 IWFA=S+2/0 IWFB=S+2/0 UECA=S+2/0 UECB=S+2/0 UEFA=S+2/0 UEFB=S+2/0 UWCA=S+2/0 UWCB=S+2/0 UWFA=S+2/0 UWFB=S+2/0');
         Observer.Verify();
     end;
 }
 
+
+codeunit 83785 "SQFI Setup W P"
+{
+    Subtype = Test;
+
+    trigger OnRun()
+    begin
+        MakeAll();
+    end;
+
+    local procedure MakeAll()
+    var
+        Seq: Codeunit "SQFI Seq";
+    begin
+        Seq.Make('SQFI-WGECP', true, 100, 1);
+        Seq.Make('SQFI-WGEFP', false, 100, 1);
+        Seq.Make('SQFI-WGWCP', true, 100, 1);
+        Seq.Make('SQFI-WGWFP', false, 100, 1);
+        Seq.Make('SQFI-WIECP', true, 100, 1);
+        Seq.Make('SQFI-WIEFP', false, 100, 1);
+        Seq.Make('SQFI-WIWCP', true, 100, 1);
+        Seq.Make('SQFI-WIWFP', false, 100, 1);
+        Seq.Make('SQFI-WUECP', true, 100, 1);
+        Seq.Make('SQFI-WUEFP', false, 100, 1);
+        Seq.Make('SQFI-WUWCP', true, 100, 1);
+        Seq.Make('SQFI-WUWFP', false, 100, 1);
+        Commit();
+    end;
+
+    [Test]
+    procedure Setup_SequencesExist()
+    var
+        Seq: Codeunit "SQFI Seq";
+        Missing: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        MakeAll();
+        if not Seq.Ex('SQFI-WGECP', true) then
+            Missing += ' SQFI-WGECP';
+        if not Seq.Ex('SQFI-WGEFP', false) then
+            Missing += ' SQFI-WGEFP';
+        if not Seq.Ex('SQFI-WGWCP', true) then
+            Missing += ' SQFI-WGWCP';
+        if not Seq.Ex('SQFI-WGWFP', false) then
+            Missing += ' SQFI-WGWFP';
+        if not Seq.Ex('SQFI-WIECP', true) then
+            Missing += ' SQFI-WIECP';
+        if not Seq.Ex('SQFI-WIEFP', false) then
+            Missing += ' SQFI-WIEFP';
+        if not Seq.Ex('SQFI-WIWCP', true) then
+            Missing += ' SQFI-WIWCP';
+        if not Seq.Ex('SQFI-WIWFP', false) then
+            Missing += ' SQFI-WIWFP';
+        if not Seq.Ex('SQFI-WUECP', true) then
+            Missing += ' SQFI-WUECP';
+        if not Seq.Ex('SQFI-WUEFP', false) then
+            Missing += ' SQFI-WUEFP';
+        if not Seq.Ex('SQFI-WUWCP', true) then
+            Missing += ' SQFI-WUWCP';
+        if not Seq.Ex('SQFI-WUWFP', false) then
+            Missing += ' SQFI-WUWFP';
+        Observer.Observe('missing', Missing);
+        Observer.Expect('missing', '');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83786 "SQFI W GE C P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('GE', 'SQFI-WGECP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WGECP');
+        V := Seq.Nx('SQFI-WGECP', true);
+        Log.SetStart('SQFI-WGECP', V);
+        Log.Add('SQFI-WGECP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGECP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WGECP');
+        Log.Add('SQFI-WGECP', 'b:rows=' + Format(Seq.Rows('SQFI-WGECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGECP', true), S));
+        V := Seq.Nx('SQFI-WGECP', true);
+        Log.Add('SQFI-WGECP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WGECP');
+        Log.Add('SQFI-WGECP', 'c:rows=' + Format(Seq.Rows('SQFI-WGECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGECP', true), S));
+        V := Seq.Nx('SQFI-WGECP', true);
+        Log.Add('SQFI-WGECP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WGECP'));
+        Observer.Expect('log', 'a:k=run=Yes;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83787 "SQFI W GE F P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('GE', 'SQFI-WGEFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WGEFP');
+        V := Seq.Nx('SQFI-WGEFP', false);
+        Log.SetStart('SQFI-WGEFP', V);
+        Log.Add('SQFI-WGEFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGEFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WGEFP');
+        Log.Add('SQFI-WGEFP', 'b:rows=' + Format(Seq.Rows('SQFI-WGEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGEFP', false), S));
+        V := Seq.Nx('SQFI-WGEFP', false);
+        Log.Add('SQFI-WGEFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WGEFP');
+        Log.Add('SQFI-WGEFP', 'c:rows=' + Format(Seq.Rows('SQFI-WGEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGEFP', false), S));
+        V := Seq.Nx('SQFI-WGEFP', false);
+        Log.Add('SQFI-WGEFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WGEFP'));
+        Observer.Expect('log', 'a:k=run=Yes;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83788 "SQFI W GW C P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('GW', 'SQFI-WGWCP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WGWCP');
+        V := Seq.Nx('SQFI-WGWCP', true);
+        Log.SetStart('SQFI-WGWCP', V);
+        Log.Add('SQFI-WGWCP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGWCP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WGWCP');
+        Log.Add('SQFI-WGWCP', 'b:rows=' + Format(Seq.Rows('SQFI-WGWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGWCP', true), S));
+        V := Seq.Nx('SQFI-WGWCP', true);
+        Log.Add('SQFI-WGWCP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WGWCP');
+        Log.Add('SQFI-WGWCP', 'c:rows=' + Format(Seq.Rows('SQFI-WGWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGWCP', true), S));
+        V := Seq.Nx('SQFI-WGWCP', true);
+        Log.Add('SQFI-WGWCP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WGWCP'));
+        Observer.Expect('log', 'a:k=run=Yes;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83789 "SQFI W GW F P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('GW', 'SQFI-WGWFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WGWFP');
+        V := Seq.Nx('SQFI-WGWFP', false);
+        Log.SetStart('SQFI-WGWFP', V);
+        Log.Add('SQFI-WGWFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGWFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WGWFP');
+        Log.Add('SQFI-WGWFP', 'b:rows=' + Format(Seq.Rows('SQFI-WGWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGWFP', false), S));
+        V := Seq.Nx('SQFI-WGWFP', false);
+        Log.Add('SQFI-WGWFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WGWFP');
+        Log.Add('SQFI-WGWFP', 'c:rows=' + Format(Seq.Rows('SQFI-WGWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WGWFP', false), S));
+        V := Seq.Nx('SQFI-WGWFP', false);
+        Log.Add('SQFI-WGWFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WGWFP'));
+        Observer.Expect('log', 'a:k=run=Yes;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83790 "SQFI W IE C P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('IE', 'SQFI-WIECP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WIECP');
+        V := Seq.Nx('SQFI-WIECP', true);
+        Log.SetStart('SQFI-WIECP', V);
+        Log.Add('SQFI-WIECP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIECP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WIECP');
+        Log.Add('SQFI-WIECP', 'b:rows=' + Format(Seq.Rows('SQFI-WIECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIECP', true), S));
+        V := Seq.Nx('SQFI-WIECP', true);
+        Log.Add('SQFI-WIECP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WIECP');
+        Log.Add('SQFI-WIECP', 'c:rows=' + Format(Seq.Rows('SQFI-WIECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIECP', true), S));
+        V := Seq.Nx('SQFI-WIECP', true);
+        Log.Add('SQFI-WIECP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WIECP'));
+        Observer.Expect('log', 'a:k=done;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83791 "SQFI W IE F P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('IE', 'SQFI-WIEFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WIEFP');
+        V := Seq.Nx('SQFI-WIEFP', false);
+        Log.SetStart('SQFI-WIEFP', V);
+        Log.Add('SQFI-WIEFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIEFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WIEFP');
+        Log.Add('SQFI-WIEFP', 'b:rows=' + Format(Seq.Rows('SQFI-WIEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIEFP', false), S));
+        V := Seq.Nx('SQFI-WIEFP', false);
+        Log.Add('SQFI-WIEFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WIEFP');
+        Log.Add('SQFI-WIEFP', 'c:rows=' + Format(Seq.Rows('SQFI-WIEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIEFP', false), S));
+        V := Seq.Nx('SQFI-WIEFP', false);
+        Log.Add('SQFI-WIEFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WIEFP'));
+        Observer.Expect('log', 'a:k=done;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83792 "SQFI W IW C P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('IW', 'SQFI-WIWCP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WIWCP');
+        V := Seq.Nx('SQFI-WIWCP', true);
+        Log.SetStart('SQFI-WIWCP', V);
+        Log.Add('SQFI-WIWCP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIWCP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WIWCP');
+        Log.Add('SQFI-WIWCP', 'b:rows=' + Format(Seq.Rows('SQFI-WIWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIWCP', true), S));
+        V := Seq.Nx('SQFI-WIWCP', true);
+        Log.Add('SQFI-WIWCP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WIWCP');
+        Log.Add('SQFI-WIWCP', 'c:rows=' + Format(Seq.Rows('SQFI-WIWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIWCP', true), S));
+        V := Seq.Nx('SQFI-WIWCP', true);
+        Log.Add('SQFI-WIWCP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WIWCP'));
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83793 "SQFI W IW F P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('IW', 'SQFI-WIWFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WIWFP');
+        V := Seq.Nx('SQFI-WIWFP', false);
+        Log.SetStart('SQFI-WIWFP', V);
+        Log.Add('SQFI-WIWFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIWFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WIWFP');
+        Log.Add('SQFI-WIWFP', 'b:rows=' + Format(Seq.Rows('SQFI-WIWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIWFP', false), S));
+        V := Seq.Nx('SQFI-WIWFP', false);
+        Log.Add('SQFI-WIWFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WIWFP');
+        Log.Add('SQFI-WIWFP', 'c:rows=' + Format(Seq.Rows('SQFI-WIWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WIWFP', false), S));
+        V := Seq.Nx('SQFI-WIWFP', false);
+        Log.Add('SQFI-WIWFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WIWFP'));
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83794 "SQFI W UE C P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('UE', 'SQFI-WUECP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WUECP');
+        V := Seq.Nx('SQFI-WUECP', true);
+        Log.SetStart('SQFI-WUECP', V);
+        Log.Add('SQFI-WUECP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUECP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WUECP');
+        Log.Add('SQFI-WUECP', 'b:rows=' + Format(Seq.Rows('SQFI-WUECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUECP', true), S));
+        V := Seq.Nx('SQFI-WUECP', true);
+        Log.Add('SQFI-WUECP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WUECP');
+        Log.Add('SQFI-WUECP', 'c:rows=' + Format(Seq.Rows('SQFI-WUECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUECP', true), S));
+        V := Seq.Nx('SQFI-WUECP', true);
+        Log.Add('SQFI-WUECP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WUECP'));
+        Observer.Expect('log', 'a:k=done;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83795 "SQFI W UE F P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('UE', 'SQFI-WUEFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WUEFP');
+        V := Seq.Nx('SQFI-WUEFP', false);
+        Log.SetStart('SQFI-WUEFP', V);
+        Log.Add('SQFI-WUEFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUEFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WUEFP');
+        Log.Add('SQFI-WUEFP', 'b:rows=' + Format(Seq.Rows('SQFI-WUEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUEFP', false), S));
+        V := Seq.Nx('SQFI-WUEFP', false);
+        Log.Add('SQFI-WUEFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WUEFP');
+        Log.Add('SQFI-WUEFP', 'c:rows=' + Format(Seq.Rows('SQFI-WUEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUEFP', false), S));
+        V := Seq.Nx('SQFI-WUEFP', false);
+        Log.Add('SQFI-WUEFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WUEFP'));
+        Observer.Expect('log', 'a:k=done;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83796 "SQFI W UW C P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('UW', 'SQFI-WUWCP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WUWCP');
+        V := Seq.Nx('SQFI-WUWCP', true);
+        Log.SetStart('SQFI-WUWCP', V);
+        Log.Add('SQFI-WUWCP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUWCP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WUWCP');
+        Log.Add('SQFI-WUWCP', 'b:rows=' + Format(Seq.Rows('SQFI-WUWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUWCP', true), S));
+        V := Seq.Nx('SQFI-WUWCP', true);
+        Log.Add('SQFI-WUWCP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WUWCP');
+        Log.Add('SQFI-WUWCP', 'c:rows=' + Format(Seq.Rows('SQFI-WUWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUWCP', true), S));
+        V := Seq.Nx('SQFI-WUWCP', true);
+        Log.Add('SQFI-WUWCP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WUWCP'));
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83797 "SQFI W UW F P"
+{
+    Subtype = Test;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('UW', 'SQFI-WUWFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-WUWFP');
+        V := Seq.Nx('SQFI-WUWFP', false);
+        Log.SetStart('SQFI-WUWFP', V);
+        Log.Add('SQFI-WUWFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUWFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WUWFP');
+        Log.Add('SQFI-WUWFP', 'b:rows=' + Format(Seq.Rows('SQFI-WUWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUWFP', false), S));
+        V := Seq.Nx('SQFI-WUWFP', false);
+        Log.Add('SQFI-WUWFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-WUWFP');
+        Log.Add('SQFI-WUWFP', 'c:rows=' + Format(Seq.Rows('SQFI-WUWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-WUWFP', false), S));
+        V := Seq.Nx('SQFI-WUWFP', false);
+        Log.Add('SQFI-WUWFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-WUWFP'));
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83798 "SQFI Cross W P"
+{
+    Subtype = Test;
+
+    // Reads every position P sequence of the route again in the next codeunit: Current relative to the seed, and the rows.
+    [Test]
+    procedure Z_Cross()
+    var
+        Seq: Codeunit "SQFI Seq";
+        L: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        L += 'GECP=' + Seq.Rel(Seq.Cur('SQFI-WGECP', true), 100) + '/' + Format(Seq.Rows('SQFI-WGECP'));
+        L += ' GEFP=' + Seq.Rel(Seq.Cur('SQFI-WGEFP', false), 100) + '/' + Format(Seq.Rows('SQFI-WGEFP'));
+        L += ' GWCP=' + Seq.Rel(Seq.Cur('SQFI-WGWCP', true), 100) + '/' + Format(Seq.Rows('SQFI-WGWCP'));
+        L += ' GWFP=' + Seq.Rel(Seq.Cur('SQFI-WGWFP', false), 100) + '/' + Format(Seq.Rows('SQFI-WGWFP'));
+        L += ' IECP=' + Seq.Rel(Seq.Cur('SQFI-WIECP', true), 100) + '/' + Format(Seq.Rows('SQFI-WIECP'));
+        L += ' IEFP=' + Seq.Rel(Seq.Cur('SQFI-WIEFP', false), 100) + '/' + Format(Seq.Rows('SQFI-WIEFP'));
+        L += ' IWCP=' + Seq.Rel(Seq.Cur('SQFI-WIWCP', true), 100) + '/' + Format(Seq.Rows('SQFI-WIWCP'));
+        L += ' IWFP=' + Seq.Rel(Seq.Cur('SQFI-WIWFP', false), 100) + '/' + Format(Seq.Rows('SQFI-WIWFP'));
+        L += ' UECP=' + Seq.Rel(Seq.Cur('SQFI-WUECP', true), 100) + '/' + Format(Seq.Rows('SQFI-WUECP'));
+        L += ' UEFP=' + Seq.Rel(Seq.Cur('SQFI-WUEFP', false), 100) + '/' + Format(Seq.Rows('SQFI-WUEFP'));
+        L += ' UWCP=' + Seq.Rel(Seq.Cur('SQFI-WUWCP', true), 100) + '/' + Format(Seq.Rows('SQFI-WUWCP'));
+        L += ' UWFP=' + Seq.Rel(Seq.Cur('SQFI-WUWFP', false), 100) + '/' + Format(Seq.Rows('SQFI-WUWFP'));
+        Observer.Observe('log', L);
+        Observer.Expect('log', 'GECP=S+2/0 GEFP=S+2/0 GWCP=S+2/0 GWFP=S+2/0 IECP=S+2/0 IEFP=S+2/0 IWCP=S+2/0 IWFP=S+2/0 UECP=S+2/0 UEFP=S+2/0 UWCP=S+2/0 UWFP=S+2/0');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83799 "SQFI Setup F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Disabled;
+
+    trigger OnRun()
+    begin
+        MakeAll();
+    end;
+
+    local procedure MakeAll()
+    var
+        Seq: Codeunit "SQFI Seq";
+    begin
+        Seq.Make('SQFI-FCMCP', true, 100, 1);
+        Seq.Make('SQFI-FCMFP', false, 100, 1);
+        Seq.Make('SQFI-FGECP', true, 100, 1);
+        Seq.Make('SQFI-FGEFP', false, 100, 1);
+        Seq.Make('SQFI-FGWCP', true, 100, 1);
+        Seq.Make('SQFI-FGWFP', false, 100, 1);
+        Seq.Make('SQFI-FIECP', true, 100, 1);
+        Seq.Make('SQFI-FIEFP', false, 100, 1);
+        Seq.Make('SQFI-FIWCP', true, 100, 1);
+        Seq.Make('SQFI-FIWFP', false, 100, 1);
+        Seq.Make('SQFI-FUECP', true, 100, 1);
+        Seq.Make('SQFI-FUEFP', false, 100, 1);
+        Seq.Make('SQFI-FUWCP', true, 100, 1);
+        Seq.Make('SQFI-FUWFP', false, 100, 1);
+        Commit();
+    end;
+
+    [Test]
+    procedure Setup_SequencesExist()
+    var
+        Seq: Codeunit "SQFI Seq";
+        Missing: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        MakeAll();
+        if not Seq.Ex('SQFI-FCMCP', true) then
+            Missing += ' SQFI-FCMCP';
+        if not Seq.Ex('SQFI-FCMFP', false) then
+            Missing += ' SQFI-FCMFP';
+        if not Seq.Ex('SQFI-FGECP', true) then
+            Missing += ' SQFI-FGECP';
+        if not Seq.Ex('SQFI-FGEFP', false) then
+            Missing += ' SQFI-FGEFP';
+        if not Seq.Ex('SQFI-FGWCP', true) then
+            Missing += ' SQFI-FGWCP';
+        if not Seq.Ex('SQFI-FGWFP', false) then
+            Missing += ' SQFI-FGWFP';
+        if not Seq.Ex('SQFI-FIECP', true) then
+            Missing += ' SQFI-FIECP';
+        if not Seq.Ex('SQFI-FIEFP', false) then
+            Missing += ' SQFI-FIEFP';
+        if not Seq.Ex('SQFI-FIWCP', true) then
+            Missing += ' SQFI-FIWCP';
+        if not Seq.Ex('SQFI-FIWFP', false) then
+            Missing += ' SQFI-FIWFP';
+        if not Seq.Ex('SQFI-FUECP', true) then
+            Missing += ' SQFI-FUECP';
+        if not Seq.Ex('SQFI-FUEFP', false) then
+            Missing += ' SQFI-FUEFP';
+        if not Seq.Ex('SQFI-FUWCP', true) then
+            Missing += ' SQFI-FUWCP';
+        if not Seq.Ex('SQFI-FUWFP', false) then
+            Missing += ' SQFI-FUWFP';
+        Observer.Observe('missing', Missing);
+        Observer.Expect('missing', '');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83800 "SQFI F CM C P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('CM', 'SQFI-FCMCP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FCMCP');
+        V := Seq.Nx('SQFI-FCMCP', true);
+        Log.SetStart('SQFI-FCMCP', V);
+        Log.Add('SQFI-FCMCP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FCMCP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FCMCP');
+        Log.Add('SQFI-FCMCP', 'b:rows=' + Format(Seq.Rows('SQFI-FCMCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FCMCP', true), S));
+        V := Seq.Nx('SQFI-FCMCP', true);
+        Log.Add('SQFI-FCMCP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FCMCP');
+        Log.Add('SQFI-FCMCP', 'c:rows=' + Format(Seq.Rows('SQFI-FCMCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FCMCP', true), S));
+        V := Seq.Nx('SQFI-FCMCP', true);
+        Log.Add('SQFI-FCMCP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FCMCP'));
+#if BC28PLUS
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+#else
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 83801 "SQFI F CM F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('CM', 'SQFI-FCMFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FCMFP');
+        V := Seq.Nx('SQFI-FCMFP', false);
+        Log.SetStart('SQFI-FCMFP', V);
+        Log.Add('SQFI-FCMFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FCMFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FCMFP');
+        Log.Add('SQFI-FCMFP', 'b:rows=' + Format(Seq.Rows('SQFI-FCMFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FCMFP', false), S));
+        V := Seq.Nx('SQFI-FCMFP', false);
+        Log.Add('SQFI-FCMFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FCMFP');
+        Log.Add('SQFI-FCMFP', 'c:rows=' + Format(Seq.Rows('SQFI-FCMFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FCMFP', false), S));
+        V := Seq.Nx('SQFI-FCMFP', false);
+        Log.Add('SQFI-FCMFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FCMFP'));
+#if BC28PLUS
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+#else
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 83802 "SQFI F GE C P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('GE', 'SQFI-FGECP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FGECP');
+        V := Seq.Nx('SQFI-FGECP', true);
+        Log.SetStart('SQFI-FGECP', V);
+        Log.Add('SQFI-FGECP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGECP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FGECP');
+        Log.Add('SQFI-FGECP', 'b:rows=' + Format(Seq.Rows('SQFI-FGECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGECP', true), S));
+        V := Seq.Nx('SQFI-FGECP', true);
+        Log.Add('SQFI-FGECP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FGECP');
+        Log.Add('SQFI-FGECP', 'c:rows=' + Format(Seq.Rows('SQFI-FGECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGECP', true), S));
+        V := Seq.Nx('SQFI-FGECP', true);
+        Log.Add('SQFI-FGECP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FGECP'));
+        Observer.Expect('log', 'a:k=run=Yes;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83803 "SQFI F GE F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('GE', 'SQFI-FGEFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FGEFP');
+        V := Seq.Nx('SQFI-FGEFP', false);
+        Log.SetStart('SQFI-FGEFP', V);
+        Log.Add('SQFI-FGEFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGEFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FGEFP');
+        Log.Add('SQFI-FGEFP', 'b:rows=' + Format(Seq.Rows('SQFI-FGEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGEFP', false), S));
+        V := Seq.Nx('SQFI-FGEFP', false);
+        Log.Add('SQFI-FGEFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FGEFP');
+        Log.Add('SQFI-FGEFP', 'c:rows=' + Format(Seq.Rows('SQFI-FGEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGEFP', false), S));
+        V := Seq.Nx('SQFI-FGEFP', false);
+        Log.Add('SQFI-FGEFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FGEFP'));
+        Observer.Expect('log', 'a:k=run=Yes;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83804 "SQFI F GW C P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('GW', 'SQFI-FGWCP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FGWCP');
+        V := Seq.Nx('SQFI-FGWCP', true);
+        Log.SetStart('SQFI-FGWCP', V);
+        Log.Add('SQFI-FGWCP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGWCP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FGWCP');
+        Log.Add('SQFI-FGWCP', 'b:rows=' + Format(Seq.Rows('SQFI-FGWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGWCP', true), S));
+        V := Seq.Nx('SQFI-FGWCP', true);
+        Log.Add('SQFI-FGWCP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FGWCP');
+        Log.Add('SQFI-FGWCP', 'c:rows=' + Format(Seq.Rows('SQFI-FGWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGWCP', true), S));
+        V := Seq.Nx('SQFI-FGWCP', true);
+        Log.Add('SQFI-FGWCP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FGWCP'));
+#if BC28PLUS
+        Observer.Expect('log', 'a:k=run=Yes;rows=1;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+#else
+        Observer.Expect('log', 'a:k=run=Yes;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 83805 "SQFI F GW F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('GW', 'SQFI-FGWFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FGWFP');
+        V := Seq.Nx('SQFI-FGWFP', false);
+        Log.SetStart('SQFI-FGWFP', V);
+        Log.Add('SQFI-FGWFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGWFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FGWFP');
+        Log.Add('SQFI-FGWFP', 'b:rows=' + Format(Seq.Rows('SQFI-FGWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGWFP', false), S));
+        V := Seq.Nx('SQFI-FGWFP', false);
+        Log.Add('SQFI-FGWFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FGWFP');
+        Log.Add('SQFI-FGWFP', 'c:rows=' + Format(Seq.Rows('SQFI-FGWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FGWFP', false), S));
+        V := Seq.Nx('SQFI-FGWFP', false);
+        Log.Add('SQFI-FGWFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FGWFP'));
+#if BC28PLUS
+        Observer.Expect('log', 'a:k=run=Yes;rows=1;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+#else
+        Observer.Expect('log', 'a:k=run=Yes;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 83806 "SQFI F IE C P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('IE', 'SQFI-FIECP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FIECP');
+        V := Seq.Nx('SQFI-FIECP', true);
+        Log.SetStart('SQFI-FIECP', V);
+        Log.Add('SQFI-FIECP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIECP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FIECP');
+        Log.Add('SQFI-FIECP', 'b:rows=' + Format(Seq.Rows('SQFI-FIECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIECP', true), S));
+        V := Seq.Nx('SQFI-FIECP', true);
+        Log.Add('SQFI-FIECP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FIECP');
+        Log.Add('SQFI-FIECP', 'c:rows=' + Format(Seq.Rows('SQFI-FIECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIECP', true), S));
+        V := Seq.Nx('SQFI-FIECP', true);
+        Log.Add('SQFI-FIECP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FIECP'));
+        Observer.Expect('log', 'a:k=done;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83807 "SQFI F IE F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('IE', 'SQFI-FIEFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FIEFP');
+        V := Seq.Nx('SQFI-FIEFP', false);
+        Log.SetStart('SQFI-FIEFP', V);
+        Log.Add('SQFI-FIEFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIEFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FIEFP');
+        Log.Add('SQFI-FIEFP', 'b:rows=' + Format(Seq.Rows('SQFI-FIEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIEFP', false), S));
+        V := Seq.Nx('SQFI-FIEFP', false);
+        Log.Add('SQFI-FIEFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FIEFP');
+        Log.Add('SQFI-FIEFP', 'c:rows=' + Format(Seq.Rows('SQFI-FIEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIEFP', false), S));
+        V := Seq.Nx('SQFI-FIEFP', false);
+        Log.Add('SQFI-FIEFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FIEFP'));
+        Observer.Expect('log', 'a:k=done;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83808 "SQFI F IW C P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('IW', 'SQFI-FIWCP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FIWCP');
+        V := Seq.Nx('SQFI-FIWCP', true);
+        Log.SetStart('SQFI-FIWCP', V);
+        Log.Add('SQFI-FIWCP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIWCP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FIWCP');
+        Log.Add('SQFI-FIWCP', 'b:rows=' + Format(Seq.Rows('SQFI-FIWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIWCP', true), S));
+        V := Seq.Nx('SQFI-FIWCP', true);
+        Log.Add('SQFI-FIWCP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FIWCP');
+        Log.Add('SQFI-FIWCP', 'c:rows=' + Format(Seq.Rows('SQFI-FIWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIWCP', true), S));
+        V := Seq.Nx('SQFI-FIWCP', true);
+        Log.Add('SQFI-FIWCP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FIWCP'));
+#if BC28PLUS
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+#else
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 83809 "SQFI F IW F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('IW', 'SQFI-FIWFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FIWFP');
+        V := Seq.Nx('SQFI-FIWFP', false);
+        Log.SetStart('SQFI-FIWFP', V);
+        Log.Add('SQFI-FIWFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIWFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FIWFP');
+        Log.Add('SQFI-FIWFP', 'b:rows=' + Format(Seq.Rows('SQFI-FIWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIWFP', false), S));
+        V := Seq.Nx('SQFI-FIWFP', false);
+        Log.Add('SQFI-FIWFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FIWFP');
+        Log.Add('SQFI-FIWFP', 'c:rows=' + Format(Seq.Rows('SQFI-FIWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FIWFP', false), S));
+        V := Seq.Nx('SQFI-FIWFP', false);
+        Log.Add('SQFI-FIWFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FIWFP'));
+#if BC28PLUS
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+#else
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 83810 "SQFI F UE C P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('UE', 'SQFI-FUECP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FUECP');
+        V := Seq.Nx('SQFI-FUECP', true);
+        Log.SetStart('SQFI-FUECP', V);
+        Log.Add('SQFI-FUECP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUECP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FUECP');
+        Log.Add('SQFI-FUECP', 'b:rows=' + Format(Seq.Rows('SQFI-FUECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUECP', true), S));
+        V := Seq.Nx('SQFI-FUECP', true);
+        Log.Add('SQFI-FUECP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FUECP');
+        Log.Add('SQFI-FUECP', 'c:rows=' + Format(Seq.Rows('SQFI-FUECP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUECP', true), S));
+        V := Seq.Nx('SQFI-FUECP', true);
+        Log.Add('SQFI-FUECP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FUECP'));
+        Observer.Expect('log', 'a:k=done;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83811 "SQFI F UE F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('UE', 'SQFI-FUEFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FUEFP');
+        V := Seq.Nx('SQFI-FUEFP', false);
+        Log.SetStart('SQFI-FUEFP', V);
+        Log.Add('SQFI-FUEFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUEFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FUEFP');
+        Log.Add('SQFI-FUEFP', 'b:rows=' + Format(Seq.Rows('SQFI-FUEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUEFP', false), S));
+        V := Seq.Nx('SQFI-FUEFP', false);
+        Log.Add('SQFI-FUEFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FUEFP');
+        Log.Add('SQFI-FUEFP', 'c:rows=' + Format(Seq.Rows('SQFI-FUEFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUEFP', false), S));
+        V := Seq.Nx('SQFI-FUEFP', false);
+        Log.Add('SQFI-FUEFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FUEFP'));
+        Observer.Expect('log', 'a:k=done;rows=0;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+        Observer.Verify();
+    end;
+}
+
+codeunit 83812 "SQFI F UW C P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('UW', 'SQFI-FUWCP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FUWCP');
+        V := Seq.Nx('SQFI-FUWCP', true);
+        Log.SetStart('SQFI-FUWCP', V);
+        Log.Add('SQFI-FUWCP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUWCP', true), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FUWCP');
+        Log.Add('SQFI-FUWCP', 'b:rows=' + Format(Seq.Rows('SQFI-FUWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUWCP', true), S));
+        V := Seq.Nx('SQFI-FUWCP', true);
+        Log.Add('SQFI-FUWCP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FUWCP');
+        Log.Add('SQFI-FUWCP', 'c:rows=' + Format(Seq.Rows('SQFI-FUWCP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUWCP', true), S));
+        V := Seq.Nx('SQFI-FUWCP', true);
+        Log.Add('SQFI-FUWCP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FUWCP'));
+#if BC28PLUS
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+#else
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 83813 "SQFI F UW F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Seq: Codeunit "SQFI Seq";
+        Log: Codeunit "SQFI Log";
+
+    // The codeunit's first test: the commit kind, then the first Next of the sequence.
+    [Test]
+    procedure A_CommitKindThenDraw()
+    var
+        V: BigInteger;
+        K: Text;
+        RowsAfterKind: Integer;
+    begin
+        K := Seq.CommitKind('UW', 'SQFI-FUWFP', 1);
+        RowsAfterKind := Seq.Rows('SQFI-FUWFP');
+        V := Seq.Nx('SQFI-FUWFP', false);
+        Log.SetStart('SQFI-FUWFP', V);
+        Log.Add('SQFI-FUWFP', 'a:k=' + K + ';rows=' + Format(RowsAfterKind) + ';seedoff=' + Seq.Rel(V, 100) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUWFP', false), V));
+    end;
+
+    [Test]
+    procedure B_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FUWFP');
+        Log.Add('SQFI-FUWFP', 'b:rows=' + Format(Seq.Rows('SQFI-FUWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUWFP', false), S));
+        V := Seq.Nx('SQFI-FUWFP', false);
+        Log.Add('SQFI-FUWFP', 'b:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure C_ReadDraw()
+    var
+        V: BigInteger;
+        S: BigInteger;
+    begin
+        S := Log.Start('SQFI-FUWFP');
+        Log.Add('SQFI-FUWFP', 'c:rows=' + Format(Seq.Rows('SQFI-FUWFP')) + ';cur=' + Seq.Rel(Seq.Cur('SQFI-FUWFP', false), S));
+        V := Seq.Nx('SQFI-FUWFP', false);
+        Log.Add('SQFI-FUWFP', 'c:next=' + Seq.Rel(V, S));
+    end;
+
+    [Test]
+    procedure Z_Report()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('log', Log.Get('SQFI-FUWFP'));
+#if BC28PLUS
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=0;cur=S+0 | b:next=S+1 | c:rows=0;cur=S+1 | c:next=S+2');
+#else
+        Observer.Expect('log', 'a:k=done;rows=1;seedoff=S+0;cur=S+0 | b:rows=1;cur=S+0 | b:next=S+1 | c:rows=1;cur=S+1 | c:next=S+2');
+#endif
+        Observer.Verify();
+    end;
+}
+
+codeunit 83814 "SQFI Cross F P"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    // Reads every position P sequence of the route again in the next codeunit: Current relative to the seed, and the rows.
+    [Test]
+    procedure Z_Cross()
+    var
+        Seq: Codeunit "SQFI Seq";
+        L: Text;
+        Observer: Codeunit "Probe Observer";
+    begin
+        L += 'CMCP=' + Seq.Rel(Seq.Cur('SQFI-FCMCP', true), 100) + '/' + Format(Seq.Rows('SQFI-FCMCP'));
+        L += ' CMFP=' + Seq.Rel(Seq.Cur('SQFI-FCMFP', false), 100) + '/' + Format(Seq.Rows('SQFI-FCMFP'));
+        L += ' GECP=' + Seq.Rel(Seq.Cur('SQFI-FGECP', true), 100) + '/' + Format(Seq.Rows('SQFI-FGECP'));
+        L += ' GEFP=' + Seq.Rel(Seq.Cur('SQFI-FGEFP', false), 100) + '/' + Format(Seq.Rows('SQFI-FGEFP'));
+        L += ' GWCP=' + Seq.Rel(Seq.Cur('SQFI-FGWCP', true), 100) + '/' + Format(Seq.Rows('SQFI-FGWCP'));
+        L += ' GWFP=' + Seq.Rel(Seq.Cur('SQFI-FGWFP', false), 100) + '/' + Format(Seq.Rows('SQFI-FGWFP'));
+        L += ' IECP=' + Seq.Rel(Seq.Cur('SQFI-FIECP', true), 100) + '/' + Format(Seq.Rows('SQFI-FIECP'));
+        L += ' IEFP=' + Seq.Rel(Seq.Cur('SQFI-FIEFP', false), 100) + '/' + Format(Seq.Rows('SQFI-FIEFP'));
+        L += ' IWCP=' + Seq.Rel(Seq.Cur('SQFI-FIWCP', true), 100) + '/' + Format(Seq.Rows('SQFI-FIWCP'));
+        L += ' IWFP=' + Seq.Rel(Seq.Cur('SQFI-FIWFP', false), 100) + '/' + Format(Seq.Rows('SQFI-FIWFP'));
+        L += ' UECP=' + Seq.Rel(Seq.Cur('SQFI-FUECP', true), 100) + '/' + Format(Seq.Rows('SQFI-FUECP'));
+        L += ' UEFP=' + Seq.Rel(Seq.Cur('SQFI-FUEFP', false), 100) + '/' + Format(Seq.Rows('SQFI-FUEFP'));
+        L += ' UWCP=' + Seq.Rel(Seq.Cur('SQFI-FUWCP', true), 100) + '/' + Format(Seq.Rows('SQFI-FUWCP'));
+        L += ' UWFP=' + Seq.Rel(Seq.Cur('SQFI-FUWFP', false), 100) + '/' + Format(Seq.Rows('SQFI-FUWFP'));
+        Observer.Observe('log', L);
+        Observer.Expect('log', 'CMCP=S+2/0 CMFP=S+2/0 GECP=S+2/0 GEFP=S+2/0 GWCP=S+2/0 GWFP=S+2/0 IECP=S+2/0 IEFP=S+2/0 IWCP=S+2/0 IWFP=S+2/0 UECP=S+2/0 UEFP=S+2/0 UWCP=S+2/0 UWFP=S+2/0');
+        Observer.Verify();
+    end;
+}
