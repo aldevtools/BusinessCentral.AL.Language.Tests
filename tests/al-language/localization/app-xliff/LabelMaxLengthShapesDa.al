@@ -270,7 +270,6 @@ codeunit 75833 "LOC LabelMax Tests"
         Original: Integer;
         Language: Integer;
         Lang: List of [Integer];
-        HighSurrogate: Char;
     begin
         Original := GlobalLanguage();
         Languages(Lang);
@@ -281,8 +280,9 @@ codeunit 75833 "LOC LabelMax Tests"
         end;
         GlobalLanguage(Original);
         // Under 1030 BC cuts the target 'Ab' + U+1F600 + 'cd' after 3 UTF-16 units: 'Ab' and the high surrogate of the pair (55357).
-        HighSurrogate := 55357;
-        Observer.Expect('l1030_non_bmp', 'Ab' + Format(HighSurrogate) + '|3');
+        // Probe Observer.Observe writes a surrogate code unit as the text \uXXXX (EscapeControl) and Expect stores its value as given,
+        // so the value is expected in that escaped form; the code units below pin the surrogate itself.
+        Observer.Expect('l1030_non_bmp', 'Ab\uD83D|3');
         Observer.Expect('l1030_non_bmp_units', '65,98,55357');
         Observer.Expect('l1033_non_bmp', 'Nb|2');
         Observer.Expect('l1033_non_bmp_units', '78,98');
