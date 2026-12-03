@@ -125,11 +125,11 @@ ALLOWED = {
     'tests/al-language-onprem codeunit 98560',  # "LT LA OP Install"
     # al-runner issue 9977 (probe B): Page Metadata, AllObj and a Validate into a field related to AllObj, read during an install;
     # every read and the Validate run in TryFunctions that write nothing, the only write is `if Insert() then;` into the
-    # DataPerCompany = false log 54303. Published on fresh local BC 27.5, 28.5 and 29.0 stacks as a standalone app set before the
+    # DataPerCompany = false log 54503. Published on fresh local BC 27.5, 28.5 and 29.0 stacks as a standalone app set before the
     # pull request. (PmInstallXa.al, PmInstallXb.al, PmInstallXd.al)
-    'tests/al-language-xapp-a codeunit 54308',  # "LT PMI XA Install"
-    'tests/al-language-xapp-b codeunit 54319',  # "LT PMI XB Install"
-    'tests/al-language-xapp-d codeunit 54322',  # "LT PMI XD Install"
+    'tests/al-language-xapp-a codeunit 54508',  # "LT PMI XA Install"
+    'tests/al-language-xapp-b codeunit 54519',  # "LT PMI XB Install"
+    'tests/al-language-xapp-d codeunit 54522',  # "LT PMI XD Install"
     # Not a corpus app: the helper app that nightly-windows.yml publishes to create the tenant encryption key (#282), and
     # unpublishes again. ci.yml never compiles it. Its install trigger cannot raise (TryFunction); measured on Windows
     # BC 27.5 onprem, 29.0 onprem and 29.0 sandbox (runs 39223208230, 39223203793, 39223200014). (EncryptionKeySetup.al)

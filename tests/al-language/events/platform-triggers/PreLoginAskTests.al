@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); tables 54330 and 54334, log 54331 and subscribers 54332 below.
+// Fixtures used: Probe Observer (69160); tables 54530 and 54534, log 54531 and subscribers 54532 below.
 // Probe (al-runner issue 9977, pre-login asks): which Global Triggers asks (Global Triggers.GetDatabaseTableTriggerSetup, one per
 //   table and session) a test session makes from its start until Company Triggers.OnCompanyOpenCompleted, and where they fall
 //   against OnCompanyOpen, System Initialization.OnAfterLogin and OnCompanyOpenCompleted. Cells:
@@ -28,7 +28,7 @@
 // Not measured: a background session, a login subscriber that fails, other non-interactive client types (SOAP, OData).
 // BC versions: 27 - 29
 
-table 54330 "LT PLA Login Row"
+table 54530 "LT PLA Login Row"
 {
     DataClassification = SystemMetadata;
     InherentEntitlements = RIMDX;
@@ -45,7 +45,7 @@ table 54330 "LT PLA Login Row"
     }
 }
 
-table 54334 "LT PLA Test Row"
+table 54534 "LT PLA Test Row"
 {
     DataClassification = SystemMetadata;
     InherentEntitlements = RIMDX;
@@ -62,7 +62,7 @@ table 54334 "LT PLA Test Row"
     }
 }
 
-codeunit 54331 "LT PLA Log"
+codeunit 54531 "LT PLA Log"
 {
     SingleInstance = true;
 
@@ -195,7 +195,7 @@ codeunit 54331 "LT PLA Log"
     end;
 }
 
-codeunit 54332 "LT PLA Subs"
+codeunit 54532 "LT PLA Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure NoteAsk(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
@@ -237,7 +237,7 @@ codeunit 54332 "LT PLA Subs"
     end;
 }
 
-codeunit 54333 "LT PLA PreLogin Ask"
+codeunit 54533 "LT PLA PreLogin Ask"
 {
     Subtype = Test;
 

@@ -18,7 +18,7 @@
 // singleinstance-shared-on-purpose: the probe is what a SingleInstance codeunit of a dependency app carries from the login into
 // the test session and from one test codeunit to the next (two test codeunits read the same instances).
 
-codeunit 54300 "LT DLN XA Login Raiser"
+codeunit 54500 "LT DLN XA Login Raiser"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterLogin', '', true, true)]
     local procedure RefreshOnAfterLogin()
@@ -38,7 +38,7 @@ codeunit 54300 "LT DLN XA Login Raiser"
     end;
 }
 
-codeunit 54301 "LT DLN XA Login Witness"
+codeunit 54501 "LT DLN XA Login Witness"
 {
     SingleInstance = true;
 
@@ -56,7 +56,7 @@ codeunit 54301 "LT DLN XA Login Witness"
     end;
 }
 
-codeunit 54302 "LT DLN XA Nested Dict Memo"
+codeunit 54502 "LT DLN XA Nested Dict Memo"
 {
     SingleInstance = true;
 
@@ -96,7 +96,7 @@ codeunit 54302 "LT DLN XA Nested Dict Memo"
     end;
 }
 
-codeunit 54309 "LT DLN XA Seq"
+codeunit 54509 "LT DLN XA Seq"
 {
     SingleInstance = true;
 

@@ -1,10 +1,10 @@
 // Probe of what "Page Metadata" and AllObj show during the install of another app (al-runner issue 9977, probe B): the install code of
-// D runs the probe of fixture A's hub 54307, per database and per company (see tests/al-language-xapp-a/PmInstallXa.al). The table and the
+// D runs the probe of fixture A's hub 54507, per database and per company (see tests/al-language-xapp-a/PmInstallXa.al). The table and the
 // API page below are the objects of D the install code of A, B and D looks up. Install code must never fail: the hub reads and validates
 // in TryFunctions that write nothing and writes only `if Insert() then;` into a DataPerCompany = false table.
 // local object: the test asserts whether Page Metadata and AllObj show this page and table of D during the install of another app.
 
-table 54320 "LT PMI XD Row"
+table 54520 "LT PMI XD Row"
 {
     DataClassification = SystemMetadata;
 
@@ -17,7 +17,7 @@ table 54320 "LT PMI XD Row"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-page 54321 "LT PMI XD Row API"
+page 54521 "LT PMI XD Row API"
 {
     APIGroup = 'pmi';
     APIPublisher = 'ltpmi';
@@ -38,7 +38,7 @@ page 54321 "LT PMI XD Row API"
     }
 }
 
-codeunit 54322 "LT PMI XD Install"
+codeunit 54522 "LT PMI XD Install"
 {
     Subtype = Install;
 

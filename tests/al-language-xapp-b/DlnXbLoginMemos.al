@@ -22,7 +22,7 @@
 // singleinstance-shared-on-purpose: the probe is what a SingleInstance codeunit of a dependency app carries from the login into
 // the test session and from one test codeunit to the next (two test codeunits read the same instances).
 
-codeunit 54310 "LT DLN XB Nested Bool Memo"
+codeunit 54510 "LT DLN XB Nested Bool Memo"
 {
     SingleInstance = true;
 
@@ -57,7 +57,7 @@ codeunit 54310 "LT DLN XB Nested Bool Memo"
     end;
 }
 
-codeunit 54311 "LT DLN XB Nested Dict Memo"
+codeunit 54511 "LT DLN XB Nested Dict Memo"
 {
     SingleInstance = true;
 
@@ -102,7 +102,7 @@ codeunit 54311 "LT DLN XB Nested Dict Memo"
     end;
 }
 
-codeunit 54312 "LT DLN XB Direct Bool Memo"
+codeunit 54512 "LT DLN XB Direct Bool Memo"
 {
     SingleInstance = true;
 
@@ -137,7 +137,7 @@ codeunit 54312 "LT DLN XB Direct Bool Memo"
     end;
 }
 
-codeunit 54313 "LT DLN XB Direct Dict Memo"
+codeunit 54513 "LT DLN XB Direct Dict Memo"
 {
     SingleInstance = true;
 
@@ -182,7 +182,7 @@ codeunit 54313 "LT DLN XB Direct Dict Memo"
     end;
 }
 
-codeunit 54314 "LT DLN XB Typed Memo"
+codeunit 54514 "LT DLN XB Typed Memo"
 {
     SingleInstance = true;
 
@@ -240,7 +240,7 @@ codeunit 54314 "LT DLN XB Typed Memo"
     end;
 }
 
-codeunit 54315 "LT DLN XB GTM Seen"
+codeunit 54515 "LT DLN XB GTM Seen"
 {
     SingleInstance = true;
 
@@ -273,7 +273,7 @@ codeunit 54315 "LT DLN XB GTM Seen"
     end;
 }
 
-codeunit 54316 "LT DLN XB Subs"
+codeunit 54516 "LT DLN XB Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT DLN XA Login Raiser", 'OnLoginRelay', '', true, true)]
     local procedure FillOnLoginRelay()

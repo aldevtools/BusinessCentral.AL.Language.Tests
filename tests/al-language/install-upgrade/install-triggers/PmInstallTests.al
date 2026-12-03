@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-extension-install-code
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-tables
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); XApp A "LT PMI Log" (54303), "LT PMI Field Setup" (54306), "LT PMI Hub" (54307),
-//   "LT PMI XA Install" (54308), table 54304 and API page 54305 in tests/al-language-xapp-a/PmInstallXa.al; XApp B table 54317,
-//   API page 54318 and "LT PMI XB Install" (54319) in tests/al-language-xapp-b/PmInstallXb.al; XApp D table 54320, API page 54321
-//   and "LT PMI XD Install" (54322) in tests/al-language-xapp-d/PmInstallXd.al.
+// Fixtures used: Probe Observer (69160); XApp A "LT PMI Log" (54503), "LT PMI Field Setup" (54506), "LT PMI Hub" (54507),
+//   "LT PMI XA Install" (54508), table 54504 and API page 54505 in tests/al-language-xapp-a/PmInstallXa.al; XApp B table 54517,
+//   API page 54518 and "LT PMI XB Install" (54519) in tests/al-language-xapp-b/PmInstallXb.al; XApp D table 54520, API page 54521
+//   and "LT PMI XD Install" (54522) in tests/al-language-xapp-d/PmInstallXd.al.
 // Probe (al-runner issue 9977, probe B): what the virtual table "Page Metadata" shows during an app's install code, next to AllObj
 //   and a Validate into a field with TableRelation = AllObj."Object ID" where("Object Type" = const(Table)) (the reporter's install
 //   code: it loops over the API pages of a group in Page Metadata and validates each source table into that field). The install
@@ -22,7 +22,7 @@
 //   upgrade of an app, an app with no dependency on A (XApp N, T), Page Metadata columns other than SourceTable, PageType,
 //   APIPublisher, APIGroup and Name, page extensions, and the reporter's Insert after the Validate.
 // BC versions: 27 - 29
-codeunit 54329 "LT PMI Install Tests"
+codeunit 54529 "LT PMI Install Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -190,7 +190,7 @@ codeunit 54329 "LT PMI Install Tests"
         Observer.Expect('co ran', 'Yes');
         Observer.Expect('co companies agree', 'Yes');
         Observer.Expect('db A module', 'Yes');
-        Observer.Expect('db A page metadata', 'Yes|src=54304|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
+        Observer.Expect('db A page metadata', 'Yes|src=54504|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
         Observer.Expect('db A allobj table', 'Yes');
         Observer.Expect('db A allobj page', 'Yes');
         Observer.Expect('db A validate', 'ok');
@@ -198,15 +198,15 @@ codeunit 54329 "LT PMI Install Tests"
         Observer.Expect('db B page metadata', 'No');
         Observer.Expect('db B allobj table', 'No');
         Observer.Expect('db B allobj page', 'No');
-        Observer.Expect('db B validate', 'raised DB:RecordNotFound: The field Table ID of table LT PMI Field Setup contains a value (54317) that cannot be found in the related table (AllObj).');
+        Observer.Expect('db B validate', 'raised DB:RecordNotFound: The field Table ID of table LT PMI Field Setup contains a value (54517) that cannot be found in the related table (AllObj).');
         Observer.Expect('db D module', 'No');
         Observer.Expect('db D page metadata', 'No');
         Observer.Expect('db D allobj table', 'No');
         Observer.Expect('db D allobj page', 'No');
-        Observer.Expect('db D validate', 'raised DB:RecordNotFound: The field Table ID of table LT PMI Field Setup contains a value (54320) that cannot be found in the related table (AllObj).');
-        Observer.Expect('db api pages', '54305:54304');
+        Observer.Expect('db D validate', 'raised DB:RecordNotFound: The field Table ID of table LT PMI Field Setup contains a value (54520) that cannot be found in the related table (AllObj).');
+        Observer.Expect('db api pages', '54505:54504');
         Observer.Expect('db api page count', '1');
-        Observer.Expect('db install loop', '54305=ok');
+        Observer.Expect('db install loop', '54505=ok');
         Observer.Verify();
     end;
 
@@ -224,7 +224,7 @@ codeunit 54329 "LT PMI Install Tests"
         Observer.Observe('co api page count', Val('A', 'co', Company, 'pmcount'));
         Observer.Observe('co install loop', Val('A', 'co', Company, 'repro'));
         Observer.Expect('co A module', 'Yes');
-        Observer.Expect('co A page metadata', 'Yes|src=54304|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
+        Observer.Expect('co A page metadata', 'Yes|src=54504|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
         Observer.Expect('co A allobj table', 'Yes');
         Observer.Expect('co A allobj page', 'Yes');
         Observer.Expect('co A validate', 'ok');
@@ -232,15 +232,15 @@ codeunit 54329 "LT PMI Install Tests"
         Observer.Expect('co B page metadata', 'No');
         Observer.Expect('co B allobj table', 'No');
         Observer.Expect('co B allobj page', 'No');
-        Observer.Expect('co B validate', 'raised DB:RecordNotFound: The field Table ID of table LT PMI Field Setup contains a value (54317) that cannot be found in the related table (AllObj).');
+        Observer.Expect('co B validate', 'raised DB:RecordNotFound: The field Table ID of table LT PMI Field Setup contains a value (54517) that cannot be found in the related table (AllObj).');
         Observer.Expect('co D module', 'No');
         Observer.Expect('co D page metadata', 'No');
         Observer.Expect('co D allobj table', 'No');
         Observer.Expect('co D allobj page', 'No');
-        Observer.Expect('co D validate', 'raised DB:RecordNotFound: The field Table ID of table LT PMI Field Setup contains a value (54320) that cannot be found in the related table (AllObj).');
-        Observer.Expect('co api pages', '54305:54304');
+        Observer.Expect('co D validate', 'raised DB:RecordNotFound: The field Table ID of table LT PMI Field Setup contains a value (54520) that cannot be found in the related table (AllObj).');
+        Observer.Expect('co api pages', '54505:54504');
         Observer.Expect('co api page count', '1');
-        Observer.Expect('co install loop', '54305=ok');
+        Observer.Expect('co install loop', '54505=ok');
         Observer.Verify();
     end;
 
@@ -259,22 +259,22 @@ codeunit 54329 "LT PMI Install Tests"
         Observer.Expect('co ran', 'Yes');
         Observer.Expect('co companies agree', 'Yes');
         Observer.Expect('db A module', 'Yes');
-        Observer.Expect('db A page metadata', 'Yes|src=54304|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
+        Observer.Expect('db A page metadata', 'Yes|src=54504|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
         Observer.Expect('db A allobj table', 'Yes');
         Observer.Expect('db A allobj page', 'Yes');
         Observer.Expect('db A validate', 'ok');
         Observer.Expect('db B module', 'Yes');
-        Observer.Expect('db B page metadata', 'Yes|src=54317|type=API|pub=ltpmi|grp=pmi|name=LT PMI XB Row API');
+        Observer.Expect('db B page metadata', 'Yes|src=54517|type=API|pub=ltpmi|grp=pmi|name=LT PMI XB Row API');
         Observer.Expect('db B allobj table', 'Yes');
         Observer.Expect('db B allobj page', 'Yes');
         Observer.Expect('db B validate', 'ok');
         Observer.Expect('co A module', 'Yes');
-        Observer.Expect('co A page metadata', 'Yes|src=54304|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
+        Observer.Expect('co A page metadata', 'Yes|src=54504|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
         Observer.Expect('co A allobj table', 'Yes');
         Observer.Expect('co A allobj page', 'Yes');
         Observer.Expect('co A validate', 'ok');
         Observer.Expect('co B module', 'Yes');
-        Observer.Expect('co B page metadata', 'Yes|src=54317|type=API|pub=ltpmi|grp=pmi|name=LT PMI XB Row API');
+        Observer.Expect('co B page metadata', 'Yes|src=54517|type=API|pub=ltpmi|grp=pmi|name=LT PMI XB Row API');
         Observer.Expect('co B allobj table', 'Yes');
         Observer.Expect('co B allobj page', 'Yes');
         Observer.Expect('co B validate', 'ok');
@@ -323,22 +323,22 @@ codeunit 54329 "LT PMI Install Tests"
         Observer.Expect('co ran', 'Yes');
         Observer.Expect('co companies agree', 'Yes');
         Observer.Expect('db A module', 'Yes');
-        Observer.Expect('db A page metadata', 'Yes|src=54304|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
+        Observer.Expect('db A page metadata', 'Yes|src=54504|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
         Observer.Expect('db A allobj table', 'Yes');
         Observer.Expect('db A allobj page', 'Yes');
         Observer.Expect('db A validate', 'ok');
         Observer.Expect('db D module', 'Yes');
-        Observer.Expect('db D page metadata', 'Yes|src=54320|type=API|pub=ltpmi|grp=pmi|name=LT PMI XD Row API');
+        Observer.Expect('db D page metadata', 'Yes|src=54520|type=API|pub=ltpmi|grp=pmi|name=LT PMI XD Row API');
         Observer.Expect('db D allobj table', 'Yes');
         Observer.Expect('db D allobj page', 'Yes');
         Observer.Expect('db D validate', 'ok');
         Observer.Expect('co A module', 'Yes');
-        Observer.Expect('co A page metadata', 'Yes|src=54304|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
+        Observer.Expect('co A page metadata', 'Yes|src=54504|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
         Observer.Expect('co A allobj table', 'Yes');
         Observer.Expect('co A allobj page', 'Yes');
         Observer.Expect('co A validate', 'ok');
         Observer.Expect('co D module', 'Yes');
-        Observer.Expect('co D page metadata', 'Yes|src=54320|type=API|pub=ltpmi|grp=pmi|name=LT PMI XD Row API');
+        Observer.Expect('co D page metadata', 'Yes|src=54520|type=API|pub=ltpmi|grp=pmi|name=LT PMI XD Row API');
         Observer.Expect('co D allobj table', 'Yes');
         Observer.Expect('co D allobj page', 'Yes');
         Observer.Expect('co D validate', 'ok');
@@ -389,23 +389,23 @@ codeunit 54329 "LT PMI Install Tests"
         Observer.Observe('api page count', Hub.PmCount());
         Observer.Observe('install loop', Hub.Repro());
         Observer.Expect('A module', 'Yes');
-        Observer.Expect('A page metadata', 'Yes|src=54304|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
+        Observer.Expect('A page metadata', 'Yes|src=54504|type=API|pub=ltpmi|grp=pmi|name=LT PMI XA Row API');
         Observer.Expect('A allobj table', 'Yes');
         Observer.Expect('A allobj page', 'Yes');
         Observer.Expect('A validate', 'ok');
         Observer.Expect('B module', 'Yes');
-        Observer.Expect('B page metadata', 'Yes|src=54317|type=API|pub=ltpmi|grp=pmi|name=LT PMI XB Row API');
+        Observer.Expect('B page metadata', 'Yes|src=54517|type=API|pub=ltpmi|grp=pmi|name=LT PMI XB Row API');
         Observer.Expect('B allobj table', 'Yes');
         Observer.Expect('B allobj page', 'Yes');
         Observer.Expect('B validate', 'ok');
         Observer.Expect('D module', 'Yes');
-        Observer.Expect('D page metadata', 'Yes|src=54320|type=API|pub=ltpmi|grp=pmi|name=LT PMI XD Row API');
+        Observer.Expect('D page metadata', 'Yes|src=54520|type=API|pub=ltpmi|grp=pmi|name=LT PMI XD Row API');
         Observer.Expect('D allobj table', 'Yes');
         Observer.Expect('D allobj page', 'Yes');
         Observer.Expect('D validate', 'ok');
-        Observer.Expect('api pages', '54305:54304,54318:54317,54321:54320');
+        Observer.Expect('api pages', '54505:54504,54518:54517,54521:54520');
         Observer.Expect('api page count', '3');
-        Observer.Expect('install loop', '54305=ok / 54318=ok / 54321=ok');
+        Observer.Expect('install loop', '54505=ok / 54518=ok / 54521=ok');
         Observer.Verify();
     end;
 }

@@ -1,22 +1,22 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); XApp A tests/al-language-xapp-a/WpXaPreLoginCaches.al (tables 54370, 54371, wrapper 54372,
-//   marks 54373, login writer 54374, eight caches 54375-54382); table 54383 of this app (below).
+// Fixtures used: Probe Observer (69160); XApp A tests/al-language-xapp-a/WpXaPreLoginCaches.al (tables 54570, 54571, wrapper 54572,
+//   marks 54573, login writer 54574, eight caches 54575-54582); table 54583 of this app (below).
 // Probe (al-runner issue 9977, runner session 6): SingleInstance caches of a dependency app that are filled by the first Global
 //   Triggers setup ask of the session (the ask for table 2000000073 that the platform makes before OnCompanyOpen and before the
 //   login, see PreLoginAskTests.al), and what the tests read after the login. Eight caches, named by three letters:
 //   - fill: W = through the app's own wrapper ("LT WP Wrapper" subscribes to GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup
 //     and raises its own integration event, the shape of LwLoginWrapperTests.al W1); D = the cache subscribes to
 //     GlobalTriggerManagement.OnAfterGetDatabaseTableTriggerSetup itself (the own-ask shape of LmLoginAskCacheTests.al).
-//   - setup: S = the first ask copies the AllObj rows of tables 54370 and 54371 into a temporary Record (two rows);
-//     E = it copies the rows of the EMPTY setup table 54370 (no row; the cache is loaded and empty).
+//   - setup: S = the first ask copies the AllObj rows of tables 54570 and 54571 into a temporary Record (two rows);
+//     E = it copies the rows of the EMPTY setup table 54570 (no row; the cache is loaded and empty).
 //   - login: L = a login subscriber of XApp A (System Initialization.OnAfterLogin, "LT WP Login Writer") also writes the cache
 //     (one row with key -1, notes whether the cache was loaded at that time); N = no login subscriber touches the cache.
 //   Each cache notes: loaded, number of loads, whether it was asked, whether its first ask was for 2000000073, whether the load ran
 //   in the first ask, whether a company was open and the execution context Normal at the load, the load before OnCompanyOpen and before
 //   the login (sequence marks), the rows of its temporary Record and which keys they have. Read in the first tests of codeunit A
-//   (WP_01 to WP_08, one per cache), after WP_09 (which asks for a fresh table, DeleteAll of 54383, and adds a row with key -2 to every
+//   (WP_01 to WP_08, one per cache), after WP_09 (which asks for a fresh table, DeleteAll of 54583, and adds a row with key -2 to every
 //   cache; WP_10 to WP_17), and in the first tests of codeunit B (WP_01 to WP_08 of "LT WP Cache B").
 // Measured on local BC on Linux legs 27.5, 28.5 and 29.0 (the CI leg setup, fresh stack per leg, the hub test runner) and, as
 //   standalone apps (same objects, own ids), on the same three versions; the same values everywhere.
@@ -37,7 +37,7 @@
 //   cache whose fill raises; a background session.
 // BC versions: 27 - 29
 
-table 54383 "LT WP Fresh"
+table 54583 "LT WP Fresh"
 {
     DataClassification = SystemMetadata;
 
@@ -49,7 +49,7 @@ table 54383 "LT WP Fresh"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 54384 "LT WP Cache A"
+codeunit 54584 "LT WP Cache A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -772,7 +772,7 @@ codeunit 54384 "LT WP Cache A"
 
 }
 
-codeunit 54385 "LT WP Cache B"
+codeunit 54585 "LT WP Cache B"
 {
     Subtype = Test;
     TestPermissions = Disabled;

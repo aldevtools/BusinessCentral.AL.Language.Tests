@@ -1,6 +1,6 @@
 // Probe of what the virtual table "Page Metadata" (2000000138) shows during the install of an app, next to AllObj and a TableRelation
 // to AllObj (al-runner issue 9977, probe B; test: tests/al-language/install-upgrade/install-triggers/PmInstallTests.al).
-// The install code of A, B and D (per database and per company; codeunit 54308 below, 54319 in xapp-b/PmInstallXb.al, 54322 in
+// The install code of A, B and D (per database and per company; codeunit 54508 below, 54519 in xapp-b/PmInstallXb.al, 54522 in
 // xapp-d/PmInstallXd.al) calls Probe of the hub below. A, B and D each have one table and one API page on it (publisher 'ltpmi', group
 // 'pmi'). For each of A, B and D (the installing app itself included) Probe notes whether NavApp.GetModuleInfo finds the app, what
 // Page Metadata Get returns for its API page (SourceTable, PageType, APIPublisher, APIGroup, Name), whether AllObj has its table and
@@ -9,10 +9,10 @@
 // filtered on APIPublisher, APIGroup, PageType API and SourceTable > 0), each page's source table validated into that field.
 // B and D depend on A and have no dependency path to each other.
 // Install code must never fail (check-install-triggers.py): every read and the Validate run in TryFunctions that write nothing, and the
-// only write is `if Insert() then;` into the DataPerCompany = false table 54303.
+// only write is `if Insert() then;` into the DataPerCompany = false table 54503.
 // local object: the test asserts which pages and tables of which app Page Metadata and AllObj show during an install.
 
-table 54303 "LT PMI Log"
+table 54503 "LT PMI Log"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -35,7 +35,7 @@ table 54303 "LT PMI Log"
 }
 
 // The field the reporter's install code validates each API page's source table into.
-table 54306 "LT PMI Field Setup"
+table 54506 "LT PMI Field Setup"
 {
     DataClassification = SystemMetadata;
 
@@ -51,7 +51,7 @@ table 54306 "LT PMI Field Setup"
     keys { key(PK; "Page ID") { Clustered = true; } }
 }
 
-table 54304 "LT PMI XA Row"
+table 54504 "LT PMI XA Row"
 {
     DataClassification = SystemMetadata;
 
@@ -64,7 +64,7 @@ table 54304 "LT PMI XA Row"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-page 54305 "LT PMI XA Row API"
+page 54505 "LT PMI XA Row API"
 {
     APIGroup = 'pmi';
     APIPublisher = 'ltpmi';
@@ -85,7 +85,7 @@ page 54305 "LT PMI XA Row API"
     }
 }
 
-codeunit 54307 "LT PMI Hub"
+codeunit 54507 "LT PMI Hub"
 {
     var
         CurWho: Text;
@@ -118,11 +118,11 @@ codeunit 54307 "LT PMI Hub"
     begin
         case Letter of
             'A':
-                exit(54305);
+                exit(54505);
             'B':
-                exit(54318);
+                exit(54518);
             'D':
-                exit(54321);
+                exit(54521);
         end;
     end;
 
@@ -130,11 +130,11 @@ codeunit 54307 "LT PMI Hub"
     begin
         case Letter of
             'A':
-                exit(54304);
+                exit(54504);
             'B':
-                exit(54317);
+                exit(54517);
             'D':
-                exit(54320);
+                exit(54520);
         end;
     end;
 
@@ -339,7 +339,7 @@ codeunit 54307 "LT PMI Hub"
     end;
 }
 
-codeunit 54308 "LT PMI XA Install"
+codeunit 54508 "LT PMI XA Install"
 {
     Subtype = Install;
 

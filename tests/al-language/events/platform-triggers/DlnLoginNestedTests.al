@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); XApp A tests/al-language-xapp-a/DlnXaLoginRelay.al (login subscriber 54300 that raises
-//   OnLoginRelay, witness 54301, lower-app memo 54302); XApp B tests/al-language-xapp-b/DlnXbLoginMemos.al (memos 54310-54314,
-//   trigger setup notes 54315, subscribers 54316); table 54328 below.
+// Fixtures used: Probe Observer (69160); XApp A tests/al-language-xapp-a/DlnXaLoginRelay.al (login subscriber 54500 that raises
+//   OnLoginRelay, witness 54501, lower-app memo 54502); XApp B tests/al-language-xapp-b/DlnXbLoginMemos.al (memos 54510-54514,
+//   trigger setup notes 54515, subscribers 54516); table 54528 below.
 // Probe (al-runner issue 9977, probe A): what the test session finds in the globals of SingleInstance codeunits of a higher
 //   dependency app (XApp B) that were changed during the login, before the first test. Cells:
 //   - nested: XApp A's OnAfterLogin subscriber raises its own integration event, XApp B's subscriber of that event fills XApp B's
@@ -29,7 +29,7 @@
 //   (background sessions, page background tasks).
 // BC versions: 27 - 29
 
-table 54328 "LT DLN Fresh Row"
+table 54528 "LT DLN Fresh Row"
 {
     DataClassification = SystemMetadata;
 
@@ -44,7 +44,7 @@ table 54328 "LT DLN Fresh Row"
     }
 }
 
-codeunit 54327 "LT DLN Reads"
+codeunit 54527 "LT DLN Reads"
 {
     procedure ObserveAll(var Observer: Codeunit "Probe Observer")
     var
@@ -79,7 +79,7 @@ codeunit 54327 "LT DLN Reads"
     end;
 }
 
-codeunit 54325 "LT DLN Login Memo A"
+codeunit 54525 "LT DLN Login Memo A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -212,7 +212,7 @@ codeunit 54325 "LT DLN Login Memo A"
     end;
 }
 
-codeunit 54326 "LT DLN Login Memo B"
+codeunit 54526 "LT DLN Login Memo B"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -248,7 +248,7 @@ codeunit 54326 "LT DLN Login Memo B"
     end;
 }
 
-codeunit 54323 "LT DLN Ask Order"
+codeunit 54523 "LT DLN Ask Order"
 {
     Subtype = Test;
     TestPermissions = Disabled;
