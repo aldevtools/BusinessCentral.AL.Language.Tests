@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained reports 99230-99236, codeunits 99237-99239
+// Fixtures used: Probe Observer (codeunit 69160); self-contained reports 99588-99594, codeunits 99595-99597
 // Probe: observe probe (al-runner issue 10221, 2026-12-03); standalone app first on local BC 27.5, 28.5 and 29.0; every literal asserted below is what the BC service tier produced.
 // Facts: which static report calls raise SubstituteReport (Reporting Triggers) and ReportManagement's OnAfterSubstituteReport, with which RunMode,
 //   and which report runs after a subscriber sets NewReportId: Report.SaveAs by number as Xml (with and without parameters), Pdf, Word, Excel and
@@ -9,7 +9,7 @@
 //   Related pins: reports/Y14ReportSubstitute.al, events/platform-triggers/PeVTests.al, events/platform-triggers/ReportEventsMoreCallForms.al.
 // BC versions: 27, 28, 29
 
-report 99230 "LT SRS NoLayout A"
+report 99588 "LT SRS NoLayout A"
 {
     UsageCategory = None;
     dataset
@@ -28,7 +28,7 @@ report 99230 "LT SRS NoLayout A"
         Log: Codeunit "LT SRS Log";
 }
 
-report 99231 "LT SRS NoLayout B"
+report 99589 "LT SRS NoLayout B"
 {
     UsageCategory = None;
     dataset
@@ -47,7 +47,7 @@ report 99231 "LT SRS NoLayout B"
         Log: Codeunit "LT SRS Log";
 }
 
-report 99235 "LT SRS ProcOnly Prn A"
+report 99593 "LT SRS ProcOnly Prn A"
 {
     ProcessingOnly = true;
     UseSystemPrinter = true;
@@ -60,7 +60,7 @@ report 99235 "LT SRS ProcOnly Prn A"
         Log: Codeunit "LT SRS Log";
 }
 
-report 99236 "LT SRS ProcOnly Prn B"
+report 99594 "LT SRS ProcOnly Prn B"
 {
     ProcessingOnly = true;
     UseSystemPrinter = true;
@@ -73,7 +73,7 @@ report 99236 "LT SRS ProcOnly Prn B"
         Log: Codeunit "LT SRS Log";
 }
 
-report 99232 "LT SRS Rdlc C"
+report 99590 "LT SRS Rdlc C"
 {
     DefaultRenderingLayout = LtSrsRdlc;
     dataset
@@ -108,7 +108,7 @@ report 99232 "LT SRS Rdlc C"
         ReqText: Text[50];
 }
 
-report 99233 "LT SRS Word W"
+report 99591 "LT SRS Word W"
 {
     DefaultRenderingLayout = LtSrsWord;
     dataset
@@ -143,7 +143,7 @@ report 99233 "LT SRS Word W"
         ReqText: Text[50];
 }
 
-report 99234 "LT SRS Excel X"
+report 99592 "LT SRS Excel X"
 {
     DefaultRenderingLayout = LtSrsExcel;
     dataset
@@ -179,7 +179,7 @@ report 99234 "LT SRS Excel X"
 }
 
 
-codeunit 99238 "LT SRS Log"
+codeunit 99596 "LT SRS Log"
 {
     SingleInstance = true;
     var
@@ -190,7 +190,7 @@ codeunit 99238 "LT SRS Log"
     end;
     procedure Take(): Text
     var
-        Observer: Codeunit "Probe Observer";
+        R: Text;
     begin
         R := Text;
         Text := '';
@@ -198,7 +198,7 @@ codeunit 99238 "LT SRS Log"
     end;
 }
 
-codeunit 99237 "LT SRS Subs"
+codeunit 99595 "LT SRS Subs"
 {
     EventSubscriberInstance = Manual;
     var
@@ -237,7 +237,7 @@ codeunit 99237 "LT SRS Subs"
     end;
 }
 
-codeunit 99239 "LT SRS Tests"
+codeunit 99597 "LT SRS Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -288,7 +288,7 @@ codeunit 99239 "LT SRS Tests"
     local procedure Head(Xml: Text): Text
     var
         P: Integer;
-        Observer: Codeunit "Probe Observer";
+        R: Text;
     begin
         P := StrPos(Xml, '<ReportDataSet name=');
         if P > 0 then
@@ -304,7 +304,7 @@ codeunit 99239 "LT SRS Tests"
         exit(R);
     end;
 
-    local procedure Cell(Observer: Codeunit "Probe Observer"; Name: Text; Which: Text; Id: Integer; FromId: Integer; ToId: Integer; UseAfter: Boolean)
+    local procedure Cell(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Text; Id: Integer; FromId: Integer; ToId: Integer; UseAfter: Boolean)
     var
         Subs: Codeunit "LT SRS Subs";
         Output: Text;
@@ -329,9 +329,9 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'A nosub', 'xml', 99230, 0, 0, false);
-        Cell(Observer, 'A to B sub', 'xml', 99230, 99230, 99231, false);
-        Cell(Observer, 'A to B after', 'xml', 99230, 99230, 99231, true);
+        Cell(Observer, 'A nosub', 'xml', 99588, 0, 0, false);
+        Cell(Observer, 'A to B sub', 'xml', 99588, 99588, 99589, false);
+        Cell(Observer, 'A to B after', 'xml', 99588, 99588, 99589, true);
         Observer.Finish();
     end;
 
@@ -340,13 +340,13 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'A to C', 'xml', 99230, 99230, 99232, false);
-        Cell(Observer, 'C to A', 'xml', 99232, 99232, 99230, false);
-        Cell(Observer, 'W to A', 'xml', 99233, 99233, 99230, false);
-        Cell(Observer, 'W to C', 'xml', 99233, 99233, 99232, false);
-        Cell(Observer, 'X to A', 'xml', 99234, 99234, 99230, false);
-        Cell(Observer, 'X nosub', 'xml', 99234, 0, 0, false);
-        Cell(Observer, 'A to procOnly', 'xml', 99230, 99230, 99235, false);
+        Cell(Observer, 'A to C', 'xml', 99588, 99588, 99590, false);
+        Cell(Observer, 'C to A', 'xml', 99590, 99590, 99588, false);
+        Cell(Observer, 'W to A', 'xml', 99591, 99591, 99588, false);
+        Cell(Observer, 'W to C', 'xml', 99591, 99591, 99590, false);
+        Cell(Observer, 'X to A', 'xml', 99592, 99592, 99588, false);
+        Cell(Observer, 'X nosub', 'xml', 99592, 0, 0, false);
+        Cell(Observer, 'A to procOnly', 'xml', 99588, 99588, 99593, false);
         Observer.Finish();
     end;
 
@@ -355,7 +355,7 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'var A to B', 'xml var', 99230, 99230, 99231, false);
+        Cell(Observer, 'var A to B', 'xml var', 99588, 99588, 99589, false);
         Observer.Finish();
     end;
 
@@ -364,12 +364,12 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'pdf A nosub', 'pdf', 99230, 0, 0, false);
-        Cell(Observer, 'pdf A to B', 'pdf', 99230, 99230, 99231, false);
-        Cell(Observer, 'pdf A to W', 'pdf', 99230, 99230, 99233, false);
-        Cell(Observer, 'word A to B', 'word', 99230, 99230, 99231, false);
-        Cell(Observer, 'excel A to B', 'excel', 99230, 99230, 99231, false);
-        Cell(Observer, 'html A to B', 'html', 99230, 99230, 99231, false);
+        Cell(Observer, 'pdf A nosub', 'pdf', 99588, 0, 0, false);
+        Cell(Observer, 'pdf A to B', 'pdf', 99588, 99588, 99589, false);
+        Cell(Observer, 'pdf A to W', 'pdf', 99588, 99588, 99591, false);
+        Cell(Observer, 'word A to B', 'word', 99588, 99588, 99589, false);
+        Cell(Observer, 'excel A to B', 'excel', 99588, 99588, 99589, false);
+        Cell(Observer, 'html A to B', 'html', 99588, 99588, 99589, false);
         Observer.Finish();
     end;
 
@@ -378,9 +378,9 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'pdf W to A', 'pdf', 99233, 99233, 99230, false);
-        Cell(Observer, 'word W to X', 'word', 99233, 99233, 99234, false);
-        Cell(Observer, 'excel X to W', 'excel', 99234, 99234, 99233, false);
+        Cell(Observer, 'pdf W to A', 'pdf', 99591, 99591, 99588, false);
+        Cell(Observer, 'word W to X', 'word', 99591, 99591, 99592, false);
+        Cell(Observer, 'excel X to W', 'excel', 99592, 99592, 99591, false);
         Observer.Finish();
     end;
 
@@ -389,8 +389,8 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'print PA nosub', 'print', 99235, 0, 0, false);
-        Cell(Observer, 'print PA to PB', 'print', 99235, 99235, 99236, false);
+        Cell(Observer, 'print PA nosub', 'print', 99593, 0, 0, false);
+        Cell(Observer, 'print PA to PB', 'print', 99593, 99593, 99594, false);
         Observer.Finish();
     end;
 
@@ -399,7 +399,7 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'execute A to B', 'execute', 99230, 99230, 99231, false);
+        Cell(Observer, 'execute A to B', 'execute', 99588, 99588, 99589, false);
         Observer.Finish();
     end;
 
@@ -409,12 +409,12 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'xml A', 'xml', 99230, 0, 0, false);
-        Cell(Observer, 'xml params A', 'xml params', 99230, 0, 0, false);
-        Cell(Observer, 'pdf A', 'pdf', 99230, 0, 0, false);
-        Cell(Observer, 'word A', 'word', 99230, 0, 0, false);
-        Cell(Observer, 'excel A', 'excel', 99230, 0, 0, false);
-        Cell(Observer, 'html A', 'html', 99230, 0, 0, false);
+        Cell(Observer, 'xml A', 'xml', 99588, 0, 0, false);
+        Cell(Observer, 'xml params A', 'xml params', 99588, 0, 0, false);
+        Cell(Observer, 'pdf A', 'pdf', 99588, 0, 0, false);
+        Cell(Observer, 'word A', 'word', 99588, 0, 0, false);
+        Cell(Observer, 'excel A', 'excel', 99588, 0, 0, false);
+        Cell(Observer, 'html A', 'html', 99588, 0, 0, false);
         Observer.Finish();
     end;
 
@@ -423,12 +423,12 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'xml C', 'xml', 99232, 0, 0, false);
-        Cell(Observer, 'xml params C', 'xml params', 99232, 0, 0, false);
-        Cell(Observer, 'pdf C', 'pdf', 99232, 0, 0, false);
-        Cell(Observer, 'word C', 'word', 99232, 0, 0, false);
-        Cell(Observer, 'excel C', 'excel', 99232, 0, 0, false);
-        Cell(Observer, 'html C', 'html', 99232, 0, 0, false);
+        Cell(Observer, 'xml C', 'xml', 99590, 0, 0, false);
+        Cell(Observer, 'xml params C', 'xml params', 99590, 0, 0, false);
+        Cell(Observer, 'pdf C', 'pdf', 99590, 0, 0, false);
+        Cell(Observer, 'word C', 'word', 99590, 0, 0, false);
+        Cell(Observer, 'excel C', 'excel', 99590, 0, 0, false);
+        Cell(Observer, 'html C', 'html', 99590, 0, 0, false);
         Observer.Finish();
     end;
 
@@ -437,12 +437,12 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'xml W', 'xml', 99233, 0, 0, false);
-        Cell(Observer, 'xml params W', 'xml params', 99233, 0, 0, false);
-        Cell(Observer, 'pdf W', 'pdf', 99233, 0, 0, false);
-        Cell(Observer, 'word W', 'word', 99233, 0, 0, false);
-        Cell(Observer, 'excel W', 'excel', 99233, 0, 0, false);
-        Cell(Observer, 'html W', 'html', 99233, 0, 0, false);
+        Cell(Observer, 'xml W', 'xml', 99591, 0, 0, false);
+        Cell(Observer, 'xml params W', 'xml params', 99591, 0, 0, false);
+        Cell(Observer, 'pdf W', 'pdf', 99591, 0, 0, false);
+        Cell(Observer, 'word W', 'word', 99591, 0, 0, false);
+        Cell(Observer, 'excel W', 'excel', 99591, 0, 0, false);
+        Cell(Observer, 'html W', 'html', 99591, 0, 0, false);
         Observer.Finish();
     end;
 
@@ -451,12 +451,12 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'xml X', 'xml', 99234, 0, 0, false);
-        Cell(Observer, 'xml params X', 'xml params', 99234, 0, 0, false);
-        Cell(Observer, 'pdf X', 'pdf', 99234, 0, 0, false);
-        Cell(Observer, 'word X', 'word', 99234, 0, 0, false);
-        Cell(Observer, 'excel X', 'excel', 99234, 0, 0, false);
-        Cell(Observer, 'html X', 'html', 99234, 0, 0, false);
+        Cell(Observer, 'xml X', 'xml', 99592, 0, 0, false);
+        Cell(Observer, 'xml params X', 'xml params', 99592, 0, 0, false);
+        Cell(Observer, 'pdf X', 'pdf', 99592, 0, 0, false);
+        Cell(Observer, 'word X', 'word', 99592, 0, 0, false);
+        Cell(Observer, 'excel X', 'excel', 99592, 0, 0, false);
+        Cell(Observer, 'html X', 'html', 99592, 0, 0, false);
         Observer.Finish();
     end;
 
@@ -465,12 +465,12 @@ codeunit 99239 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Cell(Observer, 'xml PA', 'xml', 99235, 0, 0, false);
-        Cell(Observer, 'xml params PA', 'xml params', 99235, 0, 0, false);
-        Cell(Observer, 'pdf PA', 'pdf', 99235, 0, 0, false);
-        Cell(Observer, 'word PA', 'word', 99235, 0, 0, false);
-        Cell(Observer, 'excel PA', 'excel', 99235, 0, 0, false);
-        Cell(Observer, 'html PA', 'html', 99235, 0, 0, false);
+        Cell(Observer, 'xml PA', 'xml', 99593, 0, 0, false);
+        Cell(Observer, 'xml params PA', 'xml params', 99593, 0, 0, false);
+        Cell(Observer, 'pdf PA', 'pdf', 99593, 0, 0, false);
+        Cell(Observer, 'word PA', 'word', 99593, 0, 0, false);
+        Cell(Observer, 'excel PA', 'excel', 99593, 0, 0, false);
+        Cell(Observer, 'html PA', 'html', 99593, 0, 0, false);
         Observer.Finish();
     end;
 }
