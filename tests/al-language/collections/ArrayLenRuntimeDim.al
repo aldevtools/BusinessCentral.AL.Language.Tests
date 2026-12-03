@@ -46,7 +46,31 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
                 asserterror Observer.Observe('i3 d' + Format(D), Format(ArrayLen(I3, D)));
                 Observer.ObserveError('i3 d' + Format(D));
             end;
-        Observer.Finish();
+        Observer.Expect('i1 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('i1 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('i1 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('i1 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('i1 d1', '5');
+        Observer.Expect('i1 d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('i1 d2|code', 'OutsidePermittedRange');
+        Observer.Expect('i2 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('i2 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('i2 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('i2 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('i2 d1', '3');
+        Observer.Expect('i2 d2', '4');
+        Observer.Expect('i2 d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('i2 d3|code', 'OutsidePermittedRange');
+        Observer.Expect('i3 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('i3 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('i3 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('i3 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('i3 d1', '2');
+        Observer.Expect('i3 d2', '3');
+        Observer.Expect('i3 d3', '4');
+        Observer.Expect('i3 d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('i3 d4|code', 'OutsidePermittedRange');
+        Observer.Verify();
     end;
 
     [Test]
@@ -79,7 +103,31 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
                 asserterror Observer.Observe('t3 d' + Format(D), Format(ArrayLen(T3, D)));
                 Observer.ObserveError('t3 d' + Format(D));
             end;
-        Observer.Finish();
+        Observer.Expect('t1 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('t1 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('t1 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('t1 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('t1 d1', '6');
+        Observer.Expect('t1 d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('t1 d2|code', 'OutsidePermittedRange');
+        Observer.Expect('t2 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('t2 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('t2 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('t2 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('t2 d1', '2');
+        Observer.Expect('t2 d2', '7');
+        Observer.Expect('t2 d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('t2 d3|code', 'OutsidePermittedRange');
+        Observer.Expect('t3 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('t3 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('t3 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('t3 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('t3 d1', '2');
+        Observer.Expect('t3 d2', '2');
+        Observer.Expect('t3 d3', '3');
+        Observer.Expect('t3 d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('t3 d4|code', 'OutsidePermittedRange');
+        Observer.Verify();
     end;
 
     [Test]
@@ -112,7 +160,31 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
                 asserterror Observer.Observe('c3 d' + Format(D), Format(ArrayLen(C3, D)));
                 Observer.ObserveError('c3 d' + Format(D));
             end;
-        Observer.Finish();
+        Observer.Expect('c1 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('c1 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('c1 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('c1 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('c1 d1', '4');
+        Observer.Expect('c1 d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('c1 d2|code', 'OutsidePermittedRange');
+        Observer.Expect('c2 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('c2 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('c2 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('c2 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('c2 d1', '5');
+        Observer.Expect('c2 d2', '2');
+        Observer.Expect('c2 d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('c2 d3|code', 'OutsidePermittedRange');
+        Observer.Expect('c3 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('c3 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('c3 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('c3 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('c3 d1', '3');
+        Observer.Expect('c3 d2', '1');
+        Observer.Expect('c3 d3', '2');
+        Observer.Expect('c3 d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('c3 d4|code', 'OutsidePermittedRange');
+        Observer.Verify();
     end;
 
     [Test]
@@ -145,7 +217,31 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
                 asserterror Observer.Observe('r3 d' + Format(D), Format(ArrayLen(R3, D)));
                 Observer.ObserveError('r3 d' + Format(D));
             end;
-        Observer.Finish();
+        Observer.Expect('r1 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 1.');
+        Observer.Expect('r1 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('r1 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('r1 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('r1 d1', '3');
+        Observer.Expect('r1 d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('r1 d2|code', 'OutsidePermittedRange');
+        Observer.Expect('r2 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('r2 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('r2 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('r2 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('r2 d1', '2');
+        Observer.Expect('r2 d2', '3');
+        Observer.Expect('r2 d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('r2 d3|code', 'OutsidePermittedRange');
+        Observer.Expect('r3 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 3.');
+        Observer.Expect('r3 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('r3 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 3.');
+        Observer.Expect('r3 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('r3 d1', '2');
+        Observer.Expect('r3 d2', '2');
+        Observer.Expect('r3 d3', '2');
+        Observer.Expect('r3 d4|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 4. The permitted range is: from 1 to 3.');
+        Observer.Expect('r3 d4|code', 'OutsidePermittedRange');
+        Observer.Verify();
     end;
 
     [Test]
@@ -191,7 +287,31 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
         D := -2147483647;
         asserterror Observer.Observe('2d dmin', Format(ArrayLen(A2, D)));
         Observer.ObserveError('2d dmin');
-        Observer.Finish();
+        Observer.Expect('param 2d d1', '3');
+        Observer.Expect('param 2d d2', '4');
+        Observer.Expect('param 2d d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('param 2d d3|code', 'OutsidePermittedRange');
+        Observer.Expect('param 2d d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('param 2d d0|code', 'OutsidePermittedRange');
+        Observer.Expect('array param d2', '4');
+        Observer.Expect('array param d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('array param d3|code', 'OutsidePermittedRange');
+        Observer.Expect('expr d+1', '4');
+        Observer.Expect('expr 3d d+2', '4');
+        Observer.Expect('expr arraylen', '3');
+        Observer.Expect('expr abs', '4');
+        Observer.Expect('expr d+2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('expr d+2|code', 'OutsidePermittedRange');
+        Observer.Expect('expr d-2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('expr d-2|code', 'OutsidePermittedRange');
+        Observer.Expect('1d d1', '5');
+        Observer.Expect('1d d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('1d d2|code', 'OutsidePermittedRange');
+        Observer.Expect('2d d100|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 100. The permitted range is: from 1 to 2.');
+        Observer.Expect('2d d100|code', 'OutsidePermittedRange');
+        Observer.Expect('2d dmin|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -2147483647. The permitted range is: from 1 to 2.');
+        Observer.Expect('2d dmin|code', 'OutsidePermittedRange');
+        Observer.Verify();
     end;
 
     [Test]
@@ -208,7 +328,11 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
         D := 2;
         asserterror Error('V:[%1]', ArrayLen(A2, D));
         Observer.ObserveError('repro d2');
-        Observer.Finish();
+        Observer.Expect('repro d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('repro d3|code', 'OutsidePermittedRange');
+        Observer.Expect('repro d2|text', 'V:[4]');
+        Observer.Expect('repro d2|code', 'Dialog');
+        Observer.Verify();
     end;
 
     [Test]
@@ -229,7 +353,18 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
         D := 2;
         asserterror Observer.Observe('g1 d2', Format(ArrayLen(G1, D)));
         Observer.ObserveError('g1 d2');
-        Observer.Finish();
+        Observer.Expect('g2 d-1|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: -1. The permitted range is: from 1 to 2.');
+        Observer.Expect('g2 d-1|code', 'OutsidePermittedRange');
+        Observer.Expect('g2 d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 2.');
+        Observer.Expect('g2 d0|code', 'OutsidePermittedRange');
+        Observer.Expect('g2 d1', '2');
+        Observer.Expect('g2 d2', '5');
+        Observer.Expect('g2 d3|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 3. The permitted range is: from 1 to 2.');
+        Observer.Expect('g2 d3|code', 'OutsidePermittedRange');
+        Observer.Expect('g1 d1', '4');
+        Observer.Expect('g1 d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('g1 d2|code', 'OutsidePermittedRange');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +382,14 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
         Observer.ObserveError('var small d2');
         asserterror Observer.Observe('value large d0', Format(LenOfOneDimValue(Large, 0)));
         Observer.ObserveError('value large d0');
-        Observer.Finish();
+        Observer.Expect('var small d1', '2');
+        Observer.Expect('var large d1', '5');
+        Observer.Expect('value small d1', '2');
+        Observer.Expect('var small d2|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 2. The permitted range is: from 1 to 1.');
+        Observer.Expect('var small d2|code', 'OutsidePermittedRange');
+        Observer.Expect('value large d0|text', 'The value of ARRAYLEN parameter 2 is outside of the permitted range. The current value is: 0. The permitted range is: from 1 to 1.');
+        Observer.Expect('value large d0|code', 'OutsidePermittedRange');
+        Observer.Verify();
     end;
 
     local procedure LenOfOneDim(var A: array[3] of Integer; Dim: Integer): Integer
