@@ -242,6 +242,7 @@ codeunit 82873 "LT SQCC Setup"
         Log.Add('setup', 'RNX100=' + Format(Seq.Ex('LTSQCC-RNX100', true)));
         Log.Add('setup', 'RCUR0=' + Format(Seq.Ex('LTSQCC-RCUR0', true)));
         Log.Add('setup', 'RCUR100T=' + Format(Seq.Ex('LTSQCC-RCUR100T', true)));
+        Observer.Observe('log', Log.Get('setup'));
         Observer.Expect('log', 'D0i1N=Yes | D0i1NR=Yes | D0i1T=Yes | D0i1TR=Yes | D0i10N=Yes | D0i10NR=Yes | D0i10T=Yes | D0i10TR=Yes | D100i1N=Yes | D100i1NR=Yes | D100i1T=Yes | D100i1TR=Yes | D100i10N=Yes | D100i10NR=Yes | D100i10T=Yes | D100i10TR=Yes | F100N=Yes | F100T=Yes | F0N=Yes | RCUR100=Yes | REX100=Yes | RNX100=Yes | RCUR0=Yes | RCUR100T=Yes');
         Observer.Verify();
     end;
@@ -326,6 +327,7 @@ codeunit 82874 "LT SQCC D0i1N"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D0i1N'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -418,6 +420,7 @@ codeunit 82875 "LT SQCC D0i1NR"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D0i1NR'));
         Observer.Expect('log', 'a:rows=0;seedoff=S+0 | b:rows=1;cur=S+0;next=S+1 | c:rows=2;cur=S+1;next=S+2 | d:rows=3;cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -502,6 +505,7 @@ codeunit 82876 "LT SQCC D0i1T"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D0i1T'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -594,6 +598,7 @@ codeunit 82877 "LT SQCC D0i1TR"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D0i1TR'));
         Observer.Expect('log', 'a:rows=0;seedoff=S+0 | b:rows=1;cur=S+0;next=S+1 | c:rows=2;cur=S+1;next=S+2 | d:rows=3;cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -678,6 +683,7 @@ codeunit 82878 "LT SQCC D0i10N"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D0i10N'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -770,6 +776,7 @@ codeunit 82879 "LT SQCC D0i10NR"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D0i10NR'));
         Observer.Expect('log', 'a:rows=0;seedoff=S+0 | b:rows=1;cur=S+0;next=S+1 | c:rows=2;cur=S+1;next=S+2 | d:rows=3;cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -854,6 +861,7 @@ codeunit 82880 "LT SQCC D0i10T"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D0i10T'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -946,6 +954,7 @@ codeunit 82881 "LT SQCC D0i10TR"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D0i10TR'));
         Observer.Expect('log', 'a:rows=0;seedoff=S+0 | b:rows=1;cur=S+0;next=S+1 | c:rows=2;cur=S+1;next=S+2 | d:rows=3;cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1030,6 +1039,7 @@ codeunit 82882 "LT SQCC D100i1N"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D100i1N'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1122,6 +1132,7 @@ codeunit 82883 "LT SQCC D100i1NR"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D100i1NR'));
         Observer.Expect('log', 'a:rows=0;seedoff=S+0 | b:rows=1;cur=S+0;next=S+1 | c:rows=2;cur=S+1;next=S+2 | d:rows=3;cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1206,6 +1217,7 @@ codeunit 82884 "LT SQCC D100i1T"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D100i1T'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1298,6 +1310,7 @@ codeunit 82885 "LT SQCC D100i1TR"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D100i1TR'));
         Observer.Expect('log', 'a:rows=0;seedoff=S+0 | b:rows=1;cur=S+0;next=S+1 | c:rows=2;cur=S+1;next=S+2 | d:rows=3;cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1382,6 +1395,7 @@ codeunit 82886 "LT SQCC D100i10N"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D100i10N'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1474,6 +1488,7 @@ codeunit 82887 "LT SQCC D100i10NR"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D100i10NR'));
         Observer.Expect('log', 'a:rows=0;seedoff=S+0 | b:rows=1;cur=S+0;next=S+1 | c:rows=2;cur=S+1;next=S+2 | d:rows=3;cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1558,6 +1573,7 @@ codeunit 82888 "LT SQCC D100i10T"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D100i10T'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1650,6 +1666,7 @@ codeunit 82889 "LT SQCC D100i10TR"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-D100i10TR'));
         Observer.Expect('log', 'a:rows=0;seedoff=S+0 | b:rows=1;cur=S+0;next=S+1 | c:rows=2;cur=S+1;next=S+2 | d:rows=3;cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1734,6 +1751,7 @@ codeunit 82890 "LT SQCC F100N"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-F100N'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1818,6 +1836,7 @@ codeunit 82891 "LT SQCC F100T"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-F100T'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1902,6 +1921,7 @@ codeunit 82892 "LT SQCC F0N"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-F0N'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:cur=S+0;next=S+1 | c:cur=S+1;next=S+2 | d:cur=S+2;next=S+3');
         Observer.Verify();
     end;
@@ -1948,6 +1968,7 @@ codeunit 82893 "LT SQCC RCUR100"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-RCUR100'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:next=S+1 | c:cur=S+1');
         Observer.Verify();
     end;
@@ -1994,6 +2015,7 @@ codeunit 82894 "LT SQCC REX100"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-REX100'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:next=S+1 | c:ex=Yes');
         Observer.Verify();
     end;
@@ -2040,6 +2062,7 @@ codeunit 82895 "LT SQCC RNX100"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-RNX100'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:next=S+1 | c:next=S+2');
         Observer.Verify();
     end;
@@ -2086,6 +2109,7 @@ codeunit 82896 "LT SQCC RCUR0"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-RCUR0'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:next=S+1 | c:cur=S+1');
         Observer.Verify();
     end;
@@ -2132,6 +2156,7 @@ codeunit 82897 "LT SQCC RCUR100T"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Observer.Observe('log', Log.Get('LTSQCC-RCUR100T'));
         Observer.Expect('log', 'a:seedoff=S+0 | b:next=S+1 | c:cur=S+1');
         Observer.Verify();
     end;
@@ -2244,6 +2269,7 @@ codeunit 82898 "LT SQCC Cross"
             Log.Add('cross', 'RCUR100T:cur=' + Seq.Rel(Seq.Cur('LTSQCC-RCUR100T', true), 100, 1).Replace('S', 'seed') + ',rows=' + Format(Seq.Rows('LTSQCC-RCUR100T')))
         else
             Log.Add('cross', 'RCUR100T:missing');
+        Observer.Observe('log', Log.Get('cross'));
         Observer.Expect('log', 'D0i1N:cur=seed+3,rows=0 | D0i1NR:cur=seed+3,rows=0 | D0i1T:cur=seed+3,rows=0 | D0i1TR:cur=seed+3,rows=0 | D0i10N:cur=seed+3,rows=0 | D0i10NR:cur=seed+3,rows=0 | D0i10T:cur=seed+3,rows=0 | D0i10TR:cur=seed+3,rows=0 | D100i1N:cur=seed+3,rows=0 | D100i1NR:cur=seed+3,rows=0 | D100i1T:cur=seed+3,rows=0 | D100i1TR:cur=seed+3,rows=0 | D100i10N:cur=seed+3,rows=0 | D100i10NR:cur=seed+3,rows=0 | D100i10T:cur=seed+3,rows=0 | D100i10TR:cur=seed+3,rows=0 | F100N:cur=seed+3,rows=0 | F100T:cur=seed+3,rows=0 | F0N:cur=seed+3,rows=0 | RCUR100:cur=seed+1,rows=0 | REX100:cur=seed+1,rows=0 | RNX100:cur=seed+2,rows=0 | RCUR0:cur=seed+1,rows=0 | RCUR100T:cur=seed+1,rows=0');
         Observer.Verify();
     end;
