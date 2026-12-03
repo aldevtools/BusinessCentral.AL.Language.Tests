@@ -28,19 +28,19 @@
 //   1720's Source enum and Source and Source No. fields added. LT NW6: the objects of LT NW4 with 1845's Choice table, the
 //   Value field's OnValidate and the Checked and Slot No. fields, and an And and an Or page carrying every fact: Kind[1],
 //   the cuegroup FactBox enqueuing through a procedure, 1845's Value control (:328-:334) and Checked control, and before
-//   the Value control three controls with literals, one of each set the partner page carries (Remark with Editable = true
-//   and Style = None beside a Caption, DrillDown = false, Lookup = false, a Visible expression and the Obsolete properties;
-//   Comment with Editable = true alone; Hint with Visible = false and Editable = true), with 1845's eight cells each. Every
-//   handler also reads MarkLine's Visible() after each SetValue, as 1809 and 1853 do since their review follow-up. The
-//   expected values are those of 1853 and 1845, with that reading added. Measured on a local BC 29.1 OnPrem w1 container
-//   (29.1.57326.57497).
-// Not measured: an action invoked; the joined forms true on the new line; the literal controls alone on these pages
-//   (the literal cells of the same pull request); the partner's count of literal controls
-//   (14) and the Caption, DrillDown, Lookup, Visible expression and Obsolete properties on the Editable-alone and Visible =
-//   false controls; the six-condition relation on the sorted page with every property kind without the other facts (al-runner
-//   issue 10022, corpus pull request 1897 (planned cell)); other relation condition counts, a landing control with a
-//   TableRelation, and a table field with a TableRelation of its own beside a joined Visible; a joined Visible on another
-//   action or with another operator than and/or.
+//   the Value control the partner page's fourteen literal controls as the Many page of LT NB0 in
+//   ListNewLineExtraCodeCodedSortedViewLiteralFacts.al (same pull request) carries them (Remark with Editable = true and
+//   Style = None, five with Editable = true alone, eight with Visible = false and Editable = true), eleven of them also
+//   with a Caption, DrillDown = false, Lookup = false, a Visible expression (not on the hidden ones) and the Obsolete
+//   properties as LT NA0's All pages there, with 1845's eight cells each. Every handler also reads MarkLine's Visible()
+//   after each SetValue, as 1809 and 1853 do since their review follow-up. The expected values are those of 1853 and 1845,
+//   with that reading added. Measured on a local BC 29.1 OnPrem w1 container (29.1.57326.57497).
+// Not measured: an action invoked; the joined forms true on the new line; the literal controls without the other facts
+//   (ListNewLineExtraCodeCodedSortedViewLiteralFacts.al, same pull request); which of the partner's controls carry which
+//   of the other properties (here the first eleven carry all of them); the six-condition relation on the sorted page with
+//   every property kind without the other facts (al-runner issue 10022, corpus pull request 1897 (planned cell)); other
+//   relation condition counts, a landing control with a TableRelation, and a table field with a TableRelation of its own
+//   beside a joined Visible; a joined Visible on another action or with another operator than and/or.
 // BC versions: 27, 28, 29
 
 // LT NW4: each clause of the issue alone beside the joined Visible. The objects of the sorted page with every property
@@ -3805,6 +3805,17 @@ table 54647 "LT NW6 Line"
         field(15; Remark; Text[30]) { }
         field(16; Comment; Text[30]) { }
         field(17; Hint; Text[30]) { }
+        field(18; Comment2; Text[30]) { }
+        field(19; Comment3; Text[30]) { }
+        field(20; Comment4; Text[30]) { }
+        field(21; Comment5; Text[30]) { }
+        field(22; Hint2; Text[30]) { }
+        field(23; Hint3; Text[30]) { }
+        field(24; Hint4; Text[30]) { }
+        field(25; Hint5; Text[30]) { }
+        field(26; Hint6; Text[30]) { }
+        field(27; Hint7; Text[30]) { }
+        field(28; Hint8; Text[30]) { }
     }
 
     keys
@@ -4090,9 +4101,10 @@ codeunit 54656 "LT NW6 Usage Task"
 // the probe at once: the Kind[1] control of LT NW4's Array pages, the Usage part above, the Value control of
 // ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationSix.al (:328-:334: Lookup = false, a ToolTip and the TableRelation
 // with three field and three const conditions) over a table field with an OnValidate of its own, a Checked control, and before
-// the Value control three controls with literals: Remark with Editable = true and Style = None beside a Caption, DrillDown =
-// false, Lookup = false, a Visible expression and the Obsolete properties, Comment with Editable = true alone, Hint with
-// Visible = false and Editable = true.
+// the Value control the fourteen literal controls of LT NB0's Many page of ListNewLineExtraCodeCodedSortedViewLiteralFacts.al
+// (Remark with Editable = true and Style = None, Comment to Comment5 with Editable = true alone, Hint to Hint8 with Visible =
+// false and Editable = true), eleven of them (Remark, Comment to Comment5, Hint to Hint5) also with a Caption, DrillDown =
+// false, Lookup = false, a Visible expression (not on the hidden ones) and the Obsolete properties, as LT NA0's All pages.
 page 54657 "LT NW6 And Lines"
 {
     AutoSplitKey = true;
@@ -4143,7 +4155,7 @@ page 54657 "LT NW6 And Lines"
                 field(Remark; Rec.Remark)
                 {
                     ApplicationArea = All;
-                    Caption = 'Remark';
+                    Caption = 'Caption of Remark';
                     Editable = true;
                     Style = None;
                     DrillDown = false;
@@ -4153,8 +4165,129 @@ page 54657 "LT NW6 And Lines"
                     ObsoleteTag = '1.0';
                     ObsoleteReason = 'Kept for older layouts.';
                 }
-                field(Comment; Rec.Comment) { ApplicationArea = All; Editable = true; }
-                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Comment; Rec.Comment)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Comment2; Rec.Comment2)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment2';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Comment3; Rec.Comment3)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment3';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Comment4; Rec.Comment4)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment4';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Comment5; Rec.Comment5)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment5';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint; Rec.Hint)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint2; Rec.Hint2)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint2';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint3; Rec.Hint3)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint3';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint4; Rec.Hint4)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint4';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint5; Rec.Hint5)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint5';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint6; Rec.Hint6) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Hint7; Rec.Hint7) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Hint8; Rec.Hint8) { ApplicationArea = All; Visible = false; Editable = true; }
                 field(Value; Rec.Value)
                 {
                     ApplicationArea = All;
@@ -4353,9 +4486,10 @@ codeunit 54658 "LT NW6 And Opener"
 // probe at once: the Kind[1] control of LT NW4's Array pages, the Usage part above, the Value control of
 // ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationSix.al (:328-:334: Lookup = false, a ToolTip and the TableRelation
 // with three field and three const conditions) over a table field with an OnValidate of its own, a Checked control, and before
-// the Value control three controls with literals: Remark with Editable = true and Style = None beside a Caption, DrillDown =
-// false, Lookup = false, a Visible expression and the Obsolete properties, Comment with Editable = true alone, Hint with
-// Visible = false and Editable = true.
+// the Value control the fourteen literal controls of LT NB0's Many page of ListNewLineExtraCodeCodedSortedViewLiteralFacts.al
+// (Remark with Editable = true and Style = None, Comment to Comment5 with Editable = true alone, Hint to Hint8 with Visible =
+// false and Editable = true), eleven of them (Remark, Comment to Comment5, Hint to Hint5) also with a Caption, DrillDown =
+// false, Lookup = false, a Visible expression (not on the hidden ones) and the Obsolete properties, as LT NA0's All pages.
 page 54659 "LT NW6 Or Lines"
 {
     AutoSplitKey = true;
@@ -4406,7 +4540,7 @@ page 54659 "LT NW6 Or Lines"
                 field(Remark; Rec.Remark)
                 {
                     ApplicationArea = All;
-                    Caption = 'Remark';
+                    Caption = 'Caption of Remark';
                     Editable = true;
                     Style = None;
                     DrillDown = false;
@@ -4416,8 +4550,129 @@ page 54659 "LT NW6 Or Lines"
                     ObsoleteTag = '1.0';
                     ObsoleteReason = 'Kept for older layouts.';
                 }
-                field(Comment; Rec.Comment) { ApplicationArea = All; Editable = true; }
-                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Comment; Rec.Comment)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Comment2; Rec.Comment2)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment2';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Comment3; Rec.Comment3)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment3';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Comment4; Rec.Comment4)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment4';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Comment5; Rec.Comment5)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Comment5';
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    Visible = (Rec.Status <> 'Hidden');
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint; Rec.Hint)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint2; Rec.Hint2)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint2';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint3; Rec.Hint3)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint3';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint4; Rec.Hint4)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint4';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint5; Rec.Hint5)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Caption of Hint5';
+                    Visible = false;
+                    Editable = true;
+                    DrillDown = false;
+                    Lookup = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Hint6; Rec.Hint6) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Hint7; Rec.Hint7) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Hint8; Rec.Hint8) { ApplicationArea = All; Visible = false; Editable = true; }
                 field(Value; Rec.Value)
                 {
                     ApplicationArea = All;
