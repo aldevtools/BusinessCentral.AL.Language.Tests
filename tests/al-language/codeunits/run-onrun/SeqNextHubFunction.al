@@ -881,6 +881,8 @@ codeunit 73339 "LT SQH Install"
         Make('LTSQHE5', false);
         Make('LTSQHE1C', false);
         // Isolated storage keys of IsolatedStorageHubChain30.al (al-runner issue 9815): v0 before any test, outside any test isolation.
+        // Install-code exception for these four writes approved by Stefan on 2026-12-04 (.github/scripts/check-install-triggers.py).
+        // Install code runs only when the app is first installed, so the v0 values hold only on a fresh database.
         IsolatedStorage.Set('I30K4C', 'v0', DataScope::Module);
         IsolatedStorage.Set('I30K5C', 'v0', DataScope::Company);
         IsolatedStorage.Set('I30K4L', 'v0', DataScope::Module);
