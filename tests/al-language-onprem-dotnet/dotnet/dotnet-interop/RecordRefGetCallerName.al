@@ -7,10 +7,13 @@
 //   (blank RecordId), on an unopened ref and on a ref open on "RecRef Get Caller Tab", in five forms: asserterror around the statement
 //   in the test method, asserterror around a local procedure of the test codeunit that does the statement, asserterror around a
 //   procedure of another codeunit that does the statement, the statement in the OnRun of a codeunit the test runs with
-//   "if not Codeunit.Run", and the result used ("Found := RR.Get(R)"). Each: GetLastErrorCode, GetLastErrorText (length, text, and
-//   whether GetLastErrorText(true) is the same), GetLastErrorObject (class, length and text of Message) and Format(GetLastErrorObject())
-//   (the text before the first .NET stack frame line, and whether frame lines follow; the frames are BC internals). The caller name is
-//   NOT scrubbed. Runner PR 10155, review round 3 (H9, H10).
+//   "if not Codeunit.Run", and the result used (Format(RR.Get(R))). Each AL-visible read has its own test, so a runner can serve them
+//   one by one: *_Text (GetLastErrorCode and GetLastErrorText, read in the test method right after the statement; for the asserterror
+//   forms this is the asserterror error text), *_TextTrue (GetLastErrorText(true)) and *_Message (GetLastErrorObject: class name and the
+//   Message property, read through a DotNet variable, no Format). A small separate set, the tests named *_FormatErrorObject_NetFrames,
+//   reads Format(GetLastErrorObject()): that value is .NET Exception.ToString() with stack frames, so only the text before the first
+//   frame line is asserted, and whether frame lines follow. A runner that cannot produce .NET frames skips those tests by that name.
+//   The caller name is NOT scrubbed. Runner PR 10155, review round 3 (H9, H10).
 // Results: every raising form gives AL:MetadataNotFound "You tried to invoke the Table object with the ID N from the object X. ..."
 //   (ID 0 for the blank RecordId); the error object is a NavALException with the same Message, and Format of it is
 //   "<class>: <Message>" + LF + " ---> " + the inner NavMetadataNotFoundException with its own text, then stack frames.
@@ -37,45 +40,11 @@ table 95314 "RecRef Get Caller Tab"
     keys { key(PK; Code) { Clustered = true; } }
 }
 
+// Format(GetLastErrorObject()) is .NET Exception.ToString(): only the text before the first stack frame line is read here, and whether
+// frame lines follow (the frames are BC internals, not asserted).
 codeunit 95315 "RecRef Get Caller Reads"
 {
-    procedure Show(Value: Text): Text
-    var
-        i: Integer;
-        Code: Integer;
-        Result: Text;
-    begin
-        for i := 1 to StrLen(Value) do begin
-            Code := Value[i];
-            if (Code < 32) or (Code = 92) then
-                Result += '{' + Format(Code) + '}'
-            else
-                Result += CopyStr(Value, i, 1);
-        end;
-        exit(Result);
-    end;
-
-    procedure LastError(): Text
-    var
-        T: Text;
-    begin
-        T := GetLastErrorText();
-        exit('code=' + GetLastErrorCode() + ' len=' + Format(StrLen(T)) + ' text=' + Show(T) + ' true.same=' + Format(GetLastErrorText(true) = T));
-    end;
-
-    procedure ErrorObject(): Text
-    var
-        Ex: DotNet RecRefGetCallerExc;
-        M: Text;
-    begin
-        Ex := GetLastErrorObject();
-        if IsNull(Ex) then
-            exit('null');
-        M := Ex.Message;
-        exit('class=' + Ex.GetType().FullName + ' len=' + Format(StrLen(M)) + ' message=' + Show(M));
-    end;
-
-    procedure FormatErrorObject(): Text
+    procedure FormatHead(): Text
     var
         Ex: DotNet RecRefGetCallerExc;
         F: Text;
@@ -84,13 +53,11 @@ codeunit 95315 "RecRef Get Caller Reads"
     begin
         Ex := GetLastErrorObject();
         F := Format(Ex);
-        // Exception.ToString(): the head before the first .NET stack frame line, and whether frame lines follow
-        // (the frames are BC internals, not asserted).
         Lf[1] := 10;
         Pos := StrPos(F, Lf + '   at ');
         if Pos = 0 then
-            exit('frames=No text=' + Show(F));
-        exit('frames=Yes head=' + Show(CopyStr(F, 1, Pos - 1)));
+            exit('frames=No text=' + F);
+        exit('frames=Yes head=' + CopyStr(F, 1, Pos - 1));
     end;
 }
 
@@ -135,818 +102,1986 @@ codeunit 95318 "RecRef Get Caller Hub"
     end;
 
     [Test]
-    procedure RRGet_InTest_N98765_Unopened()
+    procedure RRGet_InTest_N98765_Unopened_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '98765');
-        Clear(RR);
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
 #if BC28PLUS
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
 #else
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
 #endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_N98765_Open()
+    procedure RRGet_InTest_N98765_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '98765');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
+        O.Observe('text', GetLastErrorText(true));
 #if BC28PLUS
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
 #else
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
 #endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_N2000000000_Unopened()
+    procedure RRGet_InTest_N98765_Unopened_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
+        Ex: DotNet RecRefGetCallerExc;
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
-        Evaluate(R, '2000000000');
-        Clear(RR);
+        Evaluate(R, '98765');
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
 #if BC28PLUS
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=197 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=197 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
 #else
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=193 text=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=193 message=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
 #endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_N2000000000_Open()
+    procedure RRGet_InTest_N98765_Open_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
-        Evaluate(R, '2000000000');
-        Clear(RR);
+        Evaluate(R, '98765');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
 #if BC28PLUS
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=197 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=197 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
 #else
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=193 text=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=193 message=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
 #endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_Blank_Unopened()
+    procedure RRGet_InTest_N98765_Open_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
-        Clear(R);
-        Clear(RR);
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
+        O.Observe('text', GetLastErrorText(true));
 #if BC28PLUS
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
 #else
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=184 text=You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=184 message=You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
 #endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_Blank_Open()
+    procedure RRGet_InTest_N98765_Open_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
+        Ex: DotNet RecRefGetCallerExc;
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
-        Clear(R);
-        Clear(RR);
+        Evaluate(R, '98765');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
 #if BC28PLUS
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
 #else
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=184 text=You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=184 message=You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
 #endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_LocalProc_N98765_Unopened()
+    procedure RRGet_InTest_N2000000000_Unopened_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
-    begin
-        Evaluate(R, '98765');
-        Clear(RR);
-        ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_LocalProc_N98765_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Evaluate(R, '98765');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_LocalProc_N2000000000_Unopened()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '2000000000');
-        Clear(RR);
         ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=197 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=197 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+#if BC28PLUS
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_LocalProc_N2000000000_Open()
+    procedure RRGet_InTest_N2000000000_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '2000000000');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=197 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=197 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('text', GetLastErrorText(true));
+#if BC28PLUS
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_LocalProc_Blank_Unopened()
+    procedure RRGet_InTest_N2000000000_Unopened_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
+        Ex: DotNet RecRefGetCallerExc;
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
-    begin
-        Clear(R);
-        Clear(RR);
-        ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_LocalProc_Blank_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Clear(R);
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_OtherCu_N98765_Unopened()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Evaluate(R, '98765');
-        Clear(RR);
-        ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_OtherCu_N98765_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Evaluate(R, '98765');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_OtherCu_N2000000000_Unopened()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '2000000000');
-        Clear(RR);
         ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=197 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=197 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+#if BC28PLUS
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_OtherCu_N2000000000_Open()
+    procedure RRGet_InTest_N2000000000_Open_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '2000000000');
-        Clear(RR);
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=197 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=197 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+#if BC28PLUS
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_OtherCu_Blank_Unopened()
+    procedure RRGet_InTest_N2000000000_Open_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
-        Clear(R);
-        Clear(RR);
-        ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_OtherCu_Blank_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Clear(R);
-        Clear(RR);
+        Evaluate(R, '2000000000');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('text', GetLastErrorText(true));
+#if BC28PLUS
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_CodeunitRun_N98765_Unopened()
+    procedure RRGet_InTest_N2000000000_Open_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
+        Ex: DotNet RecRefGetCallerExc;
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+#if BC28PLUS
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+#if BC28PLUS
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('text', GetLastErrorText(true));
+#if BC28PLUS
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+#if BC28PLUS
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+#if BC28PLUS
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('text', GetLastErrorText(true));
+#if BC28PLUS
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+#if BC28PLUS
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+#else
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+#endif
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
     begin
         Evaluate(R, '98765');
-        Clear(RR);
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N98765_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
         ClearLastError();
         Runner.SetUp(R, false);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_CodeunitRun_N98765_Open()
+    procedure RRGet_CodeunitRun_N98765_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '98765');
-        Clear(RR);
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N98765_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N98765_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         Runner.SetUp(R, true);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_CodeunitRun_N2000000000_Unopened()
+    procedure RRGet_CodeunitRun_N98765_Open_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
-        Evaluate(R, '2000000000');
-        Clear(RR);
-        ClearLastError();
-        Runner.SetUp(R, false);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=197 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=197 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_CodeunitRun_N2000000000_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Evaluate(R, '2000000000');
-        Clear(RR);
+        Evaluate(R, '98765');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         Runner.SetUp(R, true);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=197 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=197 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_CodeunitRun_Blank_Unopened()
+    procedure RRGet_CodeunitRun_N98765_Open_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
+        Ex: DotNet RecRefGetCallerExc;
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
-        Clear(R);
-        Clear(RR);
-        ClearLastError();
-        Runner.SetUp(R, false);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_CodeunitRun_Blank_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Clear(R);
-        Clear(RR);
+        Evaluate(R, '98765');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         Runner.SetUp(R, true);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_Used_N98765_Unopened()
+    procedure RRGet_CodeunitRun_N2000000000_Unopened_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
-    begin
-        Evaluate(R, '98765');
-        Clear(RR);
-        ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code=MetadataNotFound len=319 text={92}      The metadata object Table 98765 was not found.{92}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {92}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{92}     true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException len=323 message={13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_Used_N98765_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Evaluate(R, '98765');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code=MetadataNotFound len=319 text={92}      The metadata object Table 98765 was not found.{92}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {92}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{92}     true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException len=323 message={13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_Used_N2000000000_Unopened()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '2000000000');
-        Clear(RR);
         ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code=MetadataNotFound len=273 text={92}      The system metadata object Table 2000000000 was not found.{92}      Your database is older than what the system application compiled with the current compiler supports.{92}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{92}     true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException len=277 message={13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_Used_N2000000000_Open()
+    procedure RRGet_CodeunitRun_N2000000000_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         Evaluate(R, '2000000000');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code=MetadataNotFound len=273 text={92}      The system metadata object Table 2000000000 was not found.{92}      Your database is older than what the system application compiled with the current compiler supports.{92}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{92}     true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException len=277 message={13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_Used_Blank_Unopened()
+    procedure RRGet_CodeunitRun_N2000000000_Unopened_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
+        Ex: DotNet RecRefGetCallerExc;
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N2000000000_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N2000000000_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
     begin
         Clear(R);
-        Clear(RR);
         ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
         O.Expect('found', 'No');
-        O.Expect('lasterror', 'code= len=0 text= true.same=Yes');
+        O.Expect('code', 'MetadataNotFound');
+        O.Expect('text', '\      The metadata object Table 98765 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '\      The metadata object Table 98765 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException');
+        O.Expect('message', '\r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', 'MetadataNotFound');
+        O.Expect('text', '\      The metadata object Table 98765 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '\      The metadata object Table 98765 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException');
+        O.Expect('message', '\r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', 'MetadataNotFound');
+        O.Expect('text', '\      The system metadata object Table 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '\      The system metadata object Table 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException');
+        O.Expect('message', '\r\n      The system metadata object Table 2000000000 was not found.\r\n      Your database is older than what the system application compiled with the current compiler supports.\r\n      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', 'MetadataNotFound');
+        O.Expect('text', '\      The system metadata object Table 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '\      The system metadata object Table 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException');
+        O.Expect('message', '\r\n      The system metadata object Table 2000000000 was not found.\r\n      Your database is older than what the system application compiled with the current compiler supports.\r\n      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', '');
+        O.Expect('text', '');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
         O.Expect('errorobject', 'null');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', '');
+        O.Expect('text', '');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('errorobject', 'null');
+        O.Verify();
+    end;
+
+    // Format(GetLastErrorObject()) cells: the value is .NET Exception.ToString() with stack frames; only the head before the
+    // first frame line is asserted. A runner that cannot produce .NET frames skips the tests named *_FormatErrorObject_NetFrames.
+
+    [Test]
+    procedure RRGet_InTest_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('format', Reads.FormatHead());
+#if BC28PLUS
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+#else
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+#endif
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('run', 'No');
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Hub. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('found', 'No');
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('found', 'No');
         O.Expect('format', 'frames=No text=null');
         O.Verify();
     end;
-
-    [Test]
-    procedure RRGet_Used_Blank_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        Clear(R);
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code= len=0 text= true.same=Yes');
-        O.Expect('errorobject', 'null');
-        O.Expect('format', 'frames=No text=null');
-        O.Verify();
-    end;
-
 }
 
 codeunit 95319 "RecRef Get Caller Classic"
@@ -960,810 +2095,1992 @@ codeunit 95319 "RecRef Get Caller Classic"
     end;
 
     [Test]
-    procedure RRGet_InTest_N98765_Unopened()
+    procedure RRGet_InTest_N98765_Unopened_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '98765');
-        Clear(RR);
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_N98765_Open()
+    procedure RRGet_InTest_N98765_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '98765');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=188 text=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_N2000000000_Unopened()
+    procedure RRGet_InTest_N98765_Unopened_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
+        Ex: DotNet RecRefGetCallerExc;
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
-        Evaluate(R, '2000000000');
-        Clear(RR);
+        Evaluate(R, '98765');
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=193 text=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=193 message=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_N2000000000_Open()
+    procedure RRGet_InTest_N98765_Open_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
-        Evaluate(R, '2000000000');
-        Clear(RR);
+        Evaluate(R, '98765');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=193 text=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=193 message=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_InTest_Blank_Unopened()
+    procedure RRGet_InTest_N98765_Open_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
-        Clear(R);
-        Clear(RR);
-        ClearLastError();
-        asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=184 text=You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=184 message=You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_InTest_Blank_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Clear(R);
-        Clear(RR);
+        Evaluate(R, '98765');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=184 text=You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=184 message=You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_LocalProc_N98765_Unopened()
+    procedure RRGet_InTest_N98765_Open_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
+        Ex: DotNet RecRefGetCallerExc;
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '98765');
-        Clear(RR);
-        ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=196 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=196 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_LocalProc_N98765_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Evaluate(R, '98765');
-        Clear(RR);
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=196 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=196 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_LocalProc_N2000000000_Unopened()
+    procedure RRGet_InTest_N2000000000_Unopened_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '2000000000');
-        Clear(RR);
         ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=201 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=201 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_LocalProc_N2000000000_Open()
+    procedure RRGet_InTest_N2000000000_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '2000000000');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=201 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=201 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_LocalProc_Blank_Unopened()
+    procedure RRGet_InTest_N2000000000_Unopened_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
+        Ex: DotNet RecRefGetCallerExc;
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Clear(R);
-        Clear(RR);
-        ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_LocalProc_Blank_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Clear(R);
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        asserterror DoGetLocal(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_OtherCu_N98765_Unopened()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Evaluate(R, '98765');
-        Clear(RR);
-        ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=196 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=196 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_OtherCu_N98765_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Evaluate(R, '98765');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=196 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=196 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_OtherCu_N2000000000_Unopened()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '2000000000');
-        Clear(RR);
         ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=201 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=201 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_OtherCu_N2000000000_Open()
+    procedure RRGet_InTest_N2000000000_Open_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '2000000000');
-        Clear(RR);
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=201 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=201 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_OtherCu_Blank_Unopened()
+    procedure RRGet_InTest_N2000000000_Open_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Clear(R);
-        Clear(RR);
         ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_OtherCu_Blank_Open()
+    procedure RRGet_InTest_Blank_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Clear(R);
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        asserterror Helper.DoGet(RR, R);
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        asserterror RR.Get(R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_CodeunitRun_N98765_Unopened()
+    procedure RRGet_InTest_Blank_Unopened_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
+        Ex: DotNet RecRefGetCallerExc;
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_InTest_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '98765');
-        Clear(RR);
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N98765_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
         ClearLastError();
         Runner.SetUp(R, false);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=196 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=196 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_CodeunitRun_N98765_Open()
+    procedure RRGet_CodeunitRun_N98765_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '98765');
-        Clear(RR);
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N98765_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N98765_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
         Runner.SetUp(R, true);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=196 text=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=196 message=You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_CodeunitRun_N2000000000_Unopened()
+    procedure RRGet_CodeunitRun_N98765_Open_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Evaluate(R, '2000000000');
-        Clear(RR);
-        ClearLastError();
-        Runner.SetUp(R, false);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=201 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=201 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_CodeunitRun_N2000000000_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Evaluate(R, '2000000000');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        Runner.SetUp(R, true);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=201 text=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=201 message=You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_CodeunitRun_Blank_Unopened()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Clear(R);
-        Clear(RR);
-        ClearLastError();
-        Runner.SetUp(R, false);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_CodeunitRun_Blank_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Clear(R);
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        Runner.SetUp(R, true);
-        if not Runner.Run() then
-            O.Observe('run', 'false')
-        else
-            O.Observe('run', 'true');
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('run', 'false');
-        O.Expect('lasterror', 'code=AL:MetadataNotFound len=192 text=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n. true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=192 message=You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.{10} ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 0 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 0 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Verify();
-    end;
-
-    [Test]
-    procedure RRGet_Used_N98765_Unopened()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '98765');
-        Clear(RR);
+        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code=MetadataNotFound len=319 text={92}      The metadata object Table 98765 was not found.{92}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {92}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{92}     true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException len=323 message={13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_Used_N98765_Open()
+    procedure RRGet_CodeunitRun_N98765_Open_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
+        Ex: DotNet RecRefGetCallerExc;
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '98765');
-        Clear(RR);
         RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code=MetadataNotFound len=319 text={92}      The metadata object Table 98765 was not found.{92}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {92}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{92}     true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException len=323 message={13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The metadata object Table 98765 was not found.{13}{10}      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. {13}{10}      Or, run a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_Used_N2000000000_Unopened()
+    procedure RRGet_CodeunitRun_N2000000000_Unopened_Text()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '2000000000');
-        Clear(RR);
         ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code=MetadataNotFound len=273 text={92}      The system metadata object Table 2000000000 was not found.{92}      Your database is older than what the system application compiled with the current compiler supports.{92}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{92}     true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException len=277 message={13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_Used_N2000000000_Open()
+    procedure RRGet_CodeunitRun_N2000000000_Unopened_TextTrue()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Evaluate(R, '2000000000');
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
         ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code=MetadataNotFound len=273 text={92}      The system metadata object Table 2000000000 was not found.{92}      Your database is older than what the system application compiled with the current compiler supports.{92}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{92}     true.same=Yes');
-        O.Expect('errorobject', 'class=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException len=277 message={13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
-        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: {13}{10}      The system metadata object Table 2000000000 was not found.{13}{10}      Your database is older than what the system application compiled with the current compiler supports.{13}{10}      Please trigger a technical upgrade of the application database with the ''Force'' flag set.{13}{10}    ');
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
     [Test]
-    procedure RRGet_Used_Blank_Unopened()
+    procedure RRGet_CodeunitRun_N2000000000_Unopened_Message()
     var
         O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
+        Ex: DotNet RecRefGetCallerExc;
         Runner: Codeunit "RecRef Get Caller Run";
         R: RecordId;
         RR: RecordRef;
-        Found: Boolean;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N2000000000_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N2000000000_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 2000000000 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
     begin
         // routed to the classic runner: Test Runner - Mgt.
         Clear(R);
-        Clear(RR);
         ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        Runner.SetUp(R, false);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('run', 'No');
+        O.Expect('code', 'AL:MetadataNotFound');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('run', 'No');
+        O.Expect('text', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('run', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.Exceptions.NavALException');
+        O.Expect('message', 'You tried to invoke the Table object with the ID 0 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
         O.Expect('found', 'No');
-        O.Expect('lasterror', 'code= len=0 text= true.same=Yes');
+        O.Expect('code', 'MetadataNotFound');
+        O.Expect('text', '\      The metadata object Table 98765 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '\      The metadata object Table 98765 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException');
+        O.Expect('message', '\r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', 'MetadataNotFound');
+        O.Expect('text', '\      The metadata object Table 98765 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '\      The metadata object Table 98765 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException');
+        O.Expect('message', '\r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', 'MetadataNotFound');
+        O.Expect('text', '\      The system metadata object Table 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '\      The system metadata object Table 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException');
+        O.Expect('message', '\r\n      The system metadata object Table 2000000000 was not found.\r\n      Your database is older than what the system application compiled with the current compiler supports.\r\n      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', 'MetadataNotFound');
+        O.Expect('text', '\      The system metadata object Table 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '\      The system metadata object Table 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N2000000000_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '2000000000');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('class', 'Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException');
+        O.Expect('message', '\r\n      The system metadata object Table 2000000000 was not found.\r\n      Your database is older than what the system application compiled with the current compiler supports.\r\n      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Unopened_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', '');
+        O.Expect('text', '');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Unopened_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Unopened_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
         O.Expect('errorobject', 'null');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Open_Text()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('code', GetLastErrorCode());
+        O.Observe('text', GetLastErrorText());
+        O.Expect('found', 'No');
+        O.Expect('code', '');
+        O.Expect('text', '');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Open_TextTrue()
+    var
+        O: Codeunit "Probe Observer";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('text', GetLastErrorText(true));
+        O.Expect('found', 'No');
+        O.Expect('text', '');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Open_Message()
+    var
+        O: Codeunit "Probe Observer";
+        Ex: DotNet RecRefGetCallerExc;
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        Ex := GetLastErrorObject();
+        if IsNull(Ex) then
+            O.Observe('errorobject', 'null')
+        else begin
+            O.Observe('class', Ex.GetType().FullName);
+            O.Observe('message', Ex.Message);
+        end;
+        O.Expect('found', 'No');
+        O.Expect('errorobject', 'null');
+        O.Verify();
+    end;
+
+    // Format(GetLastErrorObject()) cells: the value is .NET Exception.ToString() with stack frames; only the head before the
+    // first frame line is asserted. A runner that cannot produce .NET frames skips the tests named *_FormatErrorObject_NetFrames.
+
+    [Test]
+    procedure RRGet_InTest_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror RR.Get(R);
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_LocalProc_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror DoGetLocal(RR, R);
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_OtherCu_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        Helper: Codeunit "RecRef Get Caller Helper";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        asserterror Helper.DoGet(RR, R);
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_CodeunitRun_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        Runner: Codeunit "RecRef Get Caller Run";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        Runner.SetUp(R, true);
+        O.Observe('run', Format(Runner.Run()));
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('run', 'No');
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException: You tried to invoke the Table object with the ID 98765 from the object RecRef Get Caller Classic. An object with that ID does not exist in the current application compiled with emit version n.\n ---> Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_N98765_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Evaluate(R, '98765');
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('found', 'No');
+        O.Expect('format', 'frames=Yes head=Microsoft.Dynamics.Nav.Types.NavMetadataNotFoundException: \r\n      The metadata object Table 98765 was not found.\r\n      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 98765 and republish it. \r\n      Or, run a technical upgrade of the application database with the ''Force'' flag set.\r\n    ');
+        O.Verify();
+    end;
+
+    [Test]
+    procedure RRGet_Used_Blank_Open_FormatErrorObject_NetFrames()
+    var
+        O: Codeunit "Probe Observer";
+        Reads: Codeunit "RecRef Get Caller Reads";
+        R: RecordId;
+        RR: RecordRef;
+    begin
+        // routed to the classic runner: Test Runner - Mgt.
+        Clear(R);
+        RR.Open(Database::"RecRef Get Caller Tab");
+        ClearLastError();
+        O.Observe('found', Format(RR.Get(R)));
+        O.Observe('format', Reads.FormatHead());
+        O.Expect('found', 'No');
         O.Expect('format', 'frames=No text=null');
         O.Verify();
     end;
-
-    [Test]
-    procedure RRGet_Used_Blank_Open()
-    var
-        O: Codeunit "Probe Observer";
-        Reads: Codeunit "RecRef Get Caller Reads";
-        Helper: Codeunit "RecRef Get Caller Helper";
-        Runner: Codeunit "RecRef Get Caller Run";
-        R: RecordId;
-        RR: RecordRef;
-        Found: Boolean;
-    begin
-        // routed to the classic runner: Test Runner - Mgt.
-        Clear(R);
-        Clear(RR);
-        RR.Open(Database::"RecRef Get Caller Tab");
-        ClearLastError();
-        Found := RR.Get(R);
-        O.Observe('found', Format(Found));
-        O.Observe('lasterror', Reads.LastError());
-        O.Observe('errorobject', Reads.ErrorObject());
-        O.Observe('format', Reads.FormatErrorObject());
-        O.Expect('found', 'No');
-        O.Expect('lasterror', 'code= len=0 text= true.same=Yes');
-        O.Expect('errorobject', 'null');
-        O.Expect('format', 'frames=No text=null');
-        O.Verify();
-    end;
-
 }
