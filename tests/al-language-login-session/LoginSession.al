@@ -132,6 +132,7 @@ codeunit 80919 "ML T Hub Function"
         Observer.Observe('login rows of this session', Format(Row.Count()));
         Observer.Expect('calls', '1');
         Observer.Expect('ro', '2');
+        Observer.Expect('peekHit', 'Yes');
         Observer.Expect('phase', '2');
         Observer.Expect('int', '11');
         Observer.Expect('big', '12');
@@ -258,6 +259,7 @@ codeunit 80919 "ML T Hub Function"
         Observer.Observe('login rows of this session', Format(Row.Count()));
         Observer.Expect('calls', '1');
         Observer.Expect('ro', '2');
+        Observer.Expect('companyInfoRead', 'Yes');
         Observer.Expect('phase', '2');
         Observer.Expect('int', '11');
         Observer.Expect('big', '12');
@@ -515,6 +517,7 @@ codeunit 80920 "ML T Hub Disabled"
         Observer.Observe('login rows of this session', Format(Row.Count()));
         Observer.Expect('calls', '1');
         Observer.Expect('ro', '2');
+        Observer.Expect('peekHit', 'Yes');
         Observer.Expect('phase', '2');
         Observer.Expect('int', '11');
         Observer.Expect('big', '12');
@@ -641,6 +644,7 @@ codeunit 80920 "ML T Hub Disabled"
         Observer.Observe('login rows of this session', Format(Row.Count()));
         Observer.Expect('calls', '1');
         Observer.Expect('ro', '2');
+        Observer.Expect('companyInfoRead', 'Yes');
         Observer.Expect('phase', '2');
         Observer.Expect('int', '11');
         Observer.Expect('big', '12');
@@ -898,6 +902,7 @@ codeunit 80921 "ML T WS Function"
         Observer.Observe('login rows of this session', Format(Row.Count()));
         Observer.Expect('calls', '1');
         Observer.Expect('ro', '2');
+        Observer.Expect('peekHit', 'Yes');
         Observer.Expect('phase', '2');
         Observer.Expect('int', '11');
         Observer.Expect('big', '12');
@@ -1024,6 +1029,7 @@ codeunit 80921 "ML T WS Function"
         Observer.Observe('login rows of this session', Format(Row.Count()));
         Observer.Expect('calls', '1');
         Observer.Expect('ro', '2');
+        Observer.Expect('companyInfoRead', 'Yes');
         Observer.Expect('phase', '2');
         Observer.Expect('int', '11');
         Observer.Expect('big', '12');
@@ -1281,6 +1287,7 @@ codeunit 80922 "ML T WS Disabled"
         Observer.Observe('login rows of this session', Format(Row.Count()));
         Observer.Expect('calls', '1');
         Observer.Expect('ro', '2');
+        Observer.Expect('peekHit', 'Yes');
         Observer.Expect('phase', '2');
         Observer.Expect('int', '11');
         Observer.Expect('big', '12');
@@ -1407,6 +1414,7 @@ codeunit 80922 "ML T WS Disabled"
         Observer.Observe('login rows of this session', Format(Row.Count()));
         Observer.Expect('calls', '1');
         Observer.Expect('ro', '2');
+        Observer.Expect('companyInfoRead', 'Yes');
         Observer.Expect('phase', '2');
         Observer.Expect('int', '11');
         Observer.Expect('big', '12');
@@ -1687,8 +1695,8 @@ codeunit 80924 "ML T Change"
         Observer.Expect('license asks added by the first insert', '1');
         Observer.Expect('post asks added by the first insert', '1');
         Observer.Expect('fresh asked after', 'Yes');
-        Observer.Expect('D asks added by all writes', '1');
         Observer.Expect('fresh rows at the end of the test', '2');
+        Observer.Expect('D asks added by all writes', '1');
         Observer.Expect('A int', '111');
         Observer.Expect('A dict', '2[1,1011,]');
         Observer.Expect('A lst', '2');
