@@ -1,0 +1,2062 @@
+
+table 82937 "TNX Ärger A"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Ärger A F"; Integer) { }
+        field(3; "ärger B F"; Integer) { }
+        field(4; "Four"; Integer) { CaptionML = ENU = 'Ørken Cap'; }
+        field(5; "Cap Five"; Integer) { CaptionML = ENU = 'Ärger Cap'; }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82938 "TNX ärger B"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82939 "TNX Øre A"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82940 "TNX øre B"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82941 "TNX Faß A"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82942 "TNX FaSS B"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82943 "TNX Éx Long"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82944 "TNX Éx"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82945 "TNX Uni Fld"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Éx Long"; Integer) { }
+        field(3; "Éx"; Integer) { }
+        field(4; "Ürg A"; Integer) { }
+        field(5; "ürg B"; Integer) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82946 "TNX Holder"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Flt; TableFilter) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+table 82947 "TNX Dt Mike"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82948 "TNX Dt Alpha"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82949 "TNX Dt Zulu"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82956 "TNX Order"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(9; "Dc Mike"; Integer) { }
+        field(4; "Dc Zulu"; Integer) { }
+        field(6; "Dc Alpha"; Integer) { }
+        field(8; "Dd Blob"; Blob) { }
+        field(7; "Dd Norm"; Integer) { }
+        field(5; "Dd Filter"; Integer) { FieldClass = FlowFilter; }
+        field(3; "Zq Mike"; Integer) { Caption = 'De Cap M'; }
+        field(2; "Zq Zulu"; Integer) { Caption = 'De Cap Z'; }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82957 "TNX Cls"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Pre Cls"; Integer) { CaptionClass = '3,Cls Cap'; }
+        field(3; "Pre Plain"; Integer) { Caption = 'Plain Cap'; }
+        field(4; "Cls Four"; Integer) { CaptionClass = '3,Cls Four Class'; Caption = 'Cls Four Cap'; }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82958 "TNX Ext Base"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Low Base"; Integer) { }
+        field(60000; "Pre Base"; Integer) { }
+        field(3; "Zc Base"; Integer) { Caption = 'Zc Cap Base'; }
+        field(60001; "Zb Field"; Integer) { Caption = 'Zed Base Cap'; }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+tableextension 82959 "TNX Ext Base Ext" extends "TNX Ext Base"
+{
+    fields
+    {
+        field(50310; "Pre Ext"; Integer) { }
+        field(50311; "Low Ext"; Integer) { }
+        field(50312; "Zed Ext"; Integer) { Caption = 'Zed Ext Cap'; }
+        field(50313; "Zc Ext"; Integer) { Caption = 'Zc Cap Ext'; }
+        field(50315; "Ord Hi"; Integer) { }
+        field(50314; "Ord Lo"; Integer) { }
+        field(50316; "Tw One"; Integer) { }
+    }
+}
+
+tableextension 82970 "TNX Ext Base Ext2" extends "TNX Ext Base"
+{
+    fields
+    {
+        field(50309; "Tw Two"; Integer) { }
+    }
+}
+
+table 82971 "TNX Kinds4"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Kc Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNX Holder"); Editable = false; Caption = 'Kc Cap Flow'; }
+        field(3; "Kc Norm"; Integer) { Caption = 'Kc Cap Norm'; }
+        field(4; "Kc Filter"; Integer) { FieldClass = FlowFilter; Caption = 'Kc Cap Filter'; }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82972 "TNX Obs"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Obs Pre Old"; Integer) { ObsoleteState = Pending; ObsoleteReason = 'probe'; ObsoleteTag = '1.0'; }
+        field(3; "Obs Pre New"; Integer) { }
+        field(4; "Oc Old"; Integer) { Caption = 'Oc Cap Old'; ObsoleteState = Pending; ObsoleteReason = 'probe'; ObsoleteTag = '1.0'; }
+        field(5; "Oc New"; Integer) { Caption = 'Oc Cap New'; }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82973 "TNX ObsRem"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Rem Pre Old"; Integer) { ObsoleteState = Removed; ObsoleteReason = 'probe'; ObsoleteTag = '1.0'; }
+        field(3; "Rem Pre New"; Integer) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82974 "TNX ObsT A"
+{
+    DataClassification = SystemMetadata;
+    ObsoleteState = Pending;
+    ObsoleteReason = 'probe';
+    ObsoleteTag = '1.0';
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82975 "TNX ObsT B"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82976 "TNX Kinds2"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Ka Disabled"; Integer) { Enabled = false; }
+        field(3; "Ka Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNX Holder"); Editable = false; }
+        field(4; "Ka Filter"; Integer) { FieldClass = FlowFilter; }
+        field(5; "Ka Norm"; Integer) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82977 "TNX Kinds3"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Kb Blob"; Blob) { }
+        field(3; "Kb Norm"; Integer) { }
+        field(4; "Kb Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNX Holder"); Editable = false; }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82978 "TNX Kinds"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "Kd Disabled"; Integer) { Enabled = false; }
+        field(3; "Kd Flow"; Integer) { FieldClass = FlowField; CalcFormula = count("TNX Holder"); Editable = false; }
+        field(4; "Kd Filter"; Integer) { FieldClass = FlowFilter; }
+        field(5; "Kd Blob"; Blob) { }
+        field(6; "Kd Norm"; Integer) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82979 "TNX Num"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82980 "TNX Dec"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(3; Amount; Decimal) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82981 "TNX Doc"
+{
+    CaptionML = ENU = 'TNX Doc', DEU = 'TNX Beleg';
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(3; "Amount XYZ"; Decimal) { CaptionML = ENU = 'Amount', DEU = 'Betrag'; }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+codeunit 82982 "TNX Eval"
+{
+    procedure Ret(Value: Text): Text
+    var
+        H: Record "TNX Holder";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := Evaluate(H.Flt, Value);
+        exit(Format(Ok) + '|[' + Format(H.Flt) + ']|' + GetLastErrorText() + '|' + GetLastErrorCode());
+    end;
+
+    procedure Ret9(Value: Text): Text
+    var
+        H: Record "TNX Holder";
+        Ok: Boolean;
+    begin
+        ClearLastError();
+        Ok := Evaluate(H.Flt, Value, 9);
+        exit(Format(Ok) + '|[' + Format(H.Flt) + ']|[' + Format(H.Flt, 0, 9) + ']|' + GetLastErrorText() + '|' + GetLastErrorCode());
+    end;
+
+    procedure Bare(Value: Text): Text
+    begin
+        ClearLastError();
+        asserterror BareInner(Value);
+        exit(GetLastErrorText() + '|' + GetLastErrorCode());
+    end;
+
+    local procedure BareInner(Value: Text)
+    var
+        H: Record "TNX Holder";
+    begin
+        Evaluate(H.Flt, Value);
+        Error('noerror:[%1]', Format(H.Flt));
+    end;
+}
+
+report 82983 "TNX Lang Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            begin
+                Hit('row');
+            end;
+        }
+    }
+
+    var
+        E: Codeunit "TNX Eval";
+        Seen: Dictionary of [Text, Text];
+        SetLang: Integer;
+        SetAt: Text;
+
+    procedure Setup(NewLang: Integer; NewAt: Text)
+    begin
+        SetLang := NewLang;
+        SetAt := NewAt;
+    end;
+
+    procedure GetSeen(Name: Text): Text
+    begin
+        exit(Seen.Get(Name));
+    end;
+
+    local procedure Hit(Phase: Text)
+    begin
+        if (SetLang <> 0) and (SetAt = Phase) then
+            CurrReport.Language := SetLang;
+        Seen.Set(Phase + '.gl', Format(GlobalLanguage()));
+        Seen.Set(Phase + '.cr', Format(CurrReport.Language));
+        Seen.Set(Phase + '.tbl_unk', E.Ret('TNX Nope: No.=A'));
+        Seen.Set(Phase + '.name', E.Ret('TNX Doc: Amount XYZ=5'));
+        Seen.Set(Phase + '.f_deu', E.Ret('TNX Doc: Betrag=5'));
+        Seen.Set(Phase + '.f_enu', E.Ret('TNX Doc: Amount=5'));
+        Seen.Set(Phase + '.f_unk', E.Ret('TNX Doc: Nope=1'));
+    end;
+
+    trigger OnInitReport()
+    begin
+        Hit('init');
+    end;
+
+    trigger OnPreReport()
+    begin
+        Hit('pre');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Hit('post');
+    end;
+}
+
+
+codeunit 82984 "TNX Name Resolve R1 Test"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        E: Codeunit "TNX Eval";
+
+    [Test]
+    procedure Unicode_TableNames()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ae_lower', E.Ret('TNX ärger: No.=A'));
+        Observer.Observe('ae_upper_prefix', E.Ret('TNX ÄRGER: No.=A'));
+        Observer.Observe('ae_mixed_exact', E.Ret('TNX Ärger: No.=A'));
+        Observer.Observe('ae_exact_lower', E.Ret('TNX ärger a: No.=A'));
+        Observer.Observe('ae_exact_b', E.Ret('TNX ärger b: No.=A'));
+        Observer.Observe('ae_exact_b_upper', E.Ret('TNX ÄRGER B: No.=A'));
+        Observer.Observe('oe_lower', E.Ret('TNX øre: No.=A'));
+        Observer.Observe('oe_upper', E.Ret('TNX ØRE: No.=A'));
+        Observer.Observe('oe_b_upper', E.Ret('TNX ØRE B: No.=A'));
+        Observer.Observe('ss_sharp_upper', E.Ret('TNX FAẞ: No.=A'));
+        Observer.Observe('ss_sharp_lower', E.Ret('TNX faß: No.=A'));
+        Observer.Observe('ss_ascii_upper', E.Ret('TNX FASS: No.=A'));
+        Observer.Observe('ss_ascii_lower', E.Ret('TNX fass b: No.=A'));
+        Observer.Observe('ex_lower', E.Ret('TNX éx: No.=A'));
+        Observer.Observe('ex_upper', E.Ret('TNX ÉX: No.=A'));
+        Observer.Observe('ex_exact', E.Ret('TNX Éx: No.=A'));
+        Observer.Observe('ex_long_lower', E.Ret('TNX éx long: No.=A'));
+        Observer.Observe('ex_dq_lower', E.Ret('"TNX éx": No.=A'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Unicode_TableNames_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Unicode_TableNames_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Unicode_TableNames_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Unicode_FieldNames()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ae_lower', E.Ret('TNX Ärger A: ärger=1'));
+        Observer.Observe('ae_exact_case', E.Ret('TNX Ärger A: Ärger=1'));
+        Observer.Observe('ae_upper', E.Ret('TNX Ärger A: ÄRGER A F=1'));
+        Observer.Observe('ae_b_lower', E.Ret('TNX Ärger A: ärger b f=1'));
+        Observer.Observe('cap_oe_lower', E.Ret('TNX Ärger A: ørken=1'));
+        Observer.Observe('cap_oe_upper', E.Ret('TNX Ärger A: ØRKEN CAP=1'));
+        Observer.Observe('cap_ae_lower', E.Ret('TNX Ärger A: ärger cap=1'));
+        Observer.Observe('ex_lower', E.Ret('TNX Uni Fld: éx=1'));
+        Observer.Observe('ex_upper', E.Ret('TNX Uni Fld: ÉX=1'));
+        Observer.Observe('ex_long_lower', E.Ret('TNX Uni Fld: éx long=1'));
+        Observer.Observe('ue_lower', E.Ret('TNX Uni Fld: ürg=1'));
+        Observer.Observe('ue_b_upper', E.Ret('TNX Uni Fld: ÜRG B=1'));
+        Observer.Observe('ue_dq_lower', E.Ret('TNX Uni Fld: "ürg"=1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Unicode_FieldNames_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Unicode_FieldNames_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Unicode_FieldNames_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Unicode_TableNames_Deu()
+    var
+        Observer: Codeunit "Probe Observer";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('ae_lower', E.Ret('TNX ärger: No.=A'));
+        Observer.Observe('ae_exact_lower', E.Ret('TNX ärger a: No.=A'));
+        Observer.Observe('ss_ascii_upper', E.Ret('TNX FASS: No.=A'));
+        Observer.Observe('ex_lower', E.Ret('TNX éx: No.=A'));
+        Observer.Observe('ue_field', E.Ret('TNX Uni Fld: ürg=1'));
+        GlobalLanguage(Old);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Unicode_TableNames_Deu_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Unicode_TableNames_Deu_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Unicode_TableNames_Deu_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CaptionClass_Prefix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('pre', E.Ret('TNX Cls: Pre=1'));
+        Observer.Observe('pre_cls_exact', E.Ret('TNX Cls: Pre Cls=1'));
+        Observer.Observe('pre_plain', E.Ret('TNX Cls: Pre P=1'));
+        Observer.Observe('class_text', E.Ret('TNX Cls: Cls Cap=1'));
+        Observer.Observe('four_class_text', E.Ret('TNX Cls: Cls Four Class=1'));
+        Observer.Observe('four_caption', E.Ret('TNX Cls: Cls Four Cap=1'));
+        Observer.Observe('four_name', E.Ret('TNX Cls: Cls Four=1'));
+        Observer.Observe('four_prefix', E.Ret('TNX Cls: Cls F=1'));
+        Observer.Observe('plain_caption', E.Ret('TNX Cls: Plain Cap=1'));
+        Observer.Observe('plain_prefix', E.Ret('TNX Cls: Plain=1'));
+        Observer.Observe('number', E.Ret('TNX Cls: 2=1'));
+        Observer.Observe('unknown_field', E.Ret('TNX Cls: Nope=1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CaptionClass_Prefix_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CaptionClass_Prefix_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CaptionClass_Prefix_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableExtension_FieldOrder()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('pre', E.Ret('TNX Ext Base: Pre=1'));
+        Observer.Observe('pre_ext_exact', E.Ret('TNX Ext Base: Pre Ext=1'));
+        Observer.Observe('pre_base_exact', E.Ret('TNX Ext Base: Pre Base=1'));
+        Observer.Observe('pre_e', E.Ret('TNX Ext Base: Pre E=1'));
+        Observer.Observe('low', E.Ret('TNX Ext Base: Low=1'));
+        Observer.Observe('low_ext', E.Ret('TNX Ext Base: Low E=1'));
+        Observer.Observe('zed_caption', E.Ret('TNX Ext Base: Zed=1'));
+        Observer.Observe('zed_ext_cap', E.Ret('TNX Ext Base: Zed Ext=1'));
+        Observer.Observe('zed_base_cap', E.Ret('TNX Ext Base: Zed Base=1'));
+        Observer.Observe('zed_ext_name', E.Ret('TNX Ext Base: Zed E=1'));
+        Observer.Observe('zc_caption_prefix', E.Ret('TNX Ext Base: Zc Cap=1'));
+        Observer.Observe('zc_name_prefix', E.Ret('TNX Ext Base: Zc=1'));
+        Observer.Observe('ord_prefix', E.Ret('TNX Ext Base: Ord=1'));
+        Observer.Observe('tw_two_extensions', E.Ret('TNX Ext Base: Tw=1'));
+        Observer.Observe('tw_two_exact', E.Ret('TNX Ext Base: Tw Two=1'));
+        Observer.Observe('ext_number', E.Ret('TNX Ext Base: 50310=1'));
+        Observer.Observe('unknown_field', E.Ret('TNX Ext Base: Nope=1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TableExtension_FieldOrder_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableExtension_FieldOrder_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableExtension_FieldOrder_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Obsolete_FieldsAndTables()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('pending_prefix', E.Ret('TNX Obs: Obs Pre=1'));
+        Observer.Observe('pending_exact', E.Ret('TNX Obs: Obs Pre Old=1'));
+        Observer.Observe('pending_caption_prefix', E.Ret('TNX Obs: Oc C=1'));
+        Observer.Observe('pending_caption_exact', E.Ret('TNX Obs: Oc Cap Old=1'));
+        Observer.Observe('pending_number', E.Ret('TNX Obs: 2=1'));
+        Observer.Observe('removed_prefix', E.Ret('TNX ObsRem: Rem Pre=1'));
+        Observer.Observe('removed_exact', E.Ret('TNX ObsRem: Rem Pre Old=1'));
+        Observer.Observe('removed_new', E.Ret('TNX ObsRem: Rem Pre New=1'));
+        Observer.Observe('removed_number', E.Ret('TNX ObsRem: 2=1'));
+        Observer.Observe('table_pending_prefix', E.Ret('TNX ObsT: No.=A'));
+        Observer.Observe('table_pending_exact', E.Ret('TNX ObsT A: No.=A'));
+        Observer.Observe('table_pending_number', E.Ret('50315: No.=A'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Obsolete_FieldsAndTables_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Obsolete_FieldsAndTables_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Obsolete_FieldsAndTables_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure FieldKinds_Prefix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('kd', E.Ret('TNX Kinds: Kd=1'));
+        Observer.Observe('kd_disabled_exact', E.Ret('TNX Kinds: Kd Disabled=1'));
+        Observer.Observe('kd_dis', E.Ret('TNX Kinds: Kd Dis=1'));
+        Observer.Observe('kd_f', E.Ret('TNX Kinds: Kd F=1'));
+        Observer.Observe('kd_fl', E.Ret('TNX Kinds: Kd Fl=1'));
+        Observer.Observe('kd_fi', E.Ret('TNX Kinds: Kd Fi=1'));
+        Observer.Observe('kd_blob', E.Ret('TNX Kinds: Kd B=1'));
+        Observer.Observe('kd_norm', E.Ret('TNX Kinds: Kd N=1'));
+        Observer.Observe('kd_disabled_number', E.Ret('TNX Kinds: 2=1'));
+        Observer.Observe('kd_blob_number', E.Ret('TNX Kinds: 5=1'));
+        Observer.Observe('ka', E.Ret('TNX Kinds2: Ka=1'));
+        Observer.Observe('ka_f', E.Ret('TNX Kinds2: Ka F=1'));
+        Observer.Observe('ka_n', E.Ret('TNX Kinds2: Ka N=1'));
+        Observer.Observe('ka_dis', E.Ret('TNX Kinds2: Ka Dis=1'));
+        Observer.Observe('kc', E.Ret('TNX Kinds4: Kc=1'));
+        Observer.Observe('kc_cap', E.Ret('TNX Kinds4: Kc Cap=1'));
+        Observer.Observe('kc_cap_f', E.Ret('TNX Kinds4: Kc Cap F=1'));
+        Observer.Observe('kc_cap_fl', E.Ret('TNX Kinds4: Kc Cap Fl=1'));
+        Observer.Observe('kb', E.Ret('TNX Kinds3: Kb=1'));
+        Observer.Observe('kb_b', E.Ret('TNX Kinds3: Kb B=1'));
+        Observer.Observe('kb_n', E.Ret('TNX Kinds3: Kb N=1'));
+        Observer.Observe('kb_f', E.Ret('TNX Kinds3: Kb F=1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure FieldKinds_Prefix_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure FieldKinds_Prefix_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure FieldKinds_Prefix_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SystemFields_Names()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('sys_id', E.Ret('TNX Kinds: SystemId=1'));
+        Observer.Observe('sys_id_dq', E.Ret('TNX Kinds: "$systemId"=1'));
+        Observer.Observe('sys_dollar', E.Ret('TNX Kinds: $systemId=1'));
+        Observer.Observe('sys_dollar_guid', E.Ret('TNX Kinds: $systemId=00000000-0000-0000-0000-000000000001'));
+        Observer.Observe('sys_dollar_prefix', E.Ret('TNX Kinds: $sys=00000000-0000-0000-0000-000000000001'));
+        Observer.Observe('sys_prefix', E.Ret('TNX Kinds: Sys=1/2/2020'));
+        Observer.Observe('sys_created', E.Ret('TNX Kinds: SystemCreatedAt=1/2/2020'));
+        Observer.Observe('sys_modified', E.Ret('TNX Kinds: SystemModifiedAt=1/2/2020'));
+        Observer.Observe('sys_created_by', E.Ret('TNX Kinds: SystemCreatedBy=00000000-0000-0000-0000-000000000001'));
+        Observer.Observe('sys_created_caption', E.Ret('TNX Kinds: Created At=1/2/2020'));
+        Observer.Observe('sys_caption_system_id', E.Ret('TNX Kinds: System ID=00000000-0000-0000-0000-000000000001'));
+        Observer.Observe('sys_number', E.Ret('TNX Kinds: 2000000000=00000000-0000-0000-0000-000000000001'));
+        Observer.Observe('sys_number_created', E.Ret('TNX Kinds: 2000000001=1/2/2020'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SystemFields_Names_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SystemFields_Names_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SystemFields_Names_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure DeclarationOrder_TablesAndFields()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('tbl_three', E.Ret('TNX Dt: No.=A'));
+        Observer.Observe('tbl_alpha_exact', E.Ret('TNX Dt Alpha: No.=A'));
+        Observer.Observe('fld_three', E.Ret('TNX Order: Dc=1'));
+        Observer.Observe('fld_blob_norm_filter', E.Ret('TNX Order: Dd=1'));
+        Observer.Observe('fld_caption_prefix', E.Ret('TNX Order: De Cap=1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DeclarationOrder_TablesAndFields_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure DeclarationOrder_TablesAndFields_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure DeclarationOrder_TablesAndFields_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableNumber_Forms()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('known', E.Ret('50320: No.=A'));
+        Observer.Observe('known_space', E.Ret('50320 : No.=A'));
+        Observer.Observe('known_dq', E.Ret('"50320": No.=A'));
+        Observer.Observe('known_zero', E.Ret('050320: No.=A'));
+        Observer.Observe('known_dq_zero', E.Ret('"050320": No.=A'));
+        Observer.Observe('known_plus', E.Ret('+50320: No.=A'));
+        Observer.Observe('known_trail', E.Ret('50320x: No.=A'));
+        Observer.Observe('unknown', E.Ret('99499: No.=A'));
+        Observer.Observe('unknown_dq', E.Ret('"99499": No.=A'));
+        Observer.Observe('unknown_zero', E.Ret('099499: No.=A'));
+        Observer.Observe('unknown_dq_zero', E.Ret('"099499": No.=A'));
+        Observer.Observe('zero', E.Ret('0: No.=A'));
+        Observer.Observe('minus_one', E.Ret('-1: No.=A'));
+        Observer.Observe('huge', E.Ret('99999999999: No.=A'));
+        Observer.Observe('dq_empty', E.Ret('"": No.=A'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TableNumber_Forms_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableNumber_Forms_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableNumber_Forms_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableNumber_Forms_Bare()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('unknown', E.Bare('99499: No.=A'));
+        Observer.Observe('unknown_dq', E.Bare('"99499": No.=A'));
+        Observer.Observe('unknown_zero', E.Bare('099499: No.=A'));
+        Observer.Observe('zero', E.Bare('0: No.=A'));
+        Observer.Observe('huge', E.Bare('99999999999: No.=A'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TableNumber_Forms_Bare_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableNumber_Forms_Bare_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure TableNumber_Forms_Bare_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Decimal_Digits()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('d5', E.Ret('TNX Dec: Amount=5'));
+        Observer.Observe('d0', E.Ret('TNX Dec: Amount=0'));
+        Observer.Observe('d9', E.Ret('TNX Dec: Amount=9'));
+        Observer.Observe('d1', E.Ret('TNX Dec: Amount=1'));
+        Observer.Observe('d00', E.Ret('TNX Dec: Amount=00'));
+        Observer.Observe('d09', E.Ret('TNX Dec: Amount=09'));
+        Observer.Observe('d90', E.Ret('TNX Dec: Amount=9.90'));
+        Observer.Observe('neg9', E.Ret('TNX Dec: Amount=-9'));
+        Observer.Observe('d05', E.Ret('TNX Dec: Amount=0.5'));
+        Observer.Observe('r09', E.Ret('TNX Dec: Amount=0..9'));
+        Observer.Observe('ne0', E.Ret('TNX Dec: Amount=<>0'));
+        Observer.Observe('or09', E.Ret('TNX Dec: Amount=0|9'));
+        Observer.Observe('gt9', E.Ret('TNX Dec: Amount=>9'));
+        Observer.Observe('d10', E.Ret('TNX Dec: Amount=10'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Decimal_Digits_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Decimal_Digits_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Decimal_Digits_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Decimal_Digits_Format9()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('d5', E.Ret9('TNX Dec: Amount=5'));
+        Observer.Observe('d0', E.Ret9('TNX Dec: Amount=0'));
+        Observer.Observe('d9', E.Ret9('TNX Dec: Amount=9'));
+        Observer.Observe('d1', E.Ret9('TNX Dec: Amount=1'));
+        Observer.Observe('d90', E.Ret9('TNX Dec: Amount=9.90'));
+        Observer.Observe('neg9', E.Ret9('TNX Dec: Amount=-9'));
+        Observer.Observe('r09', E.Ret9('TNX Dec: Amount=0..9'));
+        Observer.Observe('gt9', E.Ret9('TNX Dec: Amount=>9'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Decimal_Digits_Format9_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Decimal_Digits_Format9_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Decimal_Digits_Format9_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_init()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(1031, 'pre');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('init.gl'));
+        Observer.Observe('cr', Rep.GetSeen('init.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('init.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('init.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_init_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_init_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_init_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_pre()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(1031, 'pre');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('pre.gl'));
+        Observer.Observe('cr', Rep.GetSeen('pre.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('pre.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('pre.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_pre_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_pre_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_pre_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_row()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(1031, 'pre');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('row.gl'));
+        Observer.Observe('cr', Rep.GetSeen('row.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('row.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('row.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_row_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_row_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_row_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_post()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(1031, 'pre');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('post.gl'));
+        Observer.Observe('cr', Rep.GetSeen('post.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('post.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('post.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_post_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_post_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtPre_post_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_init()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Rep.Setup(1033, 'pre');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('init.gl'));
+        Observer.Observe('cr', Rep.GetSeen('init.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('init.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('init.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_init_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_init_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_init_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_pre()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Rep.Setup(1033, 'pre');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('pre.gl'));
+        Observer.Observe('cr', Rep.GetSeen('pre.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('pre.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('pre.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_pre_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_pre_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_pre_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_row()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Rep.Setup(1033, 'pre');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('row.gl'));
+        Observer.Observe('cr', Rep.GetSeen('row.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('row.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('row.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_row_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_row_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_row_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_post()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Rep.Setup(1033, 'pre');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('post.gl'));
+        Observer.Observe('cr', Rep.GetSeen('post.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('post.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('post.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_post_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_post_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_Cr1033_AtPre_post_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_init()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(1031, 'init');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('init.gl'));
+        Observer.Observe('cr', Rep.GetSeen('init.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('init.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('init.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_init_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_init_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_init_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_pre()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(1031, 'init');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('pre.gl'));
+        Observer.Observe('cr', Rep.GetSeen('pre.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('pre.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('pre.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_pre_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_pre_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_pre_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_row()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(1031, 'init');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('row.gl'));
+        Observer.Observe('cr', Rep.GetSeen('row.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('row.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('row.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_row_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_row_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_row_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_post()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(1031, 'init');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('post.gl'));
+        Observer.Observe('cr', Rep.GetSeen('post.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('post.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('post.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_post_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_post_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_Cr1031_AtInit_post_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_init()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Rep.Setup(0, '');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('init.gl'));
+        Observer.Observe('cr', Rep.GetSeen('init.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('init.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('init.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_init_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_init_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_init_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_pre()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Rep.Setup(0, '');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('pre.gl'));
+        Observer.Observe('cr', Rep.GetSeen('pre.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('pre.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('pre.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_pre_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_pre_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_pre_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_row()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Rep.Setup(0, '');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('row.gl'));
+        Observer.Observe('cr', Rep.GetSeen('row.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('row.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('row.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_row_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_row_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_row_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_post()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1031);
+        Rep.Setup(0, '');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('post.gl'));
+        Observer.Observe('cr', Rep.GetSeen('post.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('post.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('post.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_post_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_post_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1031_CrUnset_post_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_init()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(0, '');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('init.gl'));
+        Observer.Observe('cr', Rep.GetSeen('init.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('init.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('init.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('init.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('init.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('init.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_init_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_init_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_init_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_pre()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(0, '');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('pre.gl'));
+        Observer.Observe('cr', Rep.GetSeen('pre.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('pre.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('pre.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('pre.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('pre.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('pre.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_pre_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_pre_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_pre_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_row()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(0, '');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('row.gl'));
+        Observer.Observe('cr', Rep.GetSeen('row.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('row.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('row.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('row.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('row.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('row.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_row_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_row_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_row_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_post()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rep: Report "TNX Lang Report";
+        Old: Integer;
+    begin
+        Old := GlobalLanguage();
+        GlobalLanguage(1033);
+        Rep.Setup(0, '');
+        Rep.UseRequestPage(false);
+        Rep.RunModal();
+        GlobalLanguage(Old);
+        Observer.Observe('gl', Rep.GetSeen('post.gl'));
+        Observer.Observe('cr', Rep.GetSeen('post.cr'));
+        Observer.Observe('tbl_unk', Rep.GetSeen('post.tbl_unk'));
+        Observer.Observe('name', Rep.GetSeen('post.name'));
+        Observer.Observe('f_deu', Rep.GetSeen('post.f_deu'));
+        Observer.Observe('f_enu', Rep.GetSeen('post.f_enu'));
+        Observer.Observe('f_unk', Rep.GetSeen('post.f_unk'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_post_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_post_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Report_Gl1033_CrUnset_post_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+}
+
+table 82935 "TNX Xa One B"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 82936 "TNX Xf Same"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+        field(2; "O Only"; Integer) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 50083 "TNX Xb Two A"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+table 50194 "TNX Xd Four Long"
+{
+    DataClassification = SystemMetadata;
+    fields { field(1; "No."; Code[20]) { } }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
+codeunit 82955 "TNX Cross App Resolve"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        E: Codeunit "TNX Eval";
+
+    [Test]
+    procedure LowestId_AcrossApps()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('dep_lower_than_own', E.Ret('TNX Xa One: No.=A'));
+        Observer.Observe('own_lower_than_dep', E.Ret('TNX Xb Two: No.=A'));
+        Observer.Observe('two_deps_second_has_lower_id', E.Ret('TNX Xc Three: No.=A'));
+        Observer.Observe('dep_exact_vs_own_lower_prefix', E.Ret('TNX Xd Four: No.=A'));
+        Observer.Observe('own_prefix_long_full', E.Ret('TNX Xd Four Long: No.=A'));
+        Observer.Observe('dep_number', E.Ret('61353: No.=A'));
+        Observer.Observe('dep_number_dq', E.Ret('"61353": No.=A'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure LowestId_AcrossApps_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure LowestId_AcrossApps_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure LowestId_AcrossApps_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SameName_AcrossApps()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('two_deps_field_a', E.Ret('TNX Xe Same: A Only=1'));
+        Observer.Observe('two_deps_field_b', E.Ret('TNX Xe Same: B Only=1'));
+        Observer.Observe('own_and_dep_field_a', E.Ret('TNX Xf Same: A Only=1'));
+        Observer.Observe('own_and_dep_field_o', E.Ret('TNX Xf Same: O Only=1'));
+        Observer.Observe('two_deps_prefix_field_a', E.Ret('TNX Xe Sam: A Only=1'));
+        Observer.Observe('two_deps_prefix_field_b', E.Ret('TNX Xe Sam: B Only=1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SameName_AcrossApps_More1()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SameName_AcrossApps_More2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure SameName_AcrossApps_More3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.More();
+    end;
+}
