@@ -94,7 +94,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'T.I', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; t< x=NEW,buf,2 r=NEW,buf,2 ; t= x=NEW,buf,2 r=NEW,rch,3 ; t> x=NEW,xch,4 r=NEW,rch,3 ; tx x=NEW,xch,4 r=NEW,rch,3 ; T.I! x=NEW,xch,4 r=NEW,rch,3 ; E.I x=NEW,xch,4 r=NEW,rch,3 ; E.AI x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -104,7 +105,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'T.I', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; t< x=NEW,buf,2 r=NEW,buf,2 ; t= x=NEW,buf,2 r=NEW,rch,3 ; t> x=NEW,xch,4 r=NEW,rch,3 ; tx x=NEW,buf,2 r=NEW,rch,3 ; T.I! x=NEW,buf,2 r=NEW,rch,3 ; E.I x=NEW,buf,2 r=NEW,rch,3 ; E.AI x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -114,7 +116,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; t< x=NEW,buf,2 r=NEW,buf,2 ; t= x=NEW,buf,2 r=NEW,rch,3 ; t> x=NEW,xch,4 r=NEW,rch,3 ; tx x=NEW,xch,4 r=NEW,rch,3 ; E.BI! x=NEW,xch,4 r=NEW,rch,3 ; T.I x=NEW,xch,4 r=NEW,rch,3 ; E.I x=NEW,xch,4 r=NEW,rch,3 ; E.AI x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -124,7 +127,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; t< x=NEW,buf,2 r=NEW,buf,2 ; t= x=NEW,buf,2 r=NEW,rch,3 ; t> x=NEW,xch,4 r=NEW,rch,3 ; tx x=NEW,buf,2 r=NEW,rch,3 ; E.BI! x=NEW,buf,2 r=NEW,rch,3 ; T.I x=NEW,buf,2 r=NEW,rch,3 ; E.I x=NEW,buf,2 r=NEW,rch,3 ; E.AI x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -134,7 +138,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; e< x=NEW,buf,2 r=NEW,buf,2 ; e= x=NEW,buf,2 r=NEW,rch,3 ; e> x=NEW,xch,4 r=NEW,rch,3 ; ex x=NEW,xch,4 r=NEW,rch,3 ; E.BI! x=NEW,xch,4 r=NEW,rch,3 ; T.I x=NEW,xch,4 r=NEW,rch,3 ; E.I x=NEW,xch,4 r=NEW,rch,3 ; E.AI x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -144,7 +149,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; e< x=NEW,buf,2 r=NEW,buf,2 ; e= x=NEW,buf,2 r=NEW,rch,3 ; e> x=NEW,xch,4 r=NEW,rch,3 ; ex x=NEW,buf,2 r=NEW,rch,3 ; E.BI! x=NEW,buf,2 r=NEW,rch,3 ; T.I x=NEW,buf,2 r=NEW,rch,3 ; E.I x=NEW,buf,2 r=NEW,rch,3 ; E.AI x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -154,7 +160,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; c< x=NEW,buf,2 r=NEW,buf,2 ; c= x=NEW,buf,2 r=NEW,rch,3 ; c> x=NEW,xch,4 r=NEW,rch,3 ; E.BI! x=NEW,xch,4 r=NEW,rch,3 ; T.I x=NEW,xch,4 r=NEW,rch,3 ; E.I x=NEW,xch,4 r=NEW,rch,3 ; E.AI x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -164,7 +171,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; c< x=NEW,buf,2 r=NEW,buf,2 ; c= x=NEW,buf,2 r=NEW,rch,3 ; c> x=NEW,xch,4 r=NEW,rch,3 ; E.BI! x=NEW,buf,2 r=NEW,rch,3 ; T.I x=NEW,buf,2 r=NEW,rch,3 ; E.I x=NEW,buf,2 r=NEW,rch,3 ; E.AI x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -174,7 +182,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -184,7 +193,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; E.BI! x=NEW,sxc,6 r=NEW,epl,7 ; T.I x=NEW,sxc,6 r=NEW,epl,7 ; E.I x=NEW,sxc,6 r=NEW,epl,7 ; E.AI x=NEW,sxc,6 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -194,7 +204,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -204,7 +215,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -214,7 +226,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -224,7 +237,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; h> x=NEW,sxc,6 r=NEW,epl,7 ; hx x=NEW,sxc,6 r=NEW,epl,7 ; E.BI! x=NEW,sxc,6 r=NEW,epl,7 ; T.I x=NEW,sxc,6 r=NEW,epl,7 ; E.I x=NEW,sxc,6 r=NEW,epl,7 ; E.AI x=NEW,sxc,6 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -234,7 +248,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -244,7 +259,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -254,7 +270,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -264,7 +281,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; h> x=NEW,sxc,6 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -274,7 +292,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -284,7 +303,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.BI', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.BI! x=NEW,buf,2 r=NEW,epl,7 ; T.I x=NEW,buf,2 r=NEW,epl,7 ; E.I x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,7 +314,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; t< x=NEW,buf,2 r=NEW,buf,2 ; t= x=NEW,buf,2 r=NEW,rch,3 ; t> x=NEW,xch,4 r=NEW,rch,3 ; tx x=NEW,xch,4 r=NEW,rch,3 ; E.I! x=NEW,xch,4 r=NEW,rch,3 ; E.AI x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -304,7 +325,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; t< x=NEW,buf,2 r=NEW,buf,2 ; t= x=NEW,buf,2 r=NEW,rch,3 ; t> x=NEW,xch,4 r=NEW,rch,3 ; tx x=NEW,buf,2 r=NEW,rch,3 ; E.I! x=NEW,buf,2 r=NEW,rch,3 ; E.AI x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -314,7 +336,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; e< x=NEW,buf,2 r=NEW,buf,2 ; e= x=NEW,buf,2 r=NEW,rch,3 ; e> x=NEW,xch,4 r=NEW,rch,3 ; ex x=NEW,xch,4 r=NEW,rch,3 ; E.I! x=NEW,xch,4 r=NEW,rch,3 ; E.AI x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -324,7 +347,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; e< x=NEW,buf,2 r=NEW,buf,2 ; e= x=NEW,buf,2 r=NEW,rch,3 ; e> x=NEW,xch,4 r=NEW,rch,3 ; ex x=NEW,buf,2 r=NEW,rch,3 ; E.I! x=NEW,buf,2 r=NEW,rch,3 ; E.AI x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -334,7 +358,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; c< x=NEW,buf,2 r=NEW,buf,2 ; c= x=NEW,buf,2 r=NEW,rch,3 ; c> x=NEW,xch,4 r=NEW,rch,3 ; E.I! x=NEW,xch,4 r=NEW,rch,3 ; E.AI x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -344,7 +369,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; c< x=NEW,buf,2 r=NEW,buf,2 ; c= x=NEW,buf,2 r=NEW,rch,3 ; c> x=NEW,xch,4 r=NEW,rch,3 ; E.I! x=NEW,buf,2 r=NEW,rch,3 ; E.AI x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -354,7 +380,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -364,7 +391,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; E.I! x=NEW,sxc,6 r=NEW,epl,7 ; E.AI x=NEW,sxc,6 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -374,7 +402,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -384,7 +413,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -394,7 +424,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -404,7 +435,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; h> x=NEW,sxc,6 r=NEW,epl,7 ; hx x=NEW,sxc,6 r=NEW,epl,7 ; E.I! x=NEW,sxc,6 r=NEW,epl,7 ; E.AI x=NEW,sxc,6 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -414,7 +446,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -424,7 +457,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -434,7 +468,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -444,7 +479,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; h> x=NEW,sxc,6 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -454,7 +490,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -464,7 +501,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.I', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.I! x=NEW,buf,2 r=NEW,epl,7 ; E.AI x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -474,7 +512,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; t< x=NEW,buf,2 r=NEW,buf,2 ; t= x=NEW,buf,2 r=NEW,rch,3 ; t> x=NEW,xch,4 r=NEW,rch,3 ; tx x=NEW,xch,4 r=NEW,rch,3 ; E.AI! x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -484,7 +523,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; t< x=NEW,buf,2 r=NEW,buf,2 ; t= x=NEW,buf,2 r=NEW,rch,3 ; t> x=NEW,xch,4 r=NEW,rch,3 ; tx x=NEW,buf,2 r=NEW,rch,3 ; E.AI! x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -494,7 +534,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; e< x=NEW,buf,2 r=NEW,buf,2 ; e= x=NEW,buf,2 r=NEW,rch,3 ; e> x=NEW,xch,4 r=NEW,rch,3 ; ex x=NEW,xch,4 r=NEW,rch,3 ; E.AI! x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -504,7 +545,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; e< x=NEW,buf,2 r=NEW,buf,2 ; e= x=NEW,buf,2 r=NEW,rch,3 ; e> x=NEW,xch,4 r=NEW,rch,3 ; ex x=NEW,buf,2 r=NEW,rch,3 ; E.AI! x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -514,7 +556,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; c< x=NEW,buf,2 r=NEW,buf,2 ; c= x=NEW,buf,2 r=NEW,rch,3 ; c> x=NEW,xch,4 r=NEW,rch,3 ; E.AI! x=NEW,xch,4 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -524,7 +567,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; c< x=NEW,buf,2 r=NEW,buf,2 ; c= x=NEW,buf,2 r=NEW,rch,3 ; c> x=NEW,xch,4 r=NEW,rch,3 ; E.AI! x=NEW,buf,2 r=NEW,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -534,7 +578,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -544,7 +589,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; E.AI! x=NEW,sxc,6 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -554,7 +600,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -564,7 +611,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -574,7 +622,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -584,7 +633,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; h> x=NEW,sxc,6 r=NEW,epl,7 ; hx x=NEW,sxc,6 r=NEW,epl,7 ; E.AI! x=NEW,sxc,6 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -594,7 +644,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -604,7 +655,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -614,7 +666,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -624,7 +677,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,sxc,6 r=NEW,sub,5 ; r> x=NEW,sxc,6 r=NEW,epl,7 ; h> x=NEW,sxc,6 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -634,7 +688,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; r= x=NEW,buf,2 r=NEW,buf,2 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -644,7 +699,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(1, 'E.AI', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BI x=NEW,buf,2 r=NEW,buf,2 ; T.I x=NEW,buf,2 r=NEW,buf,2 ; E.I x=NEW,buf,2 r=NEW,buf,2 ; E.AI x=NEW,buf,2 r=NEW,buf,2 ; h< x=NEW,buf,2 r=NEW,buf,2 ; r< x=NEW,buf,2 r=NEW,buf,2 ; s< x=NEW,buf,2 r=NEW,buf,2 ; s= x=NEW,buf,2 r=NEW,sub,5 ; s> x=NEW,sxc,6 r=NEW,sub,5 ; r= x=NEW,buf,2 r=NEW,sub,5 ; r> x=NEW,buf,2 r=NEW,epl,7 ; h> x=NEW,buf,2 r=NEW,epl,7 ; hx x=NEW,buf,2 r=NEW,epl,7 ; E.AI! x=NEW,buf,2 r=NEW,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -654,7 +710,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'T.D', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,xch,4 r=OLD,rch,3 ; T.D! x=OLD,xch,4 r=OLD,rch,3 ; E.D x=OLD,xch,4 r=OLD,rch,3 ; E.AD x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -664,7 +721,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'T.D', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,buf,2 r=OLD,rch,3 ; T.D! x=OLD,buf,2 r=OLD,rch,3 ; E.D x=OLD,buf,2 r=OLD,rch,3 ; E.AD x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -674,7 +732,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,xch,4 r=OLD,rch,3 ; E.BD! x=OLD,xch,4 r=OLD,rch,3 ; T.D x=OLD,xch,4 r=OLD,rch,3 ; E.D x=OLD,xch,4 r=OLD,rch,3 ; E.AD x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -684,7 +743,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,buf,2 r=OLD,rch,3 ; E.BD! x=OLD,buf,2 r=OLD,rch,3 ; T.D x=OLD,buf,2 r=OLD,rch,3 ; E.D x=OLD,buf,2 r=OLD,rch,3 ; E.AD x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -694,7 +754,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,xch,4 r=OLD,rch,3 ; E.BD! x=OLD,xch,4 r=OLD,rch,3 ; T.D x=OLD,xch,4 r=OLD,rch,3 ; E.D x=OLD,xch,4 r=OLD,rch,3 ; E.AD x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -704,7 +765,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,buf,2 r=OLD,rch,3 ; E.BD! x=OLD,buf,2 r=OLD,rch,3 ; T.D x=OLD,buf,2 r=OLD,rch,3 ; E.D x=OLD,buf,2 r=OLD,rch,3 ; E.AD x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -714,7 +776,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.BD! x=OLD,xch,4 r=OLD,rch,3 ; T.D x=OLD,xch,4 r=OLD,rch,3 ; E.D x=OLD,xch,4 r=OLD,rch,3 ; E.AD x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -724,7 +787,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.BD! x=OLD,buf,2 r=OLD,rch,3 ; T.D x=OLD,buf,2 r=OLD,rch,3 ; E.D x=OLD,buf,2 r=OLD,rch,3 ; E.AD x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -734,7 +798,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -744,7 +809,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; E.BD! x=OLD,sxc,6 r=OLD,epl,7 ; T.D x=OLD,sxc,6 r=OLD,epl,7 ; E.D x=OLD,sxc,6 r=OLD,epl,7 ; E.AD x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -754,7 +820,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -764,7 +831,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -774,7 +842,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -784,7 +853,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,sxc,6 r=OLD,epl,7 ; E.BD! x=OLD,sxc,6 r=OLD,epl,7 ; T.D x=OLD,sxc,6 r=OLD,epl,7 ; E.D x=OLD,sxc,6 r=OLD,epl,7 ; E.AD x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -794,7 +864,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -804,7 +875,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -814,7 +886,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -824,7 +897,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -834,7 +908,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -844,7 +919,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.BD', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BD! x=OLD,buf,2 r=OLD,epl,7 ; T.D x=OLD,buf,2 r=OLD,epl,7 ; E.D x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -854,7 +930,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,xch,4 r=OLD,rch,3 ; E.D! x=OLD,xch,4 r=OLD,rch,3 ; E.AD x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -864,7 +941,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,buf,2 r=OLD,rch,3 ; E.D! x=OLD,buf,2 r=OLD,rch,3 ; E.AD x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -874,7 +952,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,xch,4 r=OLD,rch,3 ; E.D! x=OLD,xch,4 r=OLD,rch,3 ; E.AD x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -884,7 +963,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,buf,2 r=OLD,rch,3 ; E.D! x=OLD,buf,2 r=OLD,rch,3 ; E.AD x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -894,7 +974,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.D! x=OLD,xch,4 r=OLD,rch,3 ; E.AD x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -904,7 +985,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.D! x=OLD,buf,2 r=OLD,rch,3 ; E.AD x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -914,7 +996,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -924,7 +1007,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; E.D! x=OLD,sxc,6 r=OLD,epl,7 ; E.AD x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -934,7 +1018,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -944,7 +1029,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -954,7 +1040,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -964,7 +1051,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,sxc,6 r=OLD,epl,7 ; E.D! x=OLD,sxc,6 r=OLD,epl,7 ; E.AD x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -974,7 +1062,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -984,7 +1073,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -994,7 +1084,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1004,7 +1095,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1014,7 +1106,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1024,7 +1117,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.D', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.D! x=OLD,buf,2 r=OLD,epl,7 ; E.AD x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1034,7 +1128,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,xch,4 r=OLD,rch,3 ; E.AD! x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1044,7 +1139,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,buf,2 r=OLD,rch,3 ; E.AD! x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1054,7 +1150,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,xch,4 r=OLD,rch,3 ; E.AD! x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1064,7 +1161,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,buf,2 r=OLD,rch,3 ; E.AD! x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1074,7 +1172,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.AD! x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1084,7 +1183,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.AD! x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1094,7 +1194,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1104,7 +1205,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; E.AD! x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1114,7 +1216,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1124,7 +1227,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1134,7 +1238,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1144,7 +1249,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,sxc,6 r=OLD,epl,7 ; E.AD! x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1154,7 +1260,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1164,7 +1271,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1174,7 +1282,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1184,7 +1293,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1194,7 +1304,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1204,7 +1315,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(2, 'E.AD', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BD x=OLD,buf,2 r=OLD,buf,2 ; T.D x=OLD,buf,2 r=OLD,buf,2 ; E.D x=OLD,buf,2 r=OLD,buf,2 ; E.AD x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AD! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1214,7 +1326,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'T.M', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,xch,4 r=OLD,rch,3 ; T.M! x=OLD,xch,4 r=OLD,rch,3 ; E.M x=OLD,xch,4 r=OLD,rch,3 ; E.AM x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1224,7 +1337,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'T.M', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,buf,2 r=OLD,rch,3 ; T.M! x=OLD,buf,2 r=OLD,rch,3 ; E.M x=OLD,buf,2 r=OLD,rch,3 ; E.AM x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1234,7 +1348,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,xch,4 r=OLD,rch,3 ; E.BM! x=OLD,xch,4 r=OLD,rch,3 ; T.M x=OLD,xch,4 r=OLD,rch,3 ; E.M x=OLD,xch,4 r=OLD,rch,3 ; E.AM x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1244,7 +1359,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,buf,2 r=OLD,rch,3 ; E.BM! x=OLD,buf,2 r=OLD,rch,3 ; T.M x=OLD,buf,2 r=OLD,rch,3 ; E.M x=OLD,buf,2 r=OLD,rch,3 ; E.AM x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1254,7 +1370,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,xch,4 r=OLD,rch,3 ; E.BM! x=OLD,xch,4 r=OLD,rch,3 ; T.M x=OLD,xch,4 r=OLD,rch,3 ; E.M x=OLD,xch,4 r=OLD,rch,3 ; E.AM x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1264,7 +1381,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,buf,2 r=OLD,rch,3 ; E.BM! x=OLD,buf,2 r=OLD,rch,3 ; T.M x=OLD,buf,2 r=OLD,rch,3 ; E.M x=OLD,buf,2 r=OLD,rch,3 ; E.AM x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1274,7 +1392,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.BM! x=OLD,xch,4 r=OLD,rch,3 ; T.M x=OLD,xch,4 r=OLD,rch,3 ; E.M x=OLD,xch,4 r=OLD,rch,3 ; E.AM x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1284,7 +1403,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.BM! x=OLD,buf,2 r=OLD,rch,3 ; T.M x=OLD,buf,2 r=OLD,rch,3 ; E.M x=OLD,buf,2 r=OLD,rch,3 ; E.AM x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1294,7 +1414,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1304,7 +1425,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; E.BM! x=OLD,sxc,6 r=OLD,epl,7 ; T.M x=OLD,sxc,6 r=OLD,epl,7 ; E.M x=OLD,sxc,6 r=OLD,epl,7 ; E.AM x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1314,7 +1436,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1324,7 +1447,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1334,7 +1458,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1344,7 +1469,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,sxc,6 r=OLD,epl,7 ; E.BM! x=OLD,sxc,6 r=OLD,epl,7 ; T.M x=OLD,sxc,6 r=OLD,epl,7 ; E.M x=OLD,sxc,6 r=OLD,epl,7 ; E.AM x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1354,7 +1480,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1364,7 +1491,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1374,7 +1502,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1384,7 +1513,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1394,7 +1524,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1404,7 +1535,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.BM', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.BM! x=OLD,buf,2 r=OLD,epl,7 ; T.M x=OLD,buf,2 r=OLD,epl,7 ; E.M x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1414,7 +1546,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,xch,4 r=OLD,rch,3 ; E.M! x=OLD,xch,4 r=OLD,rch,3 ; E.AM x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1424,7 +1557,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,buf,2 r=OLD,rch,3 ; E.M! x=OLD,buf,2 r=OLD,rch,3 ; E.AM x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1434,7 +1568,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,xch,4 r=OLD,rch,3 ; E.M! x=OLD,xch,4 r=OLD,rch,3 ; E.AM x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1444,7 +1579,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,buf,2 r=OLD,rch,3 ; E.M! x=OLD,buf,2 r=OLD,rch,3 ; E.AM x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1454,7 +1590,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.M! x=OLD,xch,4 r=OLD,rch,3 ; E.AM x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1464,7 +1601,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.M! x=OLD,buf,2 r=OLD,rch,3 ; E.AM x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1474,7 +1612,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1484,7 +1623,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; E.M! x=OLD,sxc,6 r=OLD,epl,7 ; E.AM x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1494,7 +1634,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1504,7 +1645,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1514,7 +1656,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1524,7 +1667,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,sxc,6 r=OLD,epl,7 ; E.M! x=OLD,sxc,6 r=OLD,epl,7 ; E.AM x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1534,7 +1678,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1544,7 +1689,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1554,7 +1700,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1564,7 +1711,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1574,7 +1722,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1584,7 +1733,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.M', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.M! x=OLD,buf,2 r=OLD,epl,7 ; E.AM x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1594,7 +1744,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,xch,4 r=OLD,rch,3 ; E.AM! x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1604,7 +1755,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; t< x=OLD,buf,2 r=OLD,buf,2 ; t= x=OLD,buf,2 r=OLD,rch,3 ; t> x=OLD,xch,4 r=OLD,rch,3 ; tx x=OLD,buf,2 r=OLD,rch,3 ; E.AM! x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1614,7 +1766,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,xch,4 r=OLD,rch,3 ; E.AM! x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1624,7 +1777,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; e< x=OLD,buf,2 r=OLD,buf,2 ; e= x=OLD,buf,2 r=OLD,rch,3 ; e> x=OLD,xch,4 r=OLD,rch,3 ; ex x=OLD,buf,2 r=OLD,rch,3 ; E.AM! x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1634,7 +1788,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.AM! x=OLD,xch,4 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1644,7 +1799,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; c< x=OLD,buf,2 r=OLD,buf,2 ; c= x=OLD,buf,2 r=OLD,rch,3 ; c> x=OLD,xch,4 r=OLD,rch,3 ; E.AM! x=OLD,buf,2 r=OLD,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1654,7 +1810,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1664,7 +1821,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; E.AM! x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1674,7 +1832,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1684,7 +1843,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1694,7 +1854,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1704,7 +1865,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,sxc,6 r=OLD,epl,7 ; E.AM! x=OLD,sxc,6 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1714,7 +1876,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1724,7 +1887,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1734,7 +1898,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1744,7 +1909,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,sxc,6 r=OLD,sub,5 ; r> x=OLD,sxc,6 r=OLD,epl,7 ; h> x=OLD,sxc,6 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1754,7 +1920,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; r= x=OLD,buf,2 r=OLD,buf,2 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1764,7 +1931,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(3, 'E.AM', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BM x=OLD,buf,2 r=OLD,buf,2 ; T.M x=OLD,buf,2 r=OLD,buf,2 ; E.M x=OLD,buf,2 r=OLD,buf,2 ; E.AM x=OLD,buf,2 r=OLD,buf,2 ; h< x=OLD,buf,2 r=OLD,buf,2 ; r< x=OLD,buf,2 r=OLD,buf,2 ; s< x=OLD,buf,2 r=OLD,buf,2 ; s= x=OLD,buf,2 r=OLD,sub,5 ; s> x=OLD,sxc,6 r=OLD,sub,5 ; r= x=OLD,buf,2 r=OLD,sub,5 ; r> x=OLD,buf,2 r=OLD,epl,7 ; h> x=OLD,buf,2 r=OLD,epl,7 ; hx x=OLD,buf,2 r=OLD,epl,7 ; E.AM! x=OLD,buf,2 r=OLD,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1774,7 +1942,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'T.R', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; t< x=OLD,buf,2 r=REN,buf,2 ; t= x=OLD,buf,2 r=REN,rch,3 ; t> x=OLD,xch,4 r=REN,rch,3 ; tx x=OLD,xch,4 r=REN,rch,3 ; T.R! x=OLD,xch,4 r=REN,rch,3 ; E.R x=OLD,xch,4 r=REN,rch,3 ; E.AR x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1784,7 +1953,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'T.R', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; t< x=OLD,buf,2 r=REN,buf,2 ; t= x=OLD,buf,2 r=REN,rch,3 ; t> x=OLD,xch,4 r=REN,rch,3 ; tx x=OLD,buf,2 r=REN,rch,3 ; T.R! x=OLD,buf,2 r=REN,rch,3 ; E.R x=OLD,buf,2 r=REN,rch,3 ; E.AR x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1794,7 +1964,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; t< x=OLD,buf,2 r=REN,buf,2 ; t= x=OLD,buf,2 r=REN,rch,3 ; t> x=OLD,xch,4 r=REN,rch,3 ; tx x=OLD,xch,4 r=REN,rch,3 ; E.BR! x=OLD,xch,4 r=REN,rch,3 ; T.R x=OLD,xch,4 r=REN,rch,3 ; E.R x=OLD,xch,4 r=REN,rch,3 ; E.AR x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1804,7 +1975,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; t< x=OLD,buf,2 r=REN,buf,2 ; t= x=OLD,buf,2 r=REN,rch,3 ; t> x=OLD,xch,4 r=REN,rch,3 ; tx x=OLD,buf,2 r=REN,rch,3 ; E.BR! x=OLD,buf,2 r=REN,rch,3 ; T.R x=OLD,buf,2 r=REN,rch,3 ; E.R x=OLD,buf,2 r=REN,rch,3 ; E.AR x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1814,7 +1986,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; e< x=OLD,buf,2 r=REN,buf,2 ; e= x=OLD,buf,2 r=REN,rch,3 ; e> x=OLD,xch,4 r=REN,rch,3 ; ex x=OLD,xch,4 r=REN,rch,3 ; E.BR! x=OLD,xch,4 r=REN,rch,3 ; T.R x=OLD,xch,4 r=REN,rch,3 ; E.R x=OLD,xch,4 r=REN,rch,3 ; E.AR x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1824,7 +1997,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; e< x=OLD,buf,2 r=REN,buf,2 ; e= x=OLD,buf,2 r=REN,rch,3 ; e> x=OLD,xch,4 r=REN,rch,3 ; ex x=OLD,buf,2 r=REN,rch,3 ; E.BR! x=OLD,buf,2 r=REN,rch,3 ; T.R x=OLD,buf,2 r=REN,rch,3 ; E.R x=OLD,buf,2 r=REN,rch,3 ; E.AR x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1834,7 +2008,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; c< x=OLD,buf,2 r=REN,buf,2 ; c= x=OLD,buf,2 r=REN,rch,3 ; c> x=OLD,xch,4 r=REN,rch,3 ; E.BR! x=OLD,xch,4 r=REN,rch,3 ; T.R x=OLD,xch,4 r=REN,rch,3 ; E.R x=OLD,xch,4 r=REN,rch,3 ; E.AR x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1844,7 +2019,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; c< x=OLD,buf,2 r=REN,buf,2 ; c= x=OLD,buf,2 r=REN,rch,3 ; c> x=OLD,xch,4 r=REN,rch,3 ; E.BR! x=OLD,buf,2 r=REN,rch,3 ; T.R x=OLD,buf,2 r=REN,rch,3 ; E.R x=OLD,buf,2 r=REN,rch,3 ; E.AR x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1854,7 +2030,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1864,7 +2041,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; E.BR! x=OLD,sxc,6 r=REN,epl,7 ; T.R x=OLD,sxc,6 r=REN,epl,7 ; E.R x=OLD,sxc,6 r=REN,epl,7 ; E.AR x=OLD,sxc,6 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1874,7 +2052,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1884,7 +2063,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1894,7 +2074,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1904,7 +2085,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; h> x=OLD,sxc,6 r=REN,epl,7 ; hx x=OLD,sxc,6 r=REN,epl,7 ; E.BR! x=OLD,sxc,6 r=REN,epl,7 ; T.R x=OLD,sxc,6 r=REN,epl,7 ; E.R x=OLD,sxc,6 r=REN,epl,7 ; E.AR x=OLD,sxc,6 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1914,7 +2096,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1924,7 +2107,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1934,7 +2118,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1944,7 +2129,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; h> x=OLD,sxc,6 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1954,7 +2140,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1964,7 +2151,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.BR', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.BR! x=OLD,buf,2 r=REN,epl,7 ; T.R x=OLD,buf,2 r=REN,epl,7 ; E.R x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1974,7 +2162,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; t< x=OLD,buf,2 r=REN,buf,2 ; t= x=OLD,buf,2 r=REN,rch,3 ; t> x=OLD,xch,4 r=REN,rch,3 ; tx x=OLD,xch,4 r=REN,rch,3 ; E.R! x=OLD,xch,4 r=REN,rch,3 ; E.AR x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1984,7 +2173,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; t< x=OLD,buf,2 r=REN,buf,2 ; t= x=OLD,buf,2 r=REN,rch,3 ; t> x=OLD,xch,4 r=REN,rch,3 ; tx x=OLD,buf,2 r=REN,rch,3 ; E.R! x=OLD,buf,2 r=REN,rch,3 ; E.AR x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1994,7 +2184,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; e< x=OLD,buf,2 r=REN,buf,2 ; e= x=OLD,buf,2 r=REN,rch,3 ; e> x=OLD,xch,4 r=REN,rch,3 ; ex x=OLD,xch,4 r=REN,rch,3 ; E.R! x=OLD,xch,4 r=REN,rch,3 ; E.AR x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2004,7 +2195,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; e< x=OLD,buf,2 r=REN,buf,2 ; e= x=OLD,buf,2 r=REN,rch,3 ; e> x=OLD,xch,4 r=REN,rch,3 ; ex x=OLD,buf,2 r=REN,rch,3 ; E.R! x=OLD,buf,2 r=REN,rch,3 ; E.AR x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2014,7 +2206,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; c< x=OLD,buf,2 r=REN,buf,2 ; c= x=OLD,buf,2 r=REN,rch,3 ; c> x=OLD,xch,4 r=REN,rch,3 ; E.R! x=OLD,xch,4 r=REN,rch,3 ; E.AR x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2024,7 +2217,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; c< x=OLD,buf,2 r=REN,buf,2 ; c= x=OLD,buf,2 r=REN,rch,3 ; c> x=OLD,xch,4 r=REN,rch,3 ; E.R! x=OLD,buf,2 r=REN,rch,3 ; E.AR x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2034,7 +2228,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2044,7 +2239,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; E.R! x=OLD,sxc,6 r=REN,epl,7 ; E.AR x=OLD,sxc,6 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2054,7 +2250,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2064,7 +2261,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2074,7 +2272,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2084,7 +2283,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; h> x=OLD,sxc,6 r=REN,epl,7 ; hx x=OLD,sxc,6 r=REN,epl,7 ; E.R! x=OLD,sxc,6 r=REN,epl,7 ; E.AR x=OLD,sxc,6 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2094,7 +2294,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2104,7 +2305,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2114,7 +2316,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2124,7 +2327,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; h> x=OLD,sxc,6 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2134,7 +2338,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2144,7 +2349,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.R', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.R! x=OLD,buf,2 r=REN,epl,7 ; E.AR x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2154,7 +2360,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 1);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; t< x=OLD,buf,2 r=REN,buf,2 ; t= x=OLD,buf,2 r=REN,rch,3 ; t> x=OLD,xch,4 r=REN,rch,3 ; tx x=OLD,xch,4 r=REN,rch,3 ; E.AR! x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2164,7 +2371,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 2);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; t< x=OLD,buf,2 r=REN,buf,2 ; t= x=OLD,buf,2 r=REN,rch,3 ; t> x=OLD,xch,4 r=REN,rch,3 ; tx x=OLD,buf,2 r=REN,rch,3 ; E.AR! x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2174,7 +2382,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 3);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; e< x=OLD,buf,2 r=REN,buf,2 ; e= x=OLD,buf,2 r=REN,rch,3 ; e> x=OLD,xch,4 r=REN,rch,3 ; ex x=OLD,xch,4 r=REN,rch,3 ; E.AR! x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2184,7 +2393,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 4);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; e< x=OLD,buf,2 r=REN,buf,2 ; e= x=OLD,buf,2 r=REN,rch,3 ; e> x=OLD,xch,4 r=REN,rch,3 ; ex x=OLD,buf,2 r=REN,rch,3 ; E.AR! x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2194,7 +2404,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 5);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; c< x=OLD,buf,2 r=REN,buf,2 ; c= x=OLD,buf,2 r=REN,rch,3 ; c> x=OLD,xch,4 r=REN,rch,3 ; E.AR! x=OLD,xch,4 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2204,7 +2415,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 6);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; c< x=OLD,buf,2 r=REN,buf,2 ; c= x=OLD,buf,2 r=REN,rch,3 ; c> x=OLD,xch,4 r=REN,rch,3 ; E.AR! x=OLD,buf,2 r=REN,rch,3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2214,7 +2426,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 7);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2224,7 +2437,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 8);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; E.AR! x=OLD,sxc,6 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2234,7 +2448,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 9);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2244,7 +2459,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 10);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2254,7 +2470,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 11);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2264,7 +2481,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 12);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; h> x=OLD,sxc,6 r=REN,epl,7 ; hx x=OLD,sxc,6 r=REN,epl,7 ; E.AR! x=OLD,sxc,6 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2274,7 +2492,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 13);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2284,7 +2503,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 14);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2294,7 +2514,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 15);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2304,7 +2525,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 16);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,sxc,6 r=REN,sub,5 ; r> x=OLD,sxc,6 r=REN,epl,7 ; h> x=OLD,sxc,6 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2314,7 +2536,8 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 17);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; r= x=OLD,buf,2 r=REN,buf,2 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2324,6 +2547,7 @@ codeunit 79213 "XRP O Tests"
     begin
         Run(4, 'E.AR', 18);
         Observer.Observe('log', Log.Dump());
-        Observer.Finish();
+        Observer.Expect('log', 'E.BR x=OLD,buf,2 r=REN,buf,2 ; T.R x=OLD,buf,2 r=REN,buf,2 ; E.R x=OLD,buf,2 r=REN,buf,2 ; E.AR x=OLD,buf,2 r=REN,buf,2 ; h< x=OLD,buf,2 r=REN,buf,2 ; r< x=OLD,buf,2 r=REN,buf,2 ; s< x=OLD,buf,2 r=REN,buf,2 ; s= x=OLD,buf,2 r=REN,sub,5 ; s> x=OLD,sxc,6 r=REN,sub,5 ; r= x=OLD,buf,2 r=REN,sub,5 ; r> x=OLD,buf,2 r=REN,epl,7 ; h> x=OLD,buf,2 r=REN,epl,7 ; hx x=OLD,buf,2 r=REN,epl,7 ; E.AR! x=OLD,buf,2 r=REN,epl,7');
+        Observer.Verify();
     end;
 }
