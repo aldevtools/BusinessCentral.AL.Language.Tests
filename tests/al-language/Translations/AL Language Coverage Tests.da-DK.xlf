@@ -75,6 +75,48 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Enum LT DK Kind - EnumValue Low - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3284913508 - NamedType 1192223826" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Tc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LOC LabelMax Row - NamedType TableCutLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - NamedType 1282146147" maxwidth="10" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lw</source>
+          <target>Abcdefgh</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - NamedType LargeWidthLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - NamedType 1764992278" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nb</source>
+          <target>Ab😀cd</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - NamedType NonBmpLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - NamedType 1047569135" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Nw</source>
+          <target>Abcdefgh</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - NamedType NoWidthLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - NamedType 1316837821" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Sw</source>
+          <target>Abcdefgh</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - NamedType SmallWidthLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1209774097 - Method 2150178801 - NamedType 767191295" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Lc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelMax Labels - Method LocalCut - NamedType LocalCutLbl</note>
+        </trans-unit>
+        <trans-unit id="Page 660569691 - NamedType 1560824941" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Pc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LOC LabelMax Page - NamedType PageCutLbl</note>
+        </trans-unit>
       </group>
     </body>
   </file>
