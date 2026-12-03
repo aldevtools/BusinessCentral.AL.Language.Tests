@@ -43,6 +43,12 @@
 //   "LT R7144 SIH Ext" of R7144ExtFieldCaption.al) made R7144_FieldCaption_Dutch and R7144_FieldRefCaption_Dutch read 'Payment ID'
 //   instead of the nl-NL 'Betalings-ID' on BC 27.5, 28.5 and 29.0 (corpus PR CI, 2026-12-03). Without it they pass again (local
 //   BC 29.0). Not measured: which of the two extensions' translation units BC uses, and the same with other tables.
+// Subscriber acts (the *_Sub* tests at the end, al-runner issue 6924, a partner suite): an OnBeforeInsertEvent or OnBeforeDeleteEvent
+//   subscriber in XApp B ("XB XSV Subs", 54133) runs one act on Rec before the extensions' triggers: read a field (control), Validate the
+//   field the extensions log, Validate a second field, assign the field the extensions log, TestField of a key field, FieldCaption,
+//   FieldName and TableCaption; on Sales Line, Sales Header, Item and Purchase Header, Insert(true) and Delete(true). The subscriber logs
+//   Rec after its act (S.<table>.BIE / BDE). Expected: what the subscriber writes shows in Rec of every later trigger, never in xRec
+//   (the rule XRecPartialDepTests.al measures for an assignment on XApp A's tables), and no act changes xRec.
 // BC versions: 27, 28, 29
 
 codeunit 54200 "LT XSM Tests"
@@ -1610,6 +1616,1422 @@ codeunit 54200 "LT XSM Tests"
         Observer.Expect('l6', 'C.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
         Observer.Expect('l7', 'M.LO.AD r=XSM1|CALLER|Yes x=XSM1|CALLER|Yes f=Yes rp=XSM1|CALLER|Yes');
         Observer.Expect('l8', 'chain2 rp=XSM1|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Insert_True_SubReadsField()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.read');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'B.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'D.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'M.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'B.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'M.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'B.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'C.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l9', 'M.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Insert_True_SubValidatesShownField()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.validate');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|SUBV|Yes');
+        Observer.Expect('l2', 'B.SL.BI r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'D.SL.BI r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'M.SL.BI r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'B.SL.I r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'M.SL.I r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'B.SL.AI r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'C.SL.AI r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l9', 'M.SL.AI r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Insert_True_SubValidatesSecondField()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.validate2');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'B.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'D.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'M.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'B.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'M.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'B.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'C.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l9', 'M.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Insert_True_SubAssignsShownField()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.assign');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|SUBA|Yes');
+        Observer.Expect('l2', 'B.SL.BI r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'D.SL.BI r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'M.SL.BI r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'B.SL.I r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'M.SL.I r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'B.SL.AI r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'C.SL.AI r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l9', 'M.SL.AI r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Insert_True_SubTestFieldKey()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.testfield');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'B.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'D.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'M.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'B.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'M.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'B.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'C.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l9', 'M.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Insert_True_SubReadsCaptions()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.captions');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'B.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'D.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'M.SL.BI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'B.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'M.SL.I r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'B.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'C.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l9', 'M.SL.AI r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Delete_True_SubReadsField()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100', 10000);
+        Log.SetMode('xsv.read');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'B.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'M.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'B.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'M.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'B.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'C.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'M.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Delete_True_SubValidatesShownField()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100', 10000);
+        Log.SetMode('xsv.validate');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|SUBV|Yes');
+        Observer.Expect('l2', 'B.SL.BD r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'M.SL.BD r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'B.SL.D r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'M.SL.D r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'B.SL.AD r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'C.SL.AD r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'M.SL.AD r=Order/XSM100/10000|SUBV|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Delete_True_SubValidatesSecondField()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100', 10000);
+        Log.SetMode('xsv.validate2');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'B.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'M.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'B.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'M.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'B.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'C.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'M.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Delete_True_SubAssignsShownField()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100', 10000);
+        Log.SetMode('xsv.assign');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|SUBA|Yes');
+        Observer.Expect('l2', 'B.SL.BD r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'M.SL.BD r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'B.SL.D r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'M.SL.D r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'B.SL.AD r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'C.SL.AD r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'M.SL.AD r=Order/XSM100/10000|SUBA|Yes x=Order/XSM100/10000|CALLER|Yes f=No rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Delete_True_SubTestFieldKey()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100', 10000);
+        Log.SetMode('xsv.testfield');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'B.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'M.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'B.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'M.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'B.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'C.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'M.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesLine_Delete_True_SubReadsCaptions()
+    var
+        R: Record "Sales Line";
+        Hdr: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Hdr.Init(); Hdr."Document Type" := Hdr."Document Type"::Order; Hdr."No." := 'XSM100'; Hdr.Insert(false);
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100', 10000);
+        Log.SetMode('xsv.captions');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l2', 'B.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l3', 'M.SL.BD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l4', 'B.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l5', 'M.SL.D r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l6', 'B.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l7', 'C.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Expect('l8', 'M.SL.AD r=Order/XSM100/10000|CALLER|Yes x=Order/XSM100/10000|CALLER|Yes f=Yes rp=Order/XSM100/10000|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert_True_SubReadsField()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.read');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert_True_SubValidatesShownField()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.validate');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|SUBV|Yes');
+        Observer.Expect('l2', 'B.SH.BI r=Order/XSM100|SUBV|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.SH.BI r=Order/XSM100|SUBV|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.SH.BI r=Order/XSM100|SUBV|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.SH.I r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.SH.I r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.SH.AI r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.SH.AI r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.SH.AI r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert_True_SubValidatesSecondField()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.validate2');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert_True_SubAssignsShownField()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.assign');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|SUBA|Yes');
+        Observer.Expect('l2', 'B.SH.BI r=Order/XSM100|SUBA|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.SH.BI r=Order/XSM100|SUBA|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.SH.BI r=Order/XSM100|SUBA|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.SH.I r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.SH.I r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.SH.AI r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.SH.AI r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.SH.AI r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert_True_SubTestFieldKey()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.testfield');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert_True_SubReadsCaptions()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.captions');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.SH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.SH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.SH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Delete_True_SubReadsField()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.read');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Delete_True_SubValidatesShownField()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.validate');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|SUBV|No');
+        Observer.Expect('l2', 'B.SH.BD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.SH.BD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.SH.D r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.SH.D r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.SH.AD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.SH.AD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.SH.AD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Delete_True_SubValidatesSecondField()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.validate2');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Delete_True_SubAssignsShownField()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.assign');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|SUBA|No');
+        Observer.Expect('l2', 'B.SH.BD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.SH.BD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.SH.D r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.SH.D r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.SH.AD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.SH.AD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.SH.AD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Delete_True_SubTestFieldKey()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.testfield');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Delete_True_SubReadsCaptions()
+    var
+        R: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.captions');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.SH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.SH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.SH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Insert_True_SubReadsField()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.read');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.IT.BIE r=XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Insert_True_SubValidatesShownField()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.validate');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.IT.BIE r=XSM100|SUBV|Yes');
+        Observer.Expect('l2', 'B.IT.BI r=XSM100|SUBV|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.IT.BI r=XSM100|SUBV|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.IT.BI r=XSM100|SUBV|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.IT.I r=XSM100|SUBV|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.IT.I r=XSM100|SUBV|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.IT.AI r=XSM100|SUBV|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.IT.AI r=XSM100|SUBV|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.IT.AI r=XSM100|SUBV|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Insert_True_SubValidatesSecondField()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.validate2');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.IT.BIE r=XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Insert_True_SubAssignsShownField()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.assign');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.IT.BIE r=XSM100|SUBA|Yes');
+        Observer.Expect('l2', 'B.IT.BI r=XSM100|SUBA|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.IT.BI r=XSM100|SUBA|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.IT.BI r=XSM100|SUBA|Yes x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.IT.I r=XSM100|SUBA|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.IT.I r=XSM100|SUBA|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.IT.AI r=XSM100|SUBA|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.IT.AI r=XSM100|SUBA|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.IT.AI r=XSM100|SUBA|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Insert_True_SubTestFieldKey()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.testfield');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.IT.BIE r=XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Insert_True_SubReadsCaptions()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        Log.SetMode('xsv.captions');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.IT.BIE r=XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.IT.BI r=XSM100|CALLER|Yes x=XSM100|CALLER|Yes f=Yes rp=XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.IT.I r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.IT.AI r=XSM100|CALLER|No x=XSM100|CALLER|Yes f=No rp=XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Delete_True_SubReadsField()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get('XSM100');
+        Log.SetMode('xsv.read');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.IT.BDE r=XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Delete_True_SubValidatesShownField()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get('XSM100');
+        Log.SetMode('xsv.validate');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.IT.BDE r=XSM100|SUBV|No');
+        Observer.Expect('l2', 'B.IT.BD r=XSM100|SUBV|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.IT.BD r=XSM100|SUBV|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.IT.D r=XSM100|SUBV|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.IT.D r=XSM100|SUBV|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.IT.AD r=XSM100|SUBV|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.IT.AD r=XSM100|SUBV|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.IT.AD r=XSM100|SUBV|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Delete_True_SubValidatesSecondField()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get('XSM100');
+        Log.SetMode('xsv.validate2');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.IT.BDE r=XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Delete_True_SubAssignsShownField()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get('XSM100');
+        Log.SetMode('xsv.assign');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.IT.BDE r=XSM100|SUBA|No');
+        Observer.Expect('l2', 'B.IT.BD r=XSM100|SUBA|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.IT.BD r=XSM100|SUBA|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.IT.D r=XSM100|SUBA|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.IT.D r=XSM100|SUBA|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.IT.AD r=XSM100|SUBA|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.IT.AD r=XSM100|SUBA|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.IT.AD r=XSM100|SUBA|No x=XSM100|CALLER|No f=No rp=XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Delete_True_SubTestFieldKey()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get('XSM100');
+        Log.SetMode('xsv.testfield');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.IT.BDE r=XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Item_Delete_True_SubReadsCaptions()
+    var
+        R: Record "Item";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."No." := 'XSM100';
+        R.Validate(R."Description", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get('XSM100');
+        Log.SetMode('xsv.captions');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.IT.BDE r=XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.IT.BD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.IT.D r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.IT.AD r=XSM100|CALLER|No x=XSM100|CALLER|No f=Yes rp=XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Insert_True_SubReadsField()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.read');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Insert_True_SubValidatesShownField()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.validate');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|SUBV|Yes');
+        Observer.Expect('l2', 'B.PH.BI r=Order/XSM100|SUBV|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.PH.BI r=Order/XSM100|SUBV|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.PH.BI r=Order/XSM100|SUBV|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.PH.I r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.PH.I r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.PH.AI r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.PH.AI r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.PH.AI r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Insert_True_SubValidatesSecondField()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.validate2');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Insert_True_SubAssignsShownField()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.assign');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|SUBA|Yes');
+        Observer.Expect('l2', 'B.PH.BI r=Order/XSM100|SUBA|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.PH.BI r=Order/XSM100|SUBA|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.PH.BI r=Order/XSM100|SUBA|Yes x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.PH.I r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.PH.I r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.PH.AI r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.PH.AI r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.PH.AI r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Insert_True_SubTestFieldKey()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.testfield');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Insert_True_SubReadsCaptions()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Log.Reset();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        Log.SetMode('xsv.captions');
+        R.Insert(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '9');
+        Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l2', 'B.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l3', 'D.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l4', 'M.PH.BI r=Order/XSM100|CALLER|Yes x=Order/XSM100|CALLER|Yes f=Yes rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l5', 'B.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l6', 'M.PH.I r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l7', 'B.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l8', 'C.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Expect('l9', 'M.PH.AI r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|Yes f=No rp=Order/XSM100|CALLER|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Delete_True_SubReadsField()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.read');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Delete_True_SubValidatesShownField()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.validate');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|SUBV|No');
+        Observer.Expect('l2', 'B.PH.BD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.PH.BD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.PH.D r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.PH.D r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.PH.AD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.PH.AD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.PH.AD r=Order/XSM100|SUBV|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Delete_True_SubValidatesSecondField()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.validate2');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Delete_True_SubAssignsShownField()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.assign');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|SUBA|No');
+        Observer.Expect('l2', 'B.PH.BD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.PH.BD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.PH.D r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.PH.D r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.PH.AD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.PH.AD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.PH.AD r=Order/XSM100|SUBA|No x=Order/XSM100|CALLER|No f=No rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Delete_True_SubTestFieldKey()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.testfield');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Delete_True_SubReadsCaptions()
+    var
+        R: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
+        R.Validate(R."Your Reference", 'CALLER');
+        R.Insert(true);
+        Log.Reset();
+        Clear(R);
+        R.Get(R."Document Type"::Order, 'XSM100');
+        Log.SetMode('xsv.captions');
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|CALLER|No');
+        Observer.Expect('l2', 'B.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l3', 'M.PH.BD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l4', 'B.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l5', 'M.PH.D r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l6', 'B.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l7', 'C.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
+        Observer.Expect('l8', 'M.PH.AD r=Order/XSM100|CALLER|No x=Order/XSM100|CALLER|No f=Yes rp=Order/XSM100|CALLER|No');
         Observer.Verify();
     end;
 }
