@@ -277,11 +277,12 @@ codeunit 99597 "LT SRS Tests"
             'execute':
                 Report.Execute(Id, '');
         end;
-        TempBlob.CreateInStream(InStr, TextEncoding::UTF8);
-        InStr.Read(Output);
-        if Which in ['xml', 'xml var'] then
+        // Only the Xml dataset is read back as text: a rendered document (Pdf, Word, Excel, Html) is binary.
+        if Which in ['xml', 'xml var'] then begin
+            TempBlob.CreateInStream(InStr, TextEncoding::UTF8);
+            InStr.Read(Output);
             Output := 'saved=' + Format(Saved) + '|' + Head(Output)
-        else
+        end else
             Output := 'saved=' + Format(Saved) + '|len>0=' + Format(TempBlob.Length() > 0);
     end;
 
