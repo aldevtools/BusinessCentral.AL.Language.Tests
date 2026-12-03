@@ -1,3 +1,7 @@
+// Objects of the xRec-after-record-methods probe (al-runner issue 6924); tests in
+//   tests/al-language/table-objects/extensions/xrec-rec-methods/XRecRecMethods*Tests.al.
+// BC versions: 27, 28, 29
+
 tableextension 78960 "XRT N Ext1" extends "XRT N Tbl"
 {
     var
