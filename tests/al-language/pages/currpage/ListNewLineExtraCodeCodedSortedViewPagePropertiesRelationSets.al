@@ -3,7 +3,7 @@
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task, whose table
 //   field's OnValidate inserts the page's new line, with a sorted SourceTableView and page properties, and whose later control
 //   with a TableRelation carries a part of its property set, none of it, or another control property, are what is under test
-// Fixtures used: own tables, pages and codeunits 65720 to 65771 and 66000 to 66057, test codeunits 65744, 65771, 66028, 66057
+// Fixtures used: own tables, pages and codeunits 65720 to 65771 and 66100 to 66157, test codeunits 65744, 65771, 66128, 66157
 // Probe (al-runner issue 10023, review of al-runner pull request 10057): the two halves of
 //   ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationEditable.al (pull request 1846), line for line: the later-relation
 //   half of ListNewLineExtraCodeCodedSortedViewPagePropertiesRelation.al (pull request 1761) with the two field and one const
@@ -3490,7 +3490,7 @@ codeunit 65771 "LT NU9 Tests"
 // control property kind of ListNewLineExtraCodeCodedSortedViewPageProperties.al (:303-:398), in the form the comment
 // above the page names, or every kind with 1761's set; each runs the half's cell of the line's row (:1407, :3184).
 // The page whose Value control carries a Caption, without the rest of 1761's set.
-page 66000 "LT NU8 Caption Lines"
+page 66100 "LT NU8 Caption Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -3628,7 +3628,7 @@ page 66000 "LT NU8 Caption Lines"
         Kind: Text;
 }
 
-codeunit 66001 "LT NU8 Caption Opener"
+codeunit 66101 "LT NU8 Caption Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3640,7 +3640,7 @@ codeunit 66001 "LT NU8 Caption Opener"
 }
 
 // The page whose Value control carries Style = Strong, without the rest of 1761's set.
-page 66002 "LT NU8 Style Lines"
+page 66102 "LT NU8 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -3778,7 +3778,7 @@ page 66002 "LT NU8 Style Lines"
         Kind: Text;
 }
 
-codeunit 66003 "LT NU8 Style Opener"
+codeunit 66103 "LT NU8 Style Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3790,7 +3790,7 @@ codeunit 66003 "LT NU8 Style Opener"
 }
 
 // The page whose Value control carries StyleExpr = Rec.Status, a field of Rec, without the rest of 1761's set.
-page 66004 "LT NU8 StyleExpr Lines"
+page 66104 "LT NU8 StyleExpr Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -3928,7 +3928,7 @@ page 66004 "LT NU8 StyleExpr Lines"
         Kind: Text;
 }
 
-codeunit 66005 "LT NU8 StyleExpr Opener"
+codeunit 66105 "LT NU8 StyleExpr Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3940,7 +3940,7 @@ codeunit 66005 "LT NU8 StyleExpr Opener"
 }
 
 // The page whose Value control carries StyleExpr = Kind, a variable of the page, without the rest of 1761's set.
-page 66006 "LT NU8 StyleExprVar Lines"
+page 66106 "LT NU8 StyleExprVar Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -4078,7 +4078,7 @@ page 66006 "LT NU8 StyleExprVar Lines"
         Kind: Text;
 }
 
-codeunit 66007 "LT NU8 StyleExprVar Opener"
+codeunit 66107 "LT NU8 StyleExprVar Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4090,7 +4090,7 @@ codeunit 66007 "LT NU8 StyleExprVar Opener"
 }
 
 // The page whose Value control carries DrillDown = false, without the rest of 1761's set.
-page 66008 "LT NU8 DrillDown Lines"
+page 66108 "LT NU8 DrillDown Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -4228,7 +4228,7 @@ page 66008 "LT NU8 DrillDown Lines"
         Kind: Text;
 }
 
-codeunit 66009 "LT NU8 DrillDown Opener"
+codeunit 66109 "LT NU8 DrillDown Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4240,7 +4240,7 @@ codeunit 66009 "LT NU8 DrillDown Opener"
 }
 
 // The page whose Value control carries ObsoleteState = Pending, an ObsoleteTag and an ObsoleteReason, without the rest of 1761's set.
-page 66010 "LT NU8 Obsolete Lines"
+page 66110 "LT NU8 Obsolete Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -4380,7 +4380,7 @@ page 66010 "LT NU8 Obsolete Lines"
         Kind: Text;
 }
 
-codeunit 66011 "LT NU8 Obsolete Opener"
+codeunit 66111 "LT NU8 Obsolete Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4392,7 +4392,7 @@ codeunit 66011 "LT NU8 Obsolete Opener"
 }
 
 // The page whose Value control carries ObsoleteState = Pending alone, without the rest of 1761's set.
-page 66012 "LT NU8 ObsoleteState Lines"
+page 66112 "LT NU8 ObsoleteState Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -4530,7 +4530,7 @@ page 66012 "LT NU8 ObsoleteState Lines"
         Kind: Text;
 }
 
-codeunit 66013 "LT NU8 ObsoleteState Opener"
+codeunit 66113 "LT NU8 ObsoleteState Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4542,7 +4542,7 @@ codeunit 66013 "LT NU8 ObsoleteState Opener"
 }
 
 // The page whose Value control carries Editable = false, without the rest of 1761's set.
-page 66014 "LT NU8 NotEditable Lines"
+page 66114 "LT NU8 NotEditable Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -4680,7 +4680,7 @@ page 66014 "LT NU8 NotEditable Lines"
         Kind: Text;
 }
 
-codeunit 66015 "LT NU8 NotEditable Opener"
+codeunit 66115 "LT NU8 NotEditable Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4692,7 +4692,7 @@ codeunit 66015 "LT NU8 NotEditable Opener"
 }
 
 // The page whose Value control carries Visible = Opened, a variable of the page, without the rest of 1761's set.
-page 66016 "LT NU8 VisibleVar Lines"
+page 66116 "LT NU8 VisibleVar Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -4830,7 +4830,7 @@ page 66016 "LT NU8 VisibleVar Lines"
         Kind: Text;
 }
 
-codeunit 66017 "LT NU8 VisibleVar Opener"
+codeunit 66117 "LT NU8 VisibleVar Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4842,7 +4842,7 @@ codeunit 66017 "LT NU8 VisibleVar Opener"
 }
 
 // The page whose Value control carries Visible = (Rec.Status <> 'Hidden'), a comparison of a field of Rec, without the rest of 1761's set.
-page 66018 "LT NU8 VisibleCmp Lines"
+page 66118 "LT NU8 VisibleCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -4980,7 +4980,7 @@ page 66018 "LT NU8 VisibleCmp Lines"
         Kind: Text;
 }
 
-codeunit 66019 "LT NU8 VisibleCmp Opener"
+codeunit 66119 "LT NU8 VisibleCmp Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4992,7 +4992,7 @@ codeunit 66019 "LT NU8 VisibleCmp Opener"
 }
 
 // The page whose Value control carries CaptionClass = KindHeader[1], an element of an array variable of the page, without the rest of 1761's set.
-page 66020 "LT NU8 CaptionClass Lines"
+page 66120 "LT NU8 CaptionClass Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -5131,7 +5131,7 @@ page 66020 "LT NU8 CaptionClass Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 66021 "LT NU8 CaptionClass Opener"
+codeunit 66121 "LT NU8 CaptionClass Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5143,7 +5143,7 @@ codeunit 66021 "LT NU8 CaptionClass Opener"
 }
 
 // The page whose Value control carries CaptionClass = Kind, a variable of the page, without the rest of 1761's set.
-page 66022 "LT NU8 CaptionVar Lines"
+page 66122 "LT NU8 CaptionVar Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -5281,7 +5281,7 @@ page 66022 "LT NU8 CaptionVar Lines"
         Kind: Text;
 }
 
-codeunit 66023 "LT NU8 CaptionVar Opener"
+codeunit 66123 "LT NU8 CaptionVar Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5293,7 +5293,7 @@ codeunit 66023 "LT NU8 CaptionVar Opener"
 }
 
 // The page whose Value control carries CaptionClass = Rec.Note, a field of Rec, without the rest of 1761's set.
-page 66024 "LT NU8 CaptionField Lines"
+page 66124 "LT NU8 CaptionField Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -5431,7 +5431,7 @@ page 66024 "LT NU8 CaptionField Lines"
         Kind: Text;
 }
 
-codeunit 66025 "LT NU8 CaptionField Opener"
+codeunit 66125 "LT NU8 CaptionField Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5444,7 +5444,7 @@ codeunit 66025 "LT NU8 CaptionField Opener"
 
 // The page whose Value control carries 1761's set (Editable = ValueEditable, Lookup = false and the ToolTip) and every kind above, in one form each: Editable and
 // Visible once each (no Editable = false, no Visible = Opened), StyleExpr on Rec.Status, CaptionClass on KindHeader[1].
-page 66026 "LT NU8 EveryKind Lines"
+page 66126 "LT NU8 EveryKind Lines"
 {
     PageType = List;
     SourceTable = "LT NU8 Line";
@@ -5594,7 +5594,7 @@ page 66026 "LT NU8 EveryKind Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 66027 "LT NU8 EveryKind Opener"
+codeunit 66127 "LT NU8 EveryKind Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5605,7 +5605,7 @@ codeunit 66027 "LT NU8 EveryKind Opener"
     end;
 }
 
-codeunit 66028 "LT NU8 Kind Tests"
+codeunit 66128 "LT NU8 Kind Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6107,7 +6107,7 @@ codeunit 66028 "LT NU8 Kind Tests"
 }
 
 // The page whose Value control carries a Caption, without the rest of 1761's set.
-page 66029 "LT NU9 Caption Lines"
+page 66129 "LT NU9 Caption Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -6245,7 +6245,7 @@ page 66029 "LT NU9 Caption Lines"
         Kind: Text;
 }
 
-codeunit 66030 "LT NU9 Caption Opener"
+codeunit 66130 "LT NU9 Caption Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6257,7 +6257,7 @@ codeunit 66030 "LT NU9 Caption Opener"
 }
 
 // The page whose Value control carries Style = Strong, without the rest of 1761's set.
-page 66031 "LT NU9 Style Lines"
+page 66131 "LT NU9 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -6395,7 +6395,7 @@ page 66031 "LT NU9 Style Lines"
         Kind: Text;
 }
 
-codeunit 66032 "LT NU9 Style Opener"
+codeunit 66132 "LT NU9 Style Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6407,7 +6407,7 @@ codeunit 66032 "LT NU9 Style Opener"
 }
 
 // The page whose Value control carries StyleExpr = Rec.Status, a field of Rec, without the rest of 1761's set.
-page 66033 "LT NU9 StyleExpr Lines"
+page 66133 "LT NU9 StyleExpr Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -6545,7 +6545,7 @@ page 66033 "LT NU9 StyleExpr Lines"
         Kind: Text;
 }
 
-codeunit 66034 "LT NU9 StyleExpr Opener"
+codeunit 66134 "LT NU9 StyleExpr Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6557,7 +6557,7 @@ codeunit 66034 "LT NU9 StyleExpr Opener"
 }
 
 // The page whose Value control carries StyleExpr = Kind, a variable of the page, without the rest of 1761's set.
-page 66035 "LT NU9 StyleExprVar Lines"
+page 66135 "LT NU9 StyleExprVar Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -6695,7 +6695,7 @@ page 66035 "LT NU9 StyleExprVar Lines"
         Kind: Text;
 }
 
-codeunit 66036 "LT NU9 StyleExprVar Opener"
+codeunit 66136 "LT NU9 StyleExprVar Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6707,7 +6707,7 @@ codeunit 66036 "LT NU9 StyleExprVar Opener"
 }
 
 // The page whose Value control carries DrillDown = false, without the rest of 1761's set.
-page 66037 "LT NU9 DrillDown Lines"
+page 66137 "LT NU9 DrillDown Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -6845,7 +6845,7 @@ page 66037 "LT NU9 DrillDown Lines"
         Kind: Text;
 }
 
-codeunit 66038 "LT NU9 DrillDown Opener"
+codeunit 66138 "LT NU9 DrillDown Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6857,7 +6857,7 @@ codeunit 66038 "LT NU9 DrillDown Opener"
 }
 
 // The page whose Value control carries ObsoleteState = Pending, an ObsoleteTag and an ObsoleteReason, without the rest of 1761's set.
-page 66039 "LT NU9 Obsolete Lines"
+page 66139 "LT NU9 Obsolete Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -6997,7 +6997,7 @@ page 66039 "LT NU9 Obsolete Lines"
         Kind: Text;
 }
 
-codeunit 66040 "LT NU9 Obsolete Opener"
+codeunit 66140 "LT NU9 Obsolete Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -7009,7 +7009,7 @@ codeunit 66040 "LT NU9 Obsolete Opener"
 }
 
 // The page whose Value control carries ObsoleteState = Pending alone, without the rest of 1761's set.
-page 66041 "LT NU9 ObsoleteState Lines"
+page 66141 "LT NU9 ObsoleteState Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -7147,7 +7147,7 @@ page 66041 "LT NU9 ObsoleteState Lines"
         Kind: Text;
 }
 
-codeunit 66042 "LT NU9 ObsoleteState Opener"
+codeunit 66142 "LT NU9 ObsoleteState Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -7159,7 +7159,7 @@ codeunit 66042 "LT NU9 ObsoleteState Opener"
 }
 
 // The page whose Value control carries Editable = false, without the rest of 1761's set.
-page 66043 "LT NU9 NotEditable Lines"
+page 66143 "LT NU9 NotEditable Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -7297,7 +7297,7 @@ page 66043 "LT NU9 NotEditable Lines"
         Kind: Text;
 }
 
-codeunit 66044 "LT NU9 NotEditable Opener"
+codeunit 66144 "LT NU9 NotEditable Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -7309,7 +7309,7 @@ codeunit 66044 "LT NU9 NotEditable Opener"
 }
 
 // The page whose Value control carries Visible = Opened, a variable of the page, without the rest of 1761's set.
-page 66045 "LT NU9 VisibleVar Lines"
+page 66145 "LT NU9 VisibleVar Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -7447,7 +7447,7 @@ page 66045 "LT NU9 VisibleVar Lines"
         Kind: Text;
 }
 
-codeunit 66046 "LT NU9 VisibleVar Opener"
+codeunit 66146 "LT NU9 VisibleVar Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -7459,7 +7459,7 @@ codeunit 66046 "LT NU9 VisibleVar Opener"
 }
 
 // The page whose Value control carries Visible = (Rec.Status <> 'Hidden'), a comparison of a field of Rec, without the rest of 1761's set.
-page 66047 "LT NU9 VisibleCmp Lines"
+page 66147 "LT NU9 VisibleCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -7597,7 +7597,7 @@ page 66047 "LT NU9 VisibleCmp Lines"
         Kind: Text;
 }
 
-codeunit 66048 "LT NU9 VisibleCmp Opener"
+codeunit 66148 "LT NU9 VisibleCmp Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -7609,7 +7609,7 @@ codeunit 66048 "LT NU9 VisibleCmp Opener"
 }
 
 // The page whose Value control carries CaptionClass = KindHeader[1], an element of an array variable of the page, without the rest of 1761's set.
-page 66049 "LT NU9 CaptionClass Lines"
+page 66149 "LT NU9 CaptionClass Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -7748,7 +7748,7 @@ page 66049 "LT NU9 CaptionClass Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 66050 "LT NU9 CaptionClass Opener"
+codeunit 66150 "LT NU9 CaptionClass Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -7760,7 +7760,7 @@ codeunit 66050 "LT NU9 CaptionClass Opener"
 }
 
 // The page whose Value control carries CaptionClass = Kind, a variable of the page, without the rest of 1761's set.
-page 66051 "LT NU9 CaptionVar Lines"
+page 66151 "LT NU9 CaptionVar Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -7898,7 +7898,7 @@ page 66051 "LT NU9 CaptionVar Lines"
         Kind: Text;
 }
 
-codeunit 66052 "LT NU9 CaptionVar Opener"
+codeunit 66152 "LT NU9 CaptionVar Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -7910,7 +7910,7 @@ codeunit 66052 "LT NU9 CaptionVar Opener"
 }
 
 // The page whose Value control carries CaptionClass = Rec.Note, a field of Rec, without the rest of 1761's set.
-page 66053 "LT NU9 CaptionField Lines"
+page 66153 "LT NU9 CaptionField Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -8048,7 +8048,7 @@ page 66053 "LT NU9 CaptionField Lines"
         Kind: Text;
 }
 
-codeunit 66054 "LT NU9 CaptionField Opener"
+codeunit 66154 "LT NU9 CaptionField Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -8061,7 +8061,7 @@ codeunit 66054 "LT NU9 CaptionField Opener"
 
 // The page whose Value control carries 1761's set (Editable = ValueEditable, Lookup = false and the ToolTip) and every kind above, in one form each: Editable and
 // Visible once each (no Editable = false, no Visible = Opened), StyleExpr on Rec.Status, CaptionClass on KindHeader[1].
-page 66055 "LT NU9 EveryKind Lines"
+page 66155 "LT NU9 EveryKind Lines"
 {
     PageType = List;
     SourceTable = "LT NU9 Line";
@@ -8211,7 +8211,7 @@ page 66055 "LT NU9 EveryKind Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 66056 "LT NU9 EveryKind Opener"
+codeunit 66156 "LT NU9 EveryKind Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -8222,7 +8222,7 @@ codeunit 66056 "LT NU9 EveryKind Opener"
     end;
 }
 
-codeunit 66057 "LT NU9 Kind Tests"
+codeunit 66157 "LT NU9 Kind Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
