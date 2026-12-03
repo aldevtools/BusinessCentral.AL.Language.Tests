@@ -3,14 +3,18 @@
 // Fixtures used: Probe Observer (codeunit 69160), table 74603 "LT ClT Rec" (collections/Fixtures.al)
 // Probe: written against local BC 29.0, 28.5 and 27.5 service tiers; every literal asserted below is what those tiers produced. Other BC versions are checked by the corpus CI matrix.
 // ArrayLen(Array, Dimension) with a dimension that is not a constant (al-runner issue 10152): the dimension is a local, a
-// parameter or an expression; dimensions 1..n give the length, -1, 0 and n+1 raise. 1-D, 2-D and 3-D arrays of Integer, Text,
-// Code and Record.
+// parameter or an expression; dimensions 1..n give the length, -1, 0 and n+1 raise. 1-D, 2-D and 3-D local arrays of Integer,
+// Text, Code and Record, global arrays, and a one-dimensional array parameter called with a smaller and a larger array.
 // BC versions: 27, 28, 29
 
 codeunit 97951 "LT ArrayLen Runtime Dim"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+
+    var
+        G1: array[4] of Integer;
+        G2: array[2, 5] of Code[10];
 
     [Test]
     procedure ArrayLen_LocalDim_Integer()
@@ -205,6 +209,55 @@ codeunit 97951 "LT ArrayLen Runtime Dim"
         asserterror Error('V:[%1]', ArrayLen(A2, D));
         Observer.ObserveError('repro d2');
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure ArrayLen_GlobalDim()
+    var
+        Observer: Codeunit "Probe Observer";
+        D: Integer;
+    begin
+        for D := -1 to 3 do
+            if (D >= 1) and (D <= 2) then
+                Observer.Observe('g2 d' + Format(D), Format(ArrayLen(G2, D)))
+            else begin
+                asserterror Observer.Observe('g2 d' + Format(D), Format(ArrayLen(G2, D)));
+                Observer.ObserveError('g2 d' + Format(D));
+            end;
+        D := 1;
+        Observer.Observe('g1 d1', Format(ArrayLen(G1, D)));
+        D := 2;
+        asserterror Observer.Observe('g1 d2', Format(ArrayLen(G1, D)));
+        Observer.ObserveError('g1 d2');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ArrayLen_OneDimParam_SmallerArgument()
+    var
+        Observer: Codeunit "Probe Observer";
+        Small: array[2] of Integer;
+        Large: array[5] of Integer;
+    begin
+        // a parameter declared array[3] takes the caller's array
+        Observer.Observe('var small d1', Format(LenOfOneDim(Small, 1)));
+        Observer.Observe('var large d1', Format(LenOfOneDim(Large, 1)));
+        Observer.Observe('value small d1', Format(LenOfOneDimValue(Small, 1)));
+        asserterror Observer.Observe('var small d2', Format(LenOfOneDim(Small, 2)));
+        Observer.ObserveError('var small d2');
+        asserterror Observer.Observe('value large d0', Format(LenOfOneDimValue(Large, 0)));
+        Observer.ObserveError('value large d0');
+        Observer.Finish();
+    end;
+
+    local procedure LenOfOneDim(var A: array[3] of Integer; Dim: Integer): Integer
+    begin
+        exit(ArrayLen(A, Dim));
+    end;
+
+    local procedure LenOfOneDimValue(A: array[3] of Integer; Dim: Integer): Integer
+    begin
+        exit(ArrayLen(A, Dim));
     end;
 
     local procedure LenParam(Dim: Integer): Integer
