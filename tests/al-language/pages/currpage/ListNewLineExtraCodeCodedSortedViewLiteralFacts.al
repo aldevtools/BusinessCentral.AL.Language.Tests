@@ -9744,7 +9744,7 @@ codeunit 66542 "LT NE0 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueRelatedNoRowFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
+    procedure NewLine_LaterSetValueSixConditionsRelatedNoRowFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE0 Opener";
     begin
@@ -9758,7 +9758,7 @@ codeunit 66542 "LT NE0 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueRelatedRowOfTheLineFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
+    procedure NewLine_LaterSetValueSixConditionsRelatedRowOfTheLineFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE0 Opener";
     begin
@@ -9774,7 +9774,7 @@ codeunit 66542 "LT NE0 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueRelatedRowInactiveFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
+    procedure NewLine_LaterSetValueSixConditionsRelatedRowInactiveFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE0 Opener";
     begin
@@ -9789,7 +9789,7 @@ codeunit 66542 "LT NE0 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueRelatedRowOfOtherLineFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
+    procedure NewLine_LaterSetValueSixConditionsRelatedRowOfOtherLineFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE0 Opener";
     begin
@@ -9805,7 +9805,7 @@ codeunit 66542 "LT NE0 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueRelatedRowOfTheLineInOtherCaseFieldWithCodeBesideAnEditableLiteral_KeepsTypedValue()
+    procedure NewLine_LaterSetValueSixConditionsRelatedRowOfTheLineInOtherCaseFieldWithCodeBesideAnEditableLiteral_KeepsTypedValue()
     var
         Opener: Codeunit "LT NE0 Opener";
     begin
@@ -9821,7 +9821,7 @@ codeunit 66542 "LT NE0 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueRelatedRowOfTheLineStartsWithTypedFieldWithCodeBesideAnEditableLiteral_KeepsTypedValue()
+    procedure NewLine_LaterSetValueSixConditionsRelatedRowOfTheLineStartsWithTypedFieldWithCodeBesideAnEditableLiteral_KeepsTypedValue()
     var
         Opener: Codeunit "LT NE0 Opener";
     begin
@@ -9837,7 +9837,7 @@ codeunit 66542 "LT NE0 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueRelatedRowInOtherSlotFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
+    procedure NewLine_LaterSetValueSixConditionsRelatedRowInOtherSlotFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE0 Opener";
     begin
@@ -9853,7 +9853,7 @@ codeunit 66542 "LT NE0 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LaterSetValueRelatedRowBlockedFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
+    procedure NewLine_LaterSetValueSixConditionsRelatedRowBlockedFieldWithCodeBesideAnEditableLiteral_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NE0 Opener";
     begin
