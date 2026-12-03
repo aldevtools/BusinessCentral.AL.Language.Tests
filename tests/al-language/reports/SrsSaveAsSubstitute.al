@@ -1,11 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); self-contained reports 99588-99594, codeunits 99595-99597
-// Probe: observe probe (al-runner issue 10221, 2026-12-03); standalone app first on local BC 27.5, 28.5 and 29.0; every literal asserted below is what the BC service tier produced.
-// Facts: which static report calls raise SubstituteReport (Reporting Triggers) and ReportManagement's OnAfterSubstituteReport, with which RunMode,
-//   and which report runs after a subscriber sets NewReportId: Report.SaveAs by number as Xml (with and without parameters), Pdf, Word, Excel and
-//   Html, of reports with no layout, an RDLC, a Word and an Excel layout and processing-only reports; the variable SaveAs; Report.Print of a
-//   processing-only report with UseSystemPrinter; Report.Execute of a report with no layout. OnDocumentReady after an Xml dataset.
+// Probe: observe probe (al-runner issue 10221, 2026-12-03): a standalone app first, then this file, on local BC 27.5, 28.5 and 29.0;
+//   every literal asserted below is what the BC service tier produced. Corpus CI confirms it.
+// Facts: a static report call (by number) raises SubstituteReport (codeunit "Reporting Triggers") and ReportManagement's OnAfterSubstituteReport
+//   for every layout kind: Report.SaveAs as Xml (with and without request parameters), Pdf, Word, Excel and Html, of reports with no layout,
+//   an RDLC, a Word and an Excel layout and of processing-only reports (RunMode SaveAs), Report.Print of a processing-only report with
+//   UseSystemPrinter (RunMode Print) and Report.Execute (RunMode Execute). OnAfterSubstituteReport runs first; a NewReportId it sets is the
+//   input of the SubstituteReport subscriber. After a swap the target report runs instead of the source (its own triggers, its dataset, its
+//   layout errors). The variable SaveAs raises no SubstituteReport. OnDocumentReady follows a dataset or a rendered document; a call that
+//   fails (no valid layout, format not supported by the layout, processing-only) returns false with the error as last error and raises none.
 //   Related pins: reports/Y14ReportSubstitute.al, events/platform-triggers/PeVTests.al, events/platform-triggers/ReportEventsMoreCallForms.al.
 // BC versions: 27, 28, 29
 
