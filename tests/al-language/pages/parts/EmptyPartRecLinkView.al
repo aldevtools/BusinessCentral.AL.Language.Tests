@@ -2120,7 +2120,7 @@ codeunit 76194 "PG EPV Tests"
         CardPage: Page "PG EPV Card ViewNonKey";
     begin
         Initialize();
-        Head.Get('A');
+        Head.Get('B');
         Head.SetRecFilter();
         CardPage.SetTableView(Head);
         CardPage.SetRecord(Head);
@@ -2129,7 +2129,7 @@ codeunit 76194 "PG EPV Tests"
         Card.ReadBox.Invoke();
         Card.Close();
         Observer.Observe('proc', Log.ProcLog());
-        Observer.Expect('proc', 'proc=A/0/false/');
+        Observer.Expect('proc', 'proc=B/0/false/');
         Observer.Verify();
     end;
 
@@ -2142,7 +2142,7 @@ codeunit 76194 "PG EPV Tests"
         CardPage: Page "PG EPV Card ViewNonKey";
     begin
         Initialize();
-        Head.Get('A');
+        Head.Get('B');
         Head.SetRecFilter();
         CardPage.SetTableView(Head);
         CardPage.SetRecord(Head);
@@ -2151,7 +2151,7 @@ codeunit 76194 "PG EPV Tests"
         Card.Box.ReadRec.Invoke();
         Card.Close();
         Observer.Observe('action', Log.ActionLog());
-        Observer.Expect('action', 'act=A/0/false/');
+        Observer.Expect('action', 'act=B/0/false/');
         Observer.Verify();
     end;
 
