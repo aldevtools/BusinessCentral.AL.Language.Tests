@@ -24,11 +24,11 @@
 //     U+1F600 + 'abcd' becomes U+1F600 + 'a' (units 55357,56832,97), StrLen 3 each. Probe Observer writes each surrogate code
 //     unit as the text \uXXXX, so those values are asserted in that form.
 //   - Under 1031 (no unit for these Labels) and 1033 every Label returns its source text.
-//   - The language cell (LabelGen_SecondTranslationFile) read 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031 and 1033 while its Label
-//     was in this app with a de-DE file here; its Label now lives in AL Language XApp C, so this app ships no de-DE file, and the
-//     cell is an observe round again until CI has measured it there.
-//   The other 23 cells are asserted on every version, with no version guard. The 1033 UTF-16 units of the two counting cells were
-//   cut off in the CI log; they are the source texts' units, which the 1031 cells read in full.
+//   - The language cell (LabelGen_SecondTranslationFile): its Label lives in AL Language XApp C, with that app's da-DK and de-DE
+//     units, so this app ships no de-DE file. It reads 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031 and 1033: the de-DE target is
+//     cut to MaxLength too.
+//   All 24 cells are asserted on every version, with no version guard. The 1033 UTF-16 units of the two counting cells were cut off
+//   in the CI log; they are the source texts' units, which the 1031 cells read in full.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table with a global Label (unit without maxwidth), a Label with a non-BMP target, and a procedure with a local Label.
@@ -784,6 +784,9 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'second_language', 24, false);
-        Observer.Finish();
+        Observer.Expect('l1030_second_language', 'Abc|3');
+        Observer.Expect('l1031_second_language', 'Ghi|3');
+        Observer.Expect('l1033_second_language', 'Lg|2');
+        Observer.Verify();
     end;
 }
