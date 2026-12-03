@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 56330..56335 (LT XHC Line, LT XHC Other, LT XHC Log, LT XHC Mgt,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 56330..56331 and 50317..50320 (LT XHC Line, LT XHC Other, LT XHC Log, LT XHC Mgt,
 //   LT XHC Subs, LT XHC Steps Tests)
 // local object: the field triggers, table triggers, table procedure and subscriber that read xRec are what is under test.
 // Probe (al-runner pull request 10203, review round 1; al-runner issue 6924): what whole-record writes and inner-trigger work do to Rec
@@ -178,7 +178,7 @@ table 56331 "LT XHC Other"
     }
 }
 
-codeunit 56332 "LT XHC Log"
+codeunit 50317 "LT XHC Log"
 {
     SingleInstance = true;
 
@@ -215,7 +215,7 @@ codeunit 56332 "LT XHC Log"
     end;
 }
 
-codeunit 56333 "LT XHC Mgt"
+codeunit 50318 "LT XHC Mgt"
 {
     procedure ValidateRef(var Line: Record "LT XHC Line")
     begin
@@ -224,7 +224,7 @@ codeunit 56333 "LT XHC Mgt"
     end;
 }
 
-codeunit 56334 "LT XHC Subs"
+codeunit 50319 "LT XHC Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT XHC Line", 'OnBeforeUpdateCost', '', false, false)]
     local procedure OnBeforeUpdateCost(var Line: Record "LT XHC Line"; xLine: Record "LT XHC Line")
@@ -235,7 +235,7 @@ codeunit 56334 "LT XHC Subs"
     end;
 }
 
-codeunit 56335 "LT XHC Steps Tests"
+codeunit 50320 "LT XHC Steps Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 56320..56321, 56326 and 50312..50315 (LT XHB Row, LT XHB Row Ext, LT XHB Log, LT XHB Helper,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 56320..56321 and 50312..50316 (LT XHB Row, LT XHB Row Ext, LT XHB Log, LT XHB Helper,
 //   LT XHB Runner, LT XHB Subs, LT XHB Frames Tests)
 // local object: the field trigger, table procedures, table extension procedure, codeunits and subscribers that read xRec are what is
 //   under test.
@@ -230,7 +230,7 @@ codeunit 50315 "LT XHB Subs"
     end;
 }
 
-codeunit 56326 "LT XHB Frames Tests"
+codeunit 50316 "LT XHB Frames Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
