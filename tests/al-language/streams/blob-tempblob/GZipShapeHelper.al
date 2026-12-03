@@ -8,7 +8,7 @@
 //   (75336) and the DotNet tests GZipDotNetHeaderShapes.al (95302, tests/al-language-onprem-dotnet: GZipStream.CopyTo(OutStream, 4096)).
 //   Both test codeunits run the same shape families. It reuses GZip Wrap Helper (75308). The facts below cover all three files.
 // Shape: a byte stream built from a shape name (see GZipShapeHelper.al: hex bytes, a plain header, a..z text, gzip members with a chosen
-//   method byte, flag byte and an optional header CRC 00 00), decompressed into the OutStream of a Temp Blob inside a TryFunction (one test
+//   method byte, flag byte and an optional header CRC: 00 00 or two given bytes), decompressed into the OutStream of a Temp Blob inside a TryFunction (one test
 //   under asserterror); the Temp Blob is read afterwards. "error" below is "A call to System.IO.Compression.GZipStream.CopyTo failed with this
 //   message: The archive entry was compressed using an unsupported compression method." (DotNetInvoke:InvalidData).
 // Facts: Data Compression GZipDecompress and GZipStream.CopyTo(OutStream, 4096) give the same result for every shape; asserterror and a
@@ -26,6 +26,23 @@
 //     ok with the member's bytes. 4 to 9 bytes that start 1F 8B: ok when they are a valid header prefix (1F 8B 08 00 + zeros, 1F 8B 08 02),
 //     error with the member's bytes when the method is 99 (1F 8B 63 00 ...), the flags are reserved (1F 8B 08 E0 ..., 0x20, 0x40, 0x80), or
 //     1F 8B 63 is followed by 100 bytes.
+//   - Neighbors (second round): every header the cells above do not cover raises the same error in the first call of its member, so the
+//     bytes of the members before it are kept and nothing of the member itself:
+//     - Flag bytes with two reserved bits (60, A0, C0) or a reserved bit with another flag (22, 42, 82 with FHCRC; 30; 24; A2; 22 with its
+//       correct header CRC 81 1F): error with nothing written as member 1 (49 and 200038 bytes), error with 13 bytes after a 13-byte member,
+//       all 200000 bytes after a 200038-byte member.
+//     - FHCRC after flag byte 02: the correct header CRC (1D 26) decodes (100, 200000 bytes; as member 2: 13, 200000 bytes). Any other
+//       value (12 34, FF FF, the swapped 26 1D, 1D 00) is an error with the bytes of the members before it (0, 13, 26, 200000).
+//       FHCRC after FEXTRA, FNAME or FCOMMENT (flag bytes 06, 0A, 12, empty member): 00 00 is an error, the correct CRC decodes; the same as
+//       member 2 after a 13-byte member (error with 13 bytes / ok with 13 bytes).
+//     - Method bytes 00, 07, 09 and 63 (99) as member 1: error, nothing written (49 and 200038 bytes). Methods 00, 07, 09 in a later member:
+//       error with the bytes before it (13, 26, 200000), also when that member has data.
+//     - A 4 to 8 byte tail after a 13-byte member with method 00, 07 or 09 or flag byte 60, A0, C0 or 22: error with 13 bytes.
+//     - Short streams: 00, 1F 8B 07, 1F 8B 00, 1F 8B 09: ok, empty. 1F 8B 41 00, 1F 8B 07 00, 1F 8B 00 00, 1F 8B 09 00, 1F 8B 08 60,
+//       1F 8B 08 A0, 1F 8B 08 C0, 1F 8B 08 22: error, nothing written.
+//     - Two faults: the first one decides. A flag 60, method 07 or wrong-CRC member 1 followed by a bad tail or a bad member: error with
+//       nothing written; the same after a valid member: error with that member's bytes (13 or 200000). A member 1 with the correct CRC
+//       decodes and a measured error in member 2 then keeps its 13 bytes.
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 75335 "GZip Shape Helper"
@@ -36,7 +53,8 @@ codeunit 75335 "GZip Shape Helper"
     //   hdr           a plain 10-byte gzip header: 1F 8B 08 00 00 00 00 00 00 00
     //   pat<N>        N bytes of a..z text (GZip Wrap Helper.PatternBlob); they count as plain data
     //   <src>         a gzip member with a plain header (method 08, flags 00) and the right trailer
-    //   g<MM><FF>[h]:<src>  the same member with method byte MM and flag byte FF (hex); h adds a header CRC of 00 00 after the header
+    //   g<MM><FF>[h[<CCCC>]]:<src>  the same member with method byte MM and flag byte FF (hex); h adds a header CRC after the header:
+    //                 00 00, or the two bytes CCCC (hex, in stream order) when given
     // <src>: empty (deflate 03 00, trailer 8 zero bytes), v<N> (the deflate data GZipCompress writes for N pattern bytes), big (200000
     // pattern bytes in stored blocks of 65535 bytes, so the member is longer than 131072 bytes). The plain data of v<N> and big count as
     // plain data; Plain is the plain data of all parts in order.
@@ -80,7 +98,7 @@ codeunit 75335 "GZip Shape Helper"
         CopyStream(OutS, InS);
     end;
 
-    local procedure Member(Method: Integer; Flags: Integer; HeaderCrc: Boolean; Src: Text; var OutS: OutStream; var PlainOut: OutStream)
+    local procedure Member(Method: Integer; Flags: Integer; HeaderCrc: Text; Src: Text; var OutS: OutStream; var PlainOut: OutStream)
     var
         Plain: Codeunit "Temp Blob";
         Packed: Codeunit "Temp Blob";
@@ -120,8 +138,8 @@ codeunit 75335 "GZip Shape Helper"
         PutByte(Flags, OutS);
         for i := 1 to 6 do
             PutByte(0, OutS);
-        if HeaderCrc then
-            PutHex('0000', OutS);
+        if HeaderCrc <> '' then
+            PutHex(HeaderCrc, OutS);
         CopyAll(Deflate, OutS);
         for i := 1 to 8 do
             PutByte(Trailer.Get(i), OutS);
@@ -135,6 +153,7 @@ codeunit 75335 "GZip Shape Helper"
         PlainOut: OutStream;
         Part: Text;
         Head: Text;
+        HeaderCrc: Text;
         N: Integer;
     begin
         Clear(Packed);
@@ -158,10 +177,15 @@ codeunit 75335 "GZip Shape Helper"
                 Part.StartsWith('g') and (StrPos(Part, ':') > 0):
                     begin
                         Head := CopyStr(Part, 2, StrPos(Part, ':') - 2);
-                        Member(HexValue(CopyStr(Head, 1, 2)), HexValue(CopyStr(Head, 3, 2)), StrLen(Head) = 5, CopyStr(Part, StrPos(Part, ':') + 1), OutS, PlainOut);
+                        HeaderCrc := '';
+                        if StrLen(Head) = 5 then
+                            HeaderCrc := '0000';
+                        if StrLen(Head) = 9 then
+                            HeaderCrc := CopyStr(Head, 6, 4);
+                        Member(HexValue(CopyStr(Head, 1, 2)), HexValue(CopyStr(Head, 3, 2)), HeaderCrc, CopyStr(Part, StrPos(Part, ':') + 1), OutS, PlainOut);
                     end;
                 else
-                    Member(8, 0, false, Part, OutS, PlainOut);
+                    Member(8, 0, '', Part, OutS, PlainOut);
             end;
     end;
 
@@ -247,6 +271,42 @@ codeunit 75335 "GZip Shape Helper"
                 exit('v13+v13,v13+v13+g08E0:empty,v13+v13+g0802h:empty,v13+v13+g6300:empty,v13+g08E0:empty+v13,v13+hdr+hex:FF');
             'BigThenMember2':
                 exit('big+empty,big+g08E0:empty,big+g0802h:empty,big+hdr+hex:FF,big+hex:1F8B6300,big+hex:1F8B08E0,big+hex:1F8B0800');
+            'FirstTwoReserved':
+                exit('g0860:v100,g08A0:v100,g08C0:v100,g0860:big,g08A0:big,g08C0:big');
+            'FirstReservedPlus':
+                exit('g0822h:v100,g0842h:v100,g0882h:v100,g0830:v100,g0824:v100,g08A2h:v100');
+            'FirstReservedPlusMore':
+                exit('g0822h811F:v100,g0822h:big,g0830:big');
+            'Member2TwoReserved':
+                exit('v13+g0860:empty,v13+g08A0:empty,v13+g08C0:empty,v13+g0822h:empty,v13+g0842h:empty,v13+g0882h:empty');
+            'Member2ReservedPlus':
+                exit('v13+g0830:empty,v13+g0824:empty,v13+g08A2h:empty,big+g0860:empty,big+g0822h:empty');
+            'HeaderCrcValue':
+                exit('g0802h1D26:v100,g0802h1234:v100,g0802hFFFF:v100,g0802h261D:v100,g0802h1D00:v100,g0802h1D26:big,g0802h1234:big');
+            'HeaderCrcMember2':
+                exit('v13+g0802h1D26:empty,v13+g0802h1234:empty,v13+g0802h261D:empty,big+g0802h1D26:empty,big+g0802h1234:empty,v13+v13+g0802h1234:empty');
+            'HeaderCrcOtherFlags':
+                exit('hex:1F8B08060000000000000200414200000300000000000000000000,hex:1F8B08060000000000000200414227410300000000000000000000,hex:1F8B080A00000000000041000000030000000000000000000000,hex:1F8B080A000000000000410017B2030000000000000000000000,hex:1F8B081200000000000041000000030000000000000000000000,hex:1F8B081200000000000041007E52030000000000000000000000');
+            'HeaderCrcOtherFlagsTail':
+                exit('v13+hex:1F8B08060000000000000200414200000300000000000000000000,v13+hex:1F8B08060000000000000200414227410300000000000000000000,v13+hex:1F8B080A00000000000041000000030000000000000000000000,v13+hex:1F8B080A000000000000410017B2030000000000000000000000,v13+hex:1F8B081200000000000041000000030000000000000000000000,v13+hex:1F8B081200000000000041007E52030000000000000000000000');
+            'FirstMethod':
+                exit('g0000:v100,g0700:v100,g0900:v100,g6300:v100,g0000:big,g0700:big,g0900:big');
+            'TailMethod':
+                exit('v13+g0000:empty,v13+g0700:empty,v13+g0900:empty,big+g0700:empty,v13+v13+g0900:empty,v13+g0000:v13,v13+g0700:v13');
+            'TailShortMethod':
+                exit('v13+hex:1F8B0000,v13+hex:1F8B0700,v13+hex:1F8B0900,v13+hex:1F8B07000000');
+            'TailShortFlags':
+                exit('v13+hex:1F8B0860,v13+hex:1F8B08A0,v13+hex:1F8B08C0,v13+hex:1F8B0822,v13+hex:1F8B086000000000');
+            'ShortOtherMethod':
+                exit('hex:00,hex:1F8B07,hex:1F8B00,hex:1F8B09,hex:1F8B4100,hex:1F8B0700');
+            'ShortOtherFlags':
+                exit('hex:1F8B0000,hex:1F8B0900,hex:1F8B0860,hex:1F8B08A0,hex:1F8B08C0,hex:1F8B0822');
+            'DoubleFaultFirst':
+                exit('g0860:empty+hex:1F8B6300,g0860:empty+g0820:empty,g0860:v13+hex:1F8B63+pat100,g0700:empty+hex:1F8B6300,g0802h1234:empty+g08E0:empty');
+            'DoubleFaultLater':
+                exit('v13+g0860:empty+hex:1F8B6300,v13+g0700:empty+g0820:empty,v13+g0802h1234:empty+hdr+hex:FF,big+g0860:empty+hex:1F8B6300');
+            'LaterAfterUnmeasured':
+                exit('g0860:v13+g0820:empty,g0700:v13+g08E0:empty,g0802h1D26:v13+g0820:empty,g0802h1D26:v13+hex:1F8B6300,g0822h:v13+g6300:empty,v13+g0860:empty+v13+g0820:empty,v13+g0802h1D26:v13+g0802h:empty,v13+g0802h1D26:v13');
         end;
         Error('unknown family %1', Name);
     end;
