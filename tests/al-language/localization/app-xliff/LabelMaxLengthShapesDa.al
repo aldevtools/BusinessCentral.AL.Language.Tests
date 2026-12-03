@@ -104,6 +104,16 @@ codeunit 75833 "LOC LabelMax Tests"
 {
     Subtype = Test;
 
+    // Each test starts in English with an empty table, so a test that failed before it restored the language cannot leave the next
+    // one in Danish.
+    local procedure Initialize()
+    var
+        Row: Record "LOC LabelMax Row";
+    begin
+        GlobalLanguage(1033);
+        Row.DeleteAll();
+    end;
+
     local procedure Prefix(Language: Integer): Text
     begin
         exit('l' + Format(Language) + '_');
@@ -145,6 +155,7 @@ codeunit 75833 "LOC LabelMax Tests"
         Language: Integer;
         Lang: List of [Integer];
     begin
+        Initialize();
         Original := GlobalLanguage();
         Languages(Lang);
         foreach Language in Lang do begin
@@ -166,6 +177,7 @@ codeunit 75833 "LOC LabelMax Tests"
         Language: Integer;
         Lang: List of [Integer];
     begin
+        Initialize();
         Original := GlobalLanguage();
         Languages(Lang);
         foreach Language in Lang do begin
@@ -187,6 +199,7 @@ codeunit 75833 "LOC LabelMax Tests"
         Language: Integer;
         Lang: List of [Integer];
     begin
+        Initialize();
         Original := GlobalLanguage();
         Languages(Lang);
         foreach Language in Lang do begin
@@ -208,6 +221,7 @@ codeunit 75833 "LOC LabelMax Tests"
         Language: Integer;
         Lang: List of [Integer];
     begin
+        Initialize();
         Original := GlobalLanguage();
         Languages(Lang);
         foreach Language in Lang do begin
@@ -229,6 +243,7 @@ codeunit 75833 "LOC LabelMax Tests"
         Language: Integer;
         Lang: List of [Integer];
     begin
+        Initialize();
         Original := GlobalLanguage();
         Languages(Lang);
         foreach Language in Lang do begin
@@ -250,6 +265,7 @@ codeunit 75833 "LOC LabelMax Tests"
         Language: Integer;
         Lang: List of [Integer];
     begin
+        Initialize();
         Original := GlobalLanguage();
         Languages(Lang);
         foreach Language in Lang do begin
@@ -271,6 +287,7 @@ codeunit 75833 "LOC LabelMax Tests"
         Language: Integer;
         Lang: List of [Integer];
     begin
+        Initialize();
         Original := GlobalLanguage();
         Languages(Lang);
         foreach Language in Lang do begin
