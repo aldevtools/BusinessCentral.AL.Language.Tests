@@ -108,13 +108,33 @@ codeunit 80271 "LT CS Mode 06"
 {
     Subtype = Test;
 
+    // A Company inserted in the After event: the copy ends with the server's rolled-back transaction error.
     [Test]
     procedure After_InsertsAnotherCompany()
     var
         Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "LT CS Mode Steps";
+        Helper: Codeunit "LT CS Helper";
+        Subs: Codeunit "LT CS Mode Subs";
+        Company: Record Company;
+        Copied: Boolean;
     begin
-        Steps.CopyWith(Observer, 6, '', 'nested');
+        Helper.DropCompany('LT CS M6 Src');
+        Helper.DropCompany('LT CS M6 Dst');
+        Helper.DropCompany('LT CS Nested');
+        Helper.MakeSource('LT CS M6 Src');
+        Commit();
+        Subs.SetModes('', 'nested');
+        BindSubscription(Subs);
+        asserterror Copied := Helper.CopyIt('LT CS M6 Src', 'LT CS M6 Dst');
+        UnbindSubscription(Subs);
+        Observer.ObserveError('copy');
+        Observer.Observe('log', Subs.GetLog());
+        Observer.Observe('destination exists', Format(Company.Get('LT CS M6 Dst')));
+        Observer.Observe('nested exists', Format(Company.Get('LT CS Nested')));
+        Helper.DropCompany('LT CS M6 Src');
+        Helper.DropCompany('LT CS M6 Dst');
+        Helper.DropCompany('LT CS Nested');
+        Commit();
         Observer.Verify();
     end;
 }
