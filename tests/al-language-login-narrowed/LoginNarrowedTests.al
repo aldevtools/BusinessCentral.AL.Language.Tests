@@ -5,8 +5,11 @@
 //   - Held login state: the login fills "LN Hold"; a Disabled codeunit, a Codeunit-isolation codeunit and a Function-isolation
 //     codeunit each change it, and a later Disabled codeunit reads it. SingleInstance values (also JSON trees changed through a
 //     returned JsonObject/JsonArray and through JsonToken.AsArray, and the temporary Record) keep every change for every later
-//     test and codeunit; test isolation does not roll them back. The IsolatedStorage key set by a test reads back the login's
-//     value in the next test (rolled back at the end of the test in every isolation mode).
+//     test and codeunit; test isolation does not roll them back. The IsolatedStorage key set by a test keeps its value for the
+//     later tests of the same codeunit and reads back the login's value in the next codeunit: the CI route runs every codeunit
+//     through "Test Runner - Isol. Codeunit" (130450, page 130455), whatever its RequiredTestIsolation, so the write is rolled
+//     back at the end of the codeunit (also in the Disabled and Function codeunits here). A test that fails rolls its own write
+//     back at once (the observe run, where every test fails, read the login's value in every next test).
 //   - Failing setup ask (GetDatabaseTableTriggerSetup raises, code Dialog): a RecordRef Insert, Insert(true) and an Insert whose
 //     return value is used raise the subscriber's error the same as a statement Insert. Modify, Delete and Rename as the first
 //     write ask and raise the same error. After a failed ask the table is not asked again in the session: a later Insert
@@ -22,7 +25,8 @@
 //     that raises raises at every Insert. A mask of 15 gives no OnGlobalInsert in this job, with a failed setup ask (Ev G) and with
 //     a working one (Ev G2, the control). An Insert inside an ask into
 //     a table whose setup turns OnDatabaseInsert on: no ask and no event then; its later Insert asks and raises the event.
-// Measured on BC 27.5, 28.5 and 29.0 (standalone app, local observe), 2026-12-03.
+// Measured on BC 27.5, 28.5 and 29.0 (standalone app, local observe), 2026-12-03; the IsolatedStorage values of H2_ReadAfter and
+// H3_ReadAfter measured with passing tests on the CI route (corpus PR CI, three legs, and a local standalone leg).
 // BC versions: 27 - 29
 
 codeunit 80466 "LN H0 Read"
@@ -151,7 +155,7 @@ codeunit 80468 "LN H2 Change Codeunit"
         Observer.Expect('list', 'login;w1;w2;');
         Observer.Expect('dict', 'login=1;w1=2;w2=3;');
         Observer.Expect('temp rows', '1:login;2:w1;3:w2;');
-        Observer.Expect('isolated', 'login');
+        Observer.Expect('isolated', 'w2');
         Observer.Verify();
     end;
 }
@@ -215,7 +219,7 @@ codeunit 80469 "LN H3 Change Function"
         Observer.Expect('list', 'login;w1;w2;w3;');
         Observer.Expect('dict', 'login=1;w1=2;w2=3;w3=4;');
         Observer.Expect('temp rows', '1:login;2:w1;3:w2;4:w3;');
-        Observer.Expect('isolated', 'login');
+        Observer.Expect('isolated', 'w3');
         Observer.Verify();
     end;
 }
