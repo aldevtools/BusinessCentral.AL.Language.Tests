@@ -854,7 +854,12 @@ codeunit 78861 "LT AI List Navigation Order"
         Log: Codeunit "LT AI Log Mgt";
         P: TestPage "LT AI List Pos";
     begin
+        // The reads of an open that is not the first one of the page in the session start with a find (F:), as after the tests above: open it once first.
         Log.Seed(6);
+        Log.SetStartKey('R1004');
+        P.OpenView();
+        Log.SetStartKey('');
+        P.Close();
         Log.SetStartKey('R1006');
         Log.Clear();
         P.OpenView();
@@ -874,7 +879,12 @@ codeunit 78861 "LT AI List Navigation Order"
         Log: Codeunit "LT AI Log Mgt";
         P: TestPage "LT AI List Pos";
     begin
+        // The reads of an open that is not the first one of the page in the session start with a find (F:), as after the tests above: open it once first.
         Log.Seed(6);
+        Log.SetStartKey('R1004');
+        P.OpenView();
+        Log.SetStartKey('');
+        P.Close();
         Log.SetStartKey('R1005');
         Log.Clear();
         P.OpenView();
@@ -1332,6 +1342,84 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Expect('next', 'Yes');
         Observer.Expect('next_no', 'R1004');
         Observer.Expect('next_log', 'R:R1004;R:R1004;C:R1004');
+        Observer.Verify();
+    end;
+
+    // Writer WD (al-runner issue 9957): First after the open of PageRun_RecordOnThirtiethOfSixty_Nav (60 rows, run on R1030: a full
+    // first window below it, and the read back stops at R1010 with rows above it unread), by Page.Run(Page, Row) under a PageHandler
+    // and by a Page variable's SetRecord and Run behind TestPage.Trap (the route of the issue's repro). First reads the row it
+    // stands on and the top row it holds, and steps up with OnNextRecord(-1), reading each row, until that answers 0; it then stands
+    // on R1001, the row it read last, and closing reads nothing.
+    // The first line of each test of writer WD: no rows in the row table, an empty log and no start key. The tests before it seed
+    // what they read themselves (Log.Seed) and do not call it.
+    local procedure Initialize()
+    var
+        Row: Record "ALT Shape 26";
+        Log: Codeunit "LT AI Log Mgt";
+    begin
+        Row.DeleteAll();
+        Log.Clear();
+        Log.SetStartKey('');
+    end;
+
+    [PageHandler]
+    procedure RunFirstHandler(var P: TestPage "LT AI List")
+    var
+        Log: Codeunit "LT AI Log Mgt";
+    begin
+        Log.Clear();
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first_log', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+    end;
+
+    [Test]
+    [HandlerFunctions('RunFirstHandler')]
+    procedure PageRun_RecordOnThirtiethOfSixty_First_StepsUpToTheFirstRow()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+    begin
+        Initialize();
+        Log.Seed(60);
+        Log.Clear();
+        Row.Get('R1030');
+        Page.Run(Page::"LT AI List", Row);
+        Observer.Observe('after', Log.Dump());
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', 'R:R1030;R:R1010;N:-1=-1;R:R1009;N:-1=-1;R:R1008;N:-1=-1;R:R1007;N:-1=-1;R:R1006;N:-1=-1;R:R1005;N:-1=-1;R:R1004;N:-1=-1;R:R1003;N:-1=-1;R:R1002;N:-1=-1;R:R1001;N:-1=0');
+        Observer.Expect('current', 'R1001');
+        Observer.Expect('after', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageVarTrap_RecordOnThirtiethOfSixty_First_StepsUpToTheFirstRow()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        ListPage: Page "LT AI List";
+        P: TestPage "LT AI List";
+    begin
+        Initialize();
+        Log.Seed(60);
+        Log.Clear();
+        Row.Get('R1030');
+        ListPage.SetRecord(Row);
+        P.Trap();
+        ListPage.Run();
+        Log.Clear();
+        Observer.Observe('first', Format(P.First()));
+        Observer.Observe('first_log', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        Log.Clear();
+        P.Close();
+        Observer.Observe('close', Log.Dump());
+        Observer.Expect('first', 'Yes');
+        Observer.Expect('first_log', 'R:R1030;R:R1010;N:-1=-1;R:R1009;N:-1=-1;R:R1008;N:-1=-1;R:R1007;N:-1=-1;R:R1006;N:-1=-1;R:R1005;N:-1=-1;R:R1004;N:-1=-1;R:R1003;N:-1=-1;R:R1002;N:-1=-1;R:R1001;N:-1=0');
+        Observer.Expect('current', 'R1001');
+        Observer.Expect('close', '');
         Observer.Verify();
     end;
 }

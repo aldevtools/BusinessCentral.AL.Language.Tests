@@ -41,7 +41,7 @@ See [StefanMaron/MsDyn365Bc.On.Linux](https://github.com/StefanMaron/MsDyn365Bc.
 
 ## Test Areas
 
-Test apps: `tests/al-language` (target `Cloud`, where almost every test goes), `tests/al-language-onprem` and `tests/al-language-onprem-dotnet` (target `OnPrem`), and `tests/al-language-isolation-probe` (run only by the Windows nightly). `tests/al-language-internals-fixture` is a helper app the tests depend on. Each app's `app.json` lists its object id ranges. Files the compiler must reject are in `tests/must-not-compile`.
+Test apps: `tests/al-language` (target `Cloud`, where almost every test goes), `tests/al-language-onprem` and `tests/al-language-onprem-dotnet` (target `OnPrem`), `tests/al-language-isolation-probe` (run only by the Windows nightly), and `tests/al-language-install-session` (the install-session probe, in its own CI job so that the main app holds no global subscriber that reads a System Application table). `tests/al-language-internals-fixture` is a helper app the tests depend on. Each app's `app.json` lists its object id ranges. Files the compiler must reject are in `tests/must-not-compile`.
 
 | Area | Description |
 |------|-------------|
@@ -81,7 +81,7 @@ Working backlog: [AL Language Coverage Gaps](docs/al-language-coverage-gaps.md)
 
 ## Contributing
 
-CI on a pull request runs only the test codeunits the change can affect; every merge to master runs all of them. The rules are in [CONTRIBUTING.md, Test selection in CI](CONTRIBUTING.md#test-selection-in-ci).
+CI on a pull request runs only the test codeunits the change can affect; master runs all of them on a schedule, nominally four times a day (CONTRIBUTING.md, "Scheduled full runs"). The rules are in [CONTRIBUTING.md, Test selection in CI](CONTRIBUTING.md#test-selection-in-ci).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, including:
 

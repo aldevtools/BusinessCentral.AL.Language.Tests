@@ -42,8 +42,17 @@ codeunit 72033 "LT PnD Temp Variant"
         exit('isRecord=' + Format(V.IsRecord) + ' isRecordRef=' + Format(V.IsRecordRef));
     end;
 
+    // The rows of the real table, which the expected counts of a Record read back from a Variant leave out: none, whatever RealRecord_ToVariantForComparison left.
+    local procedure NoRealRows()
+    var
+        Real: Record "ALT Shape 01";
+    begin
+        Real.DeleteAll();
+    end;
+
     local procedure Seed(var Tmp: Record "ALT Shape 01" temporary)
     begin
+        NoRealRows();
         Tmp.DeleteAll();
         Tmp.Id := 1;
         Tmp.Name := 'a';
@@ -99,6 +108,7 @@ codeunit 72033 "LT PnD Temp Variant"
         Observer: Codeunit "Probe Observer";
         Tmp: Record "ALT Shape 01" temporary;
     begin
+        NoRealRows();
         Observer.Observe('viaRecRef', CountThroughRecRef(Tmp));
         Observer.Observe('viaRecord', CountThroughRecord(Tmp));
         Observer.Expect('viaRecRef', '0 temp=Yes');

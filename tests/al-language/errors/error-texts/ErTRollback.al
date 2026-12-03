@@ -45,6 +45,7 @@ codeunit 70069 "LT ErT Rollback"
         Log: Record "LT ErT Log";
     begin
         Log.DeleteAll();
+        Commit(); // an empty committed state: the asserterror rolls back to it
         asserterror InsertThenFail(1);
         Observer.ObserveError('insertFail');
         Observer.Observe('count', Format(Log.Count()));
@@ -61,6 +62,7 @@ codeunit 70069 "LT ErT Rollback"
         Log: Record "LT ErT Log";
     begin
         Log.DeleteAll();
+        Commit(); // an empty committed state: the asserterror rolls back to it
         Log.Id := 1;
         Log.Note := 'orig';
         Log.Insert();
@@ -84,6 +86,7 @@ codeunit 70069 "LT ErT Rollback"
         Log: Record "LT ErT Log";
     begin
         Log.DeleteAll();
+        Commit(); // an empty committed state: the asserterror rolls back to it
         Log.Id := 1;
         Log.Insert();
         Log.Id := 2;
@@ -104,6 +107,7 @@ codeunit 70069 "LT ErT Rollback"
         Log: Record "LT ErT Log";
     begin
         Log.DeleteAll();
+        Commit(); // an empty committed state: the asserterror rolls back to it
         Log.Id := 1;
         Log.Insert();
         asserterror InsertThenFail(2);
@@ -126,6 +130,7 @@ codeunit 70069 "LT ErT Rollback"
         Log: Record "LT ErT Log";
     begin
         Log.DeleteAll();
+        Commit(); // an empty committed state: the asserterror rolls back to it
         asserterror InsertThenFail(1);
         Observer.ObserveError('first');
         asserterror InsertThenFail(1);
