@@ -11,8 +11,10 @@
 // XmlNode, 4 XmlText, 5 XmlComment, 6 XmlCData, 7 XmlProcessingInstruction pi, 8 XmlAttribute x, 13 XmlText as XmlNode, 15 a document
 // with XmlDeclaration 1.0/utf-8 holding form 1, 16 the same with iso-8859-1, 21-24 attribute, comment, CDATA and processing instruction as
 // XmlNode, 25 form 2 as XmlNode, 31 a document with the processing instruction P before the root <a/>, 41-43 forms 15, 16 and 31 as XmlNode.
-//   Facts: the same rule as XmlWriteToStreamPairs.al holds for every third write: each write starts at the position the earlier writes
+//   Facts: the same rules as XmlWriteToStreamPairs.al hold for every third write: each write starts at the position the earlier writes
 //   left (BOM only at position 0), so three elements leave 39 bytes and the bytes of a longer earlier write stay behind a shorter one.
+//   A document with its own XmlDeclaration (forms 15, 16, 41, 42) writes its body at the end of the stream and leaves the position at
+//   that old end; a stopped write drops the whole value that holds U+0001 and, for such a document, its body.
 // BC versions: 27, 28, 29
 codeunit 77594 "XML WriteTo Triples"
 {

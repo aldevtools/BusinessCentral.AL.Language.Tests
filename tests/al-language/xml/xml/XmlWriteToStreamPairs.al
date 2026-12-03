@@ -13,12 +13,15 @@
 // XmlNode, 4 XmlText, 5 XmlComment, 6 XmlCData, 7 XmlProcessingInstruction pi, 8 XmlAttribute x, 13 XmlText as XmlNode, 15 a document
 // with XmlDeclaration 1.0/utf-8 holding form 1, 16 the same with iso-8859-1, 21-24 attribute, comment, CDATA and processing instruction as
 // XmlNode, 25 form 2 as XmlNode, 31 a document with the processing instruction P before the root <a/>, 41-43 forms 15, 16 and 31 as XmlNode.
-//   Facts: an XmlNode gives the same lengths and bytes as its direct type in every pair. Every U+0001 raises (code Argument) and keeps
-//   the bytes before the bad character (an attribute writes nothing). WriteTo writes at the stream position, with the UTF-8 BOM only
-//   when that position is 0, and then: an XmlAttribute (valid or stopped) leaves the position after its bytes; a document with its own
-//   XmlDeclaration (utf-8 or iso-8859-1, written with standalone="") leaves it after its declaration line, also when it stops later;
-//   every other form, valid or stopped, leaves the position where it was. So a stopped write leaves the same position as the valid write
-//   of its form; only its bytes are shorter.
+//   Facts: an XmlNode gives the same lengths and bytes as its direct type in every pair. Every U+0001 raises (code Argument). A stopped
+//   write drops the whole value that holds U+0001 (the text, comment, CDATA or PI data, or the attribute value; its valid start is not
+//   written either), and keeps what came before that value. WriteTo writes at the stream position, with the UTF-8 BOM only when that
+//   position is 0, and then: an XmlAttribute (valid or stopped) leaves the position after its bytes; a document with its own
+//   XmlDeclaration (utf-8 or iso-8859-1, written with standalone="") writes the declaration line at the position, then its body at the
+//   END of the stream, and leaves the position at that old end, so the position is after the declaration line only when the declaration
+//   reaches the end of the stream; when such a document stops, only its declaration line is written; every other form, valid or stopped,
+//   leaves the position where it was. So a stopped write leaves the same position as the valid write of its form, except for such a
+//   document, whose body goes to the stream end only when it is valid.
 // BC versions: 27, 28, 29
 codeunit 77593 "XML WriteTo Pairs"
 {

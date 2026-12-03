@@ -10,10 +10,12 @@
 //     element, an attribute in a namespace, the second attribute of a child, a level-2 element, a child in a declared document, after a
 //     text sibling, the root of a declared document, a namespaced root, an attribute added with Add), each into a fresh stream and into
 //     a stream that holds WriteText('abc'), with U+0001 and with a valid payload.
-//   Facts: every place raises NavNCLArgumentException (code Argument) and keeps the bytes before the bad character, at any depth, after a
-//   text sibling, in a namespaced element or attribute, and outside the processing instruction of a document that starts with one. An
-//   XmlNode of a document with a declaration writes standalone="" and, like the direct document, leaves the position after its declaration
-//   line; an XmlNode of a document that starts with a processing instruction behaves as that document.
+//   Facts: every place raises NavNCLArgumentException (code Argument) , at any depth, after a text sibling, in a namespaced element or
+//   attribute, and outside the processing instruction of a document that starts with one. It drops the whole value that holds U+0001
+//   (an attribute value, text, comment, CDATA or PI data: the bytes of its valid start are not written) and keeps what came before it;
+//   a document with a declaration keeps only its declaration line. An XmlNode of a document with a declaration writes standalone="" and,
+//   like the direct document, writes its body at the end of the stream and leaves the position at that old end; an XmlNode of a
+//   document that starts with a processing instruction behaves as that document.
 // BC versions: 27, 28, 29
 codeunit 77596 "XML WriteTo Bad Char Places"
 {
