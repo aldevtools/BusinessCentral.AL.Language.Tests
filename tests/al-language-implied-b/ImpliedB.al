@@ -15,3 +15,19 @@ codeunit 62755 "IA B Sub"
         Log += 'B;';
     end;
 }
+
+// Subscribers of al-runner issue 10149 (order of one event's subscribers against Base Application's own subscriber):
+//   Item Tracking Doc. Management.OnAfterTableSignFactor (Base Application's Asm. Item Tracking Mgt. sets Sign
+//   to -1 for Posted Assembly Line), the
+//   OnAfterInsertEvent of table Warehouse Employee (Base Application's WhseEmplLocationBuffer clears its filter text), and
+//   the event OnPong of fixture A. Each subscriber appends its key to the filter text of the SingleInstance codeunit
+//   WhseEmplLocationBuffer (Base Application) or to the Log parameter, so the test reads the order.
+
+codeunit 62758 "IA B Order Sub"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"IA A Pub", 'OnPong', '', false, false)]
+    local procedure OnPong(var Log: Text)
+    begin
+        Log += 'B;';
+    end;
+}

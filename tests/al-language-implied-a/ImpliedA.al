@@ -21,4 +21,19 @@ codeunit 62752 "IA A Pub"
     local procedure OnPing(var Log: Text)
     begin
     end;
+
+    // al-runner issue 10149: a second event of a corpus app, subscribed by B (no `application`), E2a and E (form E) and H4
+    // (declares Base Application).
+    procedure Pong(): Text
+    var
+        Log: Text;
+    begin
+        OnPong(Log);
+        exit(Log);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPong(var Log: Text)
+    begin
+    end;
 }

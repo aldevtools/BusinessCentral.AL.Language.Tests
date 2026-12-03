@@ -916,6 +916,8 @@ jobs:
         tests/al-language-implied-e8
         tests/al-language-implied-e2a
         tests/al-language-implied-e2b
+        tests/al-language-implied-h4
+        tests/al-language-implied-p4
       test_app_dirs:        "tests/al-language-implied-app"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-implied-app'] || '62820..62829' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}

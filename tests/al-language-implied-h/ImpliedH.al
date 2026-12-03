@@ -14,3 +14,29 @@ codeunit 62796 "IA H Lib"
         exit('H');
     end;
 }
+
+// Subscribers of al-runner issue 10149 (order of one event's subscribers against Base Application's own subscriber):
+//   Item Tracking Doc. Management.OnAfterTableSignFactor (Base Application's Asm. Item Tracking Mgt. sets Sign
+//   to -1 for Posted Assembly Line), the
+//   OnAfterInsertEvent of table Warehouse Employee (Base Application's WhseEmplLocationBuffer clears its filter text), and
+//   the event OnPong of fixture A. Each subscriber appends its key to the filter text of the SingleInstance codeunit
+//   WhseEmplLocationBuffer (Base Application) or to the Log parameter, so the test reads the order.
+
+codeunit 62798 "IA H Order Sub"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Tracking Doc. Management", 'OnAfterTableSignFactor', '', false, false)]
+    local procedure OnAfterTableSignFactor(TableNo: Integer; var Sign: Integer)
+    var
+        Buffer: Codeunit WhseEmplLocationBuffer;
+    begin
+        Buffer.SetWarehouseEmployeeLocationFilter(Buffer.GetWarehouseEmployeeLocationFilter() + 'H=' + Format(Sign) + ';');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Warehouse Employee", 'OnAfterInsertEvent', '', false, false)]
+    local procedure OnAfterInsertWarehouseEmployee(var Rec: Record "Warehouse Employee"; RunTrigger: Boolean)
+    var
+        Buffer: Codeunit WhseEmplLocationBuffer;
+    begin
+        Buffer.SetWarehouseEmployeeLocationFilter(Buffer.GetWarehouseEmployeeLocationFilter() + 'H;');
+    end;
+}

@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-json-files
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the fixture apps tests/al-language-implied-a .. -e2b (objects 62750..62819).
+// Fixtures used: Probe Observer (69160); the fixture apps tests/al-language-implied-a .. -e2b (objects 62750..62819), -h4 and -p4
+//   (objects 62830..62839).
 // Probe: al-runner issue 10121, the review matrix of al-runner PR 10138. An app whose app.json sets `platform` and `application` and
 //   declares System Application and other apps, but not Base Application, compiles against Base Application, Business Foundation and
 //   System Application (the `Application` app and what it depends on). Each fixture flips one fact of corpus fixture Login E
@@ -251,6 +252,90 @@ codeunit 62820 "IA Implied App Tests"
     begin
         Observer.Observe('caption', CompanyInformation.TableCaption());
         Observer.Expect('caption', 'Company Information');
+        Observer.Verify();
+    end;
+
+    // al-runner issue 10149: the order of one event's subscribers across Base Application (its own subscriber) and the fixture
+    // apps. Form E: E2a, E5, E5P, E6, E; declares Base Application: H, H4; empty-list form: P, P4; no `application`: B.
+    // Ids below Base Application's (437dbf0e): E2a, E6, P4, E5P, H4, E5. Above: E, P, B, H.
+    [Test]
+    procedure Subscribers_BaseAppEvent_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+        Buffer: Codeunit WhseEmplLocationBuffer;
+        ItemTrackingDocManagement: Codeunit "Item Tracking Doc. Management";
+        Saved: Text;
+        Log: Text;
+        Result: Integer;
+    begin
+        // Base Application's subscriber (codeunit "Asm. Item Tracking Mgt.") sets Sign to -1 for table Posted Assembly Line; each fixture
+        // logs the value it receives, so "=0" marks a subscriber that ran before Base Application's.
+        Saved := Buffer.GetWarehouseEmployeeLocationFilter();
+        Buffer.SetWarehouseEmployeeLocationFilter('');
+        Result := ItemTrackingDocManagement.TableSignFactor(Database::"Posted Assembly Line");
+        Log := Buffer.GetWarehouseEmployeeLocationFilter();
+        Buffer.SetWarehouseEmployeeLocationFilter(Saved);
+        Observer.Observe('result', Format(Result));
+        Observer.Observe('order', Log);
+        Observer.Expect('result', '-1');
+        Observer.Expect('order', 'E2a=-1;H=-1;E6=-1;P4=-1;P=-1;E5P=-1;H4=-1;E5=-1;E=-1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Subscribers_BaseAppEvent_NoBaseSubscriber_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+        Buffer: Codeunit WhseEmplLocationBuffer;
+        ItemTrackingDocManagement: Codeunit "Item Tracking Doc. Management";
+        Saved: Text;
+        Log: Text;
+        Result: Integer;
+    begin
+        // The same event for a table no Base Application subscriber handles: the order of the fixtures alone.
+        Saved := Buffer.GetWarehouseEmployeeLocationFilter();
+        Buffer.SetWarehouseEmployeeLocationFilter('');
+        Result := ItemTrackingDocManagement.TableSignFactor(Database::"Warehouse Employee");
+        Log := Buffer.GetWarehouseEmployeeLocationFilter();
+        Buffer.SetWarehouseEmployeeLocationFilter(Saved);
+        Observer.Observe('result', Format(Result));
+        Observer.Observe('order', Log);
+        Observer.Expect('result', '1');
+        Observer.Expect('order', 'E2a=0;H=0;E6=0;P4=0;P=0;E5P=0;H4=0;E5=0;E=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Subscribers_BaseAppTableEvent_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+        Buffer: Codeunit WhseEmplLocationBuffer;
+        TempWarehouseEmployee: Record "Warehouse Employee" temporary;
+        Saved: Text;
+        Log: Text;
+    begin
+        // OnAfterInsertEvent of table Warehouse Employee (temporary record, Insert(false)). Base Application's subscriber
+        // (codeunit WhseEmplLocationBuffer) clears the filter text: the log keeps only what ran after it; "M;" stays when none ran before.
+        Saved := Buffer.GetWarehouseEmployeeLocationFilter();
+        Buffer.SetWarehouseEmployeeLocationFilter('M;');
+        TempWarehouseEmployee."User ID" := 'IAPROBE';
+        TempWarehouseEmployee.Insert();
+        Log := Buffer.GetWarehouseEmployeeLocationFilter();
+        Buffer.SetWarehouseEmployeeLocationFilter(Saved);
+        Observer.Observe('order', Log);
+        Observer.Expect('order', 'E2a;H;E6;P4;P;E5P;H4;E5;E;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Subscribers_CorpusAppEvent_Order()
+    var
+        Observer: Codeunit "Probe Observer";
+        Pub: Codeunit "IA A Pub";
+    begin
+        // An event of fixture A: subscribers B (no `application`), E2a and E (form E), H4 (declares Base Application).
+        Observer.Observe('order', Pub.Pong());
+        Observer.Expect('order', 'E2a;H4;B;E;');
         Observer.Verify();
     end;
 
