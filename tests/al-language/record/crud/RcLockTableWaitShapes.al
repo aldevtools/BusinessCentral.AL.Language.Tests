@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-locktable-method
 // Scope: in-scope
 // Fixtures used: self-contained tables 74096, 74099, 74100, 74104 (RcLockTableWaitNs.al), table extensions 74097 and 74098 (on Customer), codeunits 74101 to 74103, table 74092 of RcLockTableWait.al, Probe Observer 69160
-// Probe: written against BC 27.5, 28.5 and 29.0 (identical on all three) on a local BC; every literal asserted below is what that BC produced. Other BC versions are checked by the corpus CI matrix.
+// Probe: written against BC 27.5, 28.5 and 29.0 (identical on all three) on a local BC (the default connection name cells of Table_Crm and Table_Crm_DefaultName: local BC 28.5, the other versions by the corpus CI); every literal asserted below is what that BC produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Record.LockTable and RecordRef.LockTable with the seven argument forms (), (true), (false), (true, true), (true, false), (false, true), (false, false), given as literals and as Boolean variables,
 // on the tables a runner could treat apart: a normal table, a table in a namespace, a table with a table extension, a Base Application table (Customer, Currency) also with a table extension,
 // a temporary variable, TableType = Temporary, TableType = CRM, platform tables (Integer, Date, Company), uncaught (asserterror), caught by Codeunit.Run (if not Run) and inside a TryFunction (nested and direct),
@@ -11,7 +11,10 @@
 // table name without its namespace. Table extensions, a Base Application table, and the platform tables Integer, Date and Company change nothing; so does TableType = Temporary (as a temporary variable does).
 // Inside a TryFunction (called as `if F() then`): on a table that is not temporary EVERY form, also () and (true), raises the hard error with code TryFunctionWrite (its text names the call stack, so only the code is asserted);
 // on a temporary table the try returns false for the wait forms, with the wait text (code Dialog). A TryFunction called as a statement runs its body as a plain call: () (true) (true, false) pass, the others raise wait.
-// A table of TableType = CRM without a registered connection raises 'Table connection  for table type CRM must be registered ...' (code Argument) for every form including (). TableType = ExternalSQL, Exchange and MicrosoftGraph do not compile for Cloud (AL0447).
+// A table of TableType = CRM without a registered connection raises 'Table connection  for table type CRM must be registered ...' (code Argument) for every form including (). The gap between 'connection' and 'for' holds the session's default CRM connection name: after
+// SetDefaultTableConnection(CRM, 'LtRcLwsConn') the text says 'Table connection LTRCLWSCONN for ...' (upper case, for Record and RecordRef), after
+// SetDefaultTableConnection(CRM, '') the name is empty again. Another test of the same run can leave a default set (corpus CI showed P161CONN from
+// TableConnectionDuplicateRegister.al), so Table_Crm clears it first. TableType = ExternalSQL, Exchange and MicrosoftGraph do not compile for Cloud (AL0447).
 // Not asserted: Codeunit.Run inside a write transaction (raises a general 'An error occurred and the transaction is stopped' for every form, not LockTable's own behavior).
 // BC versions: 27, 28, 29
 
@@ -768,6 +771,8 @@ codeunit 74103 "LT RcLWS Shapes"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        // The text names the session's default CRM connection; another test of the same run may have set one. Clear it first.
+        Observer.Observe('reset default', TrySetDefault(''));
         Observer.Observe('rec assert', Row(12, 'LT RcLWS Crm', false, false, 1, false));
         Observer.Observe('rec run', Row(12, 'LT RcLWS Crm', false, false, 2, false));
         Observer.Observe('rec try', Row(12, 'LT RcLWS Crm', false, false, 3, false));
@@ -777,6 +782,7 @@ codeunit 74103 "LT RcLWS Shapes"
         Observer.Observe('ref try', Row(12, 'LT RcLWS Crm', false, true, 3, false));
         Observer.Observe('ref txn assert', Row(12, 'LT RcLWS Crm', false, true, 1, true));
         Observer.Observe('crm text', Outcome(12, 1, false, false, 1, false));
+        Observer.Expect('reset default', 'ok');
         Observer.Expect('rec assert', 'crm;crm;crm;crm;crm;crm;crm');
         Observer.Expect('rec run', 'crm-run;crm-run;crm-run;crm-run;crm-run;crm-run;crm-run');
         Observer.Expect('rec try', 'crm-try;crm-try;crm-try;crm-try;crm-try;crm-try;crm-try');
@@ -787,6 +793,39 @@ codeunit 74103 "LT RcLWS Shapes"
         Observer.Expect('ref txn assert', 'crm;crm;crm;crm;crm;crm;crm');
         Observer.Expect('crm text', 'Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used. | Argument');
         Observer.Verify();
+    end;
+
+    // The same LockTable call after SetDefaultTableConnection names a connection that is not registered.
+    [Test]
+    procedure Table_Crm_DefaultName()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('set default', TrySetDefault('LtRcLwsConn'));
+        Observer.Observe('crm text', Outcome(12, 1, false, false, 1, false));
+        Observer.Observe('ref crm text', Outcome(12, 1, false, true, 1, false));
+        Observer.Observe('reset default', TrySetDefault(''));
+        Observer.Observe('crm text after reset', Outcome(12, 1, false, false, 1, false));
+        Observer.Expect('set default', 'ok');
+        Observer.Expect('crm text', 'Table connection LTRCLWSCONN for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used. | Argument');
+        Observer.Expect('ref crm text', 'Table connection LTRCLWSCONN for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used. | Argument');
+        Observer.Expect('reset default', 'ok');
+        Observer.Expect('crm text after reset', 'Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used. | Argument');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TrySetDefaultInner(Name: Text)
+    begin
+        Database.SetDefaultTableConnection(TableConnectionType::CRM, Name);
+    end;
+
+    local procedure TrySetDefault(Name: Text): Text
+    begin
+        ClearLastError();
+        if TrySetDefaultInner(Name) then
+            exit('ok');
+        exit(GetLastErrorText() + ' | ' + GetLastErrorCode());
     end;
 
     // The argument forms given as Boolean variables.
