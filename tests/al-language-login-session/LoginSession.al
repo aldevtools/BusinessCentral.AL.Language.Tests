@@ -1645,6 +1645,9 @@ codeunit 80923 "ML T Boom"
 }
 
 // The only codeunit that changes state; NonRestrictive and the highest id, so it runs after the read codeunits on both routes.
+// T1 ends with its two ML Fresh rows in place (no DeleteAll), so T2's 'fresh rows' is the cell for what RequiredTestIsolation = Function
+// does between two tests of this codeunit on the web-service runner: BC 28.5 and 29.0 kept both rows (27.5: see the PR). A kept local database
+// therefore fails T1's first insert on a second run; every CI job and every observe leg starts from a fresh database.
 codeunit 80924 "ML T Change"
 {
     Subtype = Test;
@@ -1732,7 +1735,7 @@ codeunit 80924 "ML T Change"
         Observer.Expect('E lst', '2');
         Observer.Expect('E tmp', '2');
         Observer.Expect('E help', '2');
-        Observer.Expect('fresh rows', '0');
+        Observer.Expect('fresh rows', '2');
         Observer.Verify();
     end;
 }
