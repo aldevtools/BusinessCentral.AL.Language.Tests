@@ -5,8 +5,8 @@
 //   properties, a TableRelation on the landing control or on the later control, and a field control that carries Editable =
 //   true and Style = None as literals, with or without a Caption on the plain controls, a Caption on the first part page or a
 //   ToolTip on the landing control, are what is under test
-// Fixtures used: own tables, pages and codeunits 65780 to 65835 and 65912 to 65956, test codeunits 65794, 65807, 65822, 65835,
-//   65926, 65941, 65956
+// Fixtures used: own tables, pages and codeunits 65780 to 65835 and 65912 to 66016, test codeunits 65794, 65807, 65822, 65835,
+//   65926, 65941, 65956, 65971, 65986, 66001, 66016
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): the objects and tests of the two halves of
 //   ListNewLineExtraCodeCodedSortedViewPagePropertiesRelation.al (pull request 1761: the landing-relation half, its pages :281
 //   and :429 and cells :587-:661, prefix LT NH7 here; the later-relation half, its page :1035 and cells :1197-:1274, prefix LT
@@ -20,11 +20,14 @@
 //   the Value SetValue, where 1692 reads it (:890). The later halves' choice table comment says that each cell but the first
 //   adds a row (1761 and 1679 say the test keeps it empty, which their cells do not). The readings and the expected values are
 //   those of 1761 and 1679, with Remark empty. Measured on a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3).
-//   After them, the LT NT8 section three times, each with one fact more (review of al-runner pull request 10040): a Caption
+//   After them, the LT NT8 section seven times, each with one fact more (review of al-runner pull request 10040): a Caption
 //   on each of the Note, Mark, Shown and Status controls of both host pages (prefix LT NE9), a Caption on the Info part page
-//   (prefix LT NF9), and a ToolTip on the landing control with the TableRelation of both host pages (prefix LT NG9). Their
-//   readings and expected values are those of LT NT8; measured on the same container (3 runs of 3).
-// Not measured: two of those facts together, a Caption or a ToolTip on the other halves; the Remark control in another slot,
+//   (prefix LT NF9), a ToolTip on the landing control with the TableRelation of both host pages (prefix LT NG9), and a
+//   Caption on the Note, the Mark, the Shown or the Status control alone (prefixes LT NM9, LT NP9, LT NQ9 and LT NR9, the
+//   first cell only). Each Caption differs from its control's name. Their readings and expected values are those of LT NT8;
+//   measured on the same container (3 runs of 3).
+// Not measured: two of those facts together, a Caption on two or three of the plain controls, a Caption or a ToolTip on the
+//   other halves; the Remark control in another slot,
 //   the other literal shapes of 1692 and 1847 (Editable = true alone, Style = None alone, a hidden Hint control, the pair with
 //   an OnValidate) beside a TableRelation, a literal on the control with the TableRelation, a SetValue into the literal
 //   control; the page properties without the sorted view; a view on two fields or descending.
@@ -2766,10 +2769,12 @@ codeunit 65835 "LT NT9 Tests"
             Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
     end;
 }
-// The NT8 section with one fact more each (review of al-runner pull request 10040, 2026-12-03).
 
-// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, the LT
-// NT8 section above (prefix LT NE9 here), with one fact more: a Caption on each of the Note, Mark, Shown and Status controls of its Lines page and its Plain Lines page.
+// The LT NT8 section with one fact more each (review of al-runner pull request 10040, 2026-12-03).
+
+// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
+// the LT NT8 section above (prefix LT NE9 here), with one fact more: a Caption on each of the Note, Mark, Shown and Status
+// controls of its Lines page and its Plain Lines page.
 table 65912 "LT NE9 Line"
 {
     DataClassification = CustomerContent;
@@ -3058,8 +3063,8 @@ page 65922 "LT NE9 Lines"
                         CurrPage.Update(false);
                     end;
                 }
-                field(Note; Rec.Note) { ApplicationArea = All; Caption = 'Note'; }
-                field(Mark; Rec.Mark) { ApplicationArea = All; Caption = 'Mark'; }
+                field(Note; Rec.Note) { ApplicationArea = All; Caption = 'Caption of Note'; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; Caption = 'Caption of Mark'; }
                 field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
                 field(Value; Rec.Value)
                 {
@@ -3079,8 +3084,8 @@ page 65922 "LT NE9 Lines"
                         CurrPage.Update(false);
                     end;
                 }
-                field(Shown; Rec.Shown) { ApplicationArea = All; Caption = 'Shown'; }
-                field(Status; Rec.Status) { ApplicationArea = All; Caption = 'Status'; }
+                field(Shown; Rec.Shown) { ApplicationArea = All; Caption = 'Caption of Shown'; }
+                field(Status; Rec.Status) { ApplicationArea = All; Caption = 'Caption of Status'; }
                 field(Kind; Kind) { ApplicationArea = All; Editable = false; }
             }
         }
@@ -3202,8 +3207,8 @@ page 65924 "LT NE9 Plain Lines"
                         CurrPage.Update(false);
                     end;
                 }
-                field(Note; Rec.Note) { ApplicationArea = All; Caption = 'Note'; }
-                field(Mark; Rec.Mark) { ApplicationArea = All; Caption = 'Mark'; }
+                field(Note; Rec.Note) { ApplicationArea = All; Caption = 'Caption of Note'; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; Caption = 'Caption of Mark'; }
                 field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
                 field(Value; Rec.Value)
                 {
@@ -3223,8 +3228,8 @@ page 65924 "LT NE9 Plain Lines"
                         CurrPage.Update(false);
                     end;
                 }
-                field(Shown; Rec.Shown) { ApplicationArea = All; Caption = 'Shown'; }
-                field(Status; Rec.Status) { ApplicationArea = All; Caption = 'Status'; }
+                field(Shown; Rec.Shown) { ApplicationArea = All; Caption = 'Caption of Shown'; }
+                field(Status; Rec.Status) { ApplicationArea = All; Caption = 'Caption of Status'; }
                 field(Kind; Kind) { ApplicationArea = All; Editable = false; }
             }
         }
@@ -3509,8 +3514,8 @@ codeunit 65926 "LT NE9 Tests"
     end;
 }
 
-// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, the LT
-// NT8 section above (prefix LT NF9 here), with one fact more: a Caption on its Info part page.
+// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
+// the LT NT8 section above (prefix LT NF9 here), with one fact more: a Caption on its Info part page.
 table 65927 "LT NF9 Line"
 {
     DataClassification = CustomerContent;
@@ -3657,7 +3662,7 @@ page 65933 "LT NF9 Info"
 {
     PageType = CardPart;
     SourceTable = "LT NF9 Line";
-    Caption = 'Info';
+    Caption = 'Caption of Info';
 
     layout
     {
@@ -4070,7 +4075,7 @@ codeunit 65941 "LT NF9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationBesideALiteralWithACaptionedPart_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndInfoPartCaption_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NF9 Opener";
     begin
@@ -4085,7 +4090,7 @@ codeunit 65941 "LT NF9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationNoRelatedRowBesideALiteralWithACaptionedPart_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationNoRelatedRowBesideALiteralControlAndInfoPartCaption_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NF9 Opener";
     begin
@@ -4099,7 +4104,7 @@ codeunit 65941 "LT NF9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutBesideALiteralWithACaptionedPart_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutBesideALiteralControlAndInfoPartCaption_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NF9 Opener";
     begin
@@ -4114,7 +4119,7 @@ codeunit 65941 "LT NF9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseBesideALiteralWithACaptionedPart_KeepsTypedCase()
+    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseBesideALiteralControlAndInfoPartCaption_KeepsTypedCase()
     var
         Opener: Codeunit "LT NF9 Opener";
     begin
@@ -4129,7 +4134,7 @@ codeunit 65941 "LT NF9 Tests"
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure NewLine_LandingControlWithUnfilteredTableRelationBesideALiteralWithACaptionedPart_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithUnfilteredTableRelationBesideALiteralControlAndInfoPartCaption_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NF9 Plain Opener";
     begin
@@ -4144,7 +4149,7 @@ codeunit 65941 "LT NF9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedBesideALiteralWithACaptionedPart_KeepsTypedValue()
+    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedBesideALiteralControlAndInfoPartCaption_KeepsTypedValue()
     var
         Opener: Codeunit "LT NF9 Opener";
     begin
@@ -4251,8 +4256,9 @@ codeunit 65941 "LT NF9 Tests"
     end;
 }
 
-// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, the LT
-// NT8 section above (prefix LT NG9 here), with one fact more: a ToolTip on the landing control, which carries the TableRelation, of its Lines page and its Plain Lines page.
+// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
+// the LT NT8 section above (prefix LT NG9 here), with one fact more: a ToolTip on the landing control, which carries the
+// TableRelation, of its Lines page and its Plain Lines page.
 table 65942 "LT NG9 Line"
 {
     DataClassification = CustomerContent;
@@ -4813,7 +4819,7 @@ codeunit 65956 "LT NG9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationWithAToolTipBesideALiteralControl_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithAToolTipAndTableRelationBesideALiteralControl_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NG9 Opener";
     begin
@@ -4828,7 +4834,7 @@ codeunit 65956 "LT NG9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationNoRelatedRowWithAToolTipBesideALiteralControl_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithAToolTipAndTableRelationNoRelatedRowBesideALiteralControl_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NG9 Opener";
     begin
@@ -4842,7 +4848,7 @@ codeunit 65956 "LT NG9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowFilteredOutWithAToolTipBesideALiteralControl_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithAToolTipAndTableRelationRelatedRowFilteredOutBesideALiteralControl_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NG9 Opener";
     begin
@@ -4857,7 +4863,7 @@ codeunit 65956 "LT NG9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowInOtherCaseWithAToolTipBesideALiteralControl_KeepsTypedCase()
+    procedure NewLine_LandingControlWithAToolTipAndTableRelationRelatedRowInOtherCaseBesideALiteralControl_KeepsTypedCase()
     var
         Opener: Codeunit "LT NG9 Opener";
     begin
@@ -4872,7 +4878,7 @@ codeunit 65956 "LT NG9 Tests"
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure NewLine_LandingControlWithUnfilteredTableRelationWithAToolTipBesideALiteralControl_ShowsAndSavesTheRow()
+    procedure NewLine_LandingControlWithAToolTipAndUnfilteredTableRelationBesideALiteralControl_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT NG9 Plain Opener";
     begin
@@ -4887,7 +4893,7 @@ codeunit 65956 "LT NG9 Tests"
 
     [Test]
     [HandlerFunctions('LinesHandler')]
-    procedure NewLine_LandingControlWithTableRelationRelatedRowStartsWithTypedWithAToolTipBesideALiteralControl_KeepsTypedValue()
+    procedure NewLine_LandingControlWithAToolTipAndTableRelationRelatedRowStartsWithTypedBesideALiteralControl_KeepsTypedValue()
     var
         Opener: Codeunit "LT NG9 Opener";
     begin
@@ -4978,6 +4984,2678 @@ codeunit 65956 "LT NG9 Tests"
     local procedure AddTag(EntryNo: Integer; Name: Text[30]; Blocked: Boolean)
     var
         Tag: Record "LT NG9 Tag";
+    begin
+        Tag."Entry No." := EntryNo;
+        Tag.Name := Name;
+        Tag.Blocked := Blocked;
+        Tag.Insert();
+        Commit();
+    end;
+
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
+// the LT NT8 section above (prefix LT NM9 here), with one fact more: a Caption on the Note control alone of its Lines page
+// and its Plain Lines page; its first cell only.
+table 65957 "LT NM9 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Text[30]) { }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        field(9; "Sort No."; Integer) { }
+        field(10; Remark; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+        key(BySort; "Group Code", "Sort No.") { }
+    }
+
+    // Numbers a new line after the last line of its group.
+    trigger OnInsert()
+    var
+        Last: Record "LT NM9 Line";
+    begin
+        Last.SetCurrentKey("Sort No.");
+        Last.SetRange("Group Code", "Group Code");
+        if Last.FindLast() then
+            "Sort No." := Last."Sort No." + 10;
+    end;
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT NM9 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 65958 "LT NM9 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 65959 "LT NM9 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// The names a line may take; the page's Name control looks them up.
+table 65960 "LT NM9 Tag"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(3; Blocked; Boolean) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// Marks a line as applied, through the record it is given.
+codeunit 65961 "LT NM9 Applier"
+{
+    procedure Apply(var Line: Record "LT NM9 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+// Writes a stamp row for the line into another table.
+codeunit 65962 "LT NM9 Stamper"
+{
+    procedure Stamp(Line: Record "LT NM9 Line")
+    var
+        Stamp: Record "LT NM9 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+// FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
+page 65963 "LT NM9 Info"
+{
+    PageType = CardPart;
+    SourceTable = "LT NM9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; }
+            field(Info; Info) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+// FactBox 2: a field and an action.
+page 65964 "LT NM9 Picture"
+{
+    PageType = CardPart;
+    SourceTable = "LT NM9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+// FactBox 3: counts the line's detail rows in a page background task.
+page 65965 "LT NM9 Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT NM9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NM9 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+}
+
+codeunit 65966 "LT NM9 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT NM9 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+// A List page with OnOpenPage, OnAfterGetRecord and OnDeleteRecord, actions and three FactBoxes: the Name control, which carries
+// a TableRelation to the names of another table, sets another field of Rec in its OnValidate, saves the new line, modifies the row
+// through another record and updates the page; the Value
+// control's OnValidate sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to a
+// codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page.
+page 65967 "LT NM9 Lines"
+{
+    PageType = List;
+    SourceTable = "LT NM9 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NM9 Tag".Name where(Blocked = const(false));
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; Caption = 'Caption of Note'; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NM9 Stamper";
+                        Applier: Codeunit "LT NM9 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NM9 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NM9 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NM9 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NM9 Line")
+    var
+        Other: Record "LT NM9 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 65968 "LT NM9 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NM9 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NM9 Lines", Line);
+    end;
+}
+
+// The repro's page whose Name control's TableRelation has no where clause.
+page 65969 "LT NM9 Plain Lines"
+{
+    PageType = List;
+    SourceTable = "LT NM9 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NM9 Tag".Name;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; Caption = 'Caption of Note'; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NM9 Stamper";
+                        Applier: Codeunit "LT NM9 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NM9 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NM9 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NM9 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NM9 Line")
+    var
+        Other: Record "LT NM9 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 65970 "LT NM9 Plain Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NM9 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NM9 Plain Lines", Line);
+    end;
+}
+
+codeunit 65971 "LT NM9 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndACaptionedNoteControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NM9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT NM9 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandler(var Lines: TestPage "LT NM9 Plain Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT NM9 Line";
+        Detail: Record "LT NM9 Detail";
+        Stamp: Record "LT NM9 Stamp";
+        Tag: Record "LT NM9 Tag";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Tag.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT NM9 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT NM9 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT NM9 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    local procedure AddTag(EntryNo: Integer; Name: Text[30]; Blocked: Boolean)
+    var
+        Tag: Record "LT NM9 Tag";
+    begin
+        Tag."Entry No." := EntryNo;
+        Tag.Name := Name;
+        Tag.Blocked := Blocked;
+        Tag.Insert();
+        Commit();
+    end;
+
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
+// the LT NT8 section above (prefix LT NP9 here), with one fact more: a Caption on the Mark control alone of its Lines page
+// and its Plain Lines page; its first cell only.
+table 65972 "LT NP9 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Text[30]) { }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        field(9; "Sort No."; Integer) { }
+        field(10; Remark; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+        key(BySort; "Group Code", "Sort No.") { }
+    }
+
+    // Numbers a new line after the last line of its group.
+    trigger OnInsert()
+    var
+        Last: Record "LT NP9 Line";
+    begin
+        Last.SetCurrentKey("Sort No.");
+        Last.SetRange("Group Code", "Group Code");
+        if Last.FindLast() then
+            "Sort No." := Last."Sort No." + 10;
+    end;
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT NP9 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 65973 "LT NP9 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 65974 "LT NP9 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// The names a line may take; the page's Name control looks them up.
+table 65975 "LT NP9 Tag"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(3; Blocked; Boolean) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// Marks a line as applied, through the record it is given.
+codeunit 65976 "LT NP9 Applier"
+{
+    procedure Apply(var Line: Record "LT NP9 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+// Writes a stamp row for the line into another table.
+codeunit 65977 "LT NP9 Stamper"
+{
+    procedure Stamp(Line: Record "LT NP9 Line")
+    var
+        Stamp: Record "LT NP9 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+// FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
+page 65978 "LT NP9 Info"
+{
+    PageType = CardPart;
+    SourceTable = "LT NP9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; }
+            field(Info; Info) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+// FactBox 2: a field and an action.
+page 65979 "LT NP9 Picture"
+{
+    PageType = CardPart;
+    SourceTable = "LT NP9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+// FactBox 3: counts the line's detail rows in a page background task.
+page 65980 "LT NP9 Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT NP9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NP9 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+}
+
+codeunit 65981 "LT NP9 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT NP9 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+// A List page with OnOpenPage, OnAfterGetRecord and OnDeleteRecord, actions and three FactBoxes: the Name control, which carries
+// a TableRelation to the names of another table, sets another field of Rec in its OnValidate, saves the new line, modifies the row
+// through another record and updates the page; the Value
+// control's OnValidate sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to a
+// codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page.
+page 65982 "LT NP9 Lines"
+{
+    PageType = List;
+    SourceTable = "LT NP9 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NP9 Tag".Name where(Blocked = const(false));
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; Caption = 'Caption of Mark'; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NP9 Stamper";
+                        Applier: Codeunit "LT NP9 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NP9 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NP9 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NP9 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NP9 Line")
+    var
+        Other: Record "LT NP9 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 65983 "LT NP9 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NP9 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NP9 Lines", Line);
+    end;
+}
+
+// The repro's page whose Name control's TableRelation has no where clause.
+page 65984 "LT NP9 Plain Lines"
+{
+    PageType = List;
+    SourceTable = "LT NP9 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NP9 Tag".Name;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; Caption = 'Caption of Mark'; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NP9 Stamper";
+                        Applier: Codeunit "LT NP9 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NP9 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NP9 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NP9 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NP9 Line")
+    var
+        Other: Record "LT NP9 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 65985 "LT NP9 Plain Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NP9 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NP9 Plain Lines", Line);
+    end;
+}
+
+codeunit 65986 "LT NP9 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndACaptionedMarkControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NP9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT NP9 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandler(var Lines: TestPage "LT NP9 Plain Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT NP9 Line";
+        Detail: Record "LT NP9 Detail";
+        Stamp: Record "LT NP9 Stamp";
+        Tag: Record "LT NP9 Tag";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Tag.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT NP9 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT NP9 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT NP9 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    local procedure AddTag(EntryNo: Integer; Name: Text[30]; Blocked: Boolean)
+    var
+        Tag: Record "LT NP9 Tag";
+    begin
+        Tag."Entry No." := EntryNo;
+        Tag.Name := Name;
+        Tag.Blocked := Blocked;
+        Tag.Insert();
+        Commit();
+    end;
+
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
+// the LT NT8 section above (prefix LT NQ9 here), with one fact more: a Caption on the Shown control alone of its Lines page
+// and its Plain Lines page; its first cell only.
+table 65987 "LT NQ9 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Text[30]) { }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        field(9; "Sort No."; Integer) { }
+        field(10; Remark; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+        key(BySort; "Group Code", "Sort No.") { }
+    }
+
+    // Numbers a new line after the last line of its group.
+    trigger OnInsert()
+    var
+        Last: Record "LT NQ9 Line";
+    begin
+        Last.SetCurrentKey("Sort No.");
+        Last.SetRange("Group Code", "Group Code");
+        if Last.FindLast() then
+            "Sort No." := Last."Sort No." + 10;
+    end;
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT NQ9 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 65988 "LT NQ9 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 65989 "LT NQ9 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// The names a line may take; the page's Name control looks them up.
+table 65990 "LT NQ9 Tag"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(3; Blocked; Boolean) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// Marks a line as applied, through the record it is given.
+codeunit 65991 "LT NQ9 Applier"
+{
+    procedure Apply(var Line: Record "LT NQ9 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+// Writes a stamp row for the line into another table.
+codeunit 65992 "LT NQ9 Stamper"
+{
+    procedure Stamp(Line: Record "LT NQ9 Line")
+    var
+        Stamp: Record "LT NQ9 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+// FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
+page 65993 "LT NQ9 Info"
+{
+    PageType = CardPart;
+    SourceTable = "LT NQ9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; }
+            field(Info; Info) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+// FactBox 2: a field and an action.
+page 65994 "LT NQ9 Picture"
+{
+    PageType = CardPart;
+    SourceTable = "LT NQ9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+// FactBox 3: counts the line's detail rows in a page background task.
+page 65995 "LT NQ9 Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT NQ9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NQ9 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+}
+
+codeunit 65996 "LT NQ9 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT NQ9 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+// A List page with OnOpenPage, OnAfterGetRecord and OnDeleteRecord, actions and three FactBoxes: the Name control, which carries
+// a TableRelation to the names of another table, sets another field of Rec in its OnValidate, saves the new line, modifies the row
+// through another record and updates the page; the Value
+// control's OnValidate sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to a
+// codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page.
+page 65997 "LT NQ9 Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ9 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ9 Tag".Name where(Blocked = const(false));
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ9 Stamper";
+                        Applier: Codeunit "LT NQ9 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; Caption = 'Caption of Shown'; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ9 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ9 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ9 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ9 Line")
+    var
+        Other: Record "LT NQ9 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 65998 "LT NQ9 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ9 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ9 Lines", Line);
+    end;
+}
+
+// The repro's page whose Name control's TableRelation has no where clause.
+page 65999 "LT NQ9 Plain Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ9 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ9 Tag".Name;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ9 Stamper";
+                        Applier: Codeunit "LT NQ9 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; Caption = 'Caption of Shown'; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ9 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ9 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ9 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ9 Line")
+    var
+        Other: Record "LT NQ9 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 66000 "LT NQ9 Plain Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ9 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ9 Plain Lines", Line);
+    end;
+}
+
+codeunit 66001 "LT NQ9 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndACaptionedShownControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT NQ9 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandler(var Lines: TestPage "LT NQ9 Plain Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT NQ9 Line";
+        Detail: Record "LT NQ9 Detail";
+        Stamp: Record "LT NQ9 Stamp";
+        Tag: Record "LT NQ9 Tag";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Tag.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT NQ9 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT NQ9 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT NQ9 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    local procedure AddTag(EntryNo: Integer; Name: Text[30]; Blocked: Boolean)
+    var
+        Tag: Record "LT NQ9 Tag";
+    begin
+        Tag."Entry No." := EntryNo;
+        Tag.Name := Name;
+        Tag.Blocked := Blocked;
+        Tag.Insert();
+        Commit();
+    end;
+
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The landing-relation half of ListNewLineExtraCodeCodedSortedViewRelation.al (pull request 1679) with the Remark pair, as
+// the LT NT8 section above (prefix LT NR9 here), with one fact more: a Caption on the Status control alone of its Lines page
+// and its Plain Lines page; its first cell only.
+table 66002 "LT NR9 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Text[30]) { }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        field(9; "Sort No."; Integer) { }
+        field(10; Remark; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+        key(BySort; "Group Code", "Sort No.") { }
+    }
+
+    // Numbers a new line after the last line of its group.
+    trigger OnInsert()
+    var
+        Last: Record "LT NR9 Line";
+    begin
+        Last.SetCurrentKey("Sort No.");
+        Last.SetRange("Group Code", "Group Code");
+        if Last.FindLast() then
+            "Sort No." := Last."Sort No." + 10;
+    end;
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT NR9 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 66003 "LT NR9 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 66004 "LT NR9 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// The names a line may take; the page's Name control looks them up.
+table 66005 "LT NR9 Tag"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(3; Blocked; Boolean) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// Marks a line as applied, through the record it is given.
+codeunit 66006 "LT NR9 Applier"
+{
+    procedure Apply(var Line: Record "LT NR9 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+// Writes a stamp row for the line into another table.
+codeunit 66007 "LT NR9 Stamper"
+{
+    procedure Stamp(Line: Record "LT NR9 Line")
+    var
+        Stamp: Record "LT NR9 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+// FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
+page 66008 "LT NR9 Info"
+{
+    PageType = CardPart;
+    SourceTable = "LT NR9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; }
+            field(Info; Info) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+// FactBox 2: a field and an action.
+page 66009 "LT NR9 Picture"
+{
+    PageType = CardPart;
+    SourceTable = "LT NR9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+// FactBox 3: counts the line's detail rows in a page background task.
+page 66010 "LT NR9 Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT NR9 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NR9 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+}
+
+codeunit 66011 "LT NR9 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT NR9 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+// A List page with OnOpenPage, OnAfterGetRecord and OnDeleteRecord, actions and three FactBoxes: the Name control, which carries
+// a TableRelation to the names of another table, sets another field of Rec in its OnValidate, saves the new line, modifies the row
+// through another record and updates the page; the Value
+// control's OnValidate sets a field through a table procedure, saves the row, reads it again, writes another table, passes Rec to a
+// codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page.
+page 66012 "LT NR9 Lines"
+{
+    PageType = List;
+    SourceTable = "LT NR9 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NR9 Tag".Name where(Blocked = const(false));
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NR9 Stamper";
+                        Applier: Codeunit "LT NR9 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; Caption = 'Caption of Status'; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NR9 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NR9 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NR9 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NR9 Line")
+    var
+        Other: Record "LT NR9 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 66013 "LT NR9 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NR9 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NR9 Lines", Line);
+    end;
+}
+
+// The repro's page whose Name control's TableRelation has no where clause.
+page 66014 "LT NR9 Plain Lines"
+{
+    PageType = List;
+    SourceTable = "LT NR9 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NR9 Tag".Name;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NR9 Stamper";
+                        Applier: Codeunit "LT NR9 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; Caption = 'Caption of Status'; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NR9 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NR9 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NR9 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NR9 Line")
+    var
+        Other: Record "LT NR9 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 66015 "LT NR9 Plain Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NR9 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NR9 Plain Lines", Line);
+    end;
+}
+
+codeunit 66016 "LT NR9 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LandingControlWithTableRelationBesideALiteralControlAndACaptionedStatusControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NR9 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT NR9 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandler(var Lines: TestPage "LT NR9 Plain Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT NR9 Line";
+        Detail: Record "LT NR9 Detail";
+        Stamp: Record "LT NR9 Stamp";
+        Tag: Record "LT NR9 Tag";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Tag.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT NR9 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT NR9 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT NR9 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    local procedure AddTag(EntryNo: Integer; Name: Text[30]; Blocked: Boolean)
+    var
+        Tag: Record "LT NR9 Tag";
     begin
         Tag."Entry No." := EntryNo;
         Tag.Name := Name;
