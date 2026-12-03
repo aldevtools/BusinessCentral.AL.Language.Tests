@@ -9,8 +9,8 @@
 //        modified or deleted through the RecordRef is seen by the record and the reverse, as for a database table. The record's buffer and
 //        filters are copied, not shared: a field set through the RecordRef does not change the record's variable, and a filter set on the
 //        record later does not change the RecordRef. A Variant that holds a Record does not convert to a RecordRef (TypeConversion error);
-//        a Variant that holds the converted RecordRef does, and still shares the temporary table. In the Normal Variant test the asserterror
-//        rolls back the seeded rows, so the RecordRef from the Variant counts 0 rows.
+//        a Variant that holds the converted RecordRef does, and still shares the temporary table. The failed conversion in the Variant tests
+//        does not roll back the seeded rows: the RecordRef from the Variant keeps the record's filter and counts its 2 rows.
 // BC versions: 27, 28, 29
 
 table 77750 "LT RRT Row"
@@ -788,7 +788,7 @@ codeunit 77752 "LT RRT Implicit"
         O.Expect('record in variant to recordref|code', 'TypeConversion');
         O.Expect('variant isrecordref', 'Yes');
         O.Expect('ref via variant istemporary', 'No');
-        O.Expect('ref via variant count', '0');
+        O.Expect('ref via variant count', '2');
         O.Expect('record count after insert via variant ref', '1');
         O.Verify();
     end;
