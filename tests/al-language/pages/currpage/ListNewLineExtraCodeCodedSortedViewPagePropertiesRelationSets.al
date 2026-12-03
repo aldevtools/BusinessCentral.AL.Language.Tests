@@ -3,7 +3,7 @@
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task, whose table
 //   field's OnValidate inserts the page's new line, with a sorted SourceTableView and page properties, and whose later control
 //   with a TableRelation carries a part of its property set, none of it, or another control property, are what is under test
-// Fixtures used: own objects 65720-65771, 66100-66157, 61840-62132; test codeunits 65744, 65771, 66128, 66157, LT NV7 cNN Tests
+// Fixtures used: own objects 65720-65771, 66100-66157, 61840-62204; test codeunits 65744, 65771, 66128, 66157, LT NV7 cNN Tests
 // Probe (al-runner issue 10023, review of al-runner pull request 10057): the two halves of
 //   ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationEditable.al (pull request 1846), line for line: the later-relation
 //   half of ListNewLineExtraCodeCodedSortedViewPagePropertiesRelation.al (pull request 1761) with the two field and one const
@@ -8733,7 +8733,9 @@ codeunit 66157 "LT NU9 Kind Tests"
 // :7454, :7547, :7640, :7749, :7858, :7967; for 2/1 and 3/3 this file's :1407, :3184). Editable on a field of a record
 // variable of the page, temporary or not, compared or not, fails in the test page before its first reading: those
 // cells pin BC's error, and on the three field and three const page also with that Editable on the Shown control, which
-// has no TableRelation. Editable or Visible on an element of an array variable does not compile (AL0322).
+// has no TableRelation. Editable or Visible on an element of an array variable does not compile (AL0322). The
+// comparisons are measured with Boolean and Text variables and Boolean, Text and Integer fields of Rec, and StyleExpr on
+// Text and Boolean variables and fields of Rec.
 table 61840 "LT NV7 Line"
 {
     DataClassification = CustomerContent;
@@ -13361,8 +13363,1128 @@ page 61881 "LT NV7 c00 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with no where part (1897 :762) whose Value control carries Editable = (Rec.Locked = true), a comparison of a Boolean
+// field of Rec, without the rest of the set.
+page 61882 "LT NV7 c00 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with no where part (1897 :762) whose Value control carries Visible = (Rec.Locked <> false), a comparison of a
+// Boolean field of Rec, without the rest of the set.
+page 61883 "LT NV7 c00 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with no where part (1897 :762) whose Value control carries Editable = (Kind <> 'Locked'), a comparison of a Text
+// variable, without the rest of the set.
+page 61884 "LT NV7 c00 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with no where part (1897 :762) whose Value control carries Visible = (Kind <> 'Hidden'), a comparison of a Text
+// variable, without the rest of the set.
+page 61885 "LT NV7 c00 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with no where part (1897 :762) whose Value control carries Editable = (Rec."Sort No." <> -1), a comparison of an
+// Integer field of Rec, without the rest of the set.
+page 61886 "LT NV7 c00 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with no where part (1897 :762) whose Value control carries Visible = (Rec."Sort No." <> -1), a comparison of an
+// Integer field of Rec, without the rest of the set.
+page 61887 "LT NV7 c00 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with no where part (1897 :762) whose Value control carries StyleExpr = ValueEditable, a Boolean variable of the
+// page, without the rest of the set.
+page 61888 "LT NV7 c00 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with no where part (1897 :762) whose Value control carries StyleExpr = Rec.Locked, a Boolean field of Rec, without
+// the rest of the set.
+page 61889 "LT NV7 c00 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with no where part (1897 :762) whose Value control carries Visible = Rec.Locked, without the rest of the set.
-page 61882 "LT NV7 c00 VisField Lines"
+page 61890 "LT NV7 c00 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -13501,7 +14623,7 @@ page 61882 "LT NV7 c00 VisField Lines"
 }
 
 // The page with no where part (1897 :762) whose Value control carries Visible = Choice.Active, without the rest of the set.
-page 61883 "LT NV7 c00 VisRecVar Lines"
+page 61891 "LT NV7 c00 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -13641,7 +14763,7 @@ page 61883 "LT NV7 c00 VisRecVar Lines"
 }
 
 // The page with no where part (1897 :762) whose Value control carries Visible = (Opened = true), without the rest of the set.
-page 61884 "LT NV7 c00 VisVarCmp Lines"
+page 61892 "LT NV7 c00 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -13780,7 +14902,7 @@ page 61884 "LT NV7 c00 VisVarCmp Lines"
 }
 
 // The page with no where part (1897 :762) whose Value control carries CaptionClass = Choice.Value, without the rest of the set.
-page 61885 "LT NV7 c00 CapRecVar Lines"
+page 61893 "LT NV7 c00 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -13919,7 +15041,7 @@ page 61885 "LT NV7 c00 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 61886 "LT NV7 c00 Tests"
+codeunit 61894 "LT NV7 c00 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -14417,6 +15539,134 @@ codeunit 61886 "LT NV7 c00 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('c00EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueNoConditionsWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c00 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c00VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueNoConditionsWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c00 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c00EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueNoConditionsWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c00 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c00VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueNoConditionsWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c00 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c00EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueNoConditionsWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c00 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c00VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueNoConditionsWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c00 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c00StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueNoConditionsWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c00 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c00StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueNoConditionsWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c00 StyleBoolFld Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('c00VisFieldHandler')]
     procedure NewLine_LaterSetValueNoConditionsWithVisibleOnARecFieldRowOfTheLine_ShowsAndSavesTheRow()
     var
@@ -14884,6 +16134,110 @@ codeunit 61886 "LT NV7 c00 Tests"
     end;
 
     [ModalPageHandler]
+    procedure c00EditBoolCmpHandler(var Lines: TestPage "LT NV7 c00 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c00VisBoolCmpHandler(var Lines: TestPage "LT NV7 c00 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c00EditTextCmpHandler(var Lines: TestPage "LT NV7 c00 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c00VisTextCmpHandler(var Lines: TestPage "LT NV7 c00 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c00EditIntCmpHandler(var Lines: TestPage "LT NV7 c00 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c00VisIntCmpHandler(var Lines: TestPage "LT NV7 c00 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c00StyleBoolVarHandler(var Lines: TestPage "LT NV7 c00 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c00StyleBoolFldHandler(var Lines: TestPage "LT NV7 c00 StyleBoolFld Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure c00VisFieldHandler(var Lines: TestPage "LT NV7 c00 VisField Lines")
     begin
         Lines.New();
@@ -15022,7 +16376,7 @@ codeunit 61886 "LT NV7 c00 Tests"
 }
 
 // The page with one field and one const condition (1897 :914) whose Value control carries the Editable variable alone.
-page 61887 "LT NV7 c11 EditOnly Lines"
+page 61895 "LT NV7 c11 EditOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -15161,7 +16515,7 @@ page 61887 "LT NV7 c11 EditOnly Lines"
 }
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Lookup = false and the ToolTip.
-page 61888 "LT NV7 c11 LookupTip Lines"
+page 61896 "LT NV7 c11 LookupTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -15302,7 +16656,7 @@ page 61888 "LT NV7 c11 LookupTip Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries the Editable variable and Lookup =
 // false.
-page 61889 "LT NV7 c11 EditLookup Lines"
+page 61897 "LT NV7 c11 EditLookup Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -15443,7 +16797,7 @@ page 61889 "LT NV7 c11 EditLookup Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries the Editable variable and the
 // ToolTip.
-page 61890 "LT NV7 c11 EditTip Lines"
+page 61898 "LT NV7 c11 EditTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -15583,7 +16937,7 @@ page 61890 "LT NV7 c11 EditTip Lines"
 }
 
 // The page with one field and one const condition (1897 :914) whose Value control carries none of the set.
-page 61891 "LT NV7 c11 Setless Lines"
+page 61899 "LT NV7 c11 Setless Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -15722,7 +17076,7 @@ page 61891 "LT NV7 c11 Setless Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Editable = ValueEditable = true
 // alone.
-page 61892 "LT NV7 c11 Compared Lines"
+page 61900 "LT NV7 c11 Compared Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -15861,7 +17215,7 @@ page 61892 "LT NV7 c11 Compared Lines"
 }
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Lookup = false alone.
-page 61893 "LT NV7 c11 LookupOnly Lines"
+page 61901 "LT NV7 c11 LookupOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -16000,7 +17354,7 @@ page 61893 "LT NV7 c11 LookupOnly Lines"
 }
 
 // The page with one field and one const condition (1897 :914) whose Value control carries the ToolTip alone.
-page 61894 "LT NV7 c11 TipOnly Lines"
+page 61902 "LT NV7 c11 TipOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -16140,7 +17494,7 @@ page 61894 "LT NV7 c11 TipOnly Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries a Caption, without the rest of the
 // set.
-page 61895 "LT NV7 c11 Caption Lines"
+page 61903 "LT NV7 c11 Caption Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -16280,7 +17634,7 @@ page 61895 "LT NV7 c11 Caption Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Style = Strong, without the rest of
 // the set.
-page 61896 "LT NV7 c11 Style Lines"
+page 61904 "LT NV7 c11 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -16420,7 +17774,7 @@ page 61896 "LT NV7 c11 Style Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries StyleExpr = Rec.Status, without the
 // rest of the set.
-page 61897 "LT NV7 c11 StyleExpr Lines"
+page 61905 "LT NV7 c11 StyleExpr Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -16560,7 +17914,7 @@ page 61897 "LT NV7 c11 StyleExpr Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries StyleExpr = Kind, without the rest of
 // the set.
-page 61898 "LT NV7 c11 StyleVar Lines"
+page 61906 "LT NV7 c11 StyleVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -16700,7 +18054,7 @@ page 61898 "LT NV7 c11 StyleVar Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries DrillDown = false, without the rest
 // of the set.
-page 61899 "LT NV7 c11 DrillDown Lines"
+page 61907 "LT NV7 c11 DrillDown Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -16840,7 +18194,7 @@ page 61899 "LT NV7 c11 DrillDown Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries ObsoleteState = Pending, an
 // ObsoleteTag and an ObsoleteReason, without the rest of the set.
-page 61900 "LT NV7 c11 Obsolete Lines"
+page 61908 "LT NV7 c11 Obsolete Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -16982,7 +18336,7 @@ page 61900 "LT NV7 c11 Obsolete Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries ObsoleteState = Pending alone,
 // without the rest of the set.
-page 61901 "LT NV7 c11 ObsState Lines"
+page 61909 "LT NV7 c11 ObsState Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -17122,7 +18476,7 @@ page 61901 "LT NV7 c11 ObsState Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Editable = false, without the rest of
 // the set.
-page 61902 "LT NV7 c11 NotEditable Lines"
+page 61910 "LT NV7 c11 NotEditable Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -17262,7 +18616,7 @@ page 61902 "LT NV7 c11 NotEditable Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Visible = Opened, without the rest of
 // the set.
-page 61903 "LT NV7 c11 VisVar Lines"
+page 61911 "LT NV7 c11 VisVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -17402,7 +18756,7 @@ page 61903 "LT NV7 c11 VisVar Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Visible = (Rec.Status <> 'Hidden'),
 // without the rest of the set.
-page 61904 "LT NV7 c11 VisCmp Lines"
+page 61912 "LT NV7 c11 VisCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -17542,7 +18896,7 @@ page 61904 "LT NV7 c11 VisCmp Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries CaptionClass = KindHeader[1], without
 // the rest of the set.
-page 61905 "LT NV7 c11 CapElem Lines"
+page 61913 "LT NV7 c11 CapElem Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -17683,7 +19037,7 @@ page 61905 "LT NV7 c11 CapElem Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries CaptionClass = Kind, without the rest
 // of the set.
-page 61906 "LT NV7 c11 CapVar Lines"
+page 61914 "LT NV7 c11 CapVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -17823,7 +19177,7 @@ page 61906 "LT NV7 c11 CapVar Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries CaptionClass = Rec.Note, without the
 // rest of the set.
-page 61907 "LT NV7 c11 CapField Lines"
+page 61915 "LT NV7 c11 CapField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -17963,7 +19317,7 @@ page 61907 "LT NV7 c11 CapField Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries the set and every kind above in one
 // form each.
-page 61908 "LT NV7 c11 EveryKind Lines"
+page 61916 "LT NV7 c11 EveryKind Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -18115,7 +19469,7 @@ page 61908 "LT NV7 c11 EveryKind Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Editable = Rec.Locked, without the
 // rest of the set.
-page 61909 "LT NV7 c11 EditField Lines"
+page 61917 "LT NV7 c11 EditField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -18255,7 +19609,7 @@ page 61909 "LT NV7 c11 EditField Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Editable = Choice.Active, without the
 // rest of the set.
-page 61910 "LT NV7 c11 EditRecVar Lines"
+page 61918 "LT NV7 c11 EditRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -18396,7 +19750,7 @@ page 61910 "LT NV7 c11 EditRecVar Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Editable = (Rec.Status <> 'Locked'),
 // without the rest of the set.
-page 61911 "LT NV7 c11 EditFieldCmp Lines"
+page 61919 "LT NV7 c11 EditFieldCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -18536,7 +19890,7 @@ page 61911 "LT NV7 c11 EditFieldCmp Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Editable = (Choice.Active = false),
 // without the rest of the set.
-page 61912 "LT NV7 c11 EditRecCmp Lines"
+page 61920 "LT NV7 c11 EditRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -18677,7 +20031,7 @@ page 61912 "LT NV7 c11 EditRecCmp Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Editable = TempChoice.Active, a field
 // of a temporary record variable, without the rest of the set.
-page 61913 "LT NV7 c11 EditTempVar Lines"
+page 61921 "LT NV7 c11 EditTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -18818,7 +20172,7 @@ page 61913 "LT NV7 c11 EditTempVar Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Editable = (TempChoice.Active =
 // false), a comparison of a field of a temporary record variable, without the rest of the set.
-page 61914 "LT NV7 c11 EditTempCmp Lines"
+page 61922 "LT NV7 c11 EditTempCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -18959,7 +20313,7 @@ page 61914 "LT NV7 c11 EditTempCmp Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Visible = (Choice.Active = false), a
 // comparison of a field of a record variable, without the rest of the set.
-page 61915 "LT NV7 c11 VisRecCmp Lines"
+page 61923 "LT NV7 c11 VisRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -19100,7 +20454,7 @@ page 61915 "LT NV7 c11 VisRecCmp Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Visible = TempChoice.Active, a field
 // of a temporary record variable, without the rest of the set.
-page 61916 "LT NV7 c11 VisTempVar Lines"
+page 61924 "LT NV7 c11 VisTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -19241,7 +20595,7 @@ page 61916 "LT NV7 c11 VisTempVar Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries CaptionClass = TempChoice.Value, a
 // field of a temporary record variable, without the rest of the set.
-page 61917 "LT NV7 c11 CapTempVar Lines"
+page 61925 "LT NV7 c11 CapTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -19380,9 +20734,1129 @@ page 61917 "LT NV7 c11 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with one field and one const condition (1897 :914) whose Value control carries Editable = (Rec.Locked = true), a
+// comparison of a Boolean field of Rec, without the rest of the set.
+page 61926 "LT NV7 c11 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with one field and one const condition (1897 :914) whose Value control carries Visible = (Rec.Locked <> false), a
+// comparison of a Boolean field of Rec, without the rest of the set.
+page 61927 "LT NV7 c11 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with one field and one const condition (1897 :914) whose Value control carries Editable = (Kind <> 'Locked'), a
+// comparison of a Text variable, without the rest of the set.
+page 61928 "LT NV7 c11 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with one field and one const condition (1897 :914) whose Value control carries Visible = (Kind <> 'Hidden'), a
+// comparison of a Text variable, without the rest of the set.
+page 61929 "LT NV7 c11 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with one field and one const condition (1897 :914) whose Value control carries Editable = (Rec."Sort No." <> -1), a
+// comparison of an Integer field of Rec, without the rest of the set.
+page 61930 "LT NV7 c11 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with one field and one const condition (1897 :914) whose Value control carries Visible = (Rec."Sort No." <> -1), a
+// comparison of an Integer field of Rec, without the rest of the set.
+page 61931 "LT NV7 c11 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with one field and one const condition (1897 :914) whose Value control carries StyleExpr = ValueEditable, a Boolean
+// variable of the page, without the rest of the set.
+page 61932 "LT NV7 c11 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with one field and one const condition (1897 :914) whose Value control carries StyleExpr = Rec.Locked, a Boolean
+// field of Rec, without the rest of the set.
+page 61933 "LT NV7 c11 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with one field and one const condition (1897 :914) whose Value control carries Visible = Rec.Locked, without the
 // rest of the set.
-page 61918 "LT NV7 c11 VisField Lines"
+page 61934 "LT NV7 c11 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -19522,7 +21996,7 @@ page 61918 "LT NV7 c11 VisField Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Visible = Choice.Active, without the
 // rest of the set.
-page 61919 "LT NV7 c11 VisRecVar Lines"
+page 61935 "LT NV7 c11 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -19663,7 +22137,7 @@ page 61919 "LT NV7 c11 VisRecVar Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries Visible = (Opened = true), without
 // the rest of the set.
-page 61920 "LT NV7 c11 VisVarCmp Lines"
+page 61936 "LT NV7 c11 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -19803,7 +22277,7 @@ page 61920 "LT NV7 c11 VisVarCmp Lines"
 
 // The page with one field and one const condition (1897 :914) whose Value control carries CaptionClass = Choice.Value, without
 // the rest of the set.
-page 61921 "LT NV7 c11 CapRecVar Lines"
+page 61937 "LT NV7 c11 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -19942,7 +22416,7 @@ page 61921 "LT NV7 c11 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 61922 "LT NV7 c11 Tests"
+codeunit 61938 "LT NV7 c11 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -20440,6 +22914,134 @@ codeunit 61922 "LT NV7 c11 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('c11EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c11 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c11VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c11 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c11EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c11 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c11VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c11 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c11EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c11 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c11VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c11 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c11StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c11 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c11StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c11 StyleBoolFld Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('c11VisFieldHandler')]
     procedure NewLine_LaterSetValueOneFieldOneConstWithVisibleOnARecFieldRowOfTheLine_ShowsAndSavesTheRow()
     var
@@ -20907,6 +23509,110 @@ codeunit 61922 "LT NV7 c11 Tests"
     end;
 
     [ModalPageHandler]
+    procedure c11EditBoolCmpHandler(var Lines: TestPage "LT NV7 c11 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c11VisBoolCmpHandler(var Lines: TestPage "LT NV7 c11 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c11EditTextCmpHandler(var Lines: TestPage "LT NV7 c11 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c11VisTextCmpHandler(var Lines: TestPage "LT NV7 c11 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c11EditIntCmpHandler(var Lines: TestPage "LT NV7 c11 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c11VisIntCmpHandler(var Lines: TestPage "LT NV7 c11 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c11StyleBoolVarHandler(var Lines: TestPage "LT NV7 c11 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c11StyleBoolFldHandler(var Lines: TestPage "LT NV7 c11 StyleBoolFld Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure c11VisFieldHandler(var Lines: TestPage "LT NV7 c11 VisField Lines")
     begin
         Lines.New();
@@ -21045,7 +23751,7 @@ codeunit 61922 "LT NV7 c11 Tests"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries the Editable variable alone.
-page 61923 "LT NV7 c20 EditOnly Lines"
+page 61939 "LT NV7 c20 EditOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -21184,7 +23890,7 @@ page 61923 "LT NV7 c20 EditOnly Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries Lookup = false and the ToolTip.
-page 61924 "LT NV7 c20 LookupTip Lines"
+page 61940 "LT NV7 c20 LookupTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -21324,7 +24030,7 @@ page 61924 "LT NV7 c20 LookupTip Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries the Editable variable and Lookup = false.
-page 61925 "LT NV7 c20 EditLookup Lines"
+page 61941 "LT NV7 c20 EditLookup Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -21464,7 +24170,7 @@ page 61925 "LT NV7 c20 EditLookup Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries the Editable variable and the ToolTip.
-page 61926 "LT NV7 c20 EditTip Lines"
+page 61942 "LT NV7 c20 EditTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -21604,7 +24310,7 @@ page 61926 "LT NV7 c20 EditTip Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries none of the set.
-page 61927 "LT NV7 c20 Setless Lines"
+page 61943 "LT NV7 c20 Setless Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -21742,7 +24448,7 @@ page 61927 "LT NV7 c20 Setless Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries Editable = ValueEditable = true alone.
-page 61928 "LT NV7 c20 Compared Lines"
+page 61944 "LT NV7 c20 Compared Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -21881,7 +24587,7 @@ page 61928 "LT NV7 c20 Compared Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries Lookup = false alone.
-page 61929 "LT NV7 c20 LookupOnly Lines"
+page 61945 "LT NV7 c20 LookupOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -22020,7 +24726,7 @@ page 61929 "LT NV7 c20 LookupOnly Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries the ToolTip alone.
-page 61930 "LT NV7 c20 TipOnly Lines"
+page 61946 "LT NV7 c20 TipOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -22159,7 +24865,7 @@ page 61930 "LT NV7 c20 TipOnly Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries a Caption, without the rest of the set.
-page 61931 "LT NV7 c20 Caption Lines"
+page 61947 "LT NV7 c20 Caption Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -22298,7 +25004,7 @@ page 61931 "LT NV7 c20 Caption Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries Style = Strong, without the rest of the set.
-page 61932 "LT NV7 c20 Style Lines"
+page 61948 "LT NV7 c20 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -22438,7 +25144,7 @@ page 61932 "LT NV7 c20 Style Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries StyleExpr = Rec.Status, without the rest of the
 // set.
-page 61933 "LT NV7 c20 StyleExpr Lines"
+page 61949 "LT NV7 c20 StyleExpr Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -22577,7 +25283,7 @@ page 61933 "LT NV7 c20 StyleExpr Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries StyleExpr = Kind, without the rest of the set.
-page 61934 "LT NV7 c20 StyleVar Lines"
+page 61950 "LT NV7 c20 StyleVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -22716,7 +25422,7 @@ page 61934 "LT NV7 c20 StyleVar Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries DrillDown = false, without the rest of the set.
-page 61935 "LT NV7 c20 DrillDown Lines"
+page 61951 "LT NV7 c20 DrillDown Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -22856,7 +25562,7 @@ page 61935 "LT NV7 c20 DrillDown Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries ObsoleteState = Pending, an ObsoleteTag and an
 // ObsoleteReason, without the rest of the set.
-page 61936 "LT NV7 c20 Obsolete Lines"
+page 61952 "LT NV7 c20 Obsolete Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -22998,7 +25704,7 @@ page 61936 "LT NV7 c20 Obsolete Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries ObsoleteState = Pending alone, without the rest
 // of the set.
-page 61937 "LT NV7 c20 ObsState Lines"
+page 61953 "LT NV7 c20 ObsState Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -23137,7 +25843,7 @@ page 61937 "LT NV7 c20 ObsState Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries Editable = false, without the rest of the set.
-page 61938 "LT NV7 c20 NotEditable Lines"
+page 61954 "LT NV7 c20 NotEditable Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -23276,7 +25982,7 @@ page 61938 "LT NV7 c20 NotEditable Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries Visible = Opened, without the rest of the set.
-page 61939 "LT NV7 c20 VisVar Lines"
+page 61955 "LT NV7 c20 VisVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -23416,7 +26122,7 @@ page 61939 "LT NV7 c20 VisVar Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Visible = (Rec.Status <> 'Hidden'), without the
 // rest of the set.
-page 61940 "LT NV7 c20 VisCmp Lines"
+page 61956 "LT NV7 c20 VisCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -23556,7 +26262,7 @@ page 61940 "LT NV7 c20 VisCmp Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries CaptionClass = KindHeader[1], without the rest of
 // the set.
-page 61941 "LT NV7 c20 CapElem Lines"
+page 61957 "LT NV7 c20 CapElem Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -23696,7 +26402,7 @@ page 61941 "LT NV7 c20 CapElem Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries CaptionClass = Kind, without the rest of the set.
-page 61942 "LT NV7 c20 CapVar Lines"
+page 61958 "LT NV7 c20 CapVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -23836,7 +26542,7 @@ page 61942 "LT NV7 c20 CapVar Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries CaptionClass = Rec.Note, without the rest of the
 // set.
-page 61943 "LT NV7 c20 CapField Lines"
+page 61959 "LT NV7 c20 CapField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -23975,7 +26681,7 @@ page 61943 "LT NV7 c20 CapField Lines"
 }
 
 // The page with two field conditions (1897 :1066) whose Value control carries the set and every kind above in one form each.
-page 61944 "LT NV7 c20 EveryKind Lines"
+page 61960 "LT NV7 c20 EveryKind Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -24127,7 +26833,7 @@ page 61944 "LT NV7 c20 EveryKind Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Editable = Rec.Locked, without the rest of the
 // set.
-page 61945 "LT NV7 c20 EditField Lines"
+page 61961 "LT NV7 c20 EditField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -24267,7 +26973,7 @@ page 61945 "LT NV7 c20 EditField Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Editable = Choice.Active, without the rest of the
 // set.
-page 61946 "LT NV7 c20 EditRecVar Lines"
+page 61962 "LT NV7 c20 EditRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -24408,7 +27114,7 @@ page 61946 "LT NV7 c20 EditRecVar Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Editable = (Rec.Status <> 'Locked'), without the
 // rest of the set.
-page 61947 "LT NV7 c20 EditFieldCmp Lines"
+page 61963 "LT NV7 c20 EditFieldCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -24548,7 +27254,7 @@ page 61947 "LT NV7 c20 EditFieldCmp Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Editable = (Choice.Active = false), without the
 // rest of the set.
-page 61948 "LT NV7 c20 EditRecCmp Lines"
+page 61964 "LT NV7 c20 EditRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -24689,7 +27395,7 @@ page 61948 "LT NV7 c20 EditRecCmp Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Editable = TempChoice.Active, a field of a
 // temporary record variable, without the rest of the set.
-page 61949 "LT NV7 c20 EditTempVar Lines"
+page 61965 "LT NV7 c20 EditTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -24830,7 +27536,7 @@ page 61949 "LT NV7 c20 EditTempVar Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Editable = (TempChoice.Active = false), a
 // comparison of a field of a temporary record variable, without the rest of the set.
-page 61950 "LT NV7 c20 EditTempCmp Lines"
+page 61966 "LT NV7 c20 EditTempCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -24971,7 +27677,7 @@ page 61950 "LT NV7 c20 EditTempCmp Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Visible = (Choice.Active = false), a comparison
 // of a field of a record variable, without the rest of the set.
-page 61951 "LT NV7 c20 VisRecCmp Lines"
+page 61967 "LT NV7 c20 VisRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -25112,7 +27818,7 @@ page 61951 "LT NV7 c20 VisRecCmp Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Visible = TempChoice.Active, a field of a
 // temporary record variable, without the rest of the set.
-page 61952 "LT NV7 c20 VisTempVar Lines"
+page 61968 "LT NV7 c20 VisTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -25253,7 +27959,7 @@ page 61952 "LT NV7 c20 VisTempVar Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries CaptionClass = TempChoice.Value, a field of a
 // temporary record variable, without the rest of the set.
-page 61953 "LT NV7 c20 CapTempVar Lines"
+page 61969 "LT NV7 c20 CapTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -25392,9 +28098,1129 @@ page 61953 "LT NV7 c20 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with two field conditions (1897 :1066) whose Value control carries Editable = (Rec.Locked = true), a comparison of a
+// Boolean field of Rec, without the rest of the set.
+page 61970 "LT NV7 c20 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field conditions (1897 :1066) whose Value control carries Visible = (Rec.Locked <> false), a comparison of
+// a Boolean field of Rec, without the rest of the set.
+page 61971 "LT NV7 c20 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field conditions (1897 :1066) whose Value control carries Editable = (Kind <> 'Locked'), a comparison of a
+// Text variable, without the rest of the set.
+page 61972 "LT NV7 c20 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field conditions (1897 :1066) whose Value control carries Visible = (Kind <> 'Hidden'), a comparison of a
+// Text variable, without the rest of the set.
+page 61973 "LT NV7 c20 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field conditions (1897 :1066) whose Value control carries Editable = (Rec."Sort No." <> -1), a comparison
+// of an Integer field of Rec, without the rest of the set.
+page 61974 "LT NV7 c20 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field conditions (1897 :1066) whose Value control carries Visible = (Rec."Sort No." <> -1), a comparison of
+// an Integer field of Rec, without the rest of the set.
+page 61975 "LT NV7 c20 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field conditions (1897 :1066) whose Value control carries StyleExpr = ValueEditable, a Boolean variable of
+// the page, without the rest of the set.
+page 61976 "LT NV7 c20 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field conditions (1897 :1066) whose Value control carries StyleExpr = Rec.Locked, a Boolean field of Rec,
+// without the rest of the set.
+page 61977 "LT NV7 c20 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with two field conditions (1897 :1066) whose Value control carries Visible = Rec.Locked, without the rest of the
 // set.
-page 61954 "LT NV7 c20 VisField Lines"
+page 61978 "LT NV7 c20 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -25534,7 +29360,7 @@ page 61954 "LT NV7 c20 VisField Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Visible = Choice.Active, without the rest of the
 // set.
-page 61955 "LT NV7 c20 VisRecVar Lines"
+page 61979 "LT NV7 c20 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -25675,7 +29501,7 @@ page 61955 "LT NV7 c20 VisRecVar Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries Visible = (Opened = true), without the rest of
 // the set.
-page 61956 "LT NV7 c20 VisVarCmp Lines"
+page 61980 "LT NV7 c20 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -25815,7 +29641,7 @@ page 61956 "LT NV7 c20 VisVarCmp Lines"
 
 // The page with two field conditions (1897 :1066) whose Value control carries CaptionClass = Choice.Value, without the rest of
 // the set.
-page 61957 "LT NV7 c20 CapRecVar Lines"
+page 61981 "LT NV7 c20 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -25954,7 +29780,7 @@ page 61957 "LT NV7 c20 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 61958 "LT NV7 c20 Tests"
+codeunit 61982 "LT NV7 c20 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -26452,6 +30278,134 @@ codeunit 61958 "LT NV7 c20 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('c20EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c20 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c20VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c20 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c20EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c20 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c20VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c20 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c20EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c20 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c20VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c20 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c20StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c20 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c20StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c20 StyleBoolFld Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('c20VisFieldHandler')]
     procedure NewLine_LaterSetValueTwoFieldNoConstWithVisibleOnARecFieldRowOfTheLine_ShowsAndSavesTheRow()
     var
@@ -26919,6 +30873,110 @@ codeunit 61958 "LT NV7 c20 Tests"
     end;
 
     [ModalPageHandler]
+    procedure c20EditBoolCmpHandler(var Lines: TestPage "LT NV7 c20 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c20VisBoolCmpHandler(var Lines: TestPage "LT NV7 c20 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c20EditTextCmpHandler(var Lines: TestPage "LT NV7 c20 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c20VisTextCmpHandler(var Lines: TestPage "LT NV7 c20 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c20EditIntCmpHandler(var Lines: TestPage "LT NV7 c20 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c20VisIntCmpHandler(var Lines: TestPage "LT NV7 c20 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c20StyleBoolVarHandler(var Lines: TestPage "LT NV7 c20 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c20StyleBoolFldHandler(var Lines: TestPage "LT NV7 c20 StyleBoolFld Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure c20VisFieldHandler(var Lines: TestPage "LT NV7 c20 VisField Lines")
     begin
         Lines.New();
@@ -27057,7 +31115,7 @@ codeunit 61958 "LT NV7 c20 Tests"
 }
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries the Editable variable alone.
-page 61959 "LT NV7 c22 EditOnly Lines"
+page 61983 "LT NV7 c22 EditOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -27196,7 +31254,7 @@ page 61959 "LT NV7 c22 EditOnly Lines"
 }
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Lookup = false and the ToolTip.
-page 61960 "LT NV7 c22 LookupTip Lines"
+page 61984 "LT NV7 c22 LookupTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -27337,7 +31395,7 @@ page 61960 "LT NV7 c22 LookupTip Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries the Editable variable and Lookup =
 // false.
-page 61961 "LT NV7 c22 EditLookup Lines"
+page 61985 "LT NV7 c22 EditLookup Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -27478,7 +31536,7 @@ page 61961 "LT NV7 c22 EditLookup Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries the Editable variable and the
 // ToolTip.
-page 61962 "LT NV7 c22 EditTip Lines"
+page 61986 "LT NV7 c22 EditTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -27618,7 +31676,7 @@ page 61962 "LT NV7 c22 EditTip Lines"
 }
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries none of the set.
-page 61963 "LT NV7 c22 Setless Lines"
+page 61987 "LT NV7 c22 Setless Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -27757,7 +31815,7 @@ page 61963 "LT NV7 c22 Setless Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = ValueEditable = true
 // alone.
-page 61964 "LT NV7 c22 Compared Lines"
+page 61988 "LT NV7 c22 Compared Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -27896,7 +31954,7 @@ page 61964 "LT NV7 c22 Compared Lines"
 }
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Lookup = false alone.
-page 61965 "LT NV7 c22 LookupOnly Lines"
+page 61989 "LT NV7 c22 LookupOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -28035,7 +32093,7 @@ page 61965 "LT NV7 c22 LookupOnly Lines"
 }
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries the ToolTip alone.
-page 61966 "LT NV7 c22 TipOnly Lines"
+page 61990 "LT NV7 c22 TipOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -28175,7 +32233,7 @@ page 61966 "LT NV7 c22 TipOnly Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries a Caption, without the rest of the
 // set.
-page 61967 "LT NV7 c22 Caption Lines"
+page 61991 "LT NV7 c22 Caption Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -28315,7 +32373,7 @@ page 61967 "LT NV7 c22 Caption Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Style = Strong, without the rest of
 // the set.
-page 61968 "LT NV7 c22 Style Lines"
+page 61992 "LT NV7 c22 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -28455,7 +32513,7 @@ page 61968 "LT NV7 c22 Style Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries StyleExpr = Rec.Status, without the
 // rest of the set.
-page 61969 "LT NV7 c22 StyleExpr Lines"
+page 61993 "LT NV7 c22 StyleExpr Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -28595,7 +32653,7 @@ page 61969 "LT NV7 c22 StyleExpr Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries StyleExpr = Kind, without the rest
 // of the set.
-page 61970 "LT NV7 c22 StyleVar Lines"
+page 61994 "LT NV7 c22 StyleVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -28735,7 +32793,7 @@ page 61970 "LT NV7 c22 StyleVar Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries DrillDown = false, without the rest
 // of the set.
-page 61971 "LT NV7 c22 DrillDown Lines"
+page 61995 "LT NV7 c22 DrillDown Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -28875,7 +32933,7 @@ page 61971 "LT NV7 c22 DrillDown Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries ObsoleteState = Pending, an
 // ObsoleteTag and an ObsoleteReason, without the rest of the set.
-page 61972 "LT NV7 c22 Obsolete Lines"
+page 61996 "LT NV7 c22 Obsolete Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -29017,7 +33075,7 @@ page 61972 "LT NV7 c22 Obsolete Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries ObsoleteState = Pending alone,
 // without the rest of the set.
-page 61973 "LT NV7 c22 ObsState Lines"
+page 61997 "LT NV7 c22 ObsState Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -29157,7 +33215,7 @@ page 61973 "LT NV7 c22 ObsState Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = false, without the rest
 // of the set.
-page 61974 "LT NV7 c22 NotEditable Lines"
+page 61998 "LT NV7 c22 NotEditable Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -29297,7 +33355,7 @@ page 61974 "LT NV7 c22 NotEditable Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = Opened, without the rest
 // of the set.
-page 61975 "LT NV7 c22 VisVar Lines"
+page 61999 "LT NV7 c22 VisVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -29437,7 +33495,7 @@ page 61975 "LT NV7 c22 VisVar Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = (Rec.Status <> 'Hidden'),
 // without the rest of the set.
-page 61976 "LT NV7 c22 VisCmp Lines"
+page 62000 "LT NV7 c22 VisCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -29577,7 +33635,7 @@ page 61976 "LT NV7 c22 VisCmp Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries CaptionClass = KindHeader[1],
 // without the rest of the set.
-page 61977 "LT NV7 c22 CapElem Lines"
+page 62001 "LT NV7 c22 CapElem Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -29718,7 +33776,7 @@ page 61977 "LT NV7 c22 CapElem Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries CaptionClass = Kind, without the
 // rest of the set.
-page 61978 "LT NV7 c22 CapVar Lines"
+page 62002 "LT NV7 c22 CapVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -29858,7 +33916,7 @@ page 61978 "LT NV7 c22 CapVar Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries CaptionClass = Rec.Note, without
 // the rest of the set.
-page 61979 "LT NV7 c22 CapField Lines"
+page 62003 "LT NV7 c22 CapField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -29998,7 +34056,7 @@ page 61979 "LT NV7 c22 CapField Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries the set and every kind above in one
 // form each.
-page 61980 "LT NV7 c22 EveryKind Lines"
+page 62004 "LT NV7 c22 EveryKind Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -30150,7 +34208,7 @@ page 61980 "LT NV7 c22 EveryKind Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = Rec.Locked, without the
 // rest of the set.
-page 61981 "LT NV7 c22 EditField Lines"
+page 62005 "LT NV7 c22 EditField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -30290,7 +34348,7 @@ page 61981 "LT NV7 c22 EditField Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = Choice.Active, without
 // the rest of the set.
-page 61982 "LT NV7 c22 EditRecVar Lines"
+page 62006 "LT NV7 c22 EditRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -30431,7 +34489,7 @@ page 61982 "LT NV7 c22 EditRecVar Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = (Rec.Status <>
 // 'Locked'), without the rest of the set.
-page 61983 "LT NV7 c22 EditFieldCmp Lines"
+page 62007 "LT NV7 c22 EditFieldCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -30571,7 +34629,7 @@ page 61983 "LT NV7 c22 EditFieldCmp Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = (Choice.Active = false),
 // without the rest of the set.
-page 61984 "LT NV7 c22 EditRecCmp Lines"
+page 62008 "LT NV7 c22 EditRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -30712,7 +34770,7 @@ page 61984 "LT NV7 c22 EditRecCmp Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 61985 "LT NV7 c22 EditTempVar Lines"
+page 62009 "LT NV7 c22 EditTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -30853,7 +34911,7 @@ page 61985 "LT NV7 c22 EditTempVar Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = (TempChoice.Active =
 // false), a comparison of a field of a temporary record variable, without the rest of the set.
-page 61986 "LT NV7 c22 EditTempCmp Lines"
+page 62010 "LT NV7 c22 EditTempCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -30994,7 +35052,7 @@ page 61986 "LT NV7 c22 EditTempCmp Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = (Choice.Active = false),
 // a comparison of a field of a record variable, without the rest of the set.
-page 61987 "LT NV7 c22 VisRecCmp Lines"
+page 62011 "LT NV7 c22 VisRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -31135,7 +35193,7 @@ page 61987 "LT NV7 c22 VisRecCmp Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 61988 "LT NV7 c22 VisTempVar Lines"
+page 62012 "LT NV7 c22 VisTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -31276,7 +35334,7 @@ page 61988 "LT NV7 c22 VisTempVar Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries CaptionClass = TempChoice.Value, a
 // field of a temporary record variable, without the rest of the set.
-page 61989 "LT NV7 c22 CapTempVar Lines"
+page 62013 "LT NV7 c22 CapTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -31415,9 +35473,1129 @@ page 61989 "LT NV7 c22 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = (Rec.Locked = true), a
+// comparison of a Boolean field of Rec, without the rest of the set.
+page 62014 "LT NV7 c22 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = (Rec.Locked <> false), a
+// comparison of a Boolean field of Rec, without the rest of the set.
+page 62015 "LT NV7 c22 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = (Kind <> 'Locked'), a
+// comparison of a Text variable, without the rest of the set.
+page 62016 "LT NV7 c22 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = (Kind <> 'Hidden'), a
+// comparison of a Text variable, without the rest of the set.
+page 62017 "LT NV7 c22 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and two const conditions (1897 :1218) whose Value control carries Editable = (Rec."Sort No." <> -1),
+// a comparison of an Integer field of Rec, without the rest of the set.
+page 62018 "LT NV7 c22 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = (Rec."Sort No." <> -1), a
+// comparison of an Integer field of Rec, without the rest of the set.
+page 62019 "LT NV7 c22 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and two const conditions (1897 :1218) whose Value control carries StyleExpr = ValueEditable, a
+// Boolean variable of the page, without the rest of the set.
+page 62020 "LT NV7 c22 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and two const conditions (1897 :1218) whose Value control carries StyleExpr = Rec.Locked, a Boolean
+// field of Rec, without the rest of the set.
+page 62021 "LT NV7 c22 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = Rec.Locked, without the
 // rest of the set.
-page 61990 "LT NV7 c22 VisField Lines"
+page 62022 "LT NV7 c22 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -31557,7 +36735,7 @@ page 61990 "LT NV7 c22 VisField Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = Choice.Active, without
 // the rest of the set.
-page 61991 "LT NV7 c22 VisRecVar Lines"
+page 62023 "LT NV7 c22 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -31698,7 +36876,7 @@ page 61991 "LT NV7 c22 VisRecVar Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries Visible = (Opened = true), without
 // the rest of the set.
-page 61992 "LT NV7 c22 VisVarCmp Lines"
+page 62024 "LT NV7 c22 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -31838,7 +37016,7 @@ page 61992 "LT NV7 c22 VisVarCmp Lines"
 
 // The page with two field and two const conditions (1897 :1218) whose Value control carries CaptionClass = Choice.Value,
 // without the rest of the set.
-page 61993 "LT NV7 c22 CapRecVar Lines"
+page 62025 "LT NV7 c22 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -31977,7 +37155,7 @@ page 61993 "LT NV7 c22 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 61994 "LT NV7 c22 Tests"
+codeunit 62026 "LT NV7 c22 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -32475,6 +37653,134 @@ codeunit 61994 "LT NV7 c22 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('c22EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c22 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c22VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c22 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c22EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c22 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c22VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c22 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c22EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c22 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c22VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c22 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c22StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c22 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c22StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c22 StyleBoolFld Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('c22VisFieldHandler')]
     procedure NewLine_LaterSetValueTwoFieldTwoConstWithVisibleOnARecFieldRowOfTheLine_ShowsAndSavesTheRow()
     var
@@ -32942,6 +38248,110 @@ codeunit 61994 "LT NV7 c22 Tests"
     end;
 
     [ModalPageHandler]
+    procedure c22EditBoolCmpHandler(var Lines: TestPage "LT NV7 c22 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c22VisBoolCmpHandler(var Lines: TestPage "LT NV7 c22 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c22EditTextCmpHandler(var Lines: TestPage "LT NV7 c22 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c22VisTextCmpHandler(var Lines: TestPage "LT NV7 c22 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c22EditIntCmpHandler(var Lines: TestPage "LT NV7 c22 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c22VisIntCmpHandler(var Lines: TestPage "LT NV7 c22 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c22StyleBoolVarHandler(var Lines: TestPage "LT NV7 c22 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c22StyleBoolFldHandler(var Lines: TestPage "LT NV7 c22 StyleBoolFld Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure c22VisFieldHandler(var Lines: TestPage "LT NV7 c22 VisField Lines")
     begin
         Lines.New();
@@ -33080,7 +38490,7 @@ codeunit 61994 "LT NV7 c22 Tests"
 }
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries the Editable variable alone.
-page 61995 "LT NV7 c23 EditOnly Lines"
+page 62027 "LT NV7 c23 EditOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -33219,7 +38629,7 @@ page 61995 "LT NV7 c23 EditOnly Lines"
 }
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Lookup = false and the ToolTip.
-page 61996 "LT NV7 c23 LookupTip Lines"
+page 62028 "LT NV7 c23 LookupTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -33360,7 +38770,7 @@ page 61996 "LT NV7 c23 LookupTip Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries the Editable variable and Lookup
 // = false.
-page 61997 "LT NV7 c23 EditLookup Lines"
+page 62029 "LT NV7 c23 EditLookup Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -33501,7 +38911,7 @@ page 61997 "LT NV7 c23 EditLookup Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries the Editable variable and the
 // ToolTip.
-page 61998 "LT NV7 c23 EditTip Lines"
+page 62030 "LT NV7 c23 EditTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -33641,7 +39051,7 @@ page 61998 "LT NV7 c23 EditTip Lines"
 }
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries none of the set.
-page 61999 "LT NV7 c23 Setless Lines"
+page 62031 "LT NV7 c23 Setless Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -33780,7 +39190,7 @@ page 61999 "LT NV7 c23 Setless Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = ValueEditable = true
 // alone.
-page 62000 "LT NV7 c23 Compared Lines"
+page 62032 "LT NV7 c23 Compared Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -33919,7 +39329,7 @@ page 62000 "LT NV7 c23 Compared Lines"
 }
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Lookup = false alone.
-page 62001 "LT NV7 c23 LookupOnly Lines"
+page 62033 "LT NV7 c23 LookupOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -34058,7 +39468,7 @@ page 62001 "LT NV7 c23 LookupOnly Lines"
 }
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries the ToolTip alone.
-page 62002 "LT NV7 c23 TipOnly Lines"
+page 62034 "LT NV7 c23 TipOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -34198,7 +39608,7 @@ page 62002 "LT NV7 c23 TipOnly Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries a Caption, without the rest of
 // the set.
-page 62003 "LT NV7 c23 Caption Lines"
+page 62035 "LT NV7 c23 Caption Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -34338,7 +39748,7 @@ page 62003 "LT NV7 c23 Caption Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Style = Strong, without the rest
 // of the set.
-page 62004 "LT NV7 c23 Style Lines"
+page 62036 "LT NV7 c23 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -34478,7 +39888,7 @@ page 62004 "LT NV7 c23 Style Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries StyleExpr = Rec.Status, without
 // the rest of the set.
-page 62005 "LT NV7 c23 StyleExpr Lines"
+page 62037 "LT NV7 c23 StyleExpr Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -34618,7 +40028,7 @@ page 62005 "LT NV7 c23 StyleExpr Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries StyleExpr = Kind, without the
 // rest of the set.
-page 62006 "LT NV7 c23 StyleVar Lines"
+page 62038 "LT NV7 c23 StyleVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -34758,7 +40168,7 @@ page 62006 "LT NV7 c23 StyleVar Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries DrillDown = false, without the
 // rest of the set.
-page 62007 "LT NV7 c23 DrillDown Lines"
+page 62039 "LT NV7 c23 DrillDown Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -34898,7 +40308,7 @@ page 62007 "LT NV7 c23 DrillDown Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries ObsoleteState = Pending, an
 // ObsoleteTag and an ObsoleteReason, without the rest of the set.
-page 62008 "LT NV7 c23 Obsolete Lines"
+page 62040 "LT NV7 c23 Obsolete Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -35040,7 +40450,7 @@ page 62008 "LT NV7 c23 Obsolete Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries ObsoleteState = Pending alone,
 // without the rest of the set.
-page 62009 "LT NV7 c23 ObsState Lines"
+page 62041 "LT NV7 c23 ObsState Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -35180,7 +40590,7 @@ page 62009 "LT NV7 c23 ObsState Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = false, without the
 // rest of the set.
-page 62010 "LT NV7 c23 NotEditable Lines"
+page 62042 "LT NV7 c23 NotEditable Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -35320,7 +40730,7 @@ page 62010 "LT NV7 c23 NotEditable Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = Opened, without the
 // rest of the set.
-page 62011 "LT NV7 c23 VisVar Lines"
+page 62043 "LT NV7 c23 VisVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -35460,7 +40870,7 @@ page 62011 "LT NV7 c23 VisVar Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = (Rec.Status <>
 // 'Hidden'), without the rest of the set.
-page 62012 "LT NV7 c23 VisCmp Lines"
+page 62044 "LT NV7 c23 VisCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -35600,7 +41010,7 @@ page 62012 "LT NV7 c23 VisCmp Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries CaptionClass = KindHeader[1],
 // without the rest of the set.
-page 62013 "LT NV7 c23 CapElem Lines"
+page 62045 "LT NV7 c23 CapElem Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -35741,7 +41151,7 @@ page 62013 "LT NV7 c23 CapElem Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries CaptionClass = Kind, without the
 // rest of the set.
-page 62014 "LT NV7 c23 CapVar Lines"
+page 62046 "LT NV7 c23 CapVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -35881,7 +41291,7 @@ page 62014 "LT NV7 c23 CapVar Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries CaptionClass = Rec.Note, without
 // the rest of the set.
-page 62015 "LT NV7 c23 CapField Lines"
+page 62047 "LT NV7 c23 CapField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -36021,7 +41431,7 @@ page 62015 "LT NV7 c23 CapField Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries the set and every kind above in
 // one form each.
-page 62016 "LT NV7 c23 EveryKind Lines"
+page 62048 "LT NV7 c23 EveryKind Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -36173,7 +41583,7 @@ page 62016 "LT NV7 c23 EveryKind Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = Rec.Locked, without
 // the rest of the set.
-page 62017 "LT NV7 c23 EditField Lines"
+page 62049 "LT NV7 c23 EditField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -36313,7 +41723,7 @@ page 62017 "LT NV7 c23 EditField Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = Choice.Active, without
 // the rest of the set.
-page 62018 "LT NV7 c23 EditRecVar Lines"
+page 62050 "LT NV7 c23 EditRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -36454,7 +41864,7 @@ page 62018 "LT NV7 c23 EditRecVar Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = (Rec.Status <>
 // 'Locked'), without the rest of the set.
-page 62019 "LT NV7 c23 EditFieldCmp Lines"
+page 62051 "LT NV7 c23 EditFieldCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -36594,7 +42004,7 @@ page 62019 "LT NV7 c23 EditFieldCmp Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = (Choice.Active =
 // false), without the rest of the set.
-page 62020 "LT NV7 c23 EditRecCmp Lines"
+page 62052 "LT NV7 c23 EditRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -36735,7 +42145,7 @@ page 62020 "LT NV7 c23 EditRecCmp Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 62021 "LT NV7 c23 EditTempVar Lines"
+page 62053 "LT NV7 c23 EditTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -36876,7 +42286,7 @@ page 62021 "LT NV7 c23 EditTempVar Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = (TempChoice.Active =
 // false), a comparison of a field of a temporary record variable, without the rest of the set.
-page 62022 "LT NV7 c23 EditTempCmp Lines"
+page 62054 "LT NV7 c23 EditTempCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -37017,7 +42427,7 @@ page 62022 "LT NV7 c23 EditTempCmp Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = (Choice.Active =
 // false), a comparison of a field of a record variable, without the rest of the set.
-page 62023 "LT NV7 c23 VisRecCmp Lines"
+page 62055 "LT NV7 c23 VisRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -37158,7 +42568,7 @@ page 62023 "LT NV7 c23 VisRecCmp Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 62024 "LT NV7 c23 VisTempVar Lines"
+page 62056 "LT NV7 c23 VisTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -37299,7 +42709,7 @@ page 62024 "LT NV7 c23 VisTempVar Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries CaptionClass = TempChoice.Value,
 // a field of a temporary record variable, without the rest of the set.
-page 62025 "LT NV7 c23 CapTempVar Lines"
+page 62057 "LT NV7 c23 CapTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -37438,9 +42848,1129 @@ page 62025 "LT NV7 c23 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = (Rec.Locked = true), a
+// comparison of a Boolean field of Rec, without the rest of the set.
+page 62058 "LT NV7 c23 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = (Rec.Locked <> false),
+// a comparison of a Boolean field of Rec, without the rest of the set.
+page 62059 "LT NV7 c23 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = (Kind <> 'Locked'), a
+// comparison of a Text variable, without the rest of the set.
+page 62060 "LT NV7 c23 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = (Kind <> 'Hidden'), a
+// comparison of a Text variable, without the rest of the set.
+page 62061 "LT NV7 c23 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and three const conditions (1897 :1370) whose Value control carries Editable = (Rec."Sort No." <>
+// -1), a comparison of an Integer field of Rec, without the rest of the set.
+page 62062 "LT NV7 c23 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = (Rec."Sort No." <> -1),
+// a comparison of an Integer field of Rec, without the rest of the set.
+page 62063 "LT NV7 c23 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and three const conditions (1897 :1370) whose Value control carries StyleExpr = ValueEditable, a
+// Boolean variable of the page, without the rest of the set.
+page 62064 "LT NV7 c23 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and three const conditions (1897 :1370) whose Value control carries StyleExpr = Rec.Locked, a Boolean
+// field of Rec, without the rest of the set.
+page 62065 "LT NV7 c23 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = Rec.Locked, without the
 // rest of the set.
-page 62026 "LT NV7 c23 VisField Lines"
+page 62066 "LT NV7 c23 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -37580,7 +44110,7 @@ page 62026 "LT NV7 c23 VisField Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = Choice.Active, without
 // the rest of the set.
-page 62027 "LT NV7 c23 VisRecVar Lines"
+page 62067 "LT NV7 c23 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -37721,7 +44251,7 @@ page 62027 "LT NV7 c23 VisRecVar Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries Visible = (Opened = true),
 // without the rest of the set.
-page 62028 "LT NV7 c23 VisVarCmp Lines"
+page 62068 "LT NV7 c23 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -37861,7 +44391,7 @@ page 62028 "LT NV7 c23 VisVarCmp Lines"
 
 // The page with two field and three const conditions (1897 :1370) whose Value control carries CaptionClass = Choice.Value,
 // without the rest of the set.
-page 62029 "LT NV7 c23 CapRecVar Lines"
+page 62069 "LT NV7 c23 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -38000,7 +44530,7 @@ page 62029 "LT NV7 c23 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62030 "LT NV7 c23 Tests"
+codeunit 62070 "LT NV7 c23 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -38498,6 +45028,134 @@ codeunit 62030 "LT NV7 c23 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('c23EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c23 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c23VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c23 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c23EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c23 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c23VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c23 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c23EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c23 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c23VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c23 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c23StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c23 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c23StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c23 StyleBoolFld Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('c23VisFieldHandler')]
     procedure NewLine_LaterSetValueTwoFieldThreeConstWithVisibleOnARecFieldRowOfTheLine_ShowsAndSavesTheRow()
     var
@@ -38965,6 +45623,110 @@ codeunit 62030 "LT NV7 c23 Tests"
     end;
 
     [ModalPageHandler]
+    procedure c23EditBoolCmpHandler(var Lines: TestPage "LT NV7 c23 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c23VisBoolCmpHandler(var Lines: TestPage "LT NV7 c23 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c23EditTextCmpHandler(var Lines: TestPage "LT NV7 c23 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c23VisTextCmpHandler(var Lines: TestPage "LT NV7 c23 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c23EditIntCmpHandler(var Lines: TestPage "LT NV7 c23 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c23VisIntCmpHandler(var Lines: TestPage "LT NV7 c23 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c23StyleBoolVarHandler(var Lines: TestPage "LT NV7 c23 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c23StyleBoolFldHandler(var Lines: TestPage "LT NV7 c23 StyleBoolFld Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure c23VisFieldHandler(var Lines: TestPage "LT NV7 c23 VisField Lines")
     begin
         Lines.New();
@@ -39103,7 +45865,7 @@ codeunit 62030 "LT NV7 c23 Tests"
 }
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries the Editable variable alone.
-page 62031 "LT NV7 c31 EditOnly Lines"
+page 62071 "LT NV7 c31 EditOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -39242,7 +46004,7 @@ page 62031 "LT NV7 c31 EditOnly Lines"
 }
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Lookup = false and the ToolTip.
-page 62032 "LT NV7 c31 LookupTip Lines"
+page 62072 "LT NV7 c31 LookupTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -39383,7 +46145,7 @@ page 62032 "LT NV7 c31 LookupTip Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries the Editable variable and Lookup =
 // false.
-page 62033 "LT NV7 c31 EditLookup Lines"
+page 62073 "LT NV7 c31 EditLookup Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -39524,7 +46286,7 @@ page 62033 "LT NV7 c31 EditLookup Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries the Editable variable and the
 // ToolTip.
-page 62034 "LT NV7 c31 EditTip Lines"
+page 62074 "LT NV7 c31 EditTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -39664,7 +46426,7 @@ page 62034 "LT NV7 c31 EditTip Lines"
 }
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries none of the set.
-page 62035 "LT NV7 c31 Setless Lines"
+page 62075 "LT NV7 c31 Setless Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -39803,7 +46565,7 @@ page 62035 "LT NV7 c31 Setless Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Editable = ValueEditable = true
 // alone.
-page 62036 "LT NV7 c31 Compared Lines"
+page 62076 "LT NV7 c31 Compared Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -39942,7 +46704,7 @@ page 62036 "LT NV7 c31 Compared Lines"
 }
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Lookup = false alone.
-page 62037 "LT NV7 c31 LookupOnly Lines"
+page 62077 "LT NV7 c31 LookupOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -40081,7 +46843,7 @@ page 62037 "LT NV7 c31 LookupOnly Lines"
 }
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries the ToolTip alone.
-page 62038 "LT NV7 c31 TipOnly Lines"
+page 62078 "LT NV7 c31 TipOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -40221,7 +46983,7 @@ page 62038 "LT NV7 c31 TipOnly Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries a Caption, without the rest of the
 // set.
-page 62039 "LT NV7 c31 Caption Lines"
+page 62079 "LT NV7 c31 Caption Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -40361,7 +47123,7 @@ page 62039 "LT NV7 c31 Caption Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Style = Strong, without the rest
 // of the set.
-page 62040 "LT NV7 c31 Style Lines"
+page 62080 "LT NV7 c31 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -40501,7 +47263,7 @@ page 62040 "LT NV7 c31 Style Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries StyleExpr = Rec.Status, without
 // the rest of the set.
-page 62041 "LT NV7 c31 StyleExpr Lines"
+page 62081 "LT NV7 c31 StyleExpr Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -40641,7 +47403,7 @@ page 62041 "LT NV7 c31 StyleExpr Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries StyleExpr = Kind, without the rest
 // of the set.
-page 62042 "LT NV7 c31 StyleVar Lines"
+page 62082 "LT NV7 c31 StyleVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -40781,7 +47543,7 @@ page 62042 "LT NV7 c31 StyleVar Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries DrillDown = false, without the
 // rest of the set.
-page 62043 "LT NV7 c31 DrillDown Lines"
+page 62083 "LT NV7 c31 DrillDown Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -40921,7 +47683,7 @@ page 62043 "LT NV7 c31 DrillDown Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries ObsoleteState = Pending, an
 // ObsoleteTag and an ObsoleteReason, without the rest of the set.
-page 62044 "LT NV7 c31 Obsolete Lines"
+page 62084 "LT NV7 c31 Obsolete Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -41063,7 +47825,7 @@ page 62044 "LT NV7 c31 Obsolete Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries ObsoleteState = Pending alone,
 // without the rest of the set.
-page 62045 "LT NV7 c31 ObsState Lines"
+page 62085 "LT NV7 c31 ObsState Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -41203,7 +47965,7 @@ page 62045 "LT NV7 c31 ObsState Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Editable = false, without the rest
 // of the set.
-page 62046 "LT NV7 c31 NotEditable Lines"
+page 62086 "LT NV7 c31 NotEditable Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -41343,7 +48105,7 @@ page 62046 "LT NV7 c31 NotEditable Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Visible = Opened, without the rest
 // of the set.
-page 62047 "LT NV7 c31 VisVar Lines"
+page 62087 "LT NV7 c31 VisVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -41483,7 +48245,7 @@ page 62047 "LT NV7 c31 VisVar Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Visible = (Rec.Status <>
 // 'Hidden'), without the rest of the set.
-page 62048 "LT NV7 c31 VisCmp Lines"
+page 62088 "LT NV7 c31 VisCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -41623,7 +48385,7 @@ page 62048 "LT NV7 c31 VisCmp Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries CaptionClass = KindHeader[1],
 // without the rest of the set.
-page 62049 "LT NV7 c31 CapElem Lines"
+page 62089 "LT NV7 c31 CapElem Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -41764,7 +48526,7 @@ page 62049 "LT NV7 c31 CapElem Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries CaptionClass = Kind, without the
 // rest of the set.
-page 62050 "LT NV7 c31 CapVar Lines"
+page 62090 "LT NV7 c31 CapVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -41904,7 +48666,7 @@ page 62050 "LT NV7 c31 CapVar Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries CaptionClass = Rec.Note, without
 // the rest of the set.
-page 62051 "LT NV7 c31 CapField Lines"
+page 62091 "LT NV7 c31 CapField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -42044,7 +48806,7 @@ page 62051 "LT NV7 c31 CapField Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries the set and every kind above in
 // one form each.
-page 62052 "LT NV7 c31 EveryKind Lines"
+page 62092 "LT NV7 c31 EveryKind Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -42196,7 +48958,7 @@ page 62052 "LT NV7 c31 EveryKind Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Editable = Rec.Locked, without the
 // rest of the set.
-page 62053 "LT NV7 c31 EditField Lines"
+page 62093 "LT NV7 c31 EditField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -42336,7 +49098,7 @@ page 62053 "LT NV7 c31 EditField Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Editable = Choice.Active, without
 // the rest of the set.
-page 62054 "LT NV7 c31 EditRecVar Lines"
+page 62094 "LT NV7 c31 EditRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -42477,7 +49239,7 @@ page 62054 "LT NV7 c31 EditRecVar Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Editable = (Rec.Status <>
 // 'Locked'), without the rest of the set.
-page 62055 "LT NV7 c31 EditFieldCmp Lines"
+page 62095 "LT NV7 c31 EditFieldCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -42617,7 +49379,7 @@ page 62055 "LT NV7 c31 EditFieldCmp Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Editable = (Choice.Active =
 // false), without the rest of the set.
-page 62056 "LT NV7 c31 EditRecCmp Lines"
+page 62096 "LT NV7 c31 EditRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -42758,7 +49520,7 @@ page 62056 "LT NV7 c31 EditRecCmp Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Editable = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 62057 "LT NV7 c31 EditTempVar Lines"
+page 62097 "LT NV7 c31 EditTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -42899,7 +49661,7 @@ page 62057 "LT NV7 c31 EditTempVar Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Editable = (TempChoice.Active =
 // false), a comparison of a field of a temporary record variable, without the rest of the set.
-page 62058 "LT NV7 c31 EditTempCmp Lines"
+page 62098 "LT NV7 c31 EditTempCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -43040,7 +49802,7 @@ page 62058 "LT NV7 c31 EditTempCmp Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Visible = (Choice.Active = false),
 // a comparison of a field of a record variable, without the rest of the set.
-page 62059 "LT NV7 c31 VisRecCmp Lines"
+page 62099 "LT NV7 c31 VisRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -43181,7 +49943,7 @@ page 62059 "LT NV7 c31 VisRecCmp Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Visible = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 62060 "LT NV7 c31 VisTempVar Lines"
+page 62100 "LT NV7 c31 VisTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -43322,7 +50084,7 @@ page 62060 "LT NV7 c31 VisTempVar Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries CaptionClass = TempChoice.Value, a
 // field of a temporary record variable, without the rest of the set.
-page 62061 "LT NV7 c31 CapTempVar Lines"
+page 62101 "LT NV7 c31 CapTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -43461,9 +50223,1129 @@ page 62061 "LT NV7 c31 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with three field and one const condition (1897 :1522) whose Value control carries Editable = (Rec.Locked = true), a
+// comparison of a Boolean field of Rec, without the rest of the set.
+page 62102 "LT NV7 c31 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and one const condition (1897 :1522) whose Value control carries Visible = (Rec.Locked <> false), a
+// comparison of a Boolean field of Rec, without the rest of the set.
+page 62103 "LT NV7 c31 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and one const condition (1897 :1522) whose Value control carries Editable = (Kind <> 'Locked'), a
+// comparison of a Text variable, without the rest of the set.
+page 62104 "LT NV7 c31 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and one const condition (1897 :1522) whose Value control carries Visible = (Kind <> 'Hidden'), a
+// comparison of a Text variable, without the rest of the set.
+page 62105 "LT NV7 c31 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and one const condition (1897 :1522) whose Value control carries Editable = (Rec."Sort No." <> -1),
+// a comparison of an Integer field of Rec, without the rest of the set.
+page 62106 "LT NV7 c31 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and one const condition (1897 :1522) whose Value control carries Visible = (Rec."Sort No." <> -1),
+// a comparison of an Integer field of Rec, without the rest of the set.
+page 62107 "LT NV7 c31 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and one const condition (1897 :1522) whose Value control carries StyleExpr = ValueEditable, a
+// Boolean variable of the page, without the rest of the set.
+page 62108 "LT NV7 c31 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and one const condition (1897 :1522) whose Value control carries StyleExpr = Rec.Locked, a Boolean
+// field of Rec, without the rest of the set.
+page 62109 "LT NV7 c31 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with three field and one const condition (1897 :1522) whose Value control carries Visible = Rec.Locked, without the
 // rest of the set.
-page 62062 "LT NV7 c31 VisField Lines"
+page 62110 "LT NV7 c31 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -43603,7 +51485,7 @@ page 62062 "LT NV7 c31 VisField Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Visible = Choice.Active, without
 // the rest of the set.
-page 62063 "LT NV7 c31 VisRecVar Lines"
+page 62111 "LT NV7 c31 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -43744,7 +51626,7 @@ page 62063 "LT NV7 c31 VisRecVar Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries Visible = (Opened = true), without
 // the rest of the set.
-page 62064 "LT NV7 c31 VisVarCmp Lines"
+page 62112 "LT NV7 c31 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -43884,7 +51766,7 @@ page 62064 "LT NV7 c31 VisVarCmp Lines"
 
 // The page with three field and one const condition (1897 :1522) whose Value control carries CaptionClass = Choice.Value,
 // without the rest of the set.
-page 62065 "LT NV7 c31 CapRecVar Lines"
+page 62113 "LT NV7 c31 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -44023,7 +51905,7 @@ page 62065 "LT NV7 c31 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62066 "LT NV7 c31 Tests"
+codeunit 62114 "LT NV7 c31 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -44521,6 +52403,134 @@ codeunit 62066 "LT NV7 c31 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('c31EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c31 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c31VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c31 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c31EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c31 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c31VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c31 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c31EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c31 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c31VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c31 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c31StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c31 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c31StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c31 StyleBoolFld Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('c31VisFieldHandler')]
     procedure NewLine_LaterSetValueThreeFieldOneConstWithVisibleOnARecFieldRowOfTheLine_ShowsAndSavesTheRow()
     var
@@ -44988,6 +52998,110 @@ codeunit 62066 "LT NV7 c31 Tests"
     end;
 
     [ModalPageHandler]
+    procedure c31EditBoolCmpHandler(var Lines: TestPage "LT NV7 c31 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c31VisBoolCmpHandler(var Lines: TestPage "LT NV7 c31 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c31EditTextCmpHandler(var Lines: TestPage "LT NV7 c31 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c31VisTextCmpHandler(var Lines: TestPage "LT NV7 c31 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c31EditIntCmpHandler(var Lines: TestPage "LT NV7 c31 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c31VisIntCmpHandler(var Lines: TestPage "LT NV7 c31 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c31StyleBoolVarHandler(var Lines: TestPage "LT NV7 c31 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c31StyleBoolFldHandler(var Lines: TestPage "LT NV7 c31 StyleBoolFld Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure c31VisFieldHandler(var Lines: TestPage "LT NV7 c31 VisField Lines")
     begin
         Lines.New();
@@ -45126,7 +53240,7 @@ codeunit 62066 "LT NV7 c31 Tests"
 }
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries the Editable variable alone.
-page 62067 "LT NV7 c43 EditOnly Lines"
+page 62115 "LT NV7 c43 EditOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -45265,7 +53379,7 @@ page 62067 "LT NV7 c43 EditOnly Lines"
 }
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Lookup = false and the ToolTip.
-page 62068 "LT NV7 c43 LookupTip Lines"
+page 62116 "LT NV7 c43 LookupTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -45406,7 +53520,7 @@ page 62068 "LT NV7 c43 LookupTip Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries the Editable variable and Lookup
 // = false.
-page 62069 "LT NV7 c43 EditLookup Lines"
+page 62117 "LT NV7 c43 EditLookup Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -45547,7 +53661,7 @@ page 62069 "LT NV7 c43 EditLookup Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries the Editable variable and the
 // ToolTip.
-page 62070 "LT NV7 c43 EditTip Lines"
+page 62118 "LT NV7 c43 EditTip Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -45687,7 +53801,7 @@ page 62070 "LT NV7 c43 EditTip Lines"
 }
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries none of the set.
-page 62071 "LT NV7 c43 Setless Lines"
+page 62119 "LT NV7 c43 Setless Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -45826,7 +53940,7 @@ page 62071 "LT NV7 c43 Setless Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = ValueEditable = true
 // alone.
-page 62072 "LT NV7 c43 Compared Lines"
+page 62120 "LT NV7 c43 Compared Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -45965,7 +54079,7 @@ page 62072 "LT NV7 c43 Compared Lines"
 }
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Lookup = false alone.
-page 62073 "LT NV7 c43 LookupOnly Lines"
+page 62121 "LT NV7 c43 LookupOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -46104,7 +54218,7 @@ page 62073 "LT NV7 c43 LookupOnly Lines"
 }
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries the ToolTip alone.
-page 62074 "LT NV7 c43 TipOnly Lines"
+page 62122 "LT NV7 c43 TipOnly Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -46244,7 +54358,7 @@ page 62074 "LT NV7 c43 TipOnly Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries a Caption, without the rest of
 // the set.
-page 62075 "LT NV7 c43 Caption Lines"
+page 62123 "LT NV7 c43 Caption Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -46384,7 +54498,7 @@ page 62075 "LT NV7 c43 Caption Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Style = Strong, without the rest
 // of the set.
-page 62076 "LT NV7 c43 Style Lines"
+page 62124 "LT NV7 c43 Style Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -46524,7 +54638,7 @@ page 62076 "LT NV7 c43 Style Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries StyleExpr = Rec.Status, without
 // the rest of the set.
-page 62077 "LT NV7 c43 StyleExpr Lines"
+page 62125 "LT NV7 c43 StyleExpr Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -46664,7 +54778,7 @@ page 62077 "LT NV7 c43 StyleExpr Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries StyleExpr = Kind, without the
 // rest of the set.
-page 62078 "LT NV7 c43 StyleVar Lines"
+page 62126 "LT NV7 c43 StyleVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -46804,7 +54918,7 @@ page 62078 "LT NV7 c43 StyleVar Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries DrillDown = false, without the
 // rest of the set.
-page 62079 "LT NV7 c43 DrillDown Lines"
+page 62127 "LT NV7 c43 DrillDown Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -46944,7 +55058,7 @@ page 62079 "LT NV7 c43 DrillDown Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries ObsoleteState = Pending, an
 // ObsoleteTag and an ObsoleteReason, without the rest of the set.
-page 62080 "LT NV7 c43 Obsolete Lines"
+page 62128 "LT NV7 c43 Obsolete Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -47086,7 +55200,7 @@ page 62080 "LT NV7 c43 Obsolete Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries ObsoleteState = Pending alone,
 // without the rest of the set.
-page 62081 "LT NV7 c43 ObsState Lines"
+page 62129 "LT NV7 c43 ObsState Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -47226,7 +55340,7 @@ page 62081 "LT NV7 c43 ObsState Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = false, without the
 // rest of the set.
-page 62082 "LT NV7 c43 NotEditable Lines"
+page 62130 "LT NV7 c43 NotEditable Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -47366,7 +55480,7 @@ page 62082 "LT NV7 c43 NotEditable Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = Opened, without the
 // rest of the set.
-page 62083 "LT NV7 c43 VisVar Lines"
+page 62131 "LT NV7 c43 VisVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -47506,7 +55620,7 @@ page 62083 "LT NV7 c43 VisVar Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = (Rec.Status <>
 // 'Hidden'), without the rest of the set.
-page 62084 "LT NV7 c43 VisCmp Lines"
+page 62132 "LT NV7 c43 VisCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -47646,7 +55760,7 @@ page 62084 "LT NV7 c43 VisCmp Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries CaptionClass = KindHeader[1],
 // without the rest of the set.
-page 62085 "LT NV7 c43 CapElem Lines"
+page 62133 "LT NV7 c43 CapElem Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -47787,7 +55901,7 @@ page 62085 "LT NV7 c43 CapElem Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries CaptionClass = Kind, without the
 // rest of the set.
-page 62086 "LT NV7 c43 CapVar Lines"
+page 62134 "LT NV7 c43 CapVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -47927,7 +56041,7 @@ page 62086 "LT NV7 c43 CapVar Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries CaptionClass = Rec.Note, without
 // the rest of the set.
-page 62087 "LT NV7 c43 CapField Lines"
+page 62135 "LT NV7 c43 CapField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -48067,7 +56181,7 @@ page 62087 "LT NV7 c43 CapField Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries the set and every kind above in
 // one form each.
-page 62088 "LT NV7 c43 EveryKind Lines"
+page 62136 "LT NV7 c43 EveryKind Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -48219,7 +56333,7 @@ page 62088 "LT NV7 c43 EveryKind Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = Rec.Locked, without
 // the rest of the set.
-page 62089 "LT NV7 c43 EditField Lines"
+page 62137 "LT NV7 c43 EditField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -48359,7 +56473,7 @@ page 62089 "LT NV7 c43 EditField Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = Choice.Active,
 // without the rest of the set.
-page 62090 "LT NV7 c43 EditRecVar Lines"
+page 62138 "LT NV7 c43 EditRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -48500,7 +56614,7 @@ page 62090 "LT NV7 c43 EditRecVar Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = (Rec.Status <>
 // 'Locked'), without the rest of the set.
-page 62091 "LT NV7 c43 EditFieldCmp Lines"
+page 62139 "LT NV7 c43 EditFieldCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -48640,7 +56754,7 @@ page 62091 "LT NV7 c43 EditFieldCmp Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = (Choice.Active =
 // false), without the rest of the set.
-page 62092 "LT NV7 c43 EditRecCmp Lines"
+page 62140 "LT NV7 c43 EditRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -48781,7 +56895,7 @@ page 62092 "LT NV7 c43 EditRecCmp Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 62093 "LT NV7 c43 EditTempVar Lines"
+page 62141 "LT NV7 c43 EditTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -48922,7 +57036,7 @@ page 62093 "LT NV7 c43 EditTempVar Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = (TempChoice.Active =
 // false), a comparison of a field of a temporary record variable, without the rest of the set.
-page 62094 "LT NV7 c43 EditTempCmp Lines"
+page 62142 "LT NV7 c43 EditTempCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -49063,7 +57177,7 @@ page 62094 "LT NV7 c43 EditTempCmp Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = (Choice.Active =
 // false), a comparison of a field of a record variable, without the rest of the set.
-page 62095 "LT NV7 c43 VisRecCmp Lines"
+page 62143 "LT NV7 c43 VisRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -49204,7 +57318,7 @@ page 62095 "LT NV7 c43 VisRecCmp Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 62096 "LT NV7 c43 VisTempVar Lines"
+page 62144 "LT NV7 c43 VisTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -49345,7 +57459,7 @@ page 62096 "LT NV7 c43 VisTempVar Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries CaptionClass = TempChoice.Value,
 // a field of a temporary record variable, without the rest of the set.
-page 62097 "LT NV7 c43 CapTempVar Lines"
+page 62145 "LT NV7 c43 CapTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -49484,9 +57598,1129 @@ page 62097 "LT NV7 c43 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = (Rec.Locked = true),
+// a comparison of a Boolean field of Rec, without the rest of the set.
+page 62146 "LT NV7 c43 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = (Rec.Locked <> false),
+// a comparison of a Boolean field of Rec, without the rest of the set.
+page 62147 "LT NV7 c43 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = (Kind <> 'Locked'), a
+// comparison of a Text variable, without the rest of the set.
+page 62148 "LT NV7 c43 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = (Kind <> 'Hidden'), a
+// comparison of a Text variable, without the rest of the set.
+page 62149 "LT NV7 c43 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with four field and three const conditions (1897 :1674) whose Value control carries Editable = (Rec."Sort No." <>
+// -1), a comparison of an Integer field of Rec, without the rest of the set.
+page 62150 "LT NV7 c43 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = (Rec."Sort No." <>
+// -1), a comparison of an Integer field of Rec, without the rest of the set.
+page 62151 "LT NV7 c43 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with four field and three const conditions (1897 :1674) whose Value control carries StyleExpr = ValueEditable, a
+// Boolean variable of the page, without the rest of the set.
+page 62152 "LT NV7 c43 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with four field and three const conditions (1897 :1674) whose Value control carries StyleExpr = Rec.Locked, a
+// Boolean field of Rec, without the rest of the set.
+page 62153 "LT NV7 c43 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = Rec.Locked, without
 // the rest of the set.
-page 62098 "LT NV7 c43 VisField Lines"
+page 62154 "LT NV7 c43 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -49626,7 +58860,7 @@ page 62098 "LT NV7 c43 VisField Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = Choice.Active, without
 // the rest of the set.
-page 62099 "LT NV7 c43 VisRecVar Lines"
+page 62155 "LT NV7 c43 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -49767,7 +59001,7 @@ page 62099 "LT NV7 c43 VisRecVar Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries Visible = (Opened = true),
 // without the rest of the set.
-page 62100 "LT NV7 c43 VisVarCmp Lines"
+page 62156 "LT NV7 c43 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -49907,7 +59141,7 @@ page 62100 "LT NV7 c43 VisVarCmp Lines"
 
 // The page with four field and three const conditions (1897 :1674) whose Value control carries CaptionClass = Choice.Value,
 // without the rest of the set.
-page 62101 "LT NV7 c43 CapRecVar Lines"
+page 62157 "LT NV7 c43 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -50046,7 +59280,7 @@ page 62101 "LT NV7 c43 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62102 "LT NV7 c43 Tests"
+codeunit 62158 "LT NV7 c43 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -50544,6 +59778,134 @@ codeunit 62102 "LT NV7 c43 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('c43EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c43 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c43VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c43 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c43EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c43 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c43VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c43 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c43EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c43 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c43VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c43 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c43StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c43 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c43StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c43 StyleBoolFld Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('c43VisFieldHandler')]
     procedure NewLine_LaterSetValueFourFieldThreeConstWithVisibleOnARecFieldRowOfTheLine_ShowsAndSavesTheRow()
     var
@@ -51011,6 +60373,110 @@ codeunit 62102 "LT NV7 c43 Tests"
     end;
 
     [ModalPageHandler]
+    procedure c43EditBoolCmpHandler(var Lines: TestPage "LT NV7 c43 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c43VisBoolCmpHandler(var Lines: TestPage "LT NV7 c43 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c43EditTextCmpHandler(var Lines: TestPage "LT NV7 c43 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c43VisTextCmpHandler(var Lines: TestPage "LT NV7 c43 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c43EditIntCmpHandler(var Lines: TestPage "LT NV7 c43 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c43VisIntCmpHandler(var Lines: TestPage "LT NV7 c43 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c43StyleBoolVarHandler(var Lines: TestPage "LT NV7 c43 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c43StyleBoolFldHandler(var Lines: TestPage "LT NV7 c43 StyleBoolFld Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure c43VisFieldHandler(var Lines: TestPage "LT NV7 c43 VisField Lines")
     begin
         Lines.New();
@@ -51150,7 +60616,7 @@ codeunit 62102 "LT NV7 c43 Tests"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Editable = Rec.Locked, without
 // the rest of the set.
-page 62103 "LT NV7 c21 EditField Lines"
+page 62159 "LT NV7 c21 EditField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -51290,7 +60756,7 @@ page 62103 "LT NV7 c21 EditField Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Editable = Choice.Active,
 // without the rest of the set.
-page 62104 "LT NV7 c21 EditRecVar Lines"
+page 62160 "LT NV7 c21 EditRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -51431,7 +60897,7 @@ page 62104 "LT NV7 c21 EditRecVar Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Editable = (Rec.Status <>
 // 'Locked'), without the rest of the set.
-page 62105 "LT NV7 c21 EditFieldCmp Lines"
+page 62161 "LT NV7 c21 EditFieldCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -51571,7 +61037,7 @@ page 62105 "LT NV7 c21 EditFieldCmp Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Editable = (Choice.Active =
 // false), without the rest of the set.
-page 62106 "LT NV7 c21 EditRecCmp Lines"
+page 62162 "LT NV7 c21 EditRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -51712,7 +61178,7 @@ page 62106 "LT NV7 c21 EditRecCmp Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Editable = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 62107 "LT NV7 c21 EditTempVar Lines"
+page 62163 "LT NV7 c21 EditTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -51853,7 +61319,7 @@ page 62107 "LT NV7 c21 EditTempVar Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Editable = (TempChoice.Active =
 // false), a comparison of a field of a temporary record variable, without the rest of the set.
-page 62108 "LT NV7 c21 EditTempCmp Lines"
+page 62164 "LT NV7 c21 EditTempCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -51994,7 +61460,7 @@ page 62108 "LT NV7 c21 EditTempCmp Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Visible = (Choice.Active =
 // false), a comparison of a field of a record variable, without the rest of the set.
-page 62109 "LT NV7 c21 VisRecCmp Lines"
+page 62165 "LT NV7 c21 VisRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -52135,7 +61601,7 @@ page 62109 "LT NV7 c21 VisRecCmp Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Visible = TempChoice.Active, a
 // field of a temporary record variable, without the rest of the set.
-page 62110 "LT NV7 c21 VisTempVar Lines"
+page 62166 "LT NV7 c21 VisTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -52276,7 +61742,7 @@ page 62110 "LT NV7 c21 VisTempVar Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries CaptionClass = TempChoice.Value,
 // a field of a temporary record variable, without the rest of the set.
-page 62111 "LT NV7 c21 CapTempVar Lines"
+page 62167 "LT NV7 c21 CapTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -52415,9 +61881,1129 @@ page 62111 "LT NV7 c21 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with two field and one const condition (this file :750) whose Value control carries Editable = (Rec.Locked = true),
+// a comparison of a Boolean field of Rec, without the rest of the set.
+page 62168 "LT NV7 c21 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and one const condition (this file :750) whose Value control carries Visible = (Rec.Locked <> false),
+// a comparison of a Boolean field of Rec, without the rest of the set.
+page 62169 "LT NV7 c21 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and one const condition (this file :750) whose Value control carries Editable = (Kind <> 'Locked'), a
+// comparison of a Text variable, without the rest of the set.
+page 62170 "LT NV7 c21 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and one const condition (this file :750) whose Value control carries Visible = (Kind <> 'Hidden'), a
+// comparison of a Text variable, without the rest of the set.
+page 62171 "LT NV7 c21 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and one const condition (this file :750) whose Value control carries Editable = (Rec."Sort No." <>
+// -1), a comparison of an Integer field of Rec, without the rest of the set.
+page 62172 "LT NV7 c21 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and one const condition (this file :750) whose Value control carries Visible = (Rec."Sort No." <>
+// -1), a comparison of an Integer field of Rec, without the rest of the set.
+page 62173 "LT NV7 c21 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and one const condition (this file :750) whose Value control carries StyleExpr = ValueEditable, a
+// Boolean variable of the page, without the rest of the set.
+page 62174 "LT NV7 c21 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with two field and one const condition (this file :750) whose Value control carries StyleExpr = Rec.Locked, a
+// Boolean field of Rec, without the rest of the set.
+page 62175 "LT NV7 c21 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with two field and one const condition (this file :750) whose Value control carries Visible = Rec.Locked, without
 // the rest of the set.
-page 62112 "LT NV7 c21 VisField Lines"
+page 62176 "LT NV7 c21 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -52557,7 +63143,7 @@ page 62112 "LT NV7 c21 VisField Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Visible = Choice.Active, without
 // the rest of the set.
-page 62113 "LT NV7 c21 VisRecVar Lines"
+page 62177 "LT NV7 c21 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -52698,7 +63284,7 @@ page 62113 "LT NV7 c21 VisRecVar Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries Visible = (Opened = true),
 // without the rest of the set.
-page 62114 "LT NV7 c21 VisVarCmp Lines"
+page 62178 "LT NV7 c21 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -52838,7 +63424,7 @@ page 62114 "LT NV7 c21 VisVarCmp Lines"
 
 // The page with two field and one const condition (this file :750) whose Value control carries CaptionClass = Choice.Value,
 // without the rest of the set.
-page 62115 "LT NV7 c21 CapRecVar Lines"
+page 62179 "LT NV7 c21 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -52977,7 +63563,7 @@ page 62115 "LT NV7 c21 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62116 "LT NV7 c21 Tests"
+codeunit 62180 "LT NV7 c21 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -53115,6 +63701,134 @@ codeunit 62116 "LT NV7 c21 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.Open('G1', Page::"LT NV7 c21 CapTempVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c21EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldOneConstWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c21 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c21VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldOneConstWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c21 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c21EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldOneConstWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c21 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c21VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldOneConstWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c21 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c21EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldOneConstWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c21 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c21VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueTwoFieldOneConstWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c21 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c21StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueTwoFieldOneConstWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c21 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c21StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueTwoFieldOneConstWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c21 StyleBoolFld Lines");
         Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
@@ -53304,6 +64018,110 @@ codeunit 62116 "LT NV7 c21 Tests"
     end;
 
     [ModalPageHandler]
+    procedure c21EditBoolCmpHandler(var Lines: TestPage "LT NV7 c21 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c21VisBoolCmpHandler(var Lines: TestPage "LT NV7 c21 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c21EditTextCmpHandler(var Lines: TestPage "LT NV7 c21 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c21VisTextCmpHandler(var Lines: TestPage "LT NV7 c21 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c21EditIntCmpHandler(var Lines: TestPage "LT NV7 c21 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c21VisIntCmpHandler(var Lines: TestPage "LT NV7 c21 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c21StyleBoolVarHandler(var Lines: TestPage "LT NV7 c21 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c21StyleBoolFldHandler(var Lines: TestPage "LT NV7 c21 StyleBoolFld Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure c21VisFieldHandler(var Lines: TestPage "LT NV7 c21 VisField Lines")
     begin
         Lines.New();
@@ -53443,7 +64261,7 @@ codeunit 62116 "LT NV7 c21 Tests"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Editable = Rec.Locked,
 // without the rest of the set.
-page 62117 "LT NV7 c33 EditField Lines"
+page 62181 "LT NV7 c33 EditField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -53583,7 +64401,7 @@ page 62117 "LT NV7 c33 EditField Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Editable = Choice.Active,
 // without the rest of the set.
-page 62118 "LT NV7 c33 EditRecVar Lines"
+page 62182 "LT NV7 c33 EditRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -53724,7 +64542,7 @@ page 62118 "LT NV7 c33 EditRecVar Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Editable = (Rec.Status <>
 // 'Locked'), without the rest of the set.
-page 62119 "LT NV7 c33 EditFieldCmp Lines"
+page 62183 "LT NV7 c33 EditFieldCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -53864,7 +64682,7 @@ page 62119 "LT NV7 c33 EditFieldCmp Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Editable = (Choice.Active
 // = false), without the rest of the set.
-page 62120 "LT NV7 c33 EditRecCmp Lines"
+page 62184 "LT NV7 c33 EditRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -54005,7 +64823,7 @@ page 62120 "LT NV7 c33 EditRecCmp Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Editable =
 // TempChoice.Active, a field of a temporary record variable, without the rest of the set.
-page 62121 "LT NV7 c33 EditTempVar Lines"
+page 62185 "LT NV7 c33 EditTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -54146,7 +64964,7 @@ page 62121 "LT NV7 c33 EditTempVar Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Editable =
 // (TempChoice.Active = false), a comparison of a field of a temporary record variable, without the rest of the set.
-page 62122 "LT NV7 c33 EditTempCmp Lines"
+page 62186 "LT NV7 c33 EditTempCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -54287,7 +65105,7 @@ page 62122 "LT NV7 c33 EditTempCmp Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Visible = (Choice.Active =
 // false), a comparison of a field of a record variable, without the rest of the set.
-page 62123 "LT NV7 c33 VisRecCmp Lines"
+page 62187 "LT NV7 c33 VisRecCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -54428,7 +65246,7 @@ page 62123 "LT NV7 c33 VisRecCmp Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Visible =
 // TempChoice.Active, a field of a temporary record variable, without the rest of the set.
-page 62124 "LT NV7 c33 VisTempVar Lines"
+page 62188 "LT NV7 c33 VisTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -54569,7 +65387,7 @@ page 62124 "LT NV7 c33 VisTempVar Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries CaptionClass =
 // TempChoice.Value, a field of a temporary record variable, without the rest of the set.
-page 62125 "LT NV7 c33 CapTempVar Lines"
+page 62189 "LT NV7 c33 CapTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -54708,9 +65526,1129 @@ page 62125 "LT NV7 c33 CapTempVar Lines"
         TempChoice: Record "LT NV7 Choice" temporary;
 }
 
+// The page with three field and three const conditions (this file :2527) whose Value control carries Editable = (Rec.Locked =
+// true), a comparison of a Boolean field of Rec, without the rest of the set.
+page 62190 "LT NV7 c33 EditBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec.Locked = true);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and three const conditions (this file :2527) whose Value control carries Visible = (Rec.Locked <>
+// false), a comparison of a Boolean field of Rec, without the rest of the set.
+page 62191 "LT NV7 c33 VisBoolCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec.Locked <> false);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and three const conditions (this file :2527) whose Value control carries Editable = (Kind <>
+// 'Locked'), a comparison of a Text variable, without the rest of the set.
+page 62192 "LT NV7 c33 EditTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Kind <> 'Locked');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and three const conditions (this file :2527) whose Value control carries Visible = (Kind <>
+// 'Hidden'), a comparison of a Text variable, without the rest of the set.
+page 62193 "LT NV7 c33 VisTextCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Kind <> 'Hidden');
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and three const conditions (this file :2527) whose Value control carries Editable = (Rec."Sort No."
+// <> -1), a comparison of an Integer field of Rec, without the rest of the set.
+page 62194 "LT NV7 c33 EditIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and three const conditions (this file :2527) whose Value control carries Visible = (Rec."Sort No."
+// <> -1), a comparison of an Integer field of Rec, without the rest of the set.
+page 62195 "LT NV7 c33 VisIntCmp Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Visible = (Rec."Sort No." <> -1);
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and three const conditions (this file :2527) whose Value control carries StyleExpr = ValueEditable,
+// a Boolean variable of the page, without the rest of the set.
+page 62196 "LT NV7 c33 StyleBoolVar Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = ValueEditable;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
+// The page with three field and three const conditions (this file :2527) whose Value control carries StyleExpr = Rec.Locked, a
+// Boolean field of Rec, without the rest of the set.
+page 62197 "LT NV7 c33 StyleBoolFld Lines"
+{
+    PageType = List;
+    SourceTable = "LT NV7 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec.Locked;
+                    TableRelation = "LT NV7 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NV7 Stamper";
+                        Applier: Codeunit "LT NV7 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NV7 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NV7 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NV7 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        ValueEditable := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NV7 Line")
+    var
+        Other: Record "LT NV7 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        ValueEditable: Boolean;
+        Kind: Text;
+}
+
 // The page with three field and three const conditions (this file :2527) whose Value control carries nothing of the set, and
 // the Shown control (no TableRelation) Editable = Choice.Active.
-page 62126 "LT NV7 c33 ShownRecVar Lines"
+page 62198 "LT NV7 c33 ShownRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -54850,7 +66788,7 @@ page 62126 "LT NV7 c33 ShownRecVar Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries nothing of the set, and
 // the Shown control (no TableRelation) Editable = TempChoice.Active.
-page 62127 "LT NV7 c33 ShownTempVar Lines"
+page 62199 "LT NV7 c33 ShownTempVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -54990,7 +66928,7 @@ page 62127 "LT NV7 c33 ShownTempVar Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Visible = Rec.Locked,
 // without the rest of the set.
-page 62128 "LT NV7 c33 VisField Lines"
+page 62200 "LT NV7 c33 VisField Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -55130,7 +67068,7 @@ page 62128 "LT NV7 c33 VisField Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Visible = Choice.Active,
 // without the rest of the set.
-page 62129 "LT NV7 c33 VisRecVar Lines"
+page 62201 "LT NV7 c33 VisRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -55271,7 +67209,7 @@ page 62129 "LT NV7 c33 VisRecVar Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries Visible = (Opened = true),
 // without the rest of the set.
-page 62130 "LT NV7 c33 VisVarCmp Lines"
+page 62202 "LT NV7 c33 VisVarCmp Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -55411,7 +67349,7 @@ page 62130 "LT NV7 c33 VisVarCmp Lines"
 
 // The page with three field and three const conditions (this file :2527) whose Value control carries CaptionClass =
 // Choice.Value, without the rest of the set.
-page 62131 "LT NV7 c33 CapRecVar Lines"
+page 62203 "LT NV7 c33 CapRecVar Lines"
 {
     PageType = List;
     SourceTable = "LT NV7 Line";
@@ -55550,7 +67488,7 @@ page 62131 "LT NV7 c33 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62132 "LT NV7 c33 Tests"
+codeunit 62204 "LT NV7 c33 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -55688,6 +67626,134 @@ codeunit 62132 "LT NV7 c33 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.Open('G1', Page::"LT NV7 c33 CapTempVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c33EditBoolCmpHandler')]
+    procedure NewLine_LaterSetValueSixConditionsWithEditableComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c33 EditBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c33VisBoolCmpHandler')]
+    procedure NewLine_LaterSetValueSixConditionsWithVisibleComparingABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c33 VisBoolCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c33EditTextCmpHandler')]
+    procedure NewLine_LaterSetValueSixConditionsWithEditableComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c33 EditTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c33VisTextCmpHandler')]
+    procedure NewLine_LaterSetValueSixConditionsWithVisibleComparingATextVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c33 VisTextCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c33EditIntCmpHandler')]
+    procedure NewLine_LaterSetValueSixConditionsWithEditableComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c33 EditIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c33VisIntCmpHandler')]
+    procedure NewLine_LaterSetValueSixConditionsWithVisibleComparingAnIntegerRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c33 VisIntCmp Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c33StyleBoolVarHandler')]
+    procedure NewLine_LaterSetValueSixConditionsWithAStyleExprOnABooleanVariableRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c33 StyleBoolVar Lines");
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('c33StyleBoolFldHandler')]
+    procedure NewLine_LaterSetValueSixConditionsWithAStyleExprOnABooleanRecFieldRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NV7 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1', Page::"LT NV7 c33 StyleBoolFld Lines");
         Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
@@ -55893,6 +67959,110 @@ codeunit 62132 "LT NV7 c33 Tests"
 
     [ModalPageHandler]
     procedure c33CapTempVarHandler(var Lines: TestPage "LT NV7 c33 CapTempVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c33EditBoolCmpHandler(var Lines: TestPage "LT NV7 c33 EditBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c33VisBoolCmpHandler(var Lines: TestPage "LT NV7 c33 VisBoolCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c33EditTextCmpHandler(var Lines: TestPage "LT NV7 c33 EditTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c33VisTextCmpHandler(var Lines: TestPage "LT NV7 c33 VisTextCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c33EditIntCmpHandler(var Lines: TestPage "LT NV7 c33 EditIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c33VisIntCmpHandler(var Lines: TestPage "LT NV7 c33 VisIntCmp Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c33StyleBoolVarHandler(var Lines: TestPage "LT NV7 c33 StyleBoolVar Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure c33StyleBoolFldHandler(var Lines: TestPage "LT NV7 c33 StyleBoolFld Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
