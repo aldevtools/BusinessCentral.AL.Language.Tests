@@ -15,7 +15,13 @@
 //   6. a global Label of a page (MaxLength 3, maxwidth 3, target 'Abcdef');
 //   7. a target with a character outside the BMP (MaxLength 3, maxwidth 3, target 'Ab' + U+1F600 + 'cd'): the value, StrLen and
 //      the UTF-16 code units, which tell a cut at 3 UTF-16 units from a cut at 3 characters.
-//   An observe round: each test fails on purpose with its readings; the corpus CI's first run measures them on 27.5, 28.5 and 29.0.
+// Facts (measured by the corpus CI on 27.5, 28.5 and 29.0, the same on all three):
+//   - Under 1030, BC cuts the translated target to MaxLength in every shape, whatever the unit's maxwidth says (none, smaller,
+//     larger), and for a local, a table and a page Label too: 'Abcdef' (6) for MaxLength 6, 'Abc' (3) for MaxLength 3.
+//   - BC counts UTF-16 code units: 'Ab' + U+1F600 + 'cd' with MaxLength 3 becomes 'Ab' and a lone high surrogate (code units
+//     65,98,55357), StrLen 3.
+//   - Under 1033 every Label returns its source text.
+//   Asserted on every version, with no version guard.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table with a global Label (shape 5).
@@ -146,7 +152,9 @@ codeunit 75833 "LOC LabelMax Tests"
             Observer.Observe(Prefix(Language) + 'no_maxwidth', Reading(Labels.NoWidth()));
         end;
         GlobalLanguage(Original);
-        Observer.Finish();
+        Observer.Expect('l1030_no_maxwidth', 'Abcdef|6');
+        Observer.Expect('l1033_no_maxwidth', 'Nw|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -165,7 +173,9 @@ codeunit 75833 "LOC LabelMax Tests"
             Observer.Observe(Prefix(Language) + 'maxwidth_smaller', Reading(Labels.SmallWidth()));
         end;
         GlobalLanguage(Original);
-        Observer.Finish();
+        Observer.Expect('l1030_maxwidth_smaller', 'Abcdef|6');
+        Observer.Expect('l1033_maxwidth_smaller', 'Sw|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -184,7 +194,9 @@ codeunit 75833 "LOC LabelMax Tests"
             Observer.Observe(Prefix(Language) + 'maxwidth_larger', Reading(Labels.LargeWidth()));
         end;
         GlobalLanguage(Original);
-        Observer.Finish();
+        Observer.Expect('l1030_maxwidth_larger', 'Abcdef|6');
+        Observer.Expect('l1033_maxwidth_larger', 'Lw|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -203,7 +215,9 @@ codeunit 75833 "LOC LabelMax Tests"
             Observer.Observe(Prefix(Language) + 'local', Reading(Labels.LocalCut()));
         end;
         GlobalLanguage(Original);
-        Observer.Finish();
+        Observer.Expect('l1030_local', 'Abc|3');
+        Observer.Expect('l1033_local', 'Lc|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -222,7 +236,9 @@ codeunit 75833 "LOC LabelMax Tests"
             Observer.Observe(Prefix(Language) + 'table', Reading(Row.TableCut()));
         end;
         GlobalLanguage(Original);
-        Observer.Finish();
+        Observer.Expect('l1030_table', 'Abc|3');
+        Observer.Expect('l1033_table', 'Tc|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -241,7 +257,9 @@ codeunit 75833 "LOC LabelMax Tests"
             Observer.Observe(Prefix(Language) + 'page', Reading(CutPage.PageCut()));
         end;
         GlobalLanguage(Original);
-        Observer.Finish();
+        Observer.Expect('l1030_page', 'Abc|3');
+        Observer.Expect('l1033_page', 'Pc|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -252,6 +270,7 @@ codeunit 75833 "LOC LabelMax Tests"
         Original: Integer;
         Language: Integer;
         Lang: List of [Integer];
+        HighSurrogate: Char;
     begin
         Original := GlobalLanguage();
         Languages(Lang);
@@ -261,6 +280,12 @@ codeunit 75833 "LOC LabelMax Tests"
             Observer.Observe(Prefix(Language) + 'non_bmp_units', Units(Labels.NonBmp()));
         end;
         GlobalLanguage(Original);
-        Observer.Finish();
+        // Under 1030 BC cuts the target 'Ab' + U+1F600 + 'cd' after 3 UTF-16 units: 'Ab' and the high surrogate of the pair (55357).
+        HighSurrogate := 55357;
+        Observer.Expect('l1030_non_bmp', 'Ab' + Format(HighSurrogate) + '|3');
+        Observer.Expect('l1030_non_bmp_units', '65,98,55357');
+        Observer.Expect('l1033_non_bmp', 'Nb|2');
+        Observer.Expect('l1033_non_bmp_units', '78,98');
+        Observer.Verify();
     end;
 }
