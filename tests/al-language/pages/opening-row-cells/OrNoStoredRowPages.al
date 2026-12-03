@@ -387,7 +387,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkCardDbKey(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -401,7 +401,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR Card DbKey")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -419,7 +419,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -435,7 +435,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -456,7 +456,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -475,7 +475,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -496,7 +496,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -515,7 +515,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -531,7 +531,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkListDbKey(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -545,7 +545,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR List DbKey")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -563,7 +563,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -579,7 +579,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -600,7 +600,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -619,7 +619,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -640,7 +640,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -659,7 +659,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -675,7 +675,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkCardDbSetKey(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -689,7 +689,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR Card DbSetKey")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -707,7 +707,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -723,7 +723,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -744,7 +744,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -763,7 +763,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -784,7 +784,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -803,7 +803,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -819,7 +819,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkListDbSetKey(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -833,7 +833,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR List DbSetKey")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -851,7 +851,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -867,7 +867,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -888,7 +888,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -907,7 +907,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -928,7 +928,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -947,7 +947,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -963,7 +963,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkWsTempKey(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -977,7 +977,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR Ws TempKey")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -995,7 +995,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1011,7 +1011,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1032,7 +1032,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1051,7 +1051,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1072,7 +1072,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '4');
         Log.Expect('grp1', 'C');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1091,7 +1091,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '4');
         Log.Expect('grp1', 'C');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1107,7 +1107,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkListTempKey(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1121,7 +1121,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR List TempKey")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1139,7 +1139,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1155,7 +1155,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1176,7 +1176,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1195,7 +1195,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1216,7 +1216,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '4');
         Log.Expect('grp1', 'C');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1235,7 +1235,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '4');
         Log.Expect('grp1', 'C');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1251,7 +1251,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkCardDbStartLow(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1265,7 +1265,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR Card DbStartLow")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1283,7 +1283,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '2');
         Log.Expect('grp0', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1299,7 +1299,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '2');
         Log.Expect('grp0', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1320,7 +1320,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1339,7 +1339,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1360,7 +1360,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1379,7 +1379,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1395,7 +1395,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkCardDbStartHigh(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1409,7 +1409,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR Card DbStartHigh")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1427,7 +1427,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '1');
         Log.Expect('grp0', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1443,7 +1443,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '5');
         Log.Expect('grp0', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1464,7 +1464,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1483,7 +1483,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '2');
         Log.Expect('grp1', 'A');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1504,7 +1504,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1523,7 +1523,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1539,7 +1539,7 @@ codeunit 78661 "PG OR Page Tests"
         WalkCardDbPkOnly(P);
         P.Close();
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1553,7 +1553,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Add('action', Format(Page.RunModal(Page::"PG OR Card DbPkOnly")));
         Log.AddRows('rows');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1571,7 +1571,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.AddRows('rows');
         Log.Expect('id0', '5');
         Log.Expect('grp0', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1587,7 +1587,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id0', '5');
         Log.Expect('grp0', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1608,7 +1608,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('first', 'Yes');
         Log.Expect('id1', '1');
         Log.Expect('grp1', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1627,7 +1627,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '1');
         Log.Expect('grp1', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1648,7 +1648,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('last', 'Yes');
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
@@ -1667,7 +1667,7 @@ codeunit 78661 "PG OR Page Tests"
         Log.Expect('id1', '5');
         Log.Expect('grp1', 'B');
         Log.Expect('action', 'LookupCancel');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
         Log.Verify();
     end;
 
