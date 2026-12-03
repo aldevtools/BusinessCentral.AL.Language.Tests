@@ -172,7 +172,7 @@ tableextension 55402 "LT XRM Row Ext" extends "LT XRM Row"
     end;
 }
 
-tableextension 55405 "LT XRM Cust Ext" extends Customer
+tableextension 55405 "LT XRM Whole Cust Ext" extends Customer
 {
     fields
     {
