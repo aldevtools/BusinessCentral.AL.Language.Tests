@@ -7,7 +7,7 @@
 //   JsonValue directly is pinned in Y44FormatJsonValue.al:231; the Is... flags of the Variant are observed too. Catchable (TryFunction).
 // BC versions: 27, 28, 29
 
-codeunit 97419 "SSX Format Variant Json"
+codeunit 97457 "SSX Format Variant Json"
 {
     Subtype = Test;
     TestPermissions = Disabled;

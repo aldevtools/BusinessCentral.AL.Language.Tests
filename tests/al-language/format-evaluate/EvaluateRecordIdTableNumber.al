@@ -61,7 +61,7 @@ table 97417 "97499"
     keys { key(PK; Code) { Clustered = true; } }
 }
 
-codeunit 97418 "SSX Evaluate RecordId"
+codeunit 97456 "SSX Evaluate RecordId"
 {
     Subtype = Test;
     TestPermissions = Disabled;
