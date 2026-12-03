@@ -1031,6 +1031,12 @@ jobs:
             @{ runner = '130450'; range = '79520..79589'; out = 'xunit-sequence-mixed-130450.xml' },
             @{ runner = '61301'; range = '79520..79589'; out = 'xunit-sequence-mixed-codeunit.xml' },
             @{ runner = '61300'; range = '79520..79589'; out = 'xunit-sequence-mixed-function.xml' },
+            # Number sequences after a failed test, by route and transaction model (76950..76999, SqFailedRoutes.al; AL Runner
+            # issue 9473, corpus issue 1817): each cell's tests ending in _Fails fail on purpose; the readers 76996, 76998 and 76999 assert (76997 under 61304).
+            @{ runner = '130450'; range = '76950..76996|76998..76999'; out = 'xunit-sequence-routes-130450.xml' },
+            @{ runner = '61301'; range = '76950..76996|76998..76999'; out = 'xunit-sequence-routes-codeunit.xml' },
+            # The five D cells (RequiredTestIsolation = Disabled) under a runner with TestIsolation = Disabled; reader 76997.
+            @{ runner = '61304'; range = '76984..76988|76997'; out = 'xunit-sequence-routes-disabled.xml' },
             # Probe P-RC (79475..79499, RcFixture.al; AL Runner issue 9473): a sequence call and a table access in a passing test,
             # then a failing test. Measured under 130450 only. Not measured: runners 61301 and 61300 (the readers fail there, no reading).
             @{ runner = '130450'; range = '79475..79499'; out = 'xunit-sequence-rc-130450.xml' },
