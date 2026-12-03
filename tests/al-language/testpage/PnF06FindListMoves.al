@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319 and 89325
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -2422,6 +2422,288 @@ codeunit 73874 "LT PnF Find List Moves"
         WD_NextStepByStep(100);
     end;
 
+    // ---- Writer WD, second review of al-runner PR 9967: around the read-on of Next onto the last row held (opened on day 30, days 10
+    // to 49 held). Next onto the last row held reads on each time the rows held end there: over 100 days the Next onto day 69 reads
+    // on again, days 70 to 89. Once a read-on reached the last day (OnNextRecord(1) answered 0), the Next steps onto it read nothing
+    // and Next on it answers No and reads nothing. Previous after the read-on reads nothing. First from a row the read-on read reads
+    // that row and the top row held and steps up, as from day 30. The list opened by OpenEdit, the part of the host (Page.Run behind
+    // TestPage.Trap and Page.RunModal under a ModalPageHandler) and the list with a descending view (page 89325: its triggers
+    // serve the rows, so the view changes nothing) read the same. Close reads the cursor row unless the page read it last. A step of
+    // a walk is <move><answer>:<day>[<log>].
+
+    [Test]
+    procedure WD_DayList_NineteenNext_ThenPreviousStepByStep_ReadsNothing()
+    begin
+        Initialize();
+        WD_WalkAfterNext(60, 19, 'PPP', '49|' + WD_ReadOnLog(49, 60), WD_Steps('PYes', 48, 46), 'R46;');
+    end;
+
+    [Test]
+    procedure WD_DayList_OfHundred_NineteenNext_ThenNextOntoTheLastRowHeldAgain_ReadsOnAgain()
+    begin
+        Initialize();
+        WD_WalkAfterNext(100, 19, 'NNNNNNNNNNNNNNNNNNNNN', '49|' + WD_ReadOnLog(49, 100),
+            WD_Steps('NYes', 50, 68) + 'NYes:69[' + WD_ReadOnLog(69, 100) + '],NYes:70[],', 'R70;');
+    end;
+
+    [Test]
+    procedure WD_DayList_OfSixty_NineteenNext_ThenNextToTheLastDay_ReadsNothing()
+    begin
+        Initialize();
+        WD_WalkAfterNext(60, 19, 'NNNNNNNNNNNN', '49|' + WD_ReadOnLog(49, 60), WD_Steps('NYes', 50, 60) + 'NNo:60[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_TwentyNextThenFirst_FromARowTheReadOnRead()
+    begin
+        Initialize();
+        WD_WalkAfterNext(60, 20, 'F', '50|' + WD_ReadOnLog(49, 60), 'FYes:1[' + WD_StepUpLog(50, 10) + '],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_TwentyFiveNextThenFirst_FromARowTheReadOnRead()
+    begin
+        Initialize();
+        WD_WalkAfterNext(60, 25, 'F', '55|' + WD_ReadOnLog(49, 60), 'FYes:1[' + WD_StepUpLog(55, 10) + '],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpenEdit_NextStepByStep()
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        Log.Take();
+        List.OpenEdit();
+        Observer.Observe('open', List."Day No.".Value() + '|' + Log.Take());
+        Observer.Observe('walk', WD_Walk(List, 'NNNNNNNNNNNNNNNNNNNNN'));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', WD_OpenLog(30));
+        Observer.Expect('walk', WD_TwentyOneNextLog());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartNextToTheLastDay()
+    begin
+        Initialize();
+        WD_PartWalk(60, 'NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN',
+            WD_Steps('NYes', 31, 48) + 'NYes:49[' + WD_ReadOnLog(49, 60) + '],' + WD_Steps('NYes', 50, 60) + 'NNo:60[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartNineteenNext_ThenPreviousStepByStep()
+    begin
+        Initialize();
+        WD_PartWalk(60, 'NNNNNNNNNNNNNNNNNNNPPP',
+            WD_Steps('NYes', 31, 48) + 'NYes:49[' + WD_ReadOnLog(49, 60) + '],' + WD_Steps('PYes', 48, 46), 'R46;');
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartOfHundred_NextOntoTheLastRowHeldTwice()
+    begin
+        Initialize();
+        WD_PartWalk(100, 'NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN',
+            WD_Steps('NYes', 31, 48) + 'NYes:49[' + WD_ReadOnLog(49, 100) + '],' + WD_Steps('NYes', 50, 68) + 'NYes:69[' +
+            WD_ReadOnLog(69, 100) + '],NYes:70[],', 'R70;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayHostNextHandler')]
+    procedure WD_DayHost_RunModal_PartNextStepByStep()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('after', WD_RunDayHostModal());
+        Observer.Observe('walk', WdPartSeen);
+        Observer.Expect('after', 'R51;');
+        Observer.Expect('walk', WD_TwentyOneNextLog());
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayListDesc_OpensOnDayThirty_First()
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List Desc";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        Log.Take();
+        List.OpenView();
+        Observer.Observe('open', List."Day No.".Value() + '|' + Log.Take());
+        Observer.Observe('first', Format(List.First()) + '|' + List."Day No.".Value() + '|' + Log.Take());
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', WD_OpenLog(30));
+        Observer.Expect('first', 'Yes|1|' + WD_StepUpLog(30, 10));
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayListDesc_NextStepByStep()
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List Desc";
+        Observer: Codeunit "Probe Observer";
+        Walk: Text;
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        Log.Take();
+        List.OpenView();
+        Log.Take();
+        for I := 1 to 21 do begin
+            Moved := List.Next();
+            Walk += 'N' + Format(Moved) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+        Observer.Observe('walk', Walk);
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('walk', WD_TwentyOneNextLog());
+        Observer.Expect('close', 'R51;');
+        Observer.Verify();
+    end;
+
+    // Opens the list on day 30 of LastDayNo, calls Next NextCount times, then walks Steps (WD_Walk); then Close.
+    local procedure WD_WalkAfterNext(LastDayNo: Integer; NextCount: Integer; Steps: Text; ExpectNext: Text; ExpectWalk: Text; ExpectClose: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+        Observer: Codeunit "Probe Observer";
+        I: Integer;
+    begin
+        Walker.SetDays(LastDayNo, 30);
+        Log.Take();
+        List.OpenView();
+        Log.Take();
+        for I := 1 to NextCount do
+            List.Next();
+        Observer.Observe('next', List."Day No.".Value() + '|' + Log.Take());
+        Observer.Observe('walk', WD_Walk(List, Steps));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Walker.SetDays(0, 0);
+        Observer.Expect('next', ExpectNext);
+        Observer.Expect('walk', ExpectWalk);
+        Observer.Expect('close', ExpectClose);
+        Observer.Verify();
+    end;
+
+    // Each step of Steps (N: Next, P: Previous, F: First) as <move><answer>:<day>[<log>],
+    local procedure WD_Walk(var List: TestPage "TP FL Wide Day List"; Steps: Text) Walk: Text
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Moved: Boolean;
+        I: Integer;
+    begin
+        for I := 1 to StrLen(Steps) do begin
+            case Steps[I] of
+                'N':
+                    Moved := List.Next();
+                'P':
+                    Moved := List.Previous();
+                'F':
+                    Moved := List.First();
+            end;
+            Walk += Format(Steps[I]) + Format(Moved) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+    end;
+
+    // Runs the host with row A of two behind TestPage.Trap over days 1 to LastDayNo (opened on day 30) and walks its part step by
+    // step (N: Next, P: Previous); then Close.
+    local procedure WD_PartWalk(LastDayNo: Integer; Steps: Text; ExpectWalk: Text; ExpectClose: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        HostRow: Record "LT SF Day Host";
+        Host: TestPage "TP FL Wide Day Host";
+        Observer: Codeunit "Probe Observer";
+        Walk: Text;
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Walker.SetDays(LastDayNo, 30);
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        HostRow.Code := 'B';
+        HostRow.Insert();
+        HostRow.SetRange(Code, 'A');
+        Host.Trap();
+        Page.Run(Page::"TP FL Wide Day Host", HostRow);
+        Log.Take();
+        for I := 1 to StrLen(Steps) do begin
+            if Steps[I] = 'N' then
+                Moved := Host.Lines.Next()
+            else
+                Moved := Host.Lines.Previous();
+            Walk += Format(Steps[I]) + Format(Moved) + ':' + Host.Lines."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+        Observer.Observe('walk', Walk);
+        Host.Close();
+        Observer.Observe('close', Log.Take());
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        Walker.SetDays(0, 0);
+        Observer.Expect('walk', ExpectWalk);
+        Observer.Expect('close', ExpectClose);
+        Observer.Verify();
+    end;
+
+    // The read-on of the Next onto day LastHeld, the last row held over days 1 to LastDayNo: the row above it and that row again,
+    // then OnNextRecord(1) and the read of each row for 20 rows, or up to the last day and the OnNextRecord(1) that answers 0.
+    local procedure WD_ReadOnLog(LastHeld: Integer; LastDayNo: Integer): Text
+    var
+        Day: Integer;
+        LastRead: Integer;
+        Result: Text;
+    begin
+        Result := 'R' + Format(LastHeld - 1) + ';R' + Format(LastHeld) + ';';
+        LastRead := LastHeld + 20;
+        if LastDayNo < LastRead then
+            LastRead := LastDayNo;
+        for Day := LastHeld + 1 to LastRead do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        if LastRead = LastDayNo then
+            Result += 'N(1)=0:' + Format(LastDayNo) + ';';
+        exit(Result);
+    end;
+
+    // Steps that each moved one day and read nothing, from day FromDay to day ToDay: <Move>:<day>[], (Move is NYes or PYes).
+    local procedure WD_Steps(Move: Text; FromDay: Integer; ToDay: Integer): Text
+    var
+        Day: Integer;
+        Result: Text;
+    begin
+        if FromDay <= ToDay then begin
+            for Day := FromDay to ToDay do
+                Result += Move + ':' + Format(Day) + '[],';
+        end else
+            for Day := FromDay downto ToDay do
+                Result += Move + ':' + Format(Day) + '[],';
+        exit(Result);
+    end;
+
+    // 21 Next from day 30 of 60: only the Next onto day 49, the last row held, reads (the read-on to day 60).
+    local procedure WD_TwentyOneNextLog(): Text
+    begin
+        exit(WD_Steps('NYes', 31, 48) + 'NYes:49[' + WD_ReadOnLog(49, 60) + '],NYes:50[],NYes:51[],');
+    end;
+
     // Opens the list on day StartDayNo of 60 (the open read as WD_OpenLog spells it) and calls First, then Close.
     local procedure WD_OpenOnDayThenFirst(StartDayNo: Integer; ExpectFirst: Text; ExpectClose: Text)
     var
@@ -2548,6 +2830,22 @@ codeunit 73874 "LT PnF Find List Moves"
         for I := 1 to Count do
             Result += 'Yes,';
         exit(Result);
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayHostNextHandler(var Host: TestPage "TP FL Wide Day Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Log.Take();
+        WdPartSeen := '';
+        for I := 1 to 21 do begin
+            Moved := Host.Lines.Next();
+            WdPartSeen += 'N' + Format(Moved) + ':' + Host.Lines."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+        Host.OK().Invoke();
     end;
 
     var
@@ -3652,6 +3950,49 @@ page 89317 "TP FL Wide Day List"
     PageType = List;
     SourceTable = "LT SF Day Row";
     SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Pos: Date;
+}
+
+// The day list of writer WD with a descending view (second review of al-runner PR 9967).
+page 89325 "TP FL Wide Day List Desc"
+{
+    PageType = List;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    SourceTableView = sorting(Day) order(descending);
     Editable = false;
     InsertAllowed = false;
     DeleteAllowed = false;
