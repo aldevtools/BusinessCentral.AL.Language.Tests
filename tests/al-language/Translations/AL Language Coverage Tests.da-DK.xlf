@@ -159,12 +159,6 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Procs - NamedType CountLeadLbl</note>
         </trans-unit>
-        <trans-unit id="Codeunit 2758682289 - NamedType 378064412" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
-          <source>Lg</source>
-          <target>Abcdef</target>
-          <note from="Developer" annotates="general" priority="2"></note>
-          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Procs - NamedType LanguageLbl</note>
-        </trans-unit>
         <trans-unit id="Codeunit 2758682289 - Method 1863259473 - NamedType 3195307420" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
           <source>Ap</source>
           <target>Abcdef</target>

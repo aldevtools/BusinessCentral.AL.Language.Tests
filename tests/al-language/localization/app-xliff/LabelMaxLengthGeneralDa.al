@@ -2,7 +2,8 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maxlength-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), own objects 76280-76294 (LOC LabelGen ...), Translations/AL Language Coverage
-//   Tests.da-DK.xlf and Translations/AL Language Coverage Tests.de-DE.xlf (their units for this file's labels).
+//   Tests.da-DK.xlf (its units for this file's labels); codeunit 61123 "LOC LabelGen Lang" of AL Language XApp C with its da-DK and
+//   de-DE units, so this app ships no de-DE file and its tests under 1031 keep reading a language without a translation file.
 // Probe (al-runner issue 10099; the general rule asked for in the review of AL Runner pull request 10174): LabelMaxLengthShapesDa.al
 //   measures a translated Label with MaxLength in seven shapes; under 1030 BC cuts the target to MaxLength in every one, counting
 //   UTF-16 units. This file measures the rest of the area, each cell read under GlobalLanguage 1030 (Danish), 1031 (German) and 1033
@@ -15,8 +16,19 @@
 //     whose unit has maxwidth 10; a table Label with the target 'Ab' + U+1F600 + 'cd';
 //   - counting: the target 'Ab' + U+1F600 (3 characters, 4 UTF-16 units) and U+1F600 + 'abcd', MaxLength 3; these cells also
 //     record the UTF-16 code units, because Probe Observer writes a surrogate code unit as the text \uXXXX;
-//   - language: a codeunit Label with a unit in the da-DK file ('Abcdef') and in a de-DE file ('Ghijkl'), read under 1031 too.
-//   An observe round: each test fails on purpose with its readings; the corpus CI's first run measures them on 27.5, 28.5 and 29.0.
+//   - language: a codeunit Label of AL Language XApp C with a unit in that app's da-DK file ('Abcdef') and de-DE file ('Ghijkl').
+// Facts (measured by the corpus CI on 27.5, 28.5 and 29.0, the same on all three):
+//   - Under 1030, every declaration cell, the cells without maxwidth and the page Label with maxwidth 10 read 'Abc' (3): BC cuts
+//     the translated target to MaxLength whatever the declaration and the unit's maxwidth.
+//   - BC counts UTF-16 code units: 'Ab' + U+1F600 (+ 'cd') becomes 'Ab' and a lone high surrogate (units 65,98,55357), and
+//     U+1F600 + 'abcd' becomes U+1F600 + 'a' (units 55357,56832,97), StrLen 3 each. Probe Observer writes each surrogate code
+//     unit as the text \uXXXX, so those values are asserted in that form.
+//   - Under 1031 (no unit for these Labels) and 1033 every Label returns its source text.
+//   - The language cell (LabelGen_SecondTranslationFile) read 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031 and 1033 while its Label
+//     was in this app with a de-DE file here; its Label now lives in AL Language XApp C, so this app ships no de-DE file, and the
+//     cell is an observe round again until CI has measured it there.
+//   The other 23 cells are asserted on every version, with no version guard. The 1033 UTF-16 units of the two counting cells were
+//   cut off in the CI log; they are the source texts' units, which the 1031 cells read in full.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table with a global Label (unit without maxwidth), a Label with a non-BMP target, and a procedure with a local Label.
@@ -251,14 +263,12 @@ query 76291 "LOC LabelGen Query"
     end;
 }
 
-// local object: Labels local to a local procedure, an internal procedure and a procedure with an attribute, the counting Labels,
-// and the Label with a unit in a second translation file.
+// local object: Labels local to a local procedure, an internal procedure and a procedure with an attribute, and the counting Labels.
 codeunit 76292 "LOC LabelGen Procs"
 {
     var
         CountAbLbl: Label 'Ca', MaxLength = 3;
         CountLeadLbl: Label 'Cl', MaxLength = 3;
-        LanguageLbl: Label 'Lg', MaxLength = 3;
 
     procedure ViaLocalProcedure(): Text
     begin
@@ -304,10 +314,6 @@ codeunit 76292 "LOC LabelGen Procs"
         exit(CountLeadLbl);
     end;
 
-    procedure Language(): Text
-    begin
-        exit(LanguageLbl);
-    end;
 }
 
 // local object: OnRun writes its local Label into the record it gets.
@@ -406,6 +412,7 @@ codeunit 76294 "LOC LabelGen Tests"
         Rep: Report "LOC LabelGen Report";
         Port: XmlPort "LOC LabelGen XmlPort";
         Qry: Query "LOC LabelGen Query";
+        LangLabels: Codeunit "LOC LabelGen Lang";
     begin
         case Which of
             1:
@@ -458,7 +465,7 @@ codeunit 76294 "LOC LabelGen Tests"
             23:
                 exit(Procs.CountLead());
             24:
-                exit(Procs.Language());
+                exit(LangLabels.Language());
         end;
     end;
 
@@ -469,7 +476,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'test_codeunit_global', 1, false);
-        Observer.Finish();
+        Observer.Expect('l1030_test_codeunit_global', 'Abc|3');
+        Observer.Expect('l1031_test_codeunit_global', 'Tg|2');
+        Observer.Expect('l1033_test_codeunit_global', 'Tg|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -479,7 +489,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'local_procedure', 2, false);
-        Observer.Finish();
+        Observer.Expect('l1030_local_procedure', 'Abc|3');
+        Observer.Expect('l1031_local_procedure', 'Lp|2');
+        Observer.Expect('l1033_local_procedure', 'Lp|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -489,7 +502,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'internal_procedure', 3, false);
-        Observer.Finish();
+        Observer.Expect('l1030_internal_procedure', 'Abc|3');
+        Observer.Expect('l1031_internal_procedure', 'Ip|2');
+        Observer.Expect('l1033_internal_procedure', 'Ip|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -499,7 +515,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'onrun', 4, false);
-        Observer.Finish();
+        Observer.Expect('l1030_onrun', 'Abc|3');
+        Observer.Expect('l1031_onrun', 'Or|2');
+        Observer.Expect('l1033_onrun', 'Or|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -509,7 +528,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'attribute_procedure', 5, false);
-        Observer.Finish();
+        Observer.Expect('l1030_attribute_procedure', 'Abc|3');
+        Observer.Expect('l1031_attribute_procedure', 'Ap|2');
+        Observer.Expect('l1033_attribute_procedure', 'Ap|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -519,7 +541,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'temporary_table', 6, false);
-        Observer.Finish();
+        Observer.Expect('l1030_temporary_table', 'Abc|3');
+        Observer.Expect('l1031_temporary_table', 'Tt|2');
+        Observer.Expect('l1033_temporary_table', 'Tt|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -529,7 +554,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'table_procedure_local', 7, false);
-        Observer.Finish();
+        Observer.Expect('l1030_table_procedure_local', 'Abc|3');
+        Observer.Expect('l1031_table_procedure_local', 'Tp|2');
+        Observer.Expect('l1033_table_procedure_local', 'Tp|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -539,7 +567,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'card_page', 8, false);
-        Observer.Finish();
+        Observer.Expect('l1030_card_page', 'Abc|3');
+        Observer.Expect('l1031_card_page', 'Pc|2');
+        Observer.Expect('l1033_card_page', 'Pc|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -549,7 +580,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'list_page', 9, false);
-        Observer.Finish();
+        Observer.Expect('l1030_list_page', 'Abc|3');
+        Observer.Expect('l1031_list_page', 'Pl|2');
+        Observer.Expect('l1033_list_page', 'Pl|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -559,7 +593,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'cardpart_page', 10, false);
-        Observer.Finish();
+        Observer.Expect('l1030_cardpart_page', 'Abc|3');
+        Observer.Expect('l1031_cardpart_page', 'Pp|2');
+        Observer.Expect('l1033_cardpart_page', 'Pp|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -569,7 +606,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'page_no_pagetype', 11, false);
-        Observer.Finish();
+        Observer.Expect('l1030_page_no_pagetype', 'Abc|3');
+        Observer.Expect('l1031_page_no_pagetype', 'Pn|2');
+        Observer.Expect('l1033_page_no_pagetype', 'Pn|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -579,7 +619,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'report', 12, false);
-        Observer.Finish();
+        Observer.Expect('l1030_report', 'Abc|3');
+        Observer.Expect('l1031_report', 'Rp|2');
+        Observer.Expect('l1033_report', 'Rp|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -589,7 +632,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'xmlport', 13, false);
-        Observer.Finish();
+        Observer.Expect('l1030_xmlport', 'Abc|3');
+        Observer.Expect('l1031_xmlport', 'Xp|2');
+        Observer.Expect('l1033_xmlport', 'Xp|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -599,7 +645,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'query', 14, false);
-        Observer.Finish();
+        Observer.Expect('l1030_query', 'Abc|3');
+        Observer.Expect('l1031_query', 'Qy|2');
+        Observer.Expect('l1033_query', 'Qy|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -609,7 +658,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'table_extension', 15, false);
-        Observer.Finish();
+        Observer.Expect('l1030_table_extension', 'Abc|3');
+        Observer.Expect('l1031_table_extension', 'Te|2');
+        Observer.Expect('l1033_table_extension', 'Te|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -619,7 +671,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'page_extension', 16, false);
-        Observer.Finish();
+        Observer.Expect('l1030_page_extension', 'Abc|3');
+        Observer.Expect('l1031_page_extension', 'Pe|2');
+        Observer.Expect('l1033_page_extension', 'Pe|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -629,7 +684,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'report_extension', 17, false);
-        Observer.Finish();
+        Observer.Expect('l1030_report_extension', 'Abc|3');
+        Observer.Expect('l1031_report_extension', 'Re|2');
+        Observer.Expect('l1033_report_extension', 'Re|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -639,7 +697,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'table_no_maxwidth', 18, false);
-        Observer.Finish();
+        Observer.Expect('l1030_table_no_maxwidth', 'Abc|3');
+        Observer.Expect('l1031_table_no_maxwidth', 'Tn|2');
+        Observer.Expect('l1033_table_no_maxwidth', 'Tn|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -649,7 +710,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'local_no_maxwidth', 19, false);
-        Observer.Finish();
+        Observer.Expect('l1030_local_no_maxwidth', 'Abc|3');
+        Observer.Expect('l1031_local_no_maxwidth', 'Ln|2');
+        Observer.Expect('l1033_local_no_maxwidth', 'Ln|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -659,7 +723,10 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'page_maxwidth_ten', 20, false);
-        Observer.Finish();
+        Observer.Expect('l1030_page_maxwidth_ten', 'Abc|3');
+        Observer.Expect('l1031_page_maxwidth_ten', 'Pw|2');
+        Observer.Expect('l1033_page_maxwidth_ten', 'Pw|2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -669,7 +736,13 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'table_non_bmp', 21, true);
-        Observer.Finish();
+        Observer.Expect('l1030_table_non_bmp', 'Ab\uD83D|3');
+        Observer.Expect('l1030_table_non_bmp_units', '65,98,55357');
+        Observer.Expect('l1031_table_non_bmp', 'Tb|2');
+        Observer.Expect('l1031_table_non_bmp_units', '84,98');
+        Observer.Expect('l1033_table_non_bmp', 'Tb|2');
+        Observer.Expect('l1033_table_non_bmp_units', '84,98');
+        Observer.Verify();
     end;
 
     [Test]
@@ -679,7 +752,13 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'count_ab_smiley', 22, true);
-        Observer.Finish();
+        Observer.Expect('l1030_count_ab_smiley', 'Ab\uD83D|3');
+        Observer.Expect('l1030_count_ab_smiley_units', '65,98,55357');
+        Observer.Expect('l1031_count_ab_smiley', 'Ca|2');
+        Observer.Expect('l1031_count_ab_smiley_units', '67,97');
+        Observer.Expect('l1033_count_ab_smiley', 'Ca|2');
+        Observer.Expect('l1033_count_ab_smiley_units', '67,97');
+        Observer.Verify();
     end;
 
     [Test]
@@ -689,7 +768,13 @@ codeunit 76294 "LOC LabelGen Tests"
     begin
         Initialize();
         ReadCell(Observer, 'count_smiley_abcd', 23, true);
-        Observer.Finish();
+        Observer.Expect('l1030_count_smiley_abcd', '\uD83D\uDE00a|3');
+        Observer.Expect('l1030_count_smiley_abcd_units', '55357,56832,97');
+        Observer.Expect('l1031_count_smiley_abcd', 'Cl|2');
+        Observer.Expect('l1031_count_smiley_abcd_units', '67,108');
+        Observer.Expect('l1033_count_smiley_abcd', 'Cl|2');
+        Observer.Expect('l1033_count_smiley_abcd_units', '67,108');
+        Observer.Verify();
     end;
 
     [Test]
