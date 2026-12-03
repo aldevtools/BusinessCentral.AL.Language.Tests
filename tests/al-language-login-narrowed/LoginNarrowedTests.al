@@ -116,7 +116,7 @@ codeunit 80468 "LN H2 Change Codeunit"
         Observer.Expect('list', 'login;w1;');
         Observer.Expect('dict', 'login=1;w1=2;');
         Observer.Expect('temp rows', '1:login;2:w1;');
-        Observer.Expect('isolated', 'login');
+        Observer.Expect('isolated', 'login'); // CI route (130450): the previous codeunit's write was rolled back at its end.
         Observer.Verify();
     end;
 
@@ -155,7 +155,7 @@ codeunit 80468 "LN H2 Change Codeunit"
         Observer.Expect('list', 'login;w1;w2;');
         Observer.Expect('dict', 'login=1;w1=2;w2=3;');
         Observer.Expect('temp rows', '1:login;2:w1;3:w2;');
-        Observer.Expect('isolated', 'w2');
+        Observer.Expect('isolated', 'w2'); // CI route (130450): kept until the codeunit ends.
         Observer.Verify();
     end;
 }
@@ -180,7 +180,7 @@ codeunit 80469 "LN H3 Change Function"
         Observer.Expect('list', 'login;w1;w2;');
         Observer.Expect('dict', 'login=1;w1=2;w2=3;');
         Observer.Expect('temp rows', '1:login;2:w1;3:w2;');
-        Observer.Expect('isolated', 'login');
+        Observer.Expect('isolated', 'login'); // CI route (130450): the previous codeunit's write was rolled back at its end.
         Observer.Verify();
     end;
 
@@ -219,7 +219,7 @@ codeunit 80469 "LN H3 Change Function"
         Observer.Expect('list', 'login;w1;w2;w3;');
         Observer.Expect('dict', 'login=1;w1=2;w2=3;w3=4;');
         Observer.Expect('temp rows', '1:login;2:w1;3:w2;4:w3;');
-        Observer.Expect('isolated', 'w3');
+        Observer.Expect('isolated', 'w3'); // CI route (130450): kept until the codeunit ends, also under Function.
         Observer.Verify();
     end;
 }
@@ -1068,7 +1068,7 @@ codeunit 80473 "LN H9 Read Disabled"
         Observer.Expect('list', 'login;w1;w2;w3;');
         Observer.Expect('dict', 'login=1;w1=2;w2=3;w3=4;');
         Observer.Expect('temp rows', '1:login;2:w1;3:w2;4:w3;');
-        Observer.Expect('isolated', 'login');
+        Observer.Expect('isolated', 'login'); // CI route (130450): every codeunit's write was rolled back at its end.
         Observer.Verify();
     end;
 }
