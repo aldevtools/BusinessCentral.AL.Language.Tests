@@ -5,7 +5,9 @@
 // Facts: GetLastErrorObject after RecordRef.Get(R) where R comes from Evaluate(R, '98765') or Evaluate(R, '2000000000') (no table has the
 //   number), on an unopened ref and on a ref open on ERK Code: the result used in the test, the result used in a TryFunction, and asserterror
 //   around the statement. Each: IsNull, GetType().FullName, length and text of Message. Runner PR 10155, review round 1 (H5).
-//   Version difference: asserterror around the statement names the test codeunit on 28.5 and 29.0 and "Test Runner - Mgt" on 27.5 (len 188/193 instead of 201/206).
+//   asserterror around the statement: the message names the calling object, which is the test runner route, not BC (the test codeunit
+//   on 28.5 and 29.0, "Test Runner - Mgt" on 27.5). The helper ScrubCaller replaces it with <caller> (as RecordRefGetNoTableForms.al
+//   does, see MissingObjectCaller.al), and the length of that message is not asserted. Corpus PR 1906 measures the unscrubbed caller.
 // BC versions: 27, 28, 29
 dotnet
 {
@@ -37,17 +39,35 @@ codeunit 95313 "ERK RecordRef Get Error Object"
         exit(Result);
     end;
 
-    // GetLastErrorObject: IsNull, the class, and length and text of Message.
+    // GetLastErrorObject: IsNull, the class, and length and text of Message. A message that names the calling object gets <caller>
+    // in its place and no length (the caller is the test runner route; header).
     local procedure ErrorObject(): Text
     var
         Ex: DotNet ErkRrExc;
         M: Text;
+        Scrubbed: Text;
     begin
         Ex := GetLastErrorObject();
         if IsNull(Ex) then
             exit('null');
         M := Ex.Message;
+        Scrubbed := ScrubCaller(M);
+        if Scrubbed <> M then
+            exit('class=' + Ex.GetType().FullName + ' message=' + Show(Scrubbed));
         exit('class=' + Ex.GetType().FullName + ' len=' + Format(StrLen(M)) + ' message=' + Show(M));
+    end;
+
+    // The calling object in 'You tried to invoke ... from the object X. An object with that ID ...' as <caller> (MissingObjectCaller.al).
+    local procedure ScrubCaller(Value: Text): Text
+    var
+        StartPos: Integer;
+        EndPos: Integer;
+    begin
+        StartPos := StrPos(Value, ' from the object ');
+        EndPos := StrPos(Value, '. An object with that ID');
+        if (StartPos = 0) or (EndPos < StartPos) then
+            exit(Value);
+        exit(CopyStr(Value, 1, StartPos - 1) + ' from the object <caller>' + CopyStr(Value, EndPos));
     end;
 
     [TryFunction]
@@ -124,13 +144,8 @@ codeunit 95313 "ERK RecordRef Get Error Object"
         ClearLastError();
         asserterror RR.Get(R);
         O.Observe('open', ErrorObject());
-#if BC28PLUS
-        O.Expect('unopened', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=201 message=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Error Object. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=201 message=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Error Object. An object with that ID does not exist in the current application compiled with emit version n.');
-#else
-        O.Expect('unopened', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=188 message=You tried to invoke the Table object with the ID 98765 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-#endif
+        O.Expect('unopened', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException message=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('open', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException message=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
@@ -204,13 +219,8 @@ codeunit 95313 "ERK RecordRef Get Error Object"
         ClearLastError();
         asserterror RR.Get(R);
         O.Observe('open', ErrorObject());
-#if BC28PLUS
-        O.Expect('unopened', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=206 message=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Error Object. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=206 message=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Error Object. An object with that ID does not exist in the current application compiled with emit version n.');
-#else
-        O.Expect('unopened', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=193 message=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException len=193 message=You tried to invoke the Table object with the ID 2000000000 from the object Test Runner - Mgt. An object with that ID does not exist in the current application compiled with emit version n.');
-#endif
+        O.Expect('unopened', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException message=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('open', 'class=Microsoft.Dynamics.Nav.Types.Exceptions.NavALException message=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
