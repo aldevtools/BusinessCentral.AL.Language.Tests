@@ -2578,6 +2578,41 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Verify();
     end;
 
+    // A read-on that reads exactly 20 rows up to the last day (days 1 to 69: days 50 to 69) asks OnNextRecord(1) no more, so the
+    // Next onto day 69, again the last row held, reads on once more and reads no row: `R68;R69;N(1)=0:69;`. Next on day 69 then
+    // answers No and reads nothing. The same after an open whose first window ends on the last day (days 1 to 49): the Next onto
+    // day 49 reads `R48;R49;N(1)=0:49;`. Close then reads the cursor row (third review of al-runner PR 9967).
+    [Test]
+    procedure WD_DayList_OfSixtyNine_ReadOnOfExactlyTwentyRowsToTheLastDay()
+    begin
+        Initialize();
+        WD_WalkAfterNext(69, 19, 'NNNNNNNNNNNNNNNNNNNNNN', '49|' + WD_ReadOnLog(49, 69),
+            WD_Steps('NYes', 50, 68) + 'NYes:69[' + WD_ReadOnLog(69, 69) + '],NNo:69[],NNo:69[],', 'R69;');
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartOfSixtyNine_ReadOnOfExactlyTwentyRowsToTheLastDay()
+    begin
+        Initialize();
+        WD_PartWalk(69, 'NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN',
+            WD_Steps('NYes', 31, 48) + 'NYes:49[' + WD_ReadOnLog(49, 69) + '],' + WD_Steps('NYes', 50, 68) + 'NYes:69[' +
+            WD_ReadOnLog(69, 69) + '],NNo:69[],NNo:69[],', 'R69;');
+    end;
+
+    [Test]
+    procedure WD_DayList_OfFortyNine_NextOntoTheLastDayHeld()
+    begin
+        Initialize();
+        WD_WalkAfterNext(49, 19, 'N', '49|' + WD_ReadOnLog(49, 49), 'NNo:49[],', 'R49;');
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartOfFortyNine_NextOntoTheLastDayHeld()
+    begin
+        Initialize();
+        WD_PartWalk(49, 'NNNNNNNNNNNNNNNNNNNN', WD_Steps('NYes', 31, 48) + 'NYes:49[' + WD_ReadOnLog(49, 49) + '],NNo:49[],', 'R49;');
+    end;
+
     // Opens the list on day 30 of LastDayNo, calls Next NextCount times, then walks Steps (WD_Walk); then Close.
     local procedure WD_WalkAfterNext(LastDayNo: Integer; NextCount: Integer; Steps: Text; ExpectNext: Text; ExpectWalk: Text; ExpectClose: Text)
     var
@@ -2665,7 +2700,8 @@ codeunit 73874 "LT PnF Find List Moves"
     end;
 
     // The read-on of the Next onto day LastHeld, the last row held over days 1 to LastDayNo: the row above it and that row again,
-    // then OnNextRecord(1) and the read of each row for 20 rows, or up to the last day and the OnNextRecord(1) that answers 0.
+    // then OnNextRecord(1) and the read of each row for 20 rows, or up to the last day and the OnNextRecord(1) that answers 0 when
+    // fewer than 20 rows are left.
     local procedure WD_ReadOnLog(LastHeld: Integer; LastDayNo: Integer): Text
     var
         Day: Integer;
@@ -2678,7 +2714,7 @@ codeunit 73874 "LT PnF Find List Moves"
             LastRead := LastDayNo;
         for Day := LastHeld + 1 to LastRead do
             Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
-        if LastRead = LastDayNo then
+        if LastDayNo < LastHeld + 20 then
             Result += 'N(1)=0:' + Format(LastDayNo) + ';';
         exit(Result);
     end;
