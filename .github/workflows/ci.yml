@@ -861,6 +861,72 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-implied-app, in a job of its own: the implied Application dependency probe (al-runner issue 10121,
+  # review matrix of al-runner PR 10138). Its fixture apps tests/al-language-implied-a .. -e2b set `platform` and `application` in
+  # shapes no other app has (System Application plus corpus apps, no Base Application); they hold no global subscriber, but only this
+  # job publishes them so that the other jobs' app sets stay as they are. Objects in 62750..62829 (fixtures 62750..62819, test app
+  # 62820..62829).
+  #
+  # Not a required status check: its checks are named "BC Implied App <ver> / test".
+  test-implied-app:
+    name: BC Implied App ${{ matrix.bc_version }}
+    # Second wave, like test-install-session: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-implied-app']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # Same publish order as test-install-session (al-language holds Probe Observer), then the fixture apps in the order the
+      # probe's standalone runs published them.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language
+        tests/al-language-implied-a
+        tests/al-language-implied-b
+        tests/al-language-implied-d
+        tests/al-language-implied-e
+        tests/al-language-implied-e4
+        tests/al-language-implied-c
+        tests/al-language-implied-e5
+        tests/al-language-implied-p
+        tests/al-language-implied-e5p
+        tests/al-language-implied-h
+        tests/al-language-implied-e6
+        tests/al-language-implied-e8
+        tests/al-language-implied-e2a
+        tests/al-language-implied-e2b
+      test_app_dirs:        "tests/al-language-implied-app"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-implied-app'] || '62820..62829' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The results manifest of a green full master run (scheduled, or by hand without inputs) (CONTRIBUTING.md, "BC build and result provenance"): one JSON
   # file, the artifact results-manifest, that names the run, its commit and, per BC version, the build and the codeunits
   # of each leg. al-runtime-rs reads it when it takes this run's JUnit files as its oracle. It runs only when every leg
@@ -871,7 +937,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-implied-app]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
