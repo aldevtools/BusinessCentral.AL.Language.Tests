@@ -2,8 +2,9 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maxlength-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), own objects 76280-76294 (LOC LabelGen ...), Translations/AL Language Coverage
-//   Tests.da-DK.xlf (its units for this file's labels); codeunit 61123 "LOC LabelGen Lang" of AL Language XApp C with its da-DK and
-//   de-DE units, so this app ships no de-DE file and its tests under 1031 keep reading a language without a translation file.
+//   Tests.da-DK.xlf (its units for this file's labels); codeunit 61123 "LOC LabelGen Lang" of AL Language XApp C with its da-DK,
+//   de-DE and nl-NL units, so this app ships no de-DE file and its tests under 1031 keep reading a language without a translation
+//   file.
 // Probe (al-runner issue 10099; the general rule asked for in the review of AL Runner pull request 10174): LabelMaxLengthShapesDa.al
 //   measures a translated Label with MaxLength in seven shapes; under 1030 BC cuts the target to MaxLength in every one, counting
 //   UTF-16 units. This file measures the rest of the area, each cell read under GlobalLanguage 1030 (Danish), 1031 (German) and 1033
@@ -16,7 +17,8 @@
 //     whose unit has maxwidth 10; a table Label with the target 'Ab' + U+1F600 + 'cd';
 //   - counting: the target 'Ab' + U+1F600 (3 characters, 4 UTF-16 units) and U+1F600 + 'abcd', MaxLength 3; these cells also
 //     record the UTF-16 code units, because Probe Observer writes a surrogate code unit as the text \uXXXX;
-//   - language: a codeunit Label of AL Language XApp C with a unit in that app's da-DK file ('Abcdef') and de-DE file ('Ghijkl').
+//   - language: a codeunit Label of AL Language XApp C with a unit in that app's da-DK file ('Abcdef'), de-DE file ('Ghijkl') and
+//     nl-NL file ('Mnopqr'); the nl-NL unit is read under 1043 (Dutch) and 1033 by LabelGen_ThirdTranslationFile.
 // Facts (measured by the corpus CI on 27.5, 28.5 and 29.0, the same on all three):
 //   - Under 1030, every declaration cell, the cells without maxwidth and the page Label with maxwidth 10 read 'Abc' (3): BC cuts
 //     the translated target to MaxLength whatever the declaration and the unit's maxwidth.
@@ -24,11 +26,12 @@
 //     U+1F600 + 'abcd' becomes U+1F600 + 'a' (units 55357,56832,97), StrLen 3 each. Probe Observer writes each surrogate code
 //     unit as the text \uXXXX, so those values are asserted in that form.
 //   - Under 1031 (no unit for these Labels) and 1033 every Label returns its source text.
-//   - The language cell (LabelGen_SecondTranslationFile): its Label lives in AL Language XApp C, with that app's da-DK and de-DE
-//     units, so this app ships no de-DE file. It reads 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031 and 1033: the de-DE target is
-//     cut to MaxLength too.
-//   All 24 cells are asserted on every version, with no version guard. The 1033 UTF-16 units of the two counting cells were cut off
-//   in the CI log; they are the source texts' units, which the 1031 cells read in full.
+//   - The language cell (LabelGen_SecondTranslationFile): its Label lives in AL Language XApp C, with that app's da-DK, de-DE and
+//     nl-NL units, so this app ships no de-DE file. It reads 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031 and 1033: the de-DE
+//     target is cut to MaxLength too.
+//   - Under 1031 and 1033 the two counting cells read the source texts and their UTF-16 units ('67,97' and '67,108').
+//   These 24 cells are asserted on every version, with no version guard. The 25th, the nl-NL cell (LabelGen_ThirdTranslationFile),
+//   is an observe round until the corpus CI has measured it.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table with a global Label (unit without maxwidth), a Label with a non-BMP target, and a procedure with a local Label.
@@ -382,13 +385,21 @@ codeunit 76294 "LOC LabelGen Tests"
     // Reads one cell under each language: Which selects the Label; WithUnits adds the UTF-16 code units.
     local procedure ReadCell(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer; WithUnits: Boolean)
     var
+        Lang: List of [Integer];
+    begin
+        Languages(Lang);
+        ReadCellIn(Observer, Name, Which, WithUnits, Lang);
+    end;
+
+    // Reads one cell under each language of Lang, in that order, and restores the language it found.
+    local procedure ReadCellIn(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer; WithUnits: Boolean;
+        Lang: List of [Integer])
+    var
         Original: Integer;
         Language: Integer;
-        Lang: List of [Integer];
         Value: Text;
     begin
         Original := GlobalLanguage();
-        Languages(Lang);
         foreach Language in Lang do begin
             GlobalLanguage(Language);
             Value := LabelText(Which);
@@ -788,5 +799,20 @@ codeunit 76294 "LOC LabelGen Tests"
         Observer.Expect('l1031_second_language', 'Ghi|3');
         Observer.Expect('l1033_second_language', 'Lg|2');
         Observer.Verify();
+    end;
+
+    // The same Label with a third translation file of AL Language XApp C: its nl-NL unit ('Mnopqr'), read under 1043 (Dutch), then
+    // under 1033. Observe round: the corpus CI measures it.
+    [Test]
+    procedure LabelGen_ThirdTranslationFile()
+    var
+        Observer: Codeunit "Probe Observer";
+        Lang: List of [Integer];
+    begin
+        Initialize();
+        Lang.Add(1043);
+        Lang.Add(1033);
+        ReadCellIn(Observer, 'third_language', 24, false, Lang);
+        Observer.Finish();
     end;
 }
