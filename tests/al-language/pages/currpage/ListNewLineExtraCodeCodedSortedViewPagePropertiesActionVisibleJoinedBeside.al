@@ -34,7 +34,7 @@
 //   Style = None, five with Editable = true alone, eight with Visible = false and Editable = true), eleven of them also
 //   with a Caption, DrillDown = false, Lookup = false, a Visible expression (not on the hidden ones) and the Obsolete
 //   properties as LT NA0's All pages there, with 1845's eight cells each. Every handler also reads MarkLine's Visible()
-//   after each SetValue, as 1809 and 1853 do since their review follow-up, and LT NW6's handlers read the six visible
+//   after each SetValue, as 1809 and 1853 do since pull request 1907, and LT NW6's handlers read the six visible
 //   literal controls before OK, as LT NB0's Many cell does. The expected values are those of 1853 and 1845, with these
 //   readings added. Each literal fact alone is measured in ListNewLineExtraCodeCodedSortedViewLiteralFacts.al. Measured
 //   on a local BC 29.1 OnPrem w1 container (29.1.57326.57497).
