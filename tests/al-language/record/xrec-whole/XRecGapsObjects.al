@@ -1,3 +1,4 @@
+// local object: the table, table extension and subscriber layouts and the xRec writers at each site are what the tests measure.
 // Objects of the xRec gap probe (al-runner 6924; the shapes al-runner pull request 10133 serves that the xRec whole-topic file
 // XRecWholeObjects.al does not measure). Every read site logs Rec and xRec into "LT XRG Log"; Log.Site can keep the xRec Variant
 // and then shows it, read through RecordRef.GetTable, at every later site (k=).
@@ -768,5 +769,21 @@ codeunit 55468 "LT XRG Helper"
     procedure WriteX(var X: Record "LT XRG Write Row")
     begin
         X.FldC := 'HW';
+    end;
+
+    procedure ReadVar(var X: Record "LT XRG Write Row")
+    begin
+        X.ReadX();
+    end;
+
+    procedure ReadVal(X: Record "LT XRG Write Row")
+    begin
+        X.ReadX();
+    end;
+
+    procedure RenameVar(var X: Record "LT XRG Write Row")
+    begin
+        X.Rename('K9');
+        X.ReadX();
     end;
 }

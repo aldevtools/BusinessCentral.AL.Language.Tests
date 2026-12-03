@@ -1,9 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 55450-55469 in XRecGapsObjects.al (log, subscribers, helper, tables
-//   Kept Row, Write Row and the eight Rename L<t><e><s> layout tables, their table extensions).
+//   Kept Row, Write Row and the eight Rename L<t><e><s> layout tables, their table extensions). Setup: Initialize() empties all ten
+//   tables and the log.
 // Probe (al-runner issue 6924; the shapes al-runner pull request 10133 serves that XRecWholeTests.al does not measure). Observed in a
-//   standalone app on BC 27.5, 28.5 and 29.0: every test gave the same values on the three versions.
+//   standalone app on BC 27.5, 28.5 and 29.0, and the first 108 tests in corpus CI on the same three versions: every test gave the
+//   same values on the three versions.
 // Every site logs "site r=<Rec> x=<xRec>" in firing order, fields K/FldA/FldB/FldC. Sites: T.* table trigger, E.* table extension
 //   trigger (B before, A after), S.* trigger event subscriber (Yes/No = RunTrigger; the Insert and Delete events have no xRec),
 //   P.X / P.XK a table procedure that reads xRec (through GetTable / field by field), P.N / P.A the same in a call argument,
@@ -17,15 +19,23 @@
 //     Rename: a table procedure or a codeunit by var called from OnRename, a direct write in OnRename, an OnBefore/OnAfterRenameEvent
 //     subscriber, the extension's OnBeforeRename, OnRename or OnAfterRename trigger; also a write to the key field. Every later site
 //     of the Rename sees the write. Rec and the stored row do not change. Same for temporary records.
-//   - RenameRest_*: after a Rename the old-key xRec of the record variable stays for every later table procedure call on that
-//     variable: a second call, a call in an argument, after a field assignment, another statement, an if, a codeunit call with the
-//     record by var, another variable's Get, Modify(false/true), Validate, Get of the same or another row, Find, Init, Clear,
-//     Delete(true), Insert(true) of a new key. The triggers of such a later operation see their own xRec (the record as passed);
-//     the procedure afterwards still reads the Rename's old key. A second Rename replaces it. R := , Copy and TransferFields do not
-//     carry it: the other variable reads an empty xRec. A procedure that inserts xRec inserts the old-key row.
+//   - RenameRest_*, RenamePlain_*, RenameMore_*: after a Rename the old-key xRec stays with the record variable for every later
+//     table procedure call on that variable, until the next Rename of it. Same for temporary records (RenameRest_Tmp_*) and for a
+//     table with no OnRename trigger, no extension and no subscriber (RenamePlain_*). It survives a second call, a call in an
+//     argument, a field assignment, another statement, an if, a codeunit call with the record by var, another variable's Get,
+//     Modify(false/true), Validate, Get of the same or another row, Find, FindFirst, FindLast, FindSet, Next, SetRange, Reset,
+//     SetCurrentKey, SetLoadFields, Count, IsEmpty, TestField, Init, Clear, Delete(false/true), Insert(false/true) of a new key,
+//     and a write into the variable from another record (R := O, R.Copy(O), R.TransferFields(O), RecordRef.SetTable). The Rename
+//     also leaves it when it runs in an if condition, in a local procedure or in a codeunit with the record by var. A procedure
+//     called with the record by var (codeunit or local) reads it too; one called with the record by value reads an empty xRec,
+//     and the caller's variable keeps it. A write to xRec in a table procedure stays for the next call (ProcWritesXRec). The
+//     triggers of a later operation see their own xRec (the record as passed); the procedure afterwards still reads the
+//     Rename's old key. O := R, O.Copy(R) and O.TransferFields(R) do not carry it: O reads an empty xRec. A procedure that
+//     inserts xRec inserts the old-key row (into the temporary table for a temporary record).
 //   - RenameLayout_*: after a Rename the table procedure reads the old-key record in all eight layouts, for normal and temporary
 //     records (as XRecWholeTests.al Row_Get_Rename / Tmp_Get_Rename on the full layout).
-// Not measured: page triggers; extensions in several apps; Base Application tables.
+// Not measured: page triggers; extensions in several apps; Base Application tables; the record passed through a Variant, a
+//   RecordRef or an event parameter after the Rename; record arrays and table globals.
 // BC versions: 27, 28, 29
 codeunit 55469 "LT XRG Tests"
 {
@@ -37,7 +47,7 @@ codeunit 55469 "LT XRG Tests"
         Subs: Codeunit "LT XRG Subs";
         Bound: Boolean;
 
-    local procedure Start()
+    local procedure Initialize()
     var
         KeptRow: Record "LT XRG Kept Row";
         WriteRow: Record "LT XRG Write Row";
@@ -108,14 +118,49 @@ codeunit 55469 "LT XRG Tests"
             until R.Next() = 0;
     end;
 
+    local procedure SeedPlain(var R: Record "LT XRG Rename L000")
+    begin
+        R.Init();
+        R.K := 'K1';
+        R.FldA := 'OA';
+        R.FldB := 1;
+        R.FldC := 'OC';
+        R.Insert(false);
+    end;
+
+    local procedure StoredPlain(var R: Record "LT XRG Rename L000")
+    begin
+        R.Reset();
+        Log.AddText('DB count=' + Format(R.Count()));
+        if R.FindSet() then
+            repeat
+                Log.AddText('DB ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+            until R.Next() = 0;
+    end;
+
+    local procedure ReadVarHere(var R: Record "LT XRG Write Row")
+    begin
+        R.ReadX();
+    end;
+
+    local procedure ReadValHere(R: Record "LT XRG Write Row")
+    begin
+        R.ReadX();
+    end;
+
+    local procedure RenameHere(var R: Record "LT XRG Write Row")
+    begin
+        R.Rename('K9');
+        R.ReadX();
+    end;
+
     [Test]
     procedure Kept_Insert_AtEBI()
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.BI');
@@ -143,9 +188,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('T.I');
@@ -173,9 +217,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.I');
@@ -203,9 +246,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.AI');
@@ -233,9 +275,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -261,9 +302,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -289,9 +329,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -317,9 +356,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -345,9 +383,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -373,9 +410,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -401,9 +437,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -429,9 +464,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -457,9 +491,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -485,9 +518,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -513,9 +545,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -541,9 +572,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -569,9 +599,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -597,9 +626,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -625,9 +653,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -653,9 +680,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -683,7 +709,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.BI');
@@ -722,7 +748,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.BI');
@@ -765,7 +791,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.BI');
@@ -802,7 +828,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.BI');
@@ -843,7 +869,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.BI');
@@ -883,7 +909,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.BI');
@@ -923,7 +949,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -960,7 +986,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1001,7 +1027,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1036,7 +1062,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1075,7 +1101,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1113,7 +1139,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1151,7 +1177,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1188,7 +1214,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1229,7 +1255,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1264,7 +1290,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1303,7 +1329,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1341,7 +1367,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1379,7 +1405,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1416,7 +1442,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1457,7 +1483,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1492,7 +1518,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1531,7 +1557,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1569,7 +1595,7 @@ codeunit 55469 "LT XRG Tests"
         R: Record "LT XRG Kept Row";
         R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1605,9 +1631,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('B', 'OB', 2);
         Log.Reset();
         Log.SetKeep('E.BI');
@@ -1636,9 +1661,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1665,9 +1689,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1694,9 +1717,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
-        R2: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         SeedKept('B', 'OB', 2);
         Log.Reset();
@@ -1724,7 +1746,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -1759,7 +1781,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -1796,7 +1818,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -1832,7 +1854,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -1868,7 +1890,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -1904,7 +1926,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -1940,7 +1962,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -1976,7 +1998,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2012,7 +2034,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2048,7 +2070,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2084,7 +2106,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2119,7 +2141,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2156,7 +2178,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2192,7 +2214,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2228,7 +2250,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2264,7 +2286,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2300,7 +2322,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2336,7 +2358,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2372,7 +2394,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2408,7 +2430,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row" temporary;
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2443,10 +2465,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2475,10 +2495,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2508,10 +2526,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2542,10 +2558,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2576,9 +2590,8 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
         O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2608,10 +2621,9 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
         Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2641,10 +2653,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2674,10 +2684,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2707,10 +2715,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2740,10 +2746,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2771,10 +2775,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2804,10 +2806,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2838,9 +2838,8 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
         O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2875,10 +2874,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2908,10 +2905,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2941,10 +2936,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -2980,10 +2973,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -3012,10 +3003,8 @@ codeunit 55469 "LT XRG Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
-        O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -3048,9 +3037,8 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
         O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -3081,9 +3069,8 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
         O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -3114,9 +3101,8 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Write Row";
         O: Record "LT XRG Write Row";
-        Helper: Codeunit "LT XRG Helper";
     begin
-        Start();
+        Initialize();
         SeedWrite(R);
         R.Get('K1');
         R.FldC := 'NC';
@@ -3147,7 +3133,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         R.Get('A');
         R.FldC := 'NC';
@@ -3182,7 +3168,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         R.Get('A');
         R.FldC := 'NC';
@@ -3216,7 +3202,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Kept Row";
     begin
-        Start();
+        Initialize();
         SeedKept('A', 'OA', 1);
         R.Get('A');
         R.FldC := 'NC';
@@ -3251,7 +3237,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L111";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3282,7 +3268,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L111" temporary;
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3313,7 +3299,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L110";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3342,7 +3328,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L110" temporary;
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3371,7 +3357,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L101";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3399,7 +3385,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L101" temporary;
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3427,7 +3413,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L100";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3453,7 +3439,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L100" temporary;
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3479,7 +3465,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L011";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3509,7 +3495,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L011" temporary;
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3539,7 +3525,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L010";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3567,7 +3553,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L010" temporary;
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3595,7 +3581,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L001";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3622,7 +3608,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L001" temporary;
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3649,7 +3635,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L000";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3674,7 +3660,7 @@ codeunit 55469 "LT XRG Tests"
         Observer: Codeunit "Probe Observer";
         R: Record "LT XRG Rename L000" temporary;
     begin
-        Start();
+        Initialize();
         R.Init();
         R.K := 'K1';
         R.FldA := 'OA';
@@ -3690,6 +3676,3317 @@ codeunit 55469 "LT XRG Tests"
         Observer.Expect('lines', '2');
         Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
         Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_ProcInArgument()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.ReadXArg(R.XName());
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.N K1|NC');
+        Observer.Expect('8', 'P.A K1|NC arg=NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_FieldAssignment()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FldA := 'ZA';
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/ZA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|ZA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_OtherStatement()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Log.AddText('mid');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'mid');
+        Observer.Expect('8', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('9', 'P.XK K1|OA|1|NC');
+        Observer.Expect('10', 'REC K9|OA|1|NC');
+        Observer.Expect('11', 'DB count=1');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_IfBranch()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        if R.K = 'K9' then
+            R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_OtherVariableGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Copy(R, true);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Get('K9');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_HelperCallVar()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        Helper: Codeunit "LT XRG Helper";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Helper.Touch(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_ModifyFalse()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Modify(false);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_GetSameKey()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Get('K9');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_FindSame()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Find('=');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_ProcInsertsXRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.InsertX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '10');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'REC K9|OA|1|NC');
+        Observer.Expect('8', 'DB count=2');
+        Observer.Expect('9', 'DB K1|OA|1|NC');
+        Observer.Expect('10', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_ModifyTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Modify(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_ValidateField()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Validate(FldA, 'VA');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/VA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|VA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_GetOtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Copy(R, true);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.Insert(false);
+        R.Get('K5');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/0/ x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|0|');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|0|');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_InitRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Init();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9//0/ x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9||0|');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_ClearRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Clear(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=//0/ x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC ||0|');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_RenameAgain()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Rename('K7');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '17');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'S.BR Yes r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('8', 'E.BR r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('9', 'T.R r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('10', 'E.R r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('11', 'E.AR r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('12', 'S.AR Yes r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('13', 'P.X r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('14', 'P.XK K9|OA|1|NC');
+        Observer.Expect('15', 'REC K7|OA|1|NC');
+        Observer.Expect('16', 'DB count=1');
+        Observer.Expect('17', 'DB K7|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_DeleteTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Delete(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '10');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_InsertTrueOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.K := 'K6';
+        R.Insert(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K6/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K6|OA|1|NC');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K6|OA|1|NC');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_AssignToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O := R;
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('8', 'P.XK ||0|');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_CopyToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Copy(R);
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('8', 'P.XK ||0|');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameRest_Tmp_TransferFieldsToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.TransferFields(R);
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('8', 'P.XK ||0|');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_SecondCall()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.ReadX();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '7');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'P.XK K1|OA|1|NC');
+        Observer.Expect('5', 'REC K9|OA|1|NC');
+        Observer.Expect('6', 'DB count=1');
+        Observer.Expect('7', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_FieldAssignment()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FldA := 'ZA';
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/ZA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|ZA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_OtherStatement()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Log.AddText('mid');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('1', 'mid');
+        Observer.Expect('2', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'P.XK K1|OA|1|NC');
+        Observer.Expect('4', 'REC K9|OA|1|NC');
+        Observer.Expect('5', 'DB count=1');
+        Observer.Expect('6', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_IfBranch()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        if R.K = 'K9' then
+            R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_OtherVariableGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+        O: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Get('K9');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_ModifyFalse()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Modify(false);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_ModifyTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Modify(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_GetSameKey()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Get('K9');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_FindSame()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Find('=');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_ValidateField()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Validate(FldA, 'VA');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/VA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|VA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_GetOtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+        O: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.Insert(false);
+        R.Get('K5');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('1', 'P.X r=K5/OA5/0/ x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K5|OA5|0|');
+        Observer.Expect('4', 'DB count=2');
+        Observer.Expect('5', 'DB K5|OA5|0|');
+        Observer.Expect('6', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_InitRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Init();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9//0/ x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9||0|');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_ClearRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Clear(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=//0/ x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC ||0|');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_RenameAgain()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Rename('K7');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('2', 'P.XK K9|OA|1|NC');
+        Observer.Expect('3', 'REC K7|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K7|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_DeleteTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Delete(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_InsertTrueOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.K := 'K6';
+        R.Insert(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('1', 'P.X r=K6/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K6|OA|1|NC');
+        Observer.Expect('4', 'DB count=2');
+        Observer.Expect('5', 'DB K6|OA|1|NC');
+        Observer.Expect('6', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_AssignToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+        O: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O := R;
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('2', 'P.XK ||0|');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_CopyToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+        O: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Copy(R);
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('2', 'P.XK ||0|');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Row_TransferFieldsToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000";
+        O: Record "LT XRG Rename L000";
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.TransferFields(R);
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('2', 'P.XK ||0|');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_SecondCall()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.ReadX();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '7');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'P.XK K1|OA|1|NC');
+        Observer.Expect('5', 'REC K9|OA|1|NC');
+        Observer.Expect('6', 'DB count=1');
+        Observer.Expect('7', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_FieldAssignment()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FldA := 'ZA';
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/ZA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|ZA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_OtherStatement()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Log.AddText('mid');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('1', 'mid');
+        Observer.Expect('2', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'P.XK K1|OA|1|NC');
+        Observer.Expect('4', 'REC K9|OA|1|NC');
+        Observer.Expect('5', 'DB count=1');
+        Observer.Expect('6', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_IfBranch()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        if R.K = 'K9' then
+            R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_OtherVariableGet()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+        O: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        O.Copy(R, true);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Get('K9');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_ModifyFalse()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Modify(false);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_ModifyTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Modify(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_GetSameKey()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Get('K9');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_FindSame()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Find('=');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_ValidateField()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Validate(FldA, 'VA');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/VA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|VA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_GetOtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+        O: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        O.Copy(R, true);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.Insert(false);
+        R.Get('K5');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('1', 'P.X r=K5/OA5/0/ x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K5|OA5|0|');
+        Observer.Expect('4', 'DB count=2');
+        Observer.Expect('5', 'DB K5|OA5|0|');
+        Observer.Expect('6', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_InitRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Init();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9//0/ x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9||0|');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_ClearRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Clear(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=//0/ x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC ||0|');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_RenameAgain()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Rename('K7');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K7/OA/1/NC x=K9/OA/1/NC');
+        Observer.Expect('2', 'P.XK K9|OA|1|NC');
+        Observer.Expect('3', 'REC K7|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K7|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_DeleteTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Delete(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_InsertTrueOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.K := 'K6';
+        R.Insert(true);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('1', 'P.X r=K6/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'P.XK K1|OA|1|NC');
+        Observer.Expect('3', 'REC K6|OA|1|NC');
+        Observer.Expect('4', 'DB count=2');
+        Observer.Expect('5', 'DB K6|OA|1|NC');
+        Observer.Expect('6', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_AssignToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+        O: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O := R;
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('2', 'P.XK ||0|');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_CopyToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+        O: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.Copy(R);
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('2', 'P.XK ||0|');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenamePlain_Tmp_TransferFieldsToOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Rename L000" temporary;
+        O: Record "LT XRG Rename L000" temporary;
+    begin
+        Initialize();
+        SeedPlain(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        O.TransferFields(R);
+        O.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredPlain(R);
+        Flush(Observer);
+        Observer.Expect('lines', '5');
+        Observer.Expect('1', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('2', 'P.XK ||0|');
+        Observer.Expect('3', 'REC K9|OA|1|NC');
+        Observer.Expect('4', 'DB count=1');
+        Observer.Expect('5', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_AssignFromOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+        O: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.FldB := 5;
+        O.FldC := 'OC5';
+        O.Insert(false);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R := O;
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/5/OC5 x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|5|OC5');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|5|OC5');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_CopyFromOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+        O: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.FldB := 5;
+        O.FldC := 'OC5';
+        O.Insert(false);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Copy(O);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/5/OC5 x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|5|OC5');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|5|OC5');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_TransferFieldsFromOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+        O: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.FldB := 5;
+        O.FldC := 'OC5';
+        O.Insert(false);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.TransferFields(O);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/5/OC5 x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|5|OC5');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|5|OC5');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_SetTableFromOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+        O: Record "LT XRG Write Row";
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.FldB := 5;
+        O.FldC := 'OC5';
+        O.Insert(false);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        RR.GetTable(O);
+        RR.SetTable(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/5/OC5 x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|5|OC5');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|5|OC5');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_CodeunitByVar()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+        Helper: Codeunit "LT XRG Helper";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Helper.ReadVar(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_CodeunitByValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+        Helper: Codeunit "LT XRG Helper";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Helper.ReadVal(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('8', 'P.XK ||0|');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_LocalProcByVar()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        ReadVarHere(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_LocalProcByValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        ReadValHere(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('8', 'P.XK ||0|');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_SetRange()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.SetRange(K, 'K9');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_Reset()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Reset();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_FindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FindFirst();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FindLast();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_FindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FindSet();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_NextRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FindFirst();
+        R.Next();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_Count()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Log.AddText('count=' + Format(R.Count()));
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'count=1');
+        Observer.Expect('8', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('9', 'P.XK K1|OA|1|NC');
+        Observer.Expect('10', 'REC K9|OA|1|NC');
+        Observer.Expect('11', 'DB count=1');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_IsEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Log.AddText('empty=' + Format(R.IsEmpty()));
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'empty=No');
+        Observer.Expect('8', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('9', 'P.XK K1|OA|1|NC');
+        Observer.Expect('10', 'REC K9|OA|1|NC');
+        Observer.Expect('11', 'DB count=1');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_SetCurrentKey()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.SetCurrentKey(K);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_SetLoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.SetLoadFields(FldA);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_TestField()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.TestField(FldA);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_InsertFalseOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.K := 'K6';
+        R.Insert(false);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K6/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K6|OA|1|NC');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K6|OA|1|NC');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_DeleteFalse()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Delete(false);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '10');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_ProcWritesXRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.AssignXRec();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.AX r=K9/OA/1/NC x=K1/OA/1/PMUT');
+        Observer.Expect('8', 'P.X r=K9/OA/1/NC x=K1/OA/1/PMUT');
+        Observer.Expect('9', 'P.XK K1|OA|1|PMUT');
+        Observer.Expect('10', 'REC K9|OA|1|NC');
+        Observer.Expect('11', 'DB count=1');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_RenameInIf()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        if R.Rename('K9') then
+            R.ReadX();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_RenameInLocalProc()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        RenameHere(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Row_RenameInCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row";
+        Helper: Codeunit "LT XRG Helper";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        Helper.RenameVar(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_AssignFromOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Copy(R, true);
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.FldB := 5;
+        O.FldC := 'OC5';
+        O.Insert(false);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R := O;
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/5/OC5 x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|5|OC5');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|5|OC5');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_CopyFromOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Copy(R, true);
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.FldB := 5;
+        O.FldC := 'OC5';
+        O.Insert(false);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Copy(O);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/5/OC5 x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|5|OC5');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|5|OC5');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_TransferFieldsFromOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Copy(R, true);
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.FldB := 5;
+        O.FldC := 'OC5';
+        O.Insert(false);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.TransferFields(O);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/5/OC5 x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|5|OC5');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|5|OC5');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_SetTableFromOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        O: Record "LT XRG Write Row" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        SeedWrite(R);
+        O.Copy(R, true);
+        O.Init();
+        O.K := 'K5';
+        O.FldA := 'OA5';
+        O.FldB := 5;
+        O.FldC := 'OC5';
+        O.Insert(false);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        RR.GetTable(O);
+        RR.SetTable(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K5/OA5/5/OC5 x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K5|OA5|5|OC5');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K5|OA5|5|OC5');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_CodeunitByVar()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        Helper: Codeunit "LT XRG Helper";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Helper.ReadVar(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_CodeunitByValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        Helper: Codeunit "LT XRG Helper";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Helper.ReadVal(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('8', 'P.XK ||0|');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_LocalProcByVar()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        ReadVarHere(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_LocalProcByValue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        ReadValHere(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=//0/');
+        Observer.Expect('8', 'P.XK ||0|');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_SetRange()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.SetRange(K, 'K9');
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_Reset()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Reset();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_FindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FindFirst();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_FindLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FindLast();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_FindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FindSet();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_NextRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.FindFirst();
+        R.Next();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_Count()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Log.AddText('count=' + Format(R.Count()));
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'count=1');
+        Observer.Expect('8', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('9', 'P.XK K1|OA|1|NC');
+        Observer.Expect('10', 'REC K9|OA|1|NC');
+        Observer.Expect('11', 'DB count=1');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_IsEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        Log.AddText('empty=' + Format(R.IsEmpty()));
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'empty=No');
+        Observer.Expect('8', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('9', 'P.XK K1|OA|1|NC');
+        Observer.Expect('10', 'REC K9|OA|1|NC');
+        Observer.Expect('11', 'DB count=1');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_SetCurrentKey()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.SetCurrentKey(K);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_SetLoadFields()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.SetLoadFields(FldA);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_TestField()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.TestField(FldA);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '11');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=1');
+        Observer.Expect('11', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_InsertFalseOther()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.K := 'K6';
+        R.Insert(false);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K6/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K6|OA|1|NC');
+        Observer.Expect('10', 'DB count=2');
+        Observer.Expect('11', 'DB K6|OA|1|NC');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_DeleteFalse()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.Delete(false);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '10');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'REC K9|OA|1|NC');
+        Observer.Expect('10', 'DB count=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_ProcWritesXRec()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        R.Rename('K9');
+        R.AssignXRec();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '12');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.AX r=K9/OA/1/NC x=K1/OA/1/PMUT');
+        Observer.Expect('8', 'P.X r=K9/OA/1/NC x=K1/OA/1/PMUT');
+        Observer.Expect('9', 'P.XK K1|OA|1|PMUT');
+        Observer.Expect('10', 'REC K9|OA|1|NC');
+        Observer.Expect('11', 'DB count=1');
+        Observer.Expect('12', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_RenameInIf()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        if R.Rename('K9') then
+            R.ReadX();
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_RenameInLocalProc()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        RenameHere(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RenameMore_Tmp_RenameInCodeunit()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRG Write Row" temporary;
+        Helper: Codeunit "LT XRG Helper";
+    begin
+        Initialize();
+        SeedWrite(R);
+        R.Get('K1');
+        R.FldC := 'NC';
+        Helper.RenameVar(R);
+        R.ReadX();
+        Log.AddText('REC ' + R.K + '|' + R.FldA + '|' + Format(R.FldB) + '|' + R.FldC);
+        StoredWrite(R);
+        Flush(Observer);
+        Observer.Expect('lines', '13');
+        Observer.Expect('1', 'S.BR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('2', 'E.BR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('3', 'T.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('4', 'E.R r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('5', 'E.AR r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('6', 'S.AR Yes r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('7', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('8', 'P.XK K1|OA|1|NC');
+        Observer.Expect('9', 'P.X r=K9/OA/1/NC x=K1/OA/1/NC');
+        Observer.Expect('10', 'P.XK K1|OA|1|NC');
+        Observer.Expect('11', 'REC K9|OA|1|NC');
+        Observer.Expect('12', 'DB count=1');
+        Observer.Expect('13', 'DB K9|OA|1|NC');
         Observer.Verify();
     end;
 }
