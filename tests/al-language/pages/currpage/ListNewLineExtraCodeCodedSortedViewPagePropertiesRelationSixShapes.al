@@ -27,8 +27,9 @@
 //   expected values hold: an Integer Status control shows 0, an unset array element shows nothing, a Code variable shows its
 //   value in capitals, Kind bound to Note shows Resolved, Checked bound to Value shows V; and the FactBox shows Info's name in
 //   Note, the Integer Sort No. in Mark, or nothing over the other table. A FactBox field without ApplicationArea on a part
-//   page without one is not on the page: the handler's first read of it fails and nothing is saved. Measured on a local BC
-//   29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3).
+//   page without one is not on the page: the handler's first read of it fails and nothing is saved. Business Central's error
+//   text names the control's id, which the compiler generates and which varies, so the cell checks only that the text says the
+//   field "is not found on the page". Measured on a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3).
 // Not measured: two of these facts on one page; the page shapes with a condition count other than three field and three const;
 //   the counts and shapes on the sorted page without the page properties, or with the page properties and no sorted view; a
 //   filter condition, a field condition to a field of another type, a Code field, more than four field or three const
@@ -8465,7 +8466,7 @@ codeunit 65709 "LT NU7 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         asserterror Opener.Open('G1');
-        Check('error', 'The field with ID = 522096927 is not found on the page.', GetLastErrorText());
+        Check('error', 'true', Format(GetLastErrorText().Contains('is not found on the page'), 0, 9));
         Check('shown', 'name=A/Resolved/Stamped//Noted', Shown);
         Check('rows', '', Rows());
     end;
