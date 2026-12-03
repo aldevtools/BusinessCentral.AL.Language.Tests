@@ -340,7 +340,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -383,7 +383,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -426,7 +426,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -467,7 +467,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -509,7 +509,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -551,7 +551,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -592,7 +592,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -633,7 +633,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -673,7 +673,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -716,7 +716,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -760,7 +760,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -804,7 +804,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -846,7 +846,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -889,7 +889,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -932,7 +932,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -974,7 +974,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1016,7 +1016,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1057,7 +1057,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1100,7 +1100,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1144,7 +1144,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1188,7 +1188,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1230,7 +1230,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1273,7 +1273,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1316,7 +1316,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1358,7 +1358,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1400,7 +1400,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1441,7 +1441,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1485,7 +1485,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1530,7 +1530,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1575,7 +1575,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1618,7 +1618,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1662,7 +1662,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1706,7 +1706,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1749,7 +1749,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1792,7 +1792,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 
@@ -1834,7 +1834,7 @@ codeunit 78662 "PG OR Pick Tests"
         Log.Expect('get', 'ERR[]');
         Log.Expect('sel.ok', 'Yes');
         Log.Expect('sel.count', '0');
-        Log.Expect('sel', 'ERR[];');
+        Log.Expect('sel', 'ERR[]');
         Log.Verify();
     end;
 

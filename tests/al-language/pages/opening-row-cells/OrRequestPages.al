@@ -289,7 +289,7 @@ codeunit 78660 "PG OR Request Tests"
         Report.RunModal(Report::"PG OR Req Changed", true, false);
         Log.AddRows('rows');
         Log.Expect('pre', '3/d3');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -305,7 +305,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id0', '3');
         Log.Expect('rp.descr0', 'd3');
         Log.Expect('pre', '3/d3');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -324,7 +324,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '1');
         Log.Expect('rp.descr1', 'd1');
         Log.Expect('pre', '1/d1');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -343,7 +343,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '5');
         Log.Expect('rp.descr1', 'd5');
         Log.Expect('pre', '5/d5');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -356,7 +356,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.SetMode('cancel');
         Report.RunModal(Report::"PG OR Req Changed", true, false);
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -370,7 +370,7 @@ codeunit 78660 "PG OR Request Tests"
         Report.RunModal(Report::"PG OR Req NoRow", true, false);
         Log.AddRows('rows');
         Log.Expect('pre', '5/d5');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -386,7 +386,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id0', '5');
         Log.Expect('rp.descr0', 'd5');
         Log.Expect('pre', '5/d5');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -405,7 +405,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '1');
         Log.Expect('rp.descr1', 'd1');
         Log.Expect('pre', '1/d1');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -424,7 +424,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '5');
         Log.Expect('rp.descr1', 'd5');
         Log.Expect('pre', '5/d5');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -437,7 +437,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.SetMode('cancel');
         Report.RunModal(Report::"PG OR Req NoRow", true, false);
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -451,7 +451,7 @@ codeunit 78660 "PG OR Request Tests"
         Report.RunModal(Report::"PG OR Req Stored", true, false);
         Log.AddRows('rows');
         Log.Expect('pre', '3/d3');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -467,7 +467,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id0', '3');
         Log.Expect('rp.descr0', 'd3');
         Log.Expect('pre', '3/d3');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -486,7 +486,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '1');
         Log.Expect('rp.descr1', 'd1');
         Log.Expect('pre', '1/d1');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -505,7 +505,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '5');
         Log.Expect('rp.descr1', 'd5');
         Log.Expect('pre', '5/d5');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -518,7 +518,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.SetMode('cancel');
         Report.RunModal(Report::"PG OR Req Stored", true, false);
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -532,7 +532,7 @@ codeunit 78660 "PG OR Request Tests"
         Report.RunModal(Report::"PG OR Req NoRowLow", true, false);
         Log.AddRows('rows');
         Log.Expect('pre', '1/d1');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -548,7 +548,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id0', '1');
         Log.Expect('rp.descr0', 'd1');
         Log.Expect('pre', '1/d1');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -567,7 +567,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '1');
         Log.Expect('rp.descr1', 'd1');
         Log.Expect('pre', '1/d1');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -586,7 +586,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '5');
         Log.Expect('rp.descr1', 'd5');
         Log.Expect('pre', '5/d5');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -599,7 +599,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.SetMode('cancel');
         Report.RunModal(Report::"PG OR Req NoRowLow", true, false);
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -613,7 +613,7 @@ codeunit 78660 "PG OR Request Tests"
         Report.RunModal(Report::"PG OR Req Filtered", true, false);
         Log.AddRows('rows');
         Log.Expect('pre', '4/d4');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -629,7 +629,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id0', '4');
         Log.Expect('rp.descr0', 'd4');
         Log.Expect('pre', '4/d4');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -648,7 +648,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '2');
         Log.Expect('rp.descr1', 'd2');
         Log.Expect('pre', '2/d2');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -667,7 +667,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.Expect('rp.id1', '4');
         Log.Expect('rp.descr1', 'd4');
         Log.Expect('pre', '4/d4');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
@@ -680,7 +680,7 @@ codeunit 78660 "PG OR Request Tests"
         Log.SetMode('cancel');
         Report.RunModal(Report::"PG OR Req Filtered", true, false);
         Log.AddRows('rows');
-        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ;');
+        Log.Expect('rows', '1/B/d1 2/A/d2 3/A/d3 4/A/d4 5/B/d5 ');
         Log.Verify();
     end;
 
