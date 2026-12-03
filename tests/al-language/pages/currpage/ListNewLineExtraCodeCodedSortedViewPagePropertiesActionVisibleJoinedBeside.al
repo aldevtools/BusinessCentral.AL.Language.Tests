@@ -30,15 +30,17 @@
 //   the cuegroup FactBox enqueuing through a procedure, 1845's Value control (:328-:334) and Checked control, and before
 //   the Value control three controls with literals, one of each set the partner page carries (Remark with Editable = true
 //   and Style = None beside a Caption, DrillDown = false, Lookup = false, a Visible expression and the Obsolete properties;
-//   Comment with Editable = true alone; Hint with Visible = false and Editable = true), with 1845's eight cells each. The
-//   expected values are those of 1853 and 1845. Measured on a local BC 29.1 OnPrem w1 container (29.1.57326.57497).
-// Not measured: an action invoked or read; the joined forms true on the new line; the literal controls alone on these pages
+//   Comment with Editable = true alone; Hint with Visible = false and Editable = true), with 1845's eight cells each. Every
+//   handler also reads MarkLine's Visible() after each SetValue, as 1809 and 1853 do since their review follow-up. The
+//   expected values are those of 1853 and 1845, with that reading added. Measured on a local BC 29.1 OnPrem w1 container
+//   (29.1.57326.57497).
+// Not measured: an action invoked; the joined forms true on the new line; the literal controls alone on these pages
 //   (the literal cells of the same pull request); the partner's count of literal controls
 //   (14) and the Caption, DrillDown, Lookup, Visible expression and Obsolete properties on the Editable-alone and Visible =
 //   false controls; the six-condition relation on the sorted page with every property kind without the other facts (al-runner
-//   issue 10022, corpus pull request 1897); other relation condition counts, a landing control with a TableRelation, and a
-//   table field with a TableRelation of its own beside a joined Visible; a joined Visible on another action or with another
-//   operator than and/or.
+//   issue 10022, corpus pull request 1897 (planned cell)); other relation condition counts, a landing control with a
+//   TableRelation, and a table field with a TableRelation of its own beside a joined Visible; a joined Visible on another
+//   action or with another operator than and/or.
 // BC versions: 27, 28, 29
 
 // LT NW4: each clause of the issue alone beside the joined Visible. The objects of the sorted page with every property
@@ -2487,7 +2489,7 @@ codeunit 54629 "LT NW4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2501,7 +2503,7 @@ codeunit 54629 "LT NW4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2515,7 +2517,7 @@ codeunit 54629 "LT NW4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2529,7 +2531,7 @@ codeunit 54629 "LT NW4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2543,7 +2545,7 @@ codeunit 54629 "LT NW4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2557,7 +2559,7 @@ codeunit 54629 "LT NW4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2571,7 +2573,7 @@ codeunit 54629 "LT NW4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2585,7 +2587,7 @@ codeunit 54629 "LT NW4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2598,9 +2600,11 @@ codeunit 54629 "LT NW4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2611,9 +2615,11 @@ codeunit 54629 "LT NW4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2624,9 +2630,11 @@ codeunit 54629 "LT NW4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2637,9 +2645,11 @@ codeunit 54629 "LT NW4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2650,9 +2660,11 @@ codeunit 54629 "LT NW4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2663,9 +2675,11 @@ codeunit 54629 "LT NW4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2676,9 +2690,11 @@ codeunit 54629 "LT NW4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2689,9 +2705,11 @@ codeunit 54629 "LT NW4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -3357,7 +3375,7 @@ codeunit 54645 "LT NW5 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3372,7 +3390,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3388,7 +3406,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3403,7 +3421,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3419,7 +3437,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3435,7 +3453,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3451,7 +3469,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddSlotChoice(0, 1, false);
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3467,7 +3485,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddSlotChoice(0, 0, true);
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3482,7 +3500,7 @@ codeunit 54645 "LT NW5 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3497,7 +3515,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3513,7 +3531,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3528,7 +3546,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3544,7 +3562,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3560,7 +3578,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3576,7 +3594,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddSlotChoice(0, 1, false);
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3592,7 +3610,7 @@ codeunit 54645 "LT NW5 Tests"
         Initialize();
         AddSlotChoice(0, 0, true);
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -3606,9 +3624,11 @@ codeunit 54645 "LT NW5 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -3619,9 +3639,11 @@ codeunit 54645 "LT NW5 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -4606,7 +4628,7 @@ codeunit 54661 "LT NW6 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4621,7 +4643,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4637,7 +4659,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4652,7 +4674,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4668,7 +4690,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4684,7 +4706,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4700,7 +4722,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddSlotChoice(0, 1, false);
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4716,7 +4738,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddSlotChoice(0, 0, true);
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4731,7 +4753,7 @@ codeunit 54661 "LT NW6 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4746,7 +4768,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(0, true, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4762,7 +4784,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(0, false, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4777,7 +4799,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(1, true, 'V');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4793,7 +4815,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(0, true, 'v');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4809,7 +4831,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddChoice(0, true, 'VX');
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4825,7 +4847,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddSlotChoice(0, 1, false);
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4841,7 +4863,7 @@ codeunit 54661 "LT NW6 Tests"
         Initialize();
         AddSlotChoice(0, 0, true);
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -4855,9 +4877,11 @@ codeunit 54661 "LT NW6 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -4868,9 +4892,11 @@ codeunit 54661 "LT NW6 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
