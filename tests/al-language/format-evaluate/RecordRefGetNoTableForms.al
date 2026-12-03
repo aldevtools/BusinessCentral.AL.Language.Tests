@@ -11,8 +11,9 @@
 // Results: every used form (in the test, "if Get then;", a local procedure, a TryFunction) returns false, leaves RR.Number as it was and sets the
 //   last error MetadataNotFound "The metadata object Table N was not found. ..." (2000000000: "The system metadata object Table ...") with no
 //   call stack; an empty RecordId sets no last error.
-//   asserterror and Codeunit.Run raise AL:MetadataNotFound "You tried to invoke the Table object with the ID N from the object ERK RecordRef Get
-//   Forms. ..." (the test codeunit also under Codeunit.Run), no call stack, RR.Number unchanged; an empty RecordId gives the same with ID 0.
+//   asserterror and Codeunit.Run raise AL:MetadataNotFound "You tried to invoke the Table object with the ID N from the object <caller>. ..."
+//   (the object named is the test method's caller, so the runner decides: "Test Runner - Mgt" on 130450, the test codeunit on the
+//   hub; the helper ScrubCaller replaces it with <caller>, see MissingObjectCaller.al), no call stack, RR.Number unchanged; an empty RecordId gives the same with ID 0.
 //   GetLastErrorText(true) equals GetLastErrorText() in every form. The same statement with no asserterror ends the test with that text.
 // BC versions: 27, 28, 29
 
@@ -72,6 +73,32 @@ codeunit 92065 "ERK RecordRef Get Forms"
         T2 := GetLastErrorText(true);
         exit('code=' + GetLastErrorCode() + ' len=' + Format(StrLen(T)) + ' text=' + Show(T) + ' frames=' + OwnFrames() + ' stack=' + Format(GetLastErrorCallStack() <> '') +
              ' true.len=' + Format(StrLen(T2)) + ' true.same=' + Format(T2 = T) + ' true.text=' + Show(T2));
+    end;
+
+    // The same as Full(), with the object that the "tried to invoke" text names as the caller replaced by <caller>. Under asserterror in the
+    // test method that object is the test method's caller, which depends on the test runner (corpus-writer rule 2; MissingObjectCaller.al
+    // pins which object BC names).
+    local procedure FullScrubbed(): Text
+    var
+        T: Text;
+        T2: Text;
+    begin
+        T := ScrubCaller(GetLastErrorText());
+        T2 := ScrubCaller(GetLastErrorText(true));
+        exit('code=' + GetLastErrorCode() + ' len=' + Format(StrLen(T)) + ' text=' + Show(T) + ' frames=' + OwnFrames() + ' stack=' + Format(GetLastErrorCallStack() <> '') +
+             ' true.len=' + Format(StrLen(T2)) + ' true.same=' + Format(T2 = T) + ' true.text=' + Show(T2));
+    end;
+
+    local procedure ScrubCaller(Value: Text): Text
+    var
+        StartPos: Integer;
+        EndPos: Integer;
+    begin
+        StartPos := StrPos(Value, ' from the object ');
+        EndPos := StrPos(Value, '. An object with that ID');
+        if (StartPos = 0) or (EndPos < StartPos) then
+            exit(Value);
+        exit(CopyStr(Value, 1, StartPos - 1) + ' from the object <caller>' + CopyStr(Value, EndPos));
     end;
 
     local procedure GetInProc(var RR: RecordRef; R: RecordId): Boolean
@@ -226,15 +253,15 @@ codeunit 92065 "ERK RecordRef Get Forms"
         Clear(RR);
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('unopened', Format(RR.Number()) + '|' + Full());
+        O.Observe('unopened', Format(RR.Number()) + '|' + FullScrubbed());
         Clear(RR);
         RR.Open(Database::"ERK Code");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('open', Format(RR.Number()) + '|' + Full());
+        O.Observe('open', Format(RR.Number()) + '|' + FullScrubbed());
         O.Expect('evaluate', 'Yes|Table 98765');
-        O.Expect('unopened', '0|code=AL:MetadataNotFound len=194 text=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=194 true.same=Yes true.text=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', '92010|code=AL:MetadataNotFound len=194 text=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=194 true.same=Yes true.text=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('unopened', '0|code=AL:MetadataNotFound len=179 text=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=179 true.same=Yes true.text=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('open', '92010|code=AL:MetadataNotFound len=179 text=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=179 true.same=Yes true.text=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
@@ -411,15 +438,15 @@ codeunit 92065 "ERK RecordRef Get Forms"
         Clear(RR);
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('unopened', Format(RR.Number()) + '|' + Full());
+        O.Observe('unopened', Format(RR.Number()) + '|' + FullScrubbed());
         Clear(RR);
         RR.Open(Database::"ERK Code");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('open', Format(RR.Number()) + '|' + Full());
+        O.Observe('open', Format(RR.Number()) + '|' + FullScrubbed());
         O.Expect('evaluate', 'Yes|Table 98765');
-        O.Expect('unopened', '0|code=AL:MetadataNotFound len=194 text=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=194 true.same=Yes true.text=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', '92010|code=AL:MetadataNotFound len=194 text=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=194 true.same=Yes true.text=You tried to invoke the Table object with the ID 98765 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('unopened', '0|code=AL:MetadataNotFound len=179 text=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=179 true.same=Yes true.text=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('open', '92010|code=AL:MetadataNotFound len=179 text=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=179 true.same=Yes true.text=You tried to invoke the Table object with the ID 98765 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
@@ -596,15 +623,15 @@ codeunit 92065 "ERK RecordRef Get Forms"
         Clear(RR);
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('unopened', Format(RR.Number()) + '|' + Full());
+        O.Observe('unopened', Format(RR.Number()) + '|' + FullScrubbed());
         Clear(RR);
         RR.Open(Database::"ERK Code");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('open', Format(RR.Number()) + '|' + Full());
+        O.Observe('open', Format(RR.Number()) + '|' + FullScrubbed());
         O.Expect('evaluate', 'Yes|Table 2000000000');
-        O.Expect('unopened', '0|code=AL:MetadataNotFound len=199 text=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=199 true.same=Yes true.text=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', '92010|code=AL:MetadataNotFound len=199 text=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=199 true.same=Yes true.text=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('unopened', '0|code=AL:MetadataNotFound len=184 text=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=184 true.same=Yes true.text=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('open', '92010|code=AL:MetadataNotFound len=184 text=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=184 true.same=Yes true.text=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
@@ -781,15 +808,15 @@ codeunit 92065 "ERK RecordRef Get Forms"
         Clear(RR);
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('unopened', Format(RR.Number()) + '|' + Full());
+        O.Observe('unopened', Format(RR.Number()) + '|' + FullScrubbed());
         Clear(RR);
         RR.Open(Database::"ERK Code");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('open', Format(RR.Number()) + '|' + Full());
+        O.Observe('open', Format(RR.Number()) + '|' + FullScrubbed());
         O.Expect('evaluate', 'Yes|Table 2000000000');
-        O.Expect('unopened', '0|code=AL:MetadataNotFound len=199 text=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=199 true.same=Yes true.text=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', '92010|code=AL:MetadataNotFound len=199 text=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=199 true.same=Yes true.text=You tried to invoke the Table object with the ID 2000000000 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('unopened', '0|code=AL:MetadataNotFound len=184 text=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=184 true.same=Yes true.text=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('open', '92010|code=AL:MetadataNotFound len=184 text=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=184 true.same=Yes true.text=You tried to invoke the Table object with the ID 2000000000 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
@@ -962,14 +989,14 @@ codeunit 92065 "ERK RecordRef Get Forms"
         Clear(RR);
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('unopened', Format(RR.Number()) + '|' + Full());
+        O.Observe('unopened', Format(RR.Number()) + '|' + FullScrubbed());
         Clear(RR);
         RR.Open(Database::"ERK Code");
         ClearLastError();
         asserterror RR.Get(R);
-        O.Observe('open', Format(RR.Number()) + '|' + Full());
-        O.Expect('unopened', '0|code=AL:MetadataNotFound len=190 text=You tried to invoke the Table object with the ID 0 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=190 true.same=Yes true.text=You tried to invoke the Table object with the ID 0 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
-        O.Expect('open', '92010|code=AL:MetadataNotFound len=190 text=You tried to invoke the Table object with the ID 0 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=190 true.same=Yes true.text=You tried to invoke the Table object with the ID 0 from the object ERK RecordRef Get Forms. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Observe('open', Format(RR.Number()) + '|' + FullScrubbed());
+        O.Expect('unopened', '0|code=AL:MetadataNotFound len=175 text=You tried to invoke the Table object with the ID 0 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=175 true.same=Yes true.text=You tried to invoke the Table object with the ID 0 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
+        O.Expect('open', '92010|code=AL:MetadataNotFound len=175 text=You tried to invoke the Table object with the ID 0 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n. frames= stack=No true.len=175 true.same=Yes true.text=You tried to invoke the Table object with the ID 0 from the object <caller>. An object with that ID does not exist in the current application compiled with emit version n.');
         O.Verify();
     end;
 
