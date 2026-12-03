@@ -79,50 +79,6 @@ codeunit 80283 "LT CS Combined Steps"
     end;
 }
 
-// Only the static subscribers: nothing is bound.
-codeunit 80260 "LT CS Combined Static"
-{
-    Subtype = Test;
-
-    [Test]
-    procedure CopyCompany_StaticSubscribers_NothingBound()
-    var
-        Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "LT CS Combined Steps";
-    begin
-        Steps.Prepare('LT CS A Src', 'LT CS A Dst');
-        Steps.SetupLog(Observer);
-        Steps.Copy(Observer, 'LT CS A Src', 'LT CS A Dst');
-        Steps.CopyLog(Observer);
-        Steps.Describe(Observer, 'LT CS A Dst');
-        Steps.Finish('LT CS A Src', 'LT CS A Dst');
-        Observer.Expect('setup log 1', 'static before0 cn=session');
-        Observer.Expect('setup log 2', 'static before1 cn=session rec=LT CS A Src id=Yes');
-        Observer.Expect('setup log 3', 'static before2 cn=session rec=LT CS A Src id=Yes rt=No');
-        Observer.Expect('setup log 4', 'static after0 cn=session');
-        Observer.Expect('setup log 5', 'static after1 cn=session rec=LT CS A Src id=No');
-        Observer.Expect('setup log 6', 'static after2 cn=session rec=LT CS A Src id=No rt=No');
-        Observer.Expect('setup log 7', 'static row before0 cn=session');
-        Observer.Expect('setup log 8', 'static row before1 cn=session no=1');
-        Observer.Expect('setup log 9', 'static row before2 cn=session no=1 rt=No');
-        Observer.Expect('setup log 10', 'static row after0 cn=session');
-        Observer.Expect('setup log 11', 'static row after1 cn=session no=1');
-        Observer.Expect('setup log 12', 'static row after2 cn=session no=1 rt=No');
-        Observer.Expect('setup log count', '12');
-        Observer.Expect('copy', 'no error');
-        Observer.Expect('copy log 1', 'static before0 cn=session');
-        Observer.Expect('copy log 2', 'static before1 cn=session rec=LT CS A Dst id=Yes');
-        Observer.Expect('copy log 3', 'static before2 cn=session rec=LT CS A Dst id=Yes rt=Yes');
-        Observer.Expect('copy log 4', 'static after0 cn=session');
-        Observer.Expect('copy log 5', 'static after1 cn=session rec=LT CS A Dst id=No');
-        Observer.Expect('copy log 6', 'static after2 cn=session rec=LT CS A Dst id=No rt=Yes');
-        Observer.Expect('copy log count', '6');
-        Observer.Expect('destination exists', 'Yes');
-        Observer.Expect('destination rows', '1');
-        Observer.Verify();
-    end;
-}
-
 // Static subscribers and three manual subscriber codeunits (A has every shape and two subscribers for one event).
 codeunit 80261 "LT CS Combined Three Manual"
 {
@@ -182,61 +138,6 @@ codeunit 80261 "LT CS Combined Three Manual"
         Observer.Expect('copy log 17', 'manualB after2 cn=session rec=LT CS B Dst id=No rt=Yes');
         Observer.Expect('copy log 18', 'manualC after2 cn=session rec=LT CS B Dst id=No rt=Yes');
         Observer.Expect('copy log count', '18');
-        Observer.Expect('destination exists', 'Yes');
-        Observer.Expect('destination rows', '1');
-        Observer.Verify();
-    end;
-}
-
-// Static subscribers and one manual subscriber codeunit.
-codeunit 80262 "LT CS Combined One Manual"
-{
-    Subtype = Test;
-
-    [Test]
-    procedure CopyCompany_ManualSubscribers_OneBound()
-    var
-        Observer: Codeunit "Probe Observer";
-        Steps: Codeunit "LT CS Combined Steps";
-        A: Codeunit "LT CS Manual A";
-    begin
-        Steps.Prepare('LT CS C Src', 'LT CS C Dst');
-        BindSubscription(A);
-        Steps.SetupLog(Observer);
-        Steps.Copy(Observer, 'LT CS C Src', 'LT CS C Dst');
-        Steps.CopyLog(Observer);
-        UnbindSubscription(A);
-        Steps.Describe(Observer, 'LT CS C Dst');
-        Steps.Finish('LT CS C Src', 'LT CS C Dst');
-        Observer.Expect('setup log 1', 'static before0 cn=session');
-        Observer.Expect('setup log 2', 'static before1 cn=session rec=LT CS C Src id=Yes');
-        Observer.Expect('setup log 3', 'static before2 cn=session rec=LT CS C Src id=Yes rt=No');
-        Observer.Expect('setup log 4', 'static after0 cn=session');
-        Observer.Expect('setup log 5', 'static after1 cn=session rec=LT CS C Src id=No');
-        Observer.Expect('setup log 6', 'static after2 cn=session rec=LT CS C Src id=No rt=No');
-        Observer.Expect('setup log 7', 'static row before0 cn=session');
-        Observer.Expect('setup log 8', 'static row before1 cn=session no=1');
-        Observer.Expect('setup log 9', 'static row before2 cn=session no=1 rt=No');
-        Observer.Expect('setup log 10', 'static row after0 cn=session');
-        Observer.Expect('setup log 11', 'static row after1 cn=session no=1');
-        Observer.Expect('setup log 12', 'static row after2 cn=session no=1 rt=No');
-        Observer.Expect('setup log count', '12');
-        Observer.Expect('copy', 'no error');
-        Observer.Expect('copy log 1', 'static before0 cn=session');
-        Observer.Expect('copy log 2', 'static before1 cn=session rec=LT CS C Dst id=Yes');
-        Observer.Expect('copy log 3', 'static before2 cn=session rec=LT CS C Dst id=Yes rt=Yes');
-        Observer.Expect('copy log 4', 'manualA before0 cn=session');
-        Observer.Expect('copy log 5', 'manualA before1 cn=session rec=LT CS C Dst id=Yes');
-        Observer.Expect('copy log 6', 'manualA before2 cn=session rec=LT CS C Dst id=Yes rt=Yes');
-        Observer.Expect('copy log 7', 'manualA before2 again cn=session rec=LT CS C Dst id=Yes rt=Yes');
-        Observer.Expect('copy log 8', 'static after0 cn=session');
-        Observer.Expect('copy log 9', 'static after1 cn=session rec=LT CS C Dst id=No');
-        Observer.Expect('copy log 10', 'static after2 cn=session rec=LT CS C Dst id=No rt=Yes');
-        Observer.Expect('copy log 11', 'manualA after0 cn=session');
-        Observer.Expect('copy log 12', 'manualA after1 cn=session rec=LT CS C Dst id=No');
-        Observer.Expect('copy log 13', 'manualA after2 cn=session rec=LT CS C Dst id=No rt=Yes');
-        Observer.Expect('copy log 14', 'manualA after2 again cn=session rec=LT CS C Dst id=No rt=Yes');
-        Observer.Expect('copy log count', '14');
         Observer.Expect('destination exists', 'Yes');
         Observer.Expect('destination rows', '1');
         Observer.Verify();

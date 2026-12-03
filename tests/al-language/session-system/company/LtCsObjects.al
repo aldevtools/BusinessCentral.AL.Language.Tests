@@ -332,6 +332,235 @@ codeunit 80257 "LT CS Mode Subs"
         Other: Record Company;
     begin
         EventLog += 'before ' + Rec.Name + ';';
+        if Has(BeforeMode, 'set display name') then
+            Rec."Display Name" := 'LT CS set in before';
+        if Has(BeforeMode, 'error') then
+            Error('LT CS before error');
+        if Has(BeforeMode, 'read rows') then
+            EventLog += 'rows ' + Format(Row.Count()) + ' in ' + Rec.Name + ' ' + Format(RowsOf(Rec.Name)) + ';';
+        if Has(BeforeMode, 'read company') then
+            EventLog += 'company get ' + Format(Other.Get(Rec.Name)) + ';';
+        if Has(BeforeMode, 'write table') then begin
+            Log.Line := 'before';
+            Log.Insert();
+        end;
+        if Has(BeforeMode, 'commit') then
+            Commit();
+        if Has(BeforeMode, 'set profile') then
+            Rec."Business Profile Id" := 'LT CS profile';
+        if Has(BeforeMode, 'set name') then
+            Rec.Name := 'LT CS Renamed';
+        if Has(BeforeMode, 'set evaluation') then
+            Rec."Evaluation Company" := not Rec."Evaluation Company";
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter0()
+    begin
+        Log.Add('static after0', NoRec, false, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter1(var Rec: Record Company)
+    begin
+        Log.Add('static after1', Rec, true, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter2(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('static after2', Rec, true, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure RowBefore0()
+    begin
+        Log.AddRow('static row before0', false, NoRow, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure RowBefore1(var Rec: Record "LT CS Row")
+    begin
+        Log.AddRow('static row before1', true, Rec, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure RowBefore2(var Rec: Record "LT CS Row"; RunTrigger: Boolean)
+    begin
+        Log.AddRow('static row before2', true, Rec, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnAfterInsertEvent', '', false, false)]
+    local procedure RowAfter0()
+    begin
+        Log.AddRow('static row after0', false, NoRow, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnAfterInsertEvent', '', false, false)]
+    local procedure RowAfter1(var Rec: Record "LT CS Row")
+    begin
+        Log.AddRow('static row after1', true, Rec, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnAfterInsertEvent', '', false, false)]
+    local procedure RowAfter2(var Rec: Record "LT CS Row"; RunTrigger: Boolean)
+    begin
+        Log.AddRow('static row after2', true, Rec, true, RunTrigger);
+    end;
+}
+
+// Manual, bound by the test around the copy. A has every shape (and two subscribers for one event); B and C one pair each, to see the order of several.
+codeunit 80254 "LT CS Manual A"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        Log: Codeunit "LT CS Event Log";
+        NoRec: Record Company;
+        NoRow: Record "LT CS Row";
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure CompanyBefore0()
+    begin
+        Log.Add('manualA before0', NoRec, false, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure CompanyBefore1(var Rec: Record Company)
+    begin
+        Log.Add('manualA before1', Rec, true, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure CompanyBefore2(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('manualA before2', Rec, true, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure CompanyBefore2Again(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('manualA before2 again', Rec, true, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter0()
+    begin
+        Log.Add('manualA after0', NoRec, false, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter1(var Rec: Record Company)
+    begin
+        Log.Add('manualA after1', Rec, true, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter2(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('manualA after2', Rec, true, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter2Again(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('manualA after2 again', Rec, true, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure RowBefore0()
+    begin
+        Log.AddRow('manualA row before0', false, NoRow, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure RowBefore2(var Rec: Record "LT CS Row"; RunTrigger: Boolean)
+    begin
+        Log.AddRow('manualA row before2', true, Rec, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnAfterInsertEvent', '', false, false)]
+    local procedure RowAfter0()
+    begin
+        Log.AddRow('manualA row after0', false, NoRow, false, false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT CS Row", 'OnAfterInsertEvent', '', false, false)]
+    local procedure RowAfter2(var Rec: Record "LT CS Row"; RunTrigger: Boolean)
+    begin
+        Log.AddRow('manualA row after2', true, Rec, true, RunTrigger);
+    end;
+}
+
+codeunit 80255 "LT CS Manual B"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        Log: Codeunit "LT CS Event Log";
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure CompanyBefore2(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('manualB before2', Rec, true, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter2(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('manualB after2', Rec, true, true, RunTrigger);
+    end;
+}
+
+codeunit 80256 "LT CS Manual C"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        Log: Codeunit "LT CS Event Log";
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure CompanyBefore2(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('manualC before2', Rec, true, true, RunTrigger);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnAfterInsertEvent', '', false, false)]
+    local procedure CompanyAfter2(var Rec: Record Company; RunTrigger: Boolean)
+    begin
+        Log.Add('manualC after2', Rec, true, true, RunTrigger);
+    end;
+}
+
+// Bound around the copy only; keeps its own log (a plain variable). Mode: what the subscriber does besides logging.
+codeunit 80257 "LT CS Mode Subs"
+{
+    EventSubscriberInstance = Manual;
+
+    var
+        BeforeMode: Text;
+        AfterMode: Text;
+        EventLog: Text;
+
+    procedure SetModes(NewBeforeMode: Text; NewAfterMode: Text)
+    begin
+        BeforeMode := NewBeforeMode;
+        AfterMode := NewAfterMode;
+    end;
+
+    procedure GetLog(): Text
+    begin
+        exit(EventLog);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Company, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure OnBeforeInsert(var Rec: Record Company; RunTrigger: Boolean)
+    var
+        Row: Record "LT CS Row";
+        Log: Record "LT CS Table Log";
+        Other: Record Company;
+    begin
+        EventLog += 'before ' + Rec.Name + ';';
         case BeforeMode of
             'set display name':
                 Rec."Display Name" := 'LT CS set in before';
@@ -365,33 +594,35 @@ codeunit 80257 "LT CS Mode Subs"
         Nested: Record Company;
     begin
         EventLog += 'after ' + Rec.Name + ';';
-        case AfterMode of
-            'error':
-                Error('LT CS after error');
-            'read rows':
-                EventLog += 'rows in ' + Rec.Name + ' ' + Format(RowsOf(Rec.Name)) + ';';
-            'read company':
-                EventLog += 'company get ' + Format(Other.Get(Rec.Name)) + ' ' + Other."Display Name" + ';';
-            'write table':
-                begin
-                    Log.Line := 'after';
-                    Log.Insert();
-                end;
-            'commit':
-                Commit();
-            'modify':
-                begin
-                    Rec."Display Name" := 'LT CS set in after';
-                    EventLog += 'modify ' + Format(Rec.Modify()) + ';';
-                end;
-            'nested':
-                if Rec.Name <> 'LT CS Nested' then begin
-                    Nested.Init();
-                    Nested.Name := 'LT CS Nested';
-                    Nested.Insert();
-                end else
-                    EventLog += 'nested ' + Format(RunTrigger) + ';';
+        if Has(AfterMode, 'error') then
+            Error('LT CS after error');
+        if Has(AfterMode, 'read rows') then
+            EventLog += 'rows in ' + Rec.Name + ' ' + Format(RowsOf(Rec.Name)) + ';';
+        if Has(AfterMode, 'read company') then
+            EventLog += 'company get ' + Format(Other.Get(Rec.Name)) + ' ' + Other."Display Name" + ';';
+        if Has(AfterMode, 'write table') then begin
+            Log.Line := 'after';
+            Log.Insert();
         end;
+        if Has(AfterMode, 'commit') then
+            Commit();
+        if Has(AfterMode, 'modify') then begin
+            Rec."Display Name" := 'LT CS set in after';
+            EventLog += 'modify ' + Format(Rec.Modify()) + ';';
+        end;
+        if Has(AfterMode, 'nested') then
+            if Rec.Name <> 'LT CS Nested' then begin
+                Nested.Init();
+                Nested.Name := 'LT CS Nested';
+                Nested.Insert();
+            end else
+                EventLog += 'nested ' + Format(RunTrigger) + ';';
+    end;
+
+    // The modes of one event are a list separated by semicolons.
+    local procedure Has(Modes: Text; Mode: Text): Boolean
+    begin
+        exit((';' + Modes + ';').Contains(';' + Mode + ';'));
     end;
 
     local procedure RowsOf(CompanyToRead: Text): Integer
@@ -484,6 +715,7 @@ codeunit 80282 "LT CS Mode Steps"
         TableLog: Record "LT CS Table Log";
         Source: Text;
         Destination: Text;
+        Lines: Text;
     begin
         Source := 'LT CS M' + Format(N) + ' Src';
         Destination := 'LT CS M' + Format(N) + ' Dst';
@@ -512,6 +744,12 @@ codeunit 80282 "LT CS Mode Steps"
         Observer.Observe('renamed exists', Format(Company.Get('LT CS Renamed')));
         Observer.Observe('nested exists', Format(Company.Get('LT CS Nested')));
         Observer.Observe('table log rows', Format(TableLog.Count()));
+        TableLog.SetCurrentKey("Entry No");
+        if TableLog.FindSet() then
+            repeat
+                Lines += TableLog.Line + ';';
+            until TableLog.Next() = 0;
+        Observer.Observe('table log lines', Lines);
         Helper.DropCompany(Source);
         Helper.DropCompany(Destination);
         Helper.DropCompany('LT CS Renamed');
