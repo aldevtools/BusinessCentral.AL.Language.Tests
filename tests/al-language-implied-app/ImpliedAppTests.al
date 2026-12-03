@@ -7,12 +7,16 @@
 //   (corpus PR 1869): the number of corpus apps, a chain of such apps, an app over the empty-list form, an app over an app that
 //   declares Base Application, a Business Foundation and a System object, an `application` floor of 1.0.0.0 and 24.0.0.0. This test
 //   app is itself in the form (it declares System Application, the main coverage app and the fixtures).
-// Facts (BC 27.5, 28.5 and 29.0, standalone apps and this corpus case):
-//   - every fixture and this app compile and publish; the Base Application, Business Foundation and System objects they use run.
+// Facts (BC 27.5, 28.5 and 29.0 as standalone apps; BC 29.0 for this corpus case before the PR run):
+//   - every fixture and this app compile and publish; the Base Application, Business Foundation and System Application objects
+//     they use run (Use_* tests).
 //   - NavApp.GetModuleInfo(X).Dependencies lists the declared dependencies and, for an app with `application`, one more entry:
-//     the app "Application" (Microsoft). It does not list Base Application, Business Foundation or System for such an app. The
-//     list is in the order of the dependency ids (guid order), not in the declared order.
-//   - the subscribers of one event across the apps run in the order the Subscribers test pins.
+//     the app "Application" (Microsoft). It never lists Base Application, Business Foundation or System for such an app; H, which
+//     declares Base Application and has no `application`, lists no "Application". The list is in ascending order of the dependency
+//     ids, not in the declared order (Deps_* tests).
+//   - the OnPing subscribers across the apps run as `E2a;B;C;D;E4;E;E8;E2b;`: every app in ascending app id, each app's
+//     dependencies first (depth first, post-order), the order the corpus subscriber-order probes pin; the `Application` edge
+//     does not change it here, because it leads only to Microsoft apps (Subscribers_AcrossApps_Order).
 // Not in this case (measured with the compiler only, see the PR): `application` above the build (30.0.0.0) does not compile
 //   (AL1022, no Application package of that version); runtime 12.0 and 15.0 compile (CI patches every app's runtime, so a fixture
 //   cannot pin it); an app with `platform` only that uses Base Application does not compile (AL0185).
@@ -28,7 +32,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('d173f49a-6f20-573f-846d-6324bc38509d'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -37,7 +42,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('9ac9119b-d37d-5174-975f-fc7ffe263cfb'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied A (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -46,7 +52,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('e9010298-2812-5527-bdbe-f4ecaebc2639'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied A (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -55,7 +62,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('86d8281f-d510-5d81-a42b-9375f00cdccc'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied A (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -64,7 +72,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('6f32701f-19b6-57e7-8842-3bd22857cee3'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied B (AL Language); Application (Microsoft); AL Language Implied A (AL Language); AL Language Implied D (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -73,7 +82,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('6c4103c4-4b74-5610-a591-2709e8d7699e'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied B (AL Language); Application (Microsoft); AL Language Implied A (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -82,7 +92,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('3f8a914b-bc06-5863-9efb-ddf99e932c5d'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied C (AL Language); Application (Microsoft); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -91,7 +102,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('7de344e5-227b-53ff-b61a-3d678d446e90'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'Application (Microsoft); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -100,7 +112,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('35c58278-ca60-5eab-9213-07fe14e8ea84'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); AL Language Implied P (AL Language); Application (Microsoft); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -109,7 +122,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('f7af68b9-19c8-5ca0-a8c6-2ce4dcb6f819'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'Base Application (Microsoft); System Application (Microsoft); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -118,7 +132,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('19d0a408-9681-5655-91a9-cb7e700fd8a2'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied H (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -127,7 +142,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('ba1e026c-cc41-51d4-8365-e12d65f13d14'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied A (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -136,7 +152,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('18b42421-a6f1-55dd-9f00-7536f71051c2'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied A (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -145,7 +162,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('fd3c3078-93a6-5527-aaab-816323098cd7'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); AL Language Implied A (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -154,7 +172,8 @@ codeunit 62820 "IA Implied App Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('dependencies', DepsOf('5772ed3a-b946-5994-aed8-152c3ead5007'));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'AL Language Implied E2a (AL Language); AL Language Implied E6 (AL Language); AL Language Implied E5P (AL Language); AL Language Implied E5 (AL Language); System Application (Microsoft); AL Language Implied C (AL Language); AL Language Implied E4 (AL Language); AL Language Implied P (AL Language); AL Language Implied E (AL Language); AL Language Implied B (AL Language); AL Language Coverage Tests (AL Language); AL Language Implied E8 (AL Language); Application (Microsoft); AL Language Implied A (AL Language); AL Language Implied D (AL Language); AL Language Implied H (AL Language); AL Language Implied E2b (AL Language); ');
+        Observer.Verify();
     end;
 
     [Test]
@@ -164,7 +183,8 @@ codeunit 62820 "IA Implied App Tests"
         Pub: Codeunit "IA A Pub";
     begin
         Observer.Observe('order', Pub.Ping());
-        Observer.Finish();
+        Observer.Expect('order', 'E2a;B;C;D;E4;E;E8;E2b;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -192,7 +212,17 @@ codeunit 62820 "IA Implied App Tests"
         Observer.Observe('E8', UE8.UseBase());
         Observer.Observe('E2a', UE2a.UseBase());
         Observer.Observe('E2b', UE2b.UseBase());
-        Observer.Finish();
+        Observer.Expect('E', 'Company Information');
+        Observer.Expect('E4', 'Company Information');
+        Observer.Expect('C', 'Company Information');
+        Observer.Expect('E5', 'Company Information');
+        Observer.Expect('P', 'Company Information');
+        Observer.Expect('E5P', 'Company Information');
+        Observer.Expect('E6', 'Company Information');
+        Observer.Expect('E8', 'Company Information');
+        Observer.Expect('E2a', 'Company Information');
+        Observer.Expect('E2b', 'Company Information');
+        Observer.Verify();
     end;
 
     [Test]
@@ -206,7 +236,11 @@ codeunit 62820 "IA Implied App Tests"
         Observer.Observe('E6 system', E6.UseSystem());
         Observer.Observe('E8 foundation', E8.UseFoundation());
         Observer.Observe('E8 system', E8.UseSystem());
-        Observer.Finish();
+        Observer.Expect('E6 foundation', 'No. Series|No');
+        Observer.Expect('E6 system', 'AllObj|YQ==');
+        Observer.Expect('E8 foundation', 'No. Series|No');
+        Observer.Expect('E8 system', 'AllObj|YQ==');
+        Observer.Verify();
     end;
 
     [Test]
@@ -216,7 +250,8 @@ codeunit 62820 "IA Implied App Tests"
         CompanyInformation: Record "Company Information";
     begin
         Observer.Observe('caption', CompanyInformation.TableCaption());
-        Observer.Finish();
+        Observer.Expect('caption', 'Company Information');
+        Observer.Verify();
     end;
 
     local procedure DepsOf(AppId: Guid): Text
