@@ -27,11 +27,11 @@
 //     unit as the text \uXXXX, so those values are asserted in that form.
 //   - Under 1031 (no unit for these Labels) and 1033 every Label returns its source text.
 //   - The language cell (LabelGen_SecondTranslationFile): its Label lives in AL Language XApp C, with that app's da-DK, de-DE and
-//     nl-NL units, so this app ships no de-DE file. It reads 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031 and 1033: the de-DE
-//     target is cut to MaxLength too.
+//     nl-NL units, so this app ships no de-DE file. It reads 'Abc|3', 'Ghi|3' and 'Lg|2' under 1030, 1031 and 1033, and
+//     LabelGen_ThirdTranslationFile reads 'Mno|3' and 'Lg|2' under 1043 and 1033: the de-DE and nl-NL targets are cut to
+//     MaxLength too.
 //   - Under 1031 and 1033 the two counting cells read the source texts and their UTF-16 units ('67,97' and '67,108').
-//   These 24 cells are asserted on every version, with no version guard. The 25th, the nl-NL cell (LabelGen_ThirdTranslationFile),
-//   is an observe round until the corpus CI has measured it.
+//   All 25 cells are asserted on every version, with no version guard.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table with a global Label (unit without maxwidth), a Label with a non-BMP target, and a procedure with a local Label.
@@ -802,7 +802,7 @@ codeunit 76294 "LOC LabelGen Tests"
     end;
 
     // The same Label with a third translation file of AL Language XApp C: its nl-NL unit ('Mnopqr'), read under 1043 (Dutch), then
-    // under 1033. Observe round: the corpus CI measures it.
+    // under 1033.
     [Test]
     procedure LabelGen_ThirdTranslationFile()
     var
@@ -813,6 +813,8 @@ codeunit 76294 "LOC LabelGen Tests"
         Lang.Add(1043);
         Lang.Add(1033);
         ReadCellIn(Observer, 'third_language', 24, false, Lang);
-        Observer.Finish();
+        Observer.Expect('l1043_third_language', 'Mno|3');
+        Observer.Expect('l1033_third_language', 'Lg|2');
+        Observer.Verify();
     end;
 }
