@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160)
-// Probe: written against BC on Linux 29.0, 28.5 and 27.5 (standalone extension, then this file); every literal asserted below is what BC produced.
+// Probe: written against BC on Linux 29.0, 28.5 and 27.5 (standalone extension, then this file; Variant_Normal in its current order: a local BC 28.5 leg of the corpus app, CI for 27.5 and 29.0); every literal asserted below is what BC produced.
 //        Runner issue 10180: implicit conversion of a Record to a RecordRef (RecordRef := Record, and a Record passed to a by-value
 //        RecordRef parameter) for a normal table, a record declared temporary and a TableType = Temporary table, next to RecordRef.GetTable.
 // Facts: all three shapes give the same result for each kind. The RecordRef is temporary for both temporary kinds, has the table's number,
@@ -9,8 +9,9 @@
 //        modified or deleted through the RecordRef is seen by the record and the reverse, as for a database table. The record's buffer and
 //        filters are copied, not shared: a field set through the RecordRef does not change the record's variable, and a filter set on the
 //        record later does not change the RecordRef. A Variant that holds a Record does not convert to a RecordRef (TypeConversion error);
-//        a Variant that holds the converted RecordRef does, and still shares the temporary table. The failed conversion in the Variant tests
-//        does not roll back the seeded rows: the RecordRef from the Variant keeps the record's filter and counts its 2 rows.
+//        a Variant that holds the converted RecordRef does, and still shares the temporary table. In Variant_Normal the failing conversion
+//        comes before the seed: an asserterror after the seed rolls the test's uncommitted rows back, and the table then holds what the
+//        earlier tests of the codeunit left (the standalone app read 0 rows there, the corpus app 2 rows in the corpus PR CI).
 // BC versions: 27, 28, 29
 
 table 77750 "LT RRT Row"
@@ -767,11 +768,13 @@ codeunit 77752 "LT RRT Implicit"
         RR2: RecordRef;
         V: Variant;
     begin
-        SeedNormal(Rec);
+        // The failing conversion comes before the seed: the asserterror rolls back every uncommitted write of the test, so after a
+        // seed it would leave the rows the earlier tests of this codeunit left behind.
         V := Rec;
         O.Observe('variant isrecord', Format(V.IsRecord()));
         asserterror RR := V;
         O.ObserveError('record in variant to recordref');
+        SeedNormal(Rec);
         RR := Rec;
         V := RR;
         O.Observe('variant isrecordref', Format(V.IsRecordRef()));
@@ -789,7 +792,7 @@ codeunit 77752 "LT RRT Implicit"
         O.Expect('variant isrecordref', 'Yes');
         O.Expect('ref via variant istemporary', 'No');
         O.Expect('ref via variant count', '2');
-        O.Expect('record count after insert via variant ref', '1');
+        O.Expect('record count after insert via variant ref', '4');
         O.Verify();
     end;
 
