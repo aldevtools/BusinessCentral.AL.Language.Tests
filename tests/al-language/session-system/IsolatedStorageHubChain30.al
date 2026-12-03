@@ -14,8 +14,15 @@
 //
 // Not measured: a thirty-first test or later; User and CompanyAndUser scope; Delete or a Set of the other scope in T01; a write without a
 // Commit(); a failed T01; an OnRun that writes the key without a Commit() or makes two; RequiredTestIsolation = Codeunit or Disabled.
+// Test runner route (corpus PR CI, 2026-12-02): the values above are what the TestRunnerHub route gives. The corpus CI leg of
+// BC 27.5 runs the tests through Microsoft's page 130455 and codeunit 130450 "Test Runner - Isol. Codeunit" (no TestRunnerHub
+// before BC 28). There T01's write is kept: every Get in T02 to T30 of the Chain codeunits and in T30 of the Late codeunits gives
+// v1, for both seeds and both scopes (all 120 of those tests). The difference is the runner, not the
+// BC version (corpus-writer rule 2; the same as IsolatedStorageHubChain.al), so these codeunits compile on BC 28 and later only.
 // Object ids 77571-77578.
-// BC versions: 27.5, 28.5, 29.0
+// BC versions: 28.5, 29.0 (asserted); 27.5 measured, not asserted (runner route, see above)
+
+#if BC28PLUS
 
 codeunit 77571 "IsoStorage H30 Inst K4 Chain"
 {
@@ -2020,3 +2027,5 @@ codeunit 77578 "IsoStorage H30 OnRun K5 Late"
             Error('Test %1: expected v0, got %2', Position, Value);
     end;
 }
+
+#endif
