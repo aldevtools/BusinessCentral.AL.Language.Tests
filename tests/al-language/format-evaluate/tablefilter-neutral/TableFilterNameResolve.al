@@ -17,8 +17,10 @@
 // caption is "TNR Beta". Single quotes, a substring that is not a prefix, a text longer than the name and a caption that is no
 // name prefix give "The value "<text>" can't be evaluated into type TableFilter." followed by "The metadata object Table -1 was
 // not found." (Table <n> for an unknown number), code Evaluate:MetadataNotFound.
-// The field part is matched against names and captions (session language): exact name, then exact caption, then the lowest field
-// number whose name starts with the text, then the lowest whose caption starts with it; a field number works. An unknown field
+// The field part is matched against names and captions (session language): exact name, then exact caption, then the first field
+// whose name starts with the text, then the first whose caption starts with it; a field number works. "First" is not the lowest
+// field number: it is declaration order, normal fields before FlowFilter fields before FlowFields, base table fields before
+// extension fields (see TableFilterNameResolveR1.al; the fields of this file are declared in number order). An unknown field
 // gives "The supplied field number '<text>' cannot be found in the '<table caption, session language>' table.",
 // code Evaluate:FieldNotFound.
 // The error is raised by Evaluate itself; with a return value Evaluate gives false and the field keeps its previous value.

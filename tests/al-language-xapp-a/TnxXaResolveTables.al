@@ -42,25 +42,5 @@ table 96082 "TNX Xd Four"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 96083 "TNX Xe Same"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; "A Only"; Integer) { }
-    }
-    keys { key(PK; "No.") { Clustered = true; } }
-}
 
-table 97823 "TNX Xf Same"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; "A Only"; Integer) { }
-    }
-    keys { key(PK; "No.") { Clustered = true; } }
-}
 

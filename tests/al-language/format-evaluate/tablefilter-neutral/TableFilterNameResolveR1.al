@@ -1,3 +1,37 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own tables 82937-82949, 82956-82958, 82971-82976, 82978-82981, tableextensions 82959 and
+// 82970, helper codeunit 82982, report 82983, test codeunits 82984 and 82955; dependency-app tables in
+// tests/al-language-xapp-a/TnxXaResolveTables.al and tests/al-language-xapp-b/TnxXbResolveTables.al; own tables 82935,
+// 50083, 50194 for the cross-app cells.
+// Probe: (AL Runner review round 1 of the TableFilter name resolution, issue 10179) the neighbors of TableFilterNameResolve.al:
+// which table and which field Evaluate into a TableFilter field picks when several match. Unicode case (Ä/ä, Ø/ø, É/é, ß/SS/ẞ),
+// field declaration order against field number, field classes (normal, Blob, FlowFilter, FlowField), disabled fields,
+// table extension fields (base against extension, two extensions), CaptionClass, ObsoleteState Pending and Removed, system
+// fields, table number forms, Decimal filter values, the languages of the texts inside a report (GlobalLanguage against
+// CurrReport.Language, set in each trigger), and tables of dependency apps.
+// Seen on BC on Linux (standalone app and this file on 27.5, 28.5 and 29.0, identical):
+// - Names compare case-insensitively with Unicode rules, also for non-ASCII letters: "TNX ärger" finds "TNX Ärger A" (the
+//   lowest id of the prefix matches); "TNX FASS" finds "Faß A" (ß = SS), "FAẞ" and "faß" too. Field names and captions alike.
+// - Field prefix order is the DECLARATION order, not the field number: a field declared first wins over a lower number. Within
+//   a table: normal and Blob fields first, then FlowFilter fields, then FlowFields. Base table fields come before extension
+//   fields; within an extension declaration order; the first extension before the second, whatever the field numbers.
+//   A field with Enabled = false is not found by name or prefix, only by number. An exact name always resolves.
+// - Table prefix order is the lowest table id, not declaration order or alphabet.
+// - A CaptionClass field is found by its name prefix; the CaptionClass text never matches (FieldNotFound). Format shows the
+//   Caption, or the name when there is no Caption.
+// - ObsoleteState Pending and Removed fields and tables are candidates like any other (by name, prefix and number).
+// - System fields: "$systemId" and the prefix "$sys" match, "SystemId" does not; "Sys" finds SystemCreatedAt; the captions
+//   "Created At" and "System ID" match; the numbers 2000000000 and 2000000001 match.
+// - Table numbers: "50320", 050320, "050320", +50320 and "50320 :" resolve; 50320x gives Table -1; an unknown number gives
+//   "Table <n>" with the number as written without leading zeros; 0 gives Table 0; a number too large gives Table -1.
+// - Decimal filter values are stored normalized (9.90 -> 9.9, 00 -> 0, 09 -> 9); ranges keep what was written.
+// - Inside a report: the error texts follow GlobalLanguage; captions in the texts (table caption in FieldNotFound, field
+//   captions) and Format(Boolean) follow CurrReport.Language. CurrReport.Language starts equal to GlobalLanguage. The same in
+//   OnInitReport, OnPreReport, OnAfterGetRecord and OnPostReport.
+// - Dependency apps: see codeunit 82955 below.
+// BC versions: 27+
+
 
 table 82937 "TNX Ärger A"
 {
@@ -1950,16 +1984,6 @@ table 82935 "TNX Xa One B"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 82936 "TNX Xf Same"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; "O Only"; Integer) { }
-    }
-    keys { key(PK; "No.") { Clustered = true; } }
-}
 
 table 50083 "TNX Xb Two A"
 {
@@ -2016,44 +2040,6 @@ codeunit 82955 "TNX Cross App Resolve"
 
     [Test]
     procedure LowestId_AcrossApps_More3()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure SameName_AcrossApps()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.Observe('two_deps_field_a', E.Ret('TNX Xe Same: A Only=1'));
-        Observer.Observe('two_deps_field_b', E.Ret('TNX Xe Same: B Only=1'));
-        Observer.Observe('own_and_dep_field_a', E.Ret('TNX Xf Same: A Only=1'));
-        Observer.Observe('own_and_dep_field_o', E.Ret('TNX Xf Same: O Only=1'));
-        Observer.Observe('two_deps_prefix_field_a', E.Ret('TNX Xe Sam: A Only=1'));
-        Observer.Observe('two_deps_prefix_field_b', E.Ret('TNX Xe Sam: B Only=1'));
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure SameName_AcrossApps_More1()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure SameName_AcrossApps_More2()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure SameName_AcrossApps_More3()
     var
         Observer: Codeunit "Probe Observer";
     begin

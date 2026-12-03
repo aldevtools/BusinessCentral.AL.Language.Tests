@@ -12,14 +12,4 @@ table 61142 "TNX Xc Three B"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 61143 "TNX Xe Same"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; "B Only"; Integer) { }
-    }
-    keys { key(PK; "No.") { Clustered = true; } }
-}
 
