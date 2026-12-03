@@ -208,6 +208,7 @@ table 78936 "XRT O3 Tbl"
     end;
 }
 
+// singleinstance-shared-on-purpose: the test codeunits of this set split by operation (BC 27 reports at most 500 tests per codeunit); every test starts with Log.Reset, so no state carries from one test to the next.
 codeunit 78937 "XRT O3 Log"
 {
     SingleInstance = true;
