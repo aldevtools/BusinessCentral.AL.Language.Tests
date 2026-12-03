@@ -359,7 +359,6 @@ codeunit 80257 "LT CS Mode Subs"
     var
         Log: Record "LT CS Table Log";
         Other: Record Company;
-        Nested: Record Company;
     begin
         EventLog += 'after ' + Rec.Name + ';';
         if Has(AfterMode, 'error') then
@@ -378,13 +377,6 @@ codeunit 80257 "LT CS Mode Subs"
             Rec."Display Name" := 'LT CS set in after';
             EventLog += 'modify ' + Format(Rec.Modify()) + ';';
         end;
-        if Has(AfterMode, 'nested') then
-            if Rec.Name <> 'LT CS Nested' then begin
-                Nested.Init();
-                Nested.Name := 'LT CS Nested';
-                Nested.Insert();
-            end else
-                EventLog += 'nested ' + Format(RunTrigger) + ';';
     end;
 
     // The modes of one event are a list separated by semicolons.

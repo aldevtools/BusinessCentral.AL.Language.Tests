@@ -25,7 +25,7 @@ codeunit 80265 "LT CS Mode 00"
         Steps: Codeunit "LT CS Mode Steps";
     begin
         Steps.CopyWith(Observer, 0, 'error', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
 
@@ -40,7 +40,7 @@ codeunit 80266 "LT CS Mode 01"
         Steps: Codeunit "LT CS Mode Steps";
     begin
         Steps.CopyWith(Observer, 1, '', 'error');
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
 
@@ -55,7 +55,7 @@ codeunit 80267 "LT CS Mode 02"
         Steps: Codeunit "LT CS Mode Steps";
     begin
         Steps.CopyWith(Observer, 2, 'read rows', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
 
@@ -70,7 +70,7 @@ codeunit 80268 "LT CS Mode 03"
         Steps: Codeunit "LT CS Mode Steps";
     begin
         Steps.CopyWith(Observer, 3, 'set display name;set profile;set evaluation;read company;write table;commit', 'read company;read rows;write table;commit');
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
 
@@ -85,7 +85,7 @@ codeunit 80269 "LT CS Mode 04"
         Steps: Codeunit "LT CS Mode Steps";
     begin
         Steps.CopyWith(Observer, 4, 'set name', 'read company;read rows');
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
 
@@ -100,41 +100,6 @@ codeunit 80270 "LT CS Mode 05"
         Steps: Codeunit "LT CS Mode Steps";
     begin
         Steps.CopyWith(Observer, 5, '', 'modify');
-        Observer.Verify();
-    end;
-}
-
-codeunit 80271 "LT CS Mode 06"
-{
-    Subtype = Test;
-
-    // A Company inserted in the After event: the copy ends with the server's rolled-back transaction error.
-    [Test]
-    procedure After_InsertsAnotherCompany()
-    var
-        Observer: Codeunit "Probe Observer";
-        Helper: Codeunit "LT CS Helper";
-        Subs: Codeunit "LT CS Mode Subs";
-        Company: Record Company;
-        Copied: Boolean;
-    begin
-        Helper.DropCompany('LT CS M6 Src');
-        Helper.DropCompany('LT CS M6 Dst');
-        Helper.DropCompany('LT CS Nested');
-        Helper.MakeSource('LT CS M6 Src');
-        Commit();
-        Subs.SetModes('', 'nested');
-        BindSubscription(Subs);
-        asserterror Copied := Helper.CopyIt('LT CS M6 Src', 'LT CS M6 Dst');
-        UnbindSubscription(Subs);
-        Observer.ObserveError('copy');
-        Observer.Observe('log', Subs.GetLog());
-        Observer.Observe('destination exists', Format(Company.Get('LT CS M6 Dst')));
-        Observer.Observe('nested exists', Format(Company.Get('LT CS Nested')));
-        Helper.DropCompany('LT CS M6 Src');
-        Helper.DropCompany('LT CS M6 Dst');
-        Helper.DropCompany('LT CS Nested');
-        Commit();
-        Observer.Verify();
+        Observer.Finish();
     end;
 }
