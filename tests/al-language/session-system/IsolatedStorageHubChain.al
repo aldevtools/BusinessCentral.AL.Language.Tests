@@ -23,8 +23,15 @@
 // different tests; IsolatedStorage.Get with an IsolationLevel (BC 29 only); a key that is first created (not overwritten)
 // in A_; RequiredTestIsolation = Codeunit or Disabled; seeding by install code (the corpus app has none, rule: no
 // Subtype = Install), so the seed here is a committed write in OnRun.
+// Test runner route (corpus PR CI, 2026-12-03): the values above are what the TestRunnerHub route gives. The corpus CI leg of
+// BC 27.5 cannot use that route (the altool runner needs BC 28.0+): it runs the tests through Microsoft's page 130455 and
+// codeunit 130450 "Test Runner - Isol. Codeunit". There every read after A_ gives v1 (A_'s write is kept), and the Contains
+// tests still find the key. The same 27.5 container through the TestRunnerHub gives v0 (local run, all 94 tests green).
+// The difference is the runner, not the BC version, so these codeunits compile on BC 28 and later only.
 // Object ids 77550-77560.
-// BC versions: 27.5, 28.5, 29.0
+// BC versions: 28.5, 29.0 (asserted); 27.5 measured, not asserted (runner route, see above)
+
+#if BC28PLUS
 
 codeunit 77550 "IsoStorage Hub Reporter Repro"
 {
@@ -1020,3 +1027,4 @@ codeunit 77560 "IsoStorage Hub K5 Contains"
             Error('key not found');
     end;
 }
+#endif
