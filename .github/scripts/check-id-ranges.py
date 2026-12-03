@@ -62,11 +62,11 @@ BOUND_KIND = {'database': 'table', 'table': 'table', 'page': 'page', 'codeunit':
 ALLOWED = {
     # The walk over SubType = Test and 60000..60999 asserts only that the ids come strictly ascending and that there are at
     # least 50 of them. An added test codeunit is one more row of the same walk; it cannot make either assertion false.
-    'tests/al-language/record/TestCodeunitInventoryOrder.al Record_CodeunitMetadata_TestCodeunitsInThisAppsRange_AreStrictlyAscending',
+    'tests/al-language/datatypes/record/data-type/TestCodeunitInventoryOrder.Codeunit.al Record_CodeunitMetadata_TestCodeunitsInThisAppsRange_AreStrictlyAscending',
     # The range runs from Codeunit::"Test Codeunit Metadata Virt T" (60962) to Codeunit::"Test Second Id Range" (67000), and
     # the test asserts only that FindFirst returns the low bound and FindLast the high bound. A codeunit another file adds
     # lies between them and cannot change either; a change to a bound selects this test, because it names both.
-    'tests/al-language/codeunits/TestSecondIdRange.al Codeunit_SecondIdRange_FilterAcrossBothRanges_ReturnsRowsFromBoth',
+    'tests/al-language/app-lifecycle/app-json/TestSecondIdRange.Codeunit.al Codeunit_SecondIdRange_FilterAcrossBothRanges_ReturnsRowsFromBoth',
 }
 
 NAME = r'(?:"[^"\n]+"|[A-Za-z_]\w*)'

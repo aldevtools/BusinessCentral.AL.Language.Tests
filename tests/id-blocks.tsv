@@ -1,0 +1,4 @@
+# Id blocks (target structure section 6): first<TAB>last<TAB>object_type<TAB>claimant<TAB>date. Append-only.
+first	last	object_type	claimant	date
+56222	57196	codeunit	restructure-step2 (al-language)	2026-12-02
+98105	98113	codeunit	restructure-step2 (al-language-onprem)	2026-12-02
