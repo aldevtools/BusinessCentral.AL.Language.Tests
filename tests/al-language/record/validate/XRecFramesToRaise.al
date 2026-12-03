@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 56320..56326 (LT XHB Row, LT XHB Row Ext, LT XHB Log, LT XHB Helper,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 56320..56321, 56326 and 50312..50315 (LT XHB Row, LT XHB Row Ext, LT XHB Log, LT XHB Helper,
 //   LT XHB Runner, LT XHB Subs, LT XHB Frames Tests)
 // local object: the field trigger, table procedures, table extension procedure, codeunits and subscribers that read xRec are what is
 //   under test.
@@ -130,7 +130,7 @@ tableextension 56321 "LT XHB Row Ext" extends "LT XHB Row"
     end;
 }
 
-codeunit 56322 "LT XHB Log"
+codeunit 50312 "LT XHB Log"
 {
     SingleInstance = true;
 
@@ -160,7 +160,7 @@ codeunit 56322 "LT XHB Log"
     end;
 }
 
-codeunit 56323 "LT XHB Helper"
+codeunit 50313 "LT XHB Helper"
 {
     procedure ViaVar(var R: Record "LT XHB Row")
     begin
@@ -195,7 +195,7 @@ codeunit 56323 "LT XHB Helper"
     end;
 }
 
-codeunit 56324 "LT XHB Runner"
+codeunit 50314 "LT XHB Runner"
 {
     TableNo = "LT XHB Row";
 
@@ -206,7 +206,7 @@ codeunit 56324 "LT XHB Runner"
     end;
 }
 
-codeunit 56325 "LT XHB Subs"
+codeunit 50315 "LT XHB Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT XHB Row", 'OnBeforeCheck', '', false, false)]
     local procedure OnBeforeCheck(var Row: Record "LT XHB Row"; var IsHandled: Boolean)

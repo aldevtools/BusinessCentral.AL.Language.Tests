@@ -6,7 +6,7 @@
 //   only), D (56308), M (56310), F (56311) and the main app (56312): seven apps, the table's own app among them.
 // - "XA XWO Pair" (56301): extended twice by XApp A (56304 "XA XWO Pair Z" and 56305 "XA XWO Pair A": name order differs from
 //   id order), by XApp D (56309; the main app does not depend on D) and by the main app (56313).
-// - "XA XWO Log" (56302, SingleInstance): the log of both tables and their extensions; used only by "LT XWO Order Tests".
+// - "XA XWO Log" (50310, SingleInstance): the log of both tables and their extensions; used only by "LT XWO Order Tests".
 // Every trigger logs '<app>.<trigger> x=<xRec Entry No.>/<xRec Name> r=<Rec Entry No.>/<Rec Name>'.
 
 table 56300 "XA XWO Wide"
@@ -95,7 +95,7 @@ table 56301 "XA XWO Pair"
     end;
 }
 
-codeunit 56302 "XA XWO Log"
+codeunit 50310 "XA XWO Log"
 {
     SingleInstance = true;
 

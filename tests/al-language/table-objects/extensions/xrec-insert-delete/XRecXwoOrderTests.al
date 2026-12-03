@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); XApp A objects 56300..56305 (XA XWO Wide, XA XWO Pair, XA XWO Log and A's own
+// Fixtures used: Probe Observer (codeunit 69160); XApp A objects 56300..56305 and 50310 (XA XWO Wide, XA XWO Pair, XA XWO Log and A's own
 //   extensions), extensions 56306 (XApp B), 56307 (XApp C), 56308..56309 (XApp D), 56310 (XApp M), 56311 (XApp F), and this app's
 //   56312..56313 (XRecXwoOrderObjects.al)
 // local object: the table and table extension triggers of seven apps are what is under test.
@@ -16,7 +16,7 @@
 //     app, for every trigger kind;
 //   - xRec equals Rec in every insert, modify and delete trigger called from code; in every rename trigger xRec has the old key.
 
-codeunit 56314 "LT XWO Order Tests"
+codeunit 50311 "LT XWO Order Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
