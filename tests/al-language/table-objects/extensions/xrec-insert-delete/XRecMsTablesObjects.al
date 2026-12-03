@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
 // Main-app objects of XRecMsTablesTests.al (al-runner issue 6924): table extensions of Sales Header, Sales Line, Item, Location, Purchase
-// Header, Vendor and Sales Invoice Header, of the many-extension tables and of "XA XSM Own"; "LT XSM Poster" (a codeunit whose OnRun inserts
+// Header and Vendor (none of Sales Invoice Header: see the header of XRecMsTablesTests.al), of the many-extension tables and of "XA XSM Own"; "LT XSM Poster" (a codeunit whose OnRun inserts
 // or deletes), "LT XSM Subs" (a subscriber that inserts or deletes) and "LT XSM Chain" (codeunit procedures that read xRec of the Location
 // they get as var). Every extension logs into "XA XSM Log" of XApp A.
 
@@ -355,61 +355,6 @@ tableextension 54215 "LT XSM Vendor Ext" extends "Vendor"
     procedure ReadXRecM(): Text
     begin
         exit(xRec."No." + '|' + xRec."Name" + '|' + Format(xRec."Last Date Modified" = 0D));
-    end;
-
-    local procedure LogTrigger(Tag: Text)
-    var
-        Log: Codeunit "XA XSM Log";
-    begin
-        Log.Add(Tag + ' r=' + Show() + ' x=' + ShowX() + ' f=' + Format(Format(xRec) = Format(Rec)) + ' rp=' + ReadXRecM());
-    end;
-}
-
-tableextension 54216 "LT XSM SalesInvHdr Ext" extends "Sales Invoice Header"
-{
-    trigger OnBeforeInsert()
-    begin
-        LogTrigger('M.SI.BI');
-    end;
-
-    trigger OnInsert()
-    begin
-        LogTrigger('M.SI.I');
-    end;
-
-    trigger OnAfterInsert()
-    begin
-        LogTrigger('M.SI.AI');
-    end;
-
-    trigger OnBeforeDelete()
-    begin
-        LogTrigger('M.SI.BD');
-    end;
-
-    trigger OnDelete()
-    begin
-        LogTrigger('M.SI.D');
-    end;
-
-    trigger OnAfterDelete()
-    begin
-        LogTrigger('M.SI.AD');
-    end;
-
-    local procedure Show(): Text
-    begin
-        exit("No." + '|' + "Your Reference" + '|' + Format("Document Date" = 0D));
-    end;
-
-    local procedure ShowX(): Text
-    begin
-        exit(xRec."No." + '|' + xRec."Your Reference" + '|' + Format(xRec."Document Date" = 0D));
-    end;
-
-    procedure ReadXRecM(): Text
-    begin
-        exit(xRec."No." + '|' + xRec."Your Reference" + '|' + Format(xRec."Document Date" = 0D));
     end;
 
     local procedure LogTrigger(Tag: Text)

@@ -2,12 +2,12 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); XApp A tables "XA XSM Many8" (54100), "XA XSM Many10" (54101), "XA XSM Own" (54102), "XA XSM Parent"
 //   (54103), the log "XA XSM Log" (54104) and "XA XSM Events" (54105); table extensions in XApp B (54120-54132), XApp C (54140-54150) and
-//   XApp D (54160-54170); the main app's extensions and codeunits in XRecMsTablesObjects.al (54201-54203, 54210-54222); Base Application
+//   XApp D (54160-54170); the main app's extensions and codeunits in XRecMsTablesObjects.al (54201-54203, 54210-54215, 54217-54222); Base Application
 //   tables Sales Header, Sales Line, Item, Location, Purchase Header, Vendor and Sales Invoice Header (rows with codes XSM.. only, written inside
 //   the tests and deleted with DeleteAll(false) at the start of each test)
 // Probe (al-runner issue 6924): what xRec holds in the insert and delete triggers of table extensions of Microsoft tables that
 //   partner apps extend (Sales Header, Sales Line, Item, Location, Purchase Header, Vendor, Sales Invoice Header), with extensions in XApp B
-//   (all six triggers), XApp C (OnAfterInsert and OnAfterDelete), XApp D (OnBeforeInsert) and this app (all six); what xRec holds after the
+//   (all six triggers), XApp C (OnAfterInsert and OnAfterDelete), XApp D (OnBeforeInsert) and this app (all six, on every table but Sales Invoice Header, see below); what xRec holds after the
 //   Microsoft table's own OnInsert and OnDelete ran; a table whose own trigger runs one record method on Rec (Validate, TestField, GetFilter,
 //   LockTable, CalcFields, a Get of another row, Modify, SetRange, a table procedure that reads xRec); a table with eight and a table with ten
 //   extensions; Insert(true) and Delete(true) from the test method, from the OnRun of a codeunit started by Codeunit.Run, from the OnInsert
@@ -39,6 +39,10 @@
 //   the corpus app set); RecordRef, pages and reports as caller; TryFunction callers (the test session runs with DisableWriteInsideTryFunctions);
 //   Insert and Delete with other open modes of the extensions' triggers than the ones above; the order of apps beyond what the log shows;
 //   Insert(false), Insert() and Delete(false) (they run no trigger); the Microsoft codeunit chains of posting (the posting codeunits are not run).
+// No main-app extension of Sales Invoice Header: a second table extension of Sales Invoice Header in this app (next to
+//   "LT R7144 SIH Ext" of R7144ExtFieldCaption.al) made R7144_FieldCaption_Dutch and R7144_FieldRefCaption_Dutch read 'Payment ID'
+//   instead of the nl-NL 'Betalings-ID' on BC 27.5, 28.5 and 29.0 (corpus PR CI, 2026-12-03). Without it they pass again (local
+//   BC 29.0). Not measured: which of the two extensions' translation units BC uses, and the same with other tables.
 // BC versions: 27, 28, 29
 
 codeunit 54200 "LT XSM Tests"
@@ -596,15 +600,12 @@ codeunit 54200 "LT XSM Tests"
         R.Validate(R."Your Reference", 'CALLER');
         R.Insert(true);
         ObserveLog(Observer);
-        Observer.Expect('lines', '8');
+        Observer.Expect('lines', '5');
         Observer.Expect('l1', 'B.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
         Observer.Expect('l2', 'D.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l3', 'M.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l4', 'B.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l5', 'M.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l6', 'B.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l7', 'C.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l8', 'M.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l3', 'B.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l4', 'B.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l5', 'C.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
         Observer.Verify();
     end;
 
@@ -627,9 +628,8 @@ codeunit 54200 "LT XSM Tests"
         ObserveLog(Observer);
         Observer.Expect('delete|text', 'The date Allow Document Deletion Before must be set on the page Sales & Receivables Setup before deleting sales documents.');
         Observer.Expect('delete|code', 'Dialog');
-        Observer.Expect('lines', '2');
+        Observer.Expect('lines', '1');
         Observer.Expect('l1', 'B.SI.BD r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l2', 'M.SI.BD r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
         Observer.Verify();
     end;
 
@@ -1496,15 +1496,12 @@ codeunit 54200 "LT XSM Tests"
         SI.TransferFields(SH);
         SI.Insert(true);
         ObserveLog(Observer);
-        Observer.Expect('lines', '8');
+        Observer.Expect('lines', '5');
         Observer.Expect('l1', 'B.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
         Observer.Expect('l2', 'D.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l3', 'M.SI.BI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l4', 'B.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l5', 'M.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l6', 'B.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l7', 'C.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
-        Observer.Expect('l8', 'M.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l3', 'B.SI.I r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l4', 'B.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
+        Observer.Expect('l5', 'C.SI.AI r=XSMI1|CALLER|Yes x=XSMI1|CALLER|Yes f=Yes rp=XSMI1|CALLER|Yes');
         Observer.Verify();
     end;
 
