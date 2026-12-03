@@ -8,7 +8,26 @@
 // field; the error texts and codes when nothing matches, with return value and as a statement, and what the field holds after a
 // failed Evaluate; Format and Format(.., 0, 9) of the result; FieldRef.Value := Text into a TableFilter field.
 // The table names in the texts start with "TNR " so that no other table of the app or of Microsoft's apps shares a prefix.
-// FACTS
+// Seen on BC on Linux (standalone app on 27.5, 28.5 and 29.0; this file on 29.0):
+// the table part is matched against table NAMES only, never against a caption (not the session-language caption, not
+// another language's caption). Order: an exact name (case-insensitive, double
+// quotes and surrounding spaces ignored) wins, even over a table with a lower id whose name starts with the text; otherwise the
+// table with the lowest id whose name STARTS with the text (also in the middle of a word: "TNR Do"). A table number works. So
+// "TNR Doc" finds "TNR Doc XYZ" because it is a prefix of the name, and "TNR Beta" finds table "TNR Beta", not the table whose
+// caption is "TNR Beta". Single quotes, a substring that is not a prefix, a text longer than the name and a caption that is no
+// name prefix give "The value "<text>" can't be evaluated into type TableFilter." followed by "The metadata object Table -1 was
+// not found." (Table <n> for an unknown number), code Evaluate:MetadataNotFound.
+// The field part is matched against names and captions (session language): exact name, then exact caption, then the lowest field
+// number whose name starts with the text, then the lowest whose caption starts with it; a field number works. An unknown field
+// gives "The supplied field number '<text>' cannot be found in the '<table caption, session language>' table.",
+// code Evaluate:FieldNotFound.
+// The error is raised by Evaluate itself; with a return value Evaluate gives false and the field keeps its previous value.
+// Format and Format(.., 0, 9) write the table NAME and the field CAPTION of the session language. FieldRef.Value := Text into a
+// TableFilter field fails for every text, also a valid one: on 28 and 29 "The value "<text>" can't be evaluated into type
+// TableFilter." (Evaluate:Argument), on 27 "The supplied value is not valid." (Argument).
+// Measured on 27.5, 28.5 and 29.0 (standalone app, BC on Linux): identical except the FieldRef error text. A one-letter prefix
+// ("T") resolved to the Base Application table "Transaction Type"; that depends on Microsoft's tables, so it is not asserted.
+// BC versions: 27+
 
 table 82920 "TNR Doc XYZ"
 {
@@ -244,7 +263,17 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('name_prefix_other', E.Ret('TNR Prefix: No.=A'));
         Observer.Observe('caption_other', E.Ret('TNR Other: No.=A'));
         Observer.Observe('name_long_full', E.Ret('TNR Prefix Long: No.=A'));
-        Observer.Finish();
+        Observer.Expect('name', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('caption', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('caption_document_type', 'Yes|[TNR Doc XYZ: Document Type=5]||');
+        Observer.Expect('caption_deu_in_enu', 'No|[]|The value "TNR Beleg: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('number', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('number_space', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('name_prefix_is_caption', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('name_prefix_other', 'Yes|[TNR Prefix Long: No.=A]||');
+        Observer.Expect('caption_other', 'No|[]|The value "TNR Other: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('name_long_full', 'Yes|[TNR Prefix Long: No.=A]||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -259,7 +288,14 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('gamma_caption', E.Ret('TNR Gamma: B Only=1'));
         Observer.Observe('dup_caption', E.Ret('TNR Dup: No.=A'));
         Observer.Observe('dup_one_name', E.Ret('TNR Dup One: One Only=1'));
-        Observer.Finish();
+        Observer.Expect('beta_name_vs_caption', 'Yes|[TNR Beta: No.=A]||');
+        Observer.Expect('beta_field_b', 'Yes|[TNR Beta: B Only=1]||');
+        Observer.Expect('beta_field_a', 'No|[]|The value "TNR Beta: A Only=1" can''t be evaluated into type TableFilter. The supplied field number ''A Only'' cannot be found in the ''TNR Gamma'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('alpha_name', 'Yes|[TNR Alpha: A Only=1]||');
+        Observer.Expect('gamma_caption', 'No|[]|The value "TNR Gamma: B Only=1" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('dup_caption', 'Yes|[TNR Dup One: No.=A]||');
+        Observer.Expect('dup_one_name', 'Yes|[TNR Dup One: One Only=1]||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -278,7 +314,18 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('leading_space', E.Ret(' TNR Doc XYZ: No.=A'));
         Observer.Observe('trailing_after_value', E.Ret('TNR Doc XYZ: No.=A  '));
         Observer.Observe('caption_space_before_colon', E.Ret('TNR Doc : No.=A'));
-        Observer.Finish();
+        Observer.Expect('dq_name', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('dq_caption', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('sq_name', 'No|[]|The value "''TNR Doc XYZ'': No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('lower_name', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('upper_name', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('lower_caption', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('space_before_colon', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('two_spaces_before_colon', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('leading_space', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('trailing_after_value', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('caption_space_before_colon', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -298,7 +345,19 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('f_space_before_eq', E.Ret('TNR Doc XYZ: Amount =5'));
         Observer.Observe('f_space_after_eq', E.Ret('TNR Doc XYZ: Amount= 5'));
         Observer.Observe('f_dq_no_dot', E.Ret('TNR Doc XYZ: "No."=A'));
-        Observer.Finish();
+        Observer.Expect('f_name', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_caption', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_caption_lower', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_name_lower', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_dq_caption', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_dq_name', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_number', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_prefix', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_deu_caption_in_enu', 'No|[]|The value "TNR Doc XYZ: Betrag=5" can''t be evaluated into type TableFilter. The supplied field number ''Betrag'' cannot be found in the ''TNR Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('f_space_before_eq', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_space_after_eq', 'Yes|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('f_dq_no_dot', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -311,7 +370,12 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('qty', E.Ret('TNR Fields: Qty=5'));
         Observer.Observe('dq_price', E.Ret('TNR Fields: "Price"=5'));
         Observer.Observe('price_and_qty', E.Ret('TNR Fields: Qty=1,Price=2'));
-        Observer.Finish();
+        Observer.Expect('price', 'Yes|[TNR Fields: Cost=5]||');
+        Observer.Expect('cost', 'Yes|[TNR Fields: Cost=5]||');
+        Observer.Expect('qty', 'Yes|[TNR Fields: Price=5]||');
+        Observer.Expect('dq_price', 'Yes|[TNR Fields: Cost=5]||');
+        Observer.Expect('price_and_qty', 'Yes|[TNR Fields: Price=1,Cost=2]||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -326,7 +390,21 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('fr_caption', E.ViaFieldRef('TNR Doc: Amount=5'));
         Observer.Observe('fr_number', E.ViaFieldRef('82920: 3=5'));
         Observer.Observe('fr_unknown', E.ViaFieldRef('TNR Nope: No.=A'));
-        Observer.Finish();
+        Observer.Expect('r9_name', 'Yes|[TNR Doc XYZ: Amount=5]|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('r9_caption', 'Yes|[TNR Doc XYZ: Amount=5]|[TNR Doc XYZ: Amount=5]||');
+        Observer.Expect('r9_number', 'Yes|[TNR Doc XYZ: Amount=5]|[TNR Doc XYZ: Amount=5]||');
+#if BC28PLUS
+        Observer.Expect('fr_name', 'The value "TNR Doc XYZ: Amount=5" can''t be evaluated into type TableFilter.|Evaluate:Argument');
+        Observer.Expect('fr_caption', 'The value "TNR Doc: Amount=5" can''t be evaluated into type TableFilter.|Evaluate:Argument');
+        Observer.Expect('fr_number', 'The value "82920: 3=5" can''t be evaluated into type TableFilter.|Evaluate:Argument');
+        Observer.Expect('fr_unknown', 'The value "TNR Nope: No.=A" can''t be evaluated into type TableFilter.|Evaluate:Argument');
+#else
+        Observer.Expect('fr_name', 'The supplied value is not valid.|Argument');
+        Observer.Expect('fr_caption', 'The supplied value is not valid.|Argument');
+        Observer.Expect('fr_number', 'The supplied value is not valid.|Argument');
+        Observer.Expect('fr_unknown', 'The supplied value is not valid.|Argument');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -335,7 +413,8 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('ret_unknown', E.Ret('TNR Nope: No.=A'));
-        Observer.Finish();
+        Observer.Expect('ret_unknown', 'No|[]|The value "TNR Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -344,7 +423,8 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('bare_unknown', E.Bare('TNR Nope: No.=A'));
-        Observer.Finish();
+        Observer.Expect('bare_unknown', 'The value "TNR Nope: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -353,7 +433,8 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('ret_unknown_number', E.Ret('99499: No.=A'));
-        Observer.Finish();
+        Observer.Expect('ret_unknown_number', 'No|[]|The value "99499: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -362,7 +443,8 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('bare_unknown_number', E.Bare('99499: No.=A'));
-        Observer.Finish();
+        Observer.Expect('bare_unknown_number', 'The value "99499: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table 99499 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table 99499 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -375,7 +457,12 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('bare_unknown_field', E.Bare('TNR Doc XYZ: Nope=1'));
         Observer.Observe('keep_after_unknown_field', E.KeepAfterFail('TNR Doc XYZ: Nope=1'));
         Observer.Observe('keep_after_unknown_table', E.KeepAfterFail('TNR Nope: No.=A'));
-        Observer.Finish();
+        Observer.Expect('bare_prefix', 'noerror:[TNR Doc XYZ: Document Type=5]|Dialog');
+        Observer.Expect('ret_unknown_field', 'No|[]|The value "TNR Doc XYZ: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNR Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('bare_unknown_field', 'The value "TNR Doc XYZ: Nope=1" can''t be evaluated into type TableFilter. The supplied field number ''Nope'' cannot be found in the ''TNR Doc'' table.|Evaluate:FieldNotFound');
+        Observer.Expect('keep_after_unknown_field', 'No|[TNR Doc XYZ: No.=KEEP]');
+        Observer.Expect('keep_after_unknown_table', 'No|[TNR Doc XYZ: No.=KEEP]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -387,7 +474,11 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('ex_exact_vs_prefix', E.Ret('TNR Ex: No.=A'));
         Observer.Observe('ex_long_full', E.Ret('TNR Ex Long: No.=A'));
         Observer.Observe('mid_word_prefix', E.Ret('TNR Do: No.=A'));
-        Observer.Finish();
+        Observer.Expect('ord_prefix_two', 'Yes|[TNR Ord B: No.=A]||');
+        Observer.Expect('ex_exact_vs_prefix', 'Yes|[TNR Ex: No.=A]||');
+        Observer.Expect('ex_long_full', 'Yes|[TNR Ex Long: No.=A]||');
+        Observer.Expect('mid_word_prefix', 'Yes|[TNR Doc XYZ: No.=A]||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -396,7 +487,8 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('substring', E.Ret('Doc XYZ: No.=A'));
-        Observer.Finish();
+        Observer.Expect('substring', 'No|[]|The value "Doc XYZ: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -405,7 +497,8 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('longer', E.Ret('TNR Doc XYZX: No.=A'));
-        Observer.Finish();
+        Observer.Expect('longer', 'No|[]|The value "TNR Doc XYZX: No.=A" can''t be evaluated into type TableFilter. \      The metadata object Table -1 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Table -1 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    |Evaluate:MetadataNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -422,7 +515,16 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('lambda_exact_caption_vs_name_prefix', E.Ret('TNR FOrd: Lambda=1'));
         Observer.Observe('cap_holder_name', E.Ret('TNR FOrd: Cap Holder=1'));
         Observer.Observe('omega_exact_caption_vs_lower_name_prefix', E.Ret('TNR FOrd: Omega=1'));
-        Observer.Finish();
+        Observer.Expect('rate_exact_vs_prefix', 'Yes|[TNR FOrd: Rate=1]||');
+        Observer.Expect('ra_prefix', 'Yes|[TNR FOrd: Rate Two=1]||');
+        Observer.Expect('mix_prefix_two', 'Yes|[TNR FOrd: Mix B=1]||');
+        Observer.Expect('zeta_caption_vs_name_prefix', 'Yes|[TNR FOrd: Zeta Name Long=1]||');
+        Observer.Expect('zeta_cap_exact_caption', 'Yes|[TNR FOrd: Zeta Cap=1]||');
+        Observer.Expect('zeta_ca_caption_prefix', 'Yes|[TNR FOrd: Zeta Cap=1]||');
+        Observer.Expect('lambda_exact_caption_vs_name_prefix', 'Yes|[TNR FOrd: Lambda=1]||');
+        Observer.Expect('cap_holder_name', 'Yes|[TNR FOrd: Zeta Cap=1]||');
+        Observer.Expect('omega_exact_caption_vs_lower_name_prefix', 'Yes|[TNR FOrd: Omega=1]||');
+        Observer.Verify();
     end;
 
     [Test]
@@ -431,7 +533,8 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('substring', E.Ret('TNR FOrd: ate Two=1'));
-        Observer.Finish();
+        Observer.Expect('substring', 'No|[]|The value "TNR FOrd: ate Two=1" can''t be evaluated into type TableFilter. The supplied field number ''ate Two'' cannot be found in the ''TNR FOrd'' table.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -451,6 +554,14 @@ codeunit 82934 "TNR Name Resolve Test"
         Observer.Observe('f_enu_caption', E.Ret('TNR Doc XYZ: Amount=5'));
         Observer.Observe('unknown_field', E.Ret('TNR Doc XYZ: Nope=1'));
         GlobalLanguage(Old);
-        Observer.Finish();
+        Observer.Expect('old', '1033');
+        Observer.Expect('now', '1031');
+        Observer.Expect('deu_caption', 'Nein|[]|Der Wert "TNR Beleg: No.=A" kann nicht ausgewertet werden in den Typ TableFilter. \      Das Metadatenobjekt Table -1 wurde nicht gefunden.\      Die Anwendung ist möglicherweise nicht mit dem aktuellen Compiler kompatibel. Bitte heben Sie die Veröffentlichung der Anwendung, die das Anwendungsobjekt Table -1 enthält, auf, und veröffentlichen Sie sie erneut. \      Oder führen Sie ein technisches Upgrade der Anwendungsdatenbank mit gesetztem „Force“-Flag aus.\    |Evaluate:MetadataNotFound');
+        Observer.Expect('enu_caption', 'Ja|[TNR Doc XYZ: No.=A]||');
+        Observer.Expect('name', 'Ja|[TNR Doc XYZ: Betrag=5]||');
+        Observer.Expect('f_deu_caption', 'Ja|[TNR Doc XYZ: Betrag=5]||');
+        Observer.Expect('f_enu_caption', 'Ja|[TNR Doc XYZ: Betrag=5]||');
+        Observer.Expect('unknown_field', 'Nein|[]|Der Wert "TNR Doc XYZ: Nope=1" kann nicht ausgewertet werden in den Typ TableFilter. Die angegebene Feldnummer ''Nope'' kann in der Tabelle ''TNR Beleg'' nicht gefunden werden.|Evaluate:FieldNotFound');
+        Observer.Verify();
     end;
 }
