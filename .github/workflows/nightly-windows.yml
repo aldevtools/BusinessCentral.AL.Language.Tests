@@ -724,6 +724,7 @@ jobs:
                     'tests/al-language-xapp-b', 'tests/al-language-xapp-c', 'tests/al-language-xapp-n',
                     'tests/al-language-xapp-t', 'tests/al-language-xapp-e', 'tests/al-language-xapp-g',
                     'tests/al-language-xapp-h', 'tests/al-language-xapp-j', 'tests/al-language-xapp-k',
+                    'tests/al-language-xapp-p', 'tests/al-language-xapp-q', 'tests/al-language-xapp-r',
                     'tests/al-language-xapp-m', 'tests/al-language-xapp-f', 'tests/al-language',
                     'tests/al-language-onprem')
           $outDir = Join-Path $env:GITHUB_WORKSPACE '.output'
@@ -1169,6 +1170,23 @@ jobs:
             --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-next-codeunit.xml" \
             --run "TestIsolation = Function (runner 61300)=xunit-sequence-next-function.xml" \
             --outdir test-results/sequence-next
+
+      # NumberSequence.Next without Commit() (one to three Nexts, a chained third test, the No. Series overloads), and Range, SetEncrypted
+      # and DataScope::Company after a Commit()
+      # (79380..79394, SqNextNoCommit.al; AL Runner issue 8002): the same three runs over 79350..79399 as above.
+      - name: Sequence or key changed by an earlier test, Next without Commit and other kinds -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence.Next without Commit (several Nexts, a chained third test), and Range and other key kinds after a Commit, read by a later test" \
+            --note "Not part of the headline above. AL Runner issue 8002, a follow-up of corpus pull request 1624: in each cell codeunit (79381-79388, 79390-79391) the last test asserts the reading for the runner of the run (61300, or 130450 and 61301); it fails only on a difference. D3 (79394) is an observe round under every runner: its last test fails on purpose with its reading." \
+            --fixture tests/al-language-isolation-probe/src/SqNextNoCommit.al \
+            --run "Runner 130450=xunit-sequence-next-130450.xml" \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-next-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-next-function.xml" \
+            --outdir test-results/sequence-no-commit
 
       - name: Number sequence call and table access in a passing test -- per-test rows
         if: always()
