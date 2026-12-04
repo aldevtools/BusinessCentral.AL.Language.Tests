@@ -880,6 +880,17 @@ codeunit 73339 "LT SQH Install"
         Make('LTSQHE4', false);
         Make('LTSQHE5', false);
         Make('LTSQHE1C', false);
+        // al-runner issue 10315 (SeqNextLaterCodeunit.al): the issue's sequence, CompanyWide = true, seed 100, step 1, no Next.
+        MakeAt100('LTSQLF');
+        MakeAt100('LTSQLC');
+        MakeAt100('LTSQLD');
+    end;
+
+    local procedure MakeAt100(Name: Text)
+    begin
+        if NumberSequence.Exists(Name) then
+            exit;
+        NumberSequence.Insert(Name, 100, 1);
     end;
 
     local procedure Make(Name: Text; CompanyWide: Boolean)
