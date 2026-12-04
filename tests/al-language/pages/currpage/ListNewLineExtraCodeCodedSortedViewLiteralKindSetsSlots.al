@@ -11,14 +11,18 @@
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): the pages of
 //   ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al (pull request 1923) with the pair and the Hint control between
 //   the Shown and Status controls, with their fixtures once more (prefix LT SB0 here). 1923 measures the pair and the Hint
-//   control in five slots (before Name, before Value, right after Value, between Shown and Status, after the last control)
-//   and split; here they stand in each slot it leaves: between the Name and Note controls, between the Note and Mark
-//   controls, and after the Status control (between Status and EntryNo and between EntryNo and Kind on the eight pages
-//   with the EntryNo control, between Status and Kind on the eight without), on each of the ten pages with two or three
-//   kinds (LT SB0 PC to CAF Tests), on each one-kind page (LT SB0 One Kind Tests) and on the pages with no kind and with
-//   every kind (LT SB0 No Or Every Tests). The expected values are BC's answers, observed on a local BC 29.1 OnPrem w1
-//   container (29.1.57326.57497, 3 runs of 3). BC shows and saves the row in every test, with the readings of 1923's cell
-//   between the Shown and Status controls.
+//   control in five slots (before Name, right after Value, between Shown and Status, after the last control, and split) on
+//   the pages with one, two or three kinds, before Value on the pages with two or three kinds, and between Shown and
+//   Status on the pages with no kind and with every kind; ListNewLineExtraCodeCodedSortedViewPagePropertiesLiteralKinds.al
+//   (pull request 1872) measures them before Value on each one-kind page (LT NA2 Page, Control, Action and Part Two
+//   Lines), and before Name, before Value, right after Value, after the last control and split on the page with no kind
+//   (LT NB3) and on the page with every kind (LT NB4). Here they stand in each slot those leave: between the Name and Note
+//   controls, between the Note and Mark controls, and after the Status control (between Status and EntryNo and between
+//   EntryNo and Kind on the eight pages with the EntryNo control, between Status and Kind on the eight without), on each
+//   of the ten pages with two or three kinds (LT SB0 PC to CAF Tests), on each one-kind page (LT SB0 One Kind Tests) and
+//   on the pages with no kind and with every kind (LT SB0 No Or Every Tests). The expected values are BC's answers,
+//   observed on a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3). BC shows and saves the row in every
+//   test, with the readings of 1923's cell between the Shown and Status controls.
 // Not measured: two or more of these slots together, or a slot beside a fact of 1909 or 1915 or beside a single change of
 //   1923's LT RF0 section; these slots with a TableRelation; these slots beside the other literal shapes of 1872; the pair
 //   and the Hint control split over two slots other than before Name and after the last control; a view on two fields or
