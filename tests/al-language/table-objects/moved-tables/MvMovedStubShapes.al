@@ -35,7 +35,12 @@ codeunit 70025 "MV Moved Stub Shapes"
         Observer.Observe('recRefFind', Format(RecRef.FindFirst()));
         Observer.Observe('recRefName', Format(RecRef.Field(2).Value()));
         RecRef.Close();
-        Observer.Finish();
+        Observer.Expect('nameAfterInsert', 'alpha');
+        Observer.Expect('get', 'Yes:alpha');
+        Observer.Expect('recRefCount', '1');
+        Observer.Expect('recRefFind', 'Yes');
+        Observer.Expect('recRefName', 'alpha');
+        Observer.Verify();
     end;
 
     [Test]
@@ -58,7 +63,13 @@ codeunit 70025 "MV Moved Stub Shapes"
         Observer.Observe('recRefFind', Format(RecRef.FindFirst()));
         Observer.Observe('recRefName', Format(RecRef.Field(2).Value()));
         RecRef.Close();
-        Observer.Finish();
+        Observer.Expect('get', 'Yes:alpha');
+        Observer.Expect('recRefFieldCount', '2');
+        Observer.Expect('recRefFieldExist3', 'No');
+        Observer.Expect('recRefCount', '1');
+        Observer.Expect('recRefFind', 'Yes');
+        Observer.Expect('recRefName', 'alpha');
+        Observer.Verify();
     end;
 
     [Test]
@@ -82,6 +93,13 @@ codeunit 70025 "MV Moved Stub Shapes"
         Observer.Observe('recRefNameLen', Format(RecRef.Field(2).Length()));
         Observer.Observe('recRefName', Format(RecRef.Field(2).Value()));
         RecRef.Close();
-        Observer.Finish();
+        Observer.Expect('nameAfterInsert', 'alpha');
+        Observer.Expect('nameMaxLen', '30');
+        Observer.Expect('get', 'Yes:alpha');
+        Observer.Expect('recRefFind', 'Yes');
+        Observer.Expect('recRefNameType', 'Text');
+        Observer.Expect('recRefNameLen', '30');
+        Observer.Expect('recRefName', 'alpha');
+        Observer.Verify();
     end;
 }
