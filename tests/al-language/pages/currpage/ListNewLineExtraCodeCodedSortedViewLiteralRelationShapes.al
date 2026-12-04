@@ -4,7 +4,8 @@
 //   field's OnValidate inserts the page's new line, with a sorted SourceTableView, a TableRelation on the landing control or
 //   on a later control, and a field control that carries Editable = true and Style = None as literals, each with one change
 //   that no cell of 1901, 1909 or 1915 measures, are what is under test
-// Fixtures used: own tables, pages and codeunits 63032 to 63282, test codeunits 63177, 63186, 63204, 63209, 63222, 63235, 63248, 63261 and 63274
+// Fixtures used: own tables, pages and codeunits 63032 to 63313 (63100 to 63130 left free),
+//   test codeunits 63177, 63186, 63204, 63209, 63222, 63235, 63248, 63261 and 63274
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): four sections of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelation.al (pull request 1901), each with its fixtures once more under a prefix
 //   of its own: LT NT8, the landing-relation page, as ListNewLineExtraCodeCodedSortedViewLiteralRelationSets.al (pull request
@@ -24,12 +25,13 @@
 //     comparison of a field of Rec;
 //   - LT RH0 to LT RL0, a change to a table field (Remark or Value a Code[30], an OnValidate of its own on Remark or Value,
 //     Name a Code[30] beside the TableRelation on the Value control), each over its own copy of the fixtures.
-//   Each change runs on the first cell of its section. Ten changes run on all six cells of their section of 1901 (no related
-//   row, filtered out, in other case, unfiltered, starts with typed; or the related row of the line, inactive, of another
-//   line, in other case, starts with typed): the Caption on Name, Name without ApplicationArea, the TableRelation beside a
-//   validated Value field (LT RF0, LT RK0), the StyleExpr on Name (LT RM0), the Caption or ToolTip on Value and the pair right
-//   before Value (LT RG0), the Editable of Value (LT RN0), Name a Code[30] (LT RL0). Each of the four landing pages among them
-//   has a Plain Lines page, with no where clause on the TableRelation, for the unfiltered cell.
+//   Each change runs on the first cell of its section. Ten changes also run on the other five cells of their section of 1901
+//   (no related row, filtered out, in other case, unfiltered, starts with typed; or the related row of the line, inactive, of
+//   another line, in other case, starts with typed): in LT RF0 the Caption on Name and Name without ApplicationArea; in LT RK0
+//   the TableRelation on Name beside a validated Value field; in LT RM0 the StyleExpr on Name; in LT RG0 the Caption on Value,
+//   the ToolTip on Value and the pair right before Value; in LT RN0 the Editable of Value a variable alone and a comparison;
+//   in LT RL0 Name a Code[30]. Each of the four landing pages among them has a Plain Lines page, with no where clause on the
+//   TableRelation, for the unfiltered cell.
 //   The expected values are BC's answers, observed on a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3).
 //   BC shows and saves the row in every test; the shown readings follow the controls a change rebinds, moves or retypes, the
 //   saved row differs only where the Value control is bound to Mark, and the other five cells of a change read as their cells
@@ -3149,7 +3151,7 @@ codeunit 63099 "LT RF0 Opener IT"
 }
 
 // The landing page with a Caption on the Note control and the Mark control bound to Name, whose table field has its own OnValidate.
-page 63100 "LT RF0 Lines TV"
+page 63290 "LT RF0 Lines TV"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -3281,7 +3283,7 @@ page 63100 "LT RF0 Lines TV"
         Kind: Text;
 }
 
-codeunit 63101 "LT RF0 Opener TV"
+codeunit 63291 "LT RF0 Opener TV"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3293,7 +3295,7 @@ codeunit 63101 "LT RF0 Opener TV"
 }
 
 // The landing page with a Caption on the Note control and the variable Kind declared as Text[10].
-page 63102 "LT RF0 Lines KB"
+page 63292 "LT RF0 Lines KB"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -3425,7 +3427,7 @@ page 63102 "LT RF0 Lines KB"
         Kind: Text[10];
 }
 
-codeunit 63103 "LT RF0 Opener KB"
+codeunit 63293 "LT RF0 Opener KB"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3437,7 +3439,7 @@ codeunit 63103 "LT RF0 Opener KB"
 }
 
 // The landing page with the literal pair (Remark) before the landing control, no fact.
-page 63104 "LT RF0 Lines PN"
+page 63283 "LT RF0 Lines PN"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -3569,7 +3571,7 @@ page 63104 "LT RF0 Lines PN"
         Kind: Text;
 }
 
-codeunit 63105 "LT RF0 Opener PN"
+codeunit 63294 "LT RF0 Opener PN"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3581,7 +3583,7 @@ codeunit 63105 "LT RF0 Opener PN"
 }
 
 // The landing page with the Note control and the literal pair (Remark) before the landing control, in that order, no fact.
-page 63106 "LT RF0 Lines PR"
+page 63284 "LT RF0 Lines PR"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -3713,7 +3715,7 @@ page 63106 "LT RF0 Lines PR"
         Kind: Text;
 }
 
-codeunit 63107 "LT RF0 Opener PR"
+codeunit 63295 "LT RF0 Opener PR"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3725,7 +3727,7 @@ codeunit 63107 "LT RF0 Opener PR"
 }
 
 // The landing page with the Shown control with its own OnValidate between the literal pair and Value, no fact.
-page 63108 "LT RF0 Lines SC"
+page 63285 "LT RF0 Lines SC"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -3865,7 +3867,7 @@ page 63108 "LT RF0 Lines SC"
         Kind: Text;
 }
 
-codeunit 63109 "LT RF0 Opener SC"
+codeunit 63296 "LT RF0 Opener SC"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3877,7 +3879,7 @@ codeunit 63109 "LT RF0 Opener SC"
 }
 
 // The landing page with the literal pair (Remark) right after the Value control, no fact.
-page 63110 "LT RF0 Lines PV"
+page 63286 "LT RF0 Lines PV"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -4009,7 +4011,7 @@ page 63110 "LT RF0 Lines PV"
         Kind: Text;
 }
 
-codeunit 63111 "LT RF0 Opener PV"
+codeunit 63297 "LT RF0 Opener PV"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4021,7 +4023,7 @@ codeunit 63111 "LT RF0 Opener PV"
 }
 
 // The landing page with the literal pair (Remark) after the last control, Kind, no fact.
-page 63112 "LT RF0 Lines PL"
+page 63287 "LT RF0 Lines PL"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -4153,7 +4155,7 @@ page 63112 "LT RF0 Lines PL"
         Kind: Text;
 }
 
-codeunit 63113 "LT RF0 Opener PL"
+codeunit 63298 "LT RF0 Opener PL"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4165,7 +4167,7 @@ codeunit 63113 "LT RF0 Opener PL"
 }
 
 // The landing page with the Note control before the landing control, no fact.
-page 63114 "LT RF0 Lines BL"
+page 63299 "LT RF0 Lines BL"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -4297,7 +4299,7 @@ page 63114 "LT RF0 Lines BL"
         Kind: Text;
 }
 
-codeunit 63115 "LT RF0 Opener BL"
+codeunit 63300 "LT RF0 Opener BL"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4309,7 +4311,7 @@ codeunit 63115 "LT RF0 Opener BL"
 }
 
 // The landing page with the Note control after Status, only Mark between the landing control and the pair, no fact.
-page 63116 "LT RF0 Lines OP"
+page 63301 "LT RF0 Lines OP"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -4441,7 +4443,7 @@ page 63116 "LT RF0 Lines OP"
         Kind: Text;
 }
 
-codeunit 63117 "LT RF0 Opener OP"
+codeunit 63302 "LT RF0 Opener OP"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4453,7 +4455,7 @@ codeunit 63117 "LT RF0 Opener OP"
 }
 
 // The landing page with the Shown control with an OnValidate of its own after the Value control, no fact.
-page 63118 "LT RF0 Lines CA"
+page 63303 "LT RF0 Lines CA"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -4593,7 +4595,7 @@ page 63118 "LT RF0 Lines CA"
         Kind: Text;
 }
 
-codeunit 63119 "LT RF0 Opener CA"
+codeunit 63304 "LT RF0 Opener CA"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4605,7 +4607,7 @@ codeunit 63119 "LT RF0 Opener CA"
 }
 
 // The landing page with a second control of the Note field after the Status control, no fact.
-page 63120 "LT RF0 Lines XP"
+page 63288 "LT RF0 Lines XP"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -4738,7 +4740,7 @@ page 63120 "LT RF0 Lines XP"
         Kind: Text;
 }
 
-codeunit 63121 "LT RF0 Opener XP"
+codeunit 63289 "LT RF0 Opener XP"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4750,7 +4752,7 @@ codeunit 63121 "LT RF0 Opener XP"
 }
 
 // The landing page with an OnValidate on the Kind control, no fact.
-page 63122 "LT RF0 Lines VV"
+page 63305 "LT RF0 Lines VV"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -4890,7 +4892,7 @@ page 63122 "LT RF0 Lines VV"
         Kind: Text;
 }
 
-codeunit 63123 "LT RF0 Opener VV"
+codeunit 63306 "LT RF0 Opener VV"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4902,7 +4904,7 @@ codeunit 63123 "LT RF0 Opener VV"
 }
 
 // The landing page with the Kind control without Editable = false, no fact.
-page 63124 "LT RF0 Lines VE"
+page 63307 "LT RF0 Lines VE"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -5034,7 +5036,7 @@ page 63124 "LT RF0 Lines VE"
         Kind: Text;
 }
 
-codeunit 63125 "LT RF0 Opener VE"
+codeunit 63308 "LT RF0 Opener VE"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5046,7 +5048,7 @@ codeunit 63125 "LT RF0 Opener VE"
 }
 
 // The landing page with the Kind control right after the Value control, before Shown and Status, no fact.
-page 63126 "LT RF0 Lines KF"
+page 63309 "LT RF0 Lines KF"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -5178,7 +5180,7 @@ page 63126 "LT RF0 Lines KF"
         Kind: Text;
 }
 
-codeunit 63127 "LT RF0 Opener KF"
+codeunit 63310 "LT RF0 Opener KF"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5190,7 +5192,7 @@ codeunit 63127 "LT RF0 Opener KF"
 }
 
 // The landing page with the Status control bound to the Integer field Sort No., no fact.
-page 63128 "LT RF0 Lines IB"
+page 63311 "LT RF0 Lines IB"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -5322,7 +5324,7 @@ page 63128 "LT RF0 Lines IB"
         Kind: Text;
 }
 
-codeunit 63129 "LT RF0 Opener IB"
+codeunit 63312 "LT RF0 Opener IB"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5334,7 +5336,7 @@ codeunit 63129 "LT RF0 Opener IB"
 }
 
 // The landing page with the Mark control bound to Name, whose table field has its own OnValidate, no fact.
-page 63130 "LT RF0 Lines VB"
+page 63313 "LT RF0 Lines VB"
 {
     PageType = List;
     SourceTable = "LT RA0 Line";
@@ -16005,7 +16007,7 @@ codeunit 63261 "LT RK0 Tests"
     end;
 
     [Test]
-    [HandlerFunctions('PlainHandler')]
+    [HandlerFunctions('PlainHandlerNS')]
     procedure NewLine_SortedLiteralRelationLandingRelationBesideAValidatedValueFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT RK0 Plain Opener";
@@ -16049,7 +16051,7 @@ codeunit 63261 "LT RK0 Tests"
     end;
 
     [ModalPageHandler]
-    procedure PlainHandler(var Lines: TestPage "LT RK0 Plain Lines")
+    procedure PlainHandlerNS(var Lines: TestPage "LT RK0 Plain Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
