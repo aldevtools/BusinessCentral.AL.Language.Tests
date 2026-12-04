@@ -412,7 +412,10 @@ codeunit 92197 "LT CCE Copy Report"
         Helper.Drop('LT CCE H Src');
         Helper.Drop('LT CCE H Dst');
         Commit();
-        Observer.Finish();
+        Observer.Expect('report', '[BeforeInsert:LT CCE H Dst|disp=|eval=Yes|bp=|idnull=Yes|rt=Yes|tmp=No|co=+0|exists=No|rows=-;AfterInsert:LT CCE H Dst|disp=|eval=Yes|bp=|idnull=No|rt=Yes|tmp=No|co=+1|exists=Yes|rows=3;BeforeModify:LT CCE H Dst|disp=LT CCE H Dst|eval=Yes|bp=|idnull=No|rt=No|tmp=No|co=+1|exists=Yes|rows=3;AfterModify:LT CCE H Dst|disp=LT CCE H Dst|eval=Yes|bp=|idnull=No|rt=No|tmp=No|co=+1|exists=Yes|rows=3;]');
+        Observer.Expect('destination', 'disp=LT CCE H Dst|eval=Yes|rows=3');
+        Observer.Expect('messages', 'Company LT CCE H Src has been copied successfully.;');
+        Observer.Verify();
     end;
 
     [MessageHandler]
