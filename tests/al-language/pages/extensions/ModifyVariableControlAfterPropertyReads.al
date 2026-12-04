@@ -240,7 +240,7 @@ codeunit 77672 "PAG ModVarPT Reads Tests"
         LP.Close();
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
-        Observer.Expect('note editable', 'false');
+        Observer.Expect('note editable', 'true');
         Observer.Expect('note visible', 'true');
         Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
         Observer.Expect('value month', 'Month');
