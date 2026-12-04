@@ -25,7 +25,7 @@
 //   (prefix LT NF9), a ToolTip on the landing control with the TableRelation of both host pages (prefix LT NG9), and a
 //   Caption on the Note, the Mark, the Shown or the Status control alone (prefixes LT NM9, LT NP9, LT NQ9 and LT NR9). Each
 //   Caption differs from its control's name. Each section has the six cells of LT NT8, with its readings and expected values;
-//   measured on the same container (3 runs of 3).
+//   measured on the same container (3 runs of 3). CI on BC 27.5, 28.5 and 29.0 gives the same values in every cell.
 // Not measured: two of those facts together, a Caption on two or three of the plain controls, a Caption or a ToolTip on the
 //   other halves; the Remark control in another slot, the other literal shapes of 1692 and 1847 (Editable = true alone, Style
 //   = None alone, a hidden Hint control, the pair with an OnValidate) beside a TableRelation, a literal on the control with the
