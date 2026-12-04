@@ -1712,6 +1712,152 @@ codeunit 91152 "PG PRC Tests"
         Assert.AreEqual('open:I1:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card opened by OpenEdit: the field on I1');
     end;
 
+    // Review round 1 of al-runner PR 10320: a part control typed into before the first refill from the host field, on the
+    //   trapped Run route (the field set twice on each logging card; the field on I1, then GoToRecord(I2) on the card with
+    //   OnAfterGetCurrRecord), and on that card a GoToRecord onto the row it stands on after the refill and the move.
+
+    [Test]
+    procedure SetTwice_LogPlainCard_PartWriteFirst_LogsSecondRefill()
+    var
+        PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogPlainCard(PGPRCLogPlainCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.Lines."Line No.".SetValue(20000);
+        Seen += '|write:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLogPlain(PGPRCLogPlainCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;|write:|set:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card without OnAfterGetCurrRecord: a part control typed into, then the field set twice on I1');
+    end;
+
+    [Test]
+    procedure SetTwice_LogCard_PartWriteFirst_LogsSecondRefill()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.Lines."Line No.".SetValue(20000);
+        Seen += '|write:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|write:|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card: a part control typed into, then the field set twice on I1');
+    end;
+
+    [Test]
+    procedure GoToRecord_LogCard_PartWriteFirst_RefillOnI1_Logs()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.Lines."Line No.".SetValue(20000);
+        Seen += '|write:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogCard.GoToRecord(Host('I2'));
+        Seen += '|goto:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|write:|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|goto:AGR(I1);AGCR(I1);AGR(I2);RF(I2)[g4=I1,g0=I1];reset[g4=,g0=];n=1;AGCR(I2);|first=no row:', Seen, 'Logging card: a part control typed into, then the field on I1 and GoToRecord(I2)');
+    end;
+
+    [Test]
+    procedure GoToRecord_LogCard_RefillOnI1_ThenGoToRecordAgain_Logs()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogCard.GoToRecord(Host('I2'));
+        Seen += '|goto:' + PGPRCLog.Take();
+        PGPRCLogCard.GoToRecord(Host('I2'));
+        Seen += '|again:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|goto:AGR(I1);AGCR(I1);AGR(I2);RF(I2)[g4=I1,g0=I1];reset[g4=,g0=];n=1;AGCR(I2);|again:AGR(I1);RF(I1)[g4=I2,g0=I1];reset[g4=,g0=];n=1;AGR(I1);AGCR(I1);AGR(I2);RF(I2)[g4=I1,g0=I1];reset[g4=,g0=];n=1;AGCR(I2);|first=no row:', Seen, 'Logging card: the field on I1, GoToRecord(I2), then GoToRecord(I2) again');
+    end;
+
+    // The same cells with the part's own value (10000) typed into its "Line No.", so the part row does not change.
+
+    [Test]
+    procedure SetTwice_LogPlainCard_PartSameValueFirst_LogsSecondRefill()
+    var
+        PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogPlainCard(PGPRCLogPlainCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.Lines."Line No.".SetValue(10000);
+        Seen += '|same:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLogPlain(PGPRCLogPlainCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;|same:|set:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card without OnAfterGetCurrRecord: its own value typed into a part control, then the field set twice on I1');
+    end;
+
+    [Test]
+    procedure SetTwice_LogCard_PartSameValueFirst_LogsSecondRefill()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.Lines."Line No.".SetValue(10000);
+        Seen += '|same:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|same:|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card: its own value typed into a part control, then the field set twice on I1');
+    end;
+
+    [Test]
+    procedure GoToRecord_LogCard_PartSameValueFirst_RefillOnI1_Logs()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.Lines."Line No.".SetValue(10000);
+        Seen += '|same:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogCard.GoToRecord(Host('I2'));
+        Seen += '|goto:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|same:|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|goto:AGR(I1);AGCR(I1);AGR(I2);RF(I2)[g4=I1,g0=I1];reset[g4=,g0=];n=1;AGCR(I2);|first=no row:', Seen, 'Logging card: its own value typed into a part control, then the field on I1 and GoToRecord(I2)');
+    end;
+
     local procedure OpenLogPlainCard(var PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card")
     var
         PGPRCHost: Record "PG PRC Host";
