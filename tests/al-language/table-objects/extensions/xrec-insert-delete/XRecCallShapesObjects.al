@@ -10,6 +10,9 @@
 //           6 := xRec; controls on Rec: 7 a by-value parameter, 8 := Rec, 9 Rec.GetFilters. With Log.ReadAfterAct() it also reads
 //           right after the act (Fa). Acts: 0 none, 1 SetCurrentKey(V), 2 Reset, 3 FilterGroup(2) + SetRange + FilterGroup(0), 4 SetFilter,
 //           5 CopyFilters from another record.
+//           In T.I, T.D, E.BI and E.BD the act is 1 SetCurrentKey(V) (also for any other number), 6 LockTable or 7 FilterGroup(2)
+//           without a switch back; acts 6 and 7 also log Rec.GetFilters (R2), act 7 then xRec's and Rec's FilterGroup() (G2),
+//           Rec.FilterGroup(0) and xRec's and Rec's filters and filter groups again (F0, R0, G0).
 //   'chain' at the position Log.Pos() the trigger calls ProcA on Rec (qualified or not, Log.QualA()), which logs xRec and calls ProcB
 //           on Rec (qualified or not, Log.QualB()), which returns xRec.
 // Positions: T.I, T.M, T.D, T.R (the table's OnInsert, OnModify, OnDelete, OnRename), E.BI, E.BM, E.BD, E.BR (the extension's
@@ -46,9 +49,25 @@ table 96927 "XCS Row"
         if Log.FltAt('T.I') then begin
             Rec.SetRange(V, 'a');
             Log.Add('F1=' + xRec.GetFilters());
-            Rec.SetCurrentKey(V);
+            case Log.Act() of
+                6:
+                    Rec.LockTable();
+                7:
+                    Rec.FilterGroup(2);
+                else
+                    Rec.SetCurrentKey(V);
+            end;
             Rec.SetRange(V, 'b');
             Log.Add('F2=' + xRec.GetFilters());
+            if Log.Act() in [6, 7] then
+                Log.Add('R2=' + Rec.GetFilters());
+            if Log.Act() = 7 then begin
+                Log.Add('G2 x=' + Format(xRec.FilterGroup()) + ' r=' + Format(Rec.FilterGroup()));
+                Rec.FilterGroup(0);
+                Log.Add('F0=' + xRec.GetFilters());
+                Log.Add('R0=' + Rec.GetFilters());
+                Log.Add('G0 x=' + Format(xRec.FilterGroup()) + ' r=' + Format(Rec.FilterGroup()));
+            end;
         end;
         if Log.ChainAt('T.I') then begin
             Log.Add('T x=' + xRec.K + '/' + xRec.V);
@@ -157,9 +176,25 @@ table 96927 "XCS Row"
         if Log.FltAt('T.D') then begin
             Rec.SetRange(V, 'a');
             Log.Add('F1=' + xRec.GetFilters());
-            Rec.SetCurrentKey(V);
+            case Log.Act() of
+                6:
+                    Rec.LockTable();
+                7:
+                    Rec.FilterGroup(2);
+                else
+                    Rec.SetCurrentKey(V);
+            end;
             Rec.SetRange(V, 'b');
             Log.Add('F2=' + xRec.GetFilters());
+            if Log.Act() in [6, 7] then
+                Log.Add('R2=' + Rec.GetFilters());
+            if Log.Act() = 7 then begin
+                Log.Add('G2 x=' + Format(xRec.FilterGroup()) + ' r=' + Format(Rec.FilterGroup()));
+                Rec.FilterGroup(0);
+                Log.Add('F0=' + xRec.GetFilters());
+                Log.Add('R0=' + Rec.GetFilters());
+                Log.Add('G0 x=' + Format(xRec.FilterGroup()) + ' r=' + Format(Rec.FilterGroup()));
+            end;
         end;
         if Log.ChainAt('T.D') then begin
             Log.Add('T x=' + xRec.K + '/' + xRec.V);
@@ -220,6 +255,29 @@ tableextension 96928 "XCS Row Ext" extends "XCS Row"
                 2:
                     Rec.Modify(true);
             end;
+        if Log2.FltAt('E.BI') then begin
+            Rec.SetRange(V, 'a');
+            Log2.Add('F1=' + xRec.GetFilters());
+            case Log2.Act() of
+                6:
+                    Rec.LockTable();
+                7:
+                    Rec.FilterGroup(2);
+                else
+                    Rec.SetCurrentKey(V);
+            end;
+            Rec.SetRange(V, 'b');
+            Log2.Add('F2=' + xRec.GetFilters());
+            if Log2.Act() in [6, 7] then
+                Log2.Add('R2=' + Rec.GetFilters());
+            if Log2.Act() = 7 then begin
+                Log2.Add('G2 x=' + Format(xRec.FilterGroup()) + ' r=' + Format(Rec.FilterGroup()));
+                Rec.FilterGroup(0);
+                Log2.Add('F0=' + xRec.GetFilters());
+                Log2.Add('R0=' + Rec.GetFilters());
+                Log2.Add('G0 x=' + Format(xRec.FilterGroup()) + ' r=' + Format(Rec.FilterGroup()));
+            end;
+        end;
         if Log2.ChainAt('E.BI') then begin
             Log2.Add('T x=' + xRec.K + '/' + xRec.V);
             if Log2.QualA() then
@@ -251,6 +309,29 @@ tableextension 96928 "XCS Row Ext" extends "XCS Row"
     trigger OnBeforeDelete()
     begin
         Log2.Note('E.BD', Rec.SystemId, xRec.SystemId);
+        if Log2.FltAt('E.BD') then begin
+            Rec.SetRange(V, 'a');
+            Log2.Add('F1=' + xRec.GetFilters());
+            case Log2.Act() of
+                6:
+                    Rec.LockTable();
+                7:
+                    Rec.FilterGroup(2);
+                else
+                    Rec.SetCurrentKey(V);
+            end;
+            Rec.SetRange(V, 'b');
+            Log2.Add('F2=' + xRec.GetFilters());
+            if Log2.Act() in [6, 7] then
+                Log2.Add('R2=' + Rec.GetFilters());
+            if Log2.Act() = 7 then begin
+                Log2.Add('G2 x=' + Format(xRec.FilterGroup()) + ' r=' + Format(Rec.FilterGroup()));
+                Rec.FilterGroup(0);
+                Log2.Add('F0=' + xRec.GetFilters());
+                Log2.Add('R0=' + Rec.GetFilters());
+                Log2.Add('G0 x=' + Format(xRec.FilterGroup()) + ' r=' + Format(Rec.FilterGroup()));
+            end;
+        end;
         if Log2.ChainAt('E.BD') then begin
             Log2.Add('T x=' + xRec.K + '/' + xRec.V);
             if Log2.QualA() then

@@ -15,6 +15,9 @@
 //     the act (Fa); with _NoFirstRead without F1. Readers: xRec.GetFilters, another record's CopyFilters(xRec), a by-value
 //     parameter, Copy(xRec), RecordRef.GetTable(xRec), := xRec; controls on Rec: a by-value parameter, := Rec, Rec.GetFilters.
 //     Acts: none, SetCurrentKey, Reset, FilterGroup(2) + SetRange + FilterGroup(0), SetFilter, CopyFilters from another record.
+//     In OnInsert, OnDelete and the extension's OnBeforeInsert and OnBeforeDelete also the acts LockTable (then Rec.GetFilters as a
+//     control) and FilterGroup(2) without switching back: reads of xRec's and Rec's filters and FilterGroup() in group 2, then again
+//     after Rec.FilterGroup(0).
 //   Chain_*: a trigger (the table's OnInsert, OnModify, OnDelete, OnRename, the extension's OnBefore triggers) calls ProcA on Rec,
 //     ProcA reads xRec and calls ProcB on Rec, ProcB returns xRec; each call qualified (Rec.ProcA()) or not (ProcA()).
 // Facts:
@@ -36,6 +39,9 @@
 //     'K: K1'; after the second SetRange 'V: b' ('K: K1, V: b' after CopyFilters). A first read changes nothing. A by-value
 //     parameter and := carry no filters, for xRec and for Rec alike. The same in OnInsert, OnDelete, OnRename and the
 //     extension's OnBeforeModify.
+//   - In OnInsert, OnDelete and the extension's OnBeforeInsert and OnBeforeDelete: after Rec.LockTable and SetRange 'b', xRec's
+//     and Rec's filters are 'V: b'. After Rec.FilterGroup(2) and SetRange 'b', xRec.FilterGroup() is 2 like Rec's and both read
+//     'V: b' (the filters of group 2); after Rec.FilterGroup(0) both read 'V: a' and xRec.FilterGroup() is 0.
 //   - In every trigger, ProcA called on Rec and ProcB called on Rec from ProcA see the trigger's xRec (the record at the call:
 //     'NEW/buf' on Insert, 'OLD/buf' on Modify, Delete and Rename), qualified or not.
 // BC versions: 27, 28, 29 (measured on local BC 27.5, 28.5 and 29.0: the same values, except the TransferFields cell, guarded by BC28PLUS)
@@ -2166,6 +2172,106 @@ codeunit 96931 "XCS Call Shapes Tests"
     begin
         RunFlt('E.BM', 1, 1, true, false, Observer);
         Observer.Expect('log', 'F1=V: a ; F2=V: b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabI_GetFilters_LockTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('T.I', 1, 6, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabI_GetFilters_FilterGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('T.I', 1, 7, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b ; G2 x=2 r=2 ; F0=V: a ; R0=V: a ; G0 x=0 r=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabD_GetFilters_LockTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('T.D', 1, 6, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabD_GetFilters_FilterGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('T.D', 1, 7, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b ; G2 x=2 r=2 ; F0=V: a ; R0=V: a ; G0 x=0 r=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBI_GetFilters_SetCurrentKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('E.BI', 1, 1, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBI_GetFilters_LockTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('E.BI', 1, 6, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBI_GetFilters_FilterGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('E.BI', 1, 7, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b ; G2 x=2 r=2 ; F0=V: a ; R0=V: a ; G0 x=0 r=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBD_GetFilters_SetCurrentKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('E.BD', 1, 1, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBD_GetFilters_LockTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('E.BD', 1, 6, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBD_GetFilters_FilterGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFlt('E.BD', 1, 7, true, false, Observer);
+        Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b ; G2 x=2 r=2 ; F0=V: a ; R0=V: a ; G0 x=0 r=0');
         Observer.Verify();
     end;
 
