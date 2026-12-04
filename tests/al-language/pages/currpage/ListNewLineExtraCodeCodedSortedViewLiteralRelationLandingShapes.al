@@ -3,32 +3,34 @@
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task, whose
 //   table field's OnValidate inserts the page's new line, with a sorted SourceTableView, a TableRelation on the landing
 //   control (Name), and a field control that carries Editable = true and Style = None as literals, each with one single
-//   change of ListNewLineExtraCodeCodedSortedViewLiteralRelationShapes.al (pull request 1923), are what is under test
+//   change (a change of ListNewLineExtraCodeCodedSortedViewLiteralRelationShapes.al, pull request 1923, or one of the
+//   further single changes named below), are what is under test
 // Fixtures used: own tables, pages and codeunits 57983 to 58244, test codeunits 58184, 58199, 58214, 58229 and 58244
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): the LT NT8 section of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelation.al (pull request 1901), the landing-relation page, with its
 //   fixtures once more under a prefix of their own (LT WA0 here). Each LT WF0 Lines page below is that page with one
-//   single change of 1923: a change of its LT RF0 section (a Caption or a ToolTip on another control, a Caption on the
-//   page of a FactBox or on an action, the actions in a group, a promoted actionref, a third action, an action without its
+//   single change: a change of 1923's LT RF0 section (a Caption or a ToolTip on another control, a Caption on the page of
+//   a FactBox or on an action, the actions in a group, a promoted actionref, a third action, an action without its
 //   OnAction or its ApplicationArea, a control in another slot or bound to another field, a control without
 //   ApplicationArea or Editable or with an OnValidate of its own, a second control of a field, the variable Kind as
-//   Text[10]); the landing control's StyleExpr on the page variable Kind; the Value control's Editable a comparison of a
-//   field of Rec with <>; the Value control's Editable a page variable alone, set to true in OnOpenPage; a Caption on the
+//   Text[10]); a change 1923 runs on other cells or pages (the landing control's StyleExpr on the page variable Kind; the
+//   Value control's Editable a comparison of a field of Rec with <>; the Value control's Editable a page variable alone,
+//   set to true in OnOpenPage); or a further single change the runner serves, which 1923 does not run (a Caption on the
 //   Remark control; the landing control's StyleExpr on the Text field Status of Rec; the landing control's StyleExpr on a
-//   page variable of type Boolean; the landing control's StyleExpr on a page variable of type Code. LT WH0, LT WI0, LT WJ0
-//   and LT WL0 are the fixtures once more with a change to a table field (Remark a Code[30], an OnValidate of its own on
-//   Remark, Value a Code[30], Name a Code[30]), each with its own test codeunit. 1923 runs the other changes on the first
-//   cell of this section; here they run on the other five cells (no related row, filtered out, in other case, unfiltered,
-//   starts with typed). The landing control's StyleExpr on the page variable Kind, the Value control's Editable a
-//   comparison of a field of Rec with <>, the Value control's Editable a page variable alone, set to true in OnOpenPage, a
-//   Caption on the Remark control, the landing control's StyleExpr on the Text field Status of Rec, the landing control's
-//   StyleExpr on a page variable of type Boolean, the landing control's StyleExpr on a page variable of type Code and Name
-//   a Code[30], which 1923 measures only on other pages, run on all six. Each landing page has a Plain Lines page with no
-//   where clause on the TableRelation, as 1901 has, for the unfiltered cell. The expected values are BC's answers,
-//   observed on a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3). BC shows and saves the row in every
-//   test; the shown readings follow the controls a change rebinds (LT WF0 Lines DB, IB, LN, RS, SW, VB and VM), and every
-//   other test reads as its cell of 1901. The saved row differs only where the Value control is bound to Mark (LT WF0
-//   Lines VM).
+//   page variable of type Boolean; the landing control's StyleExpr on a page variable of type Code). LT WH0, LT WI0, LT
+//   WJ0 and LT WL0 are the fixtures once more with a change to a table field (Remark a Code[30], an OnValidate of its own
+//   on Remark, Value a Code[30], Name a Code[30]), each with its own test codeunit. 1923 runs the other changes on the
+//   first cell of this section; here they run on the other five cells (no related row, filtered out, in other case,
+//   unfiltered, starts with typed). The landing control's StyleExpr on the page variable Kind, the Value control's
+//   Editable a comparison of a field of Rec with <>, the Value control's Editable a page variable alone, set to true in
+//   OnOpenPage and Name a Code[30], which 1923 measures only on other pages; a Caption on the Remark control, the landing
+//   control's StyleExpr on the Text field Status of Rec, the landing control's StyleExpr on a page variable of type
+//   Boolean and the landing control's StyleExpr on a page variable of type Code, which 1923 does not run: these run on all
+//   six. Each landing page has a Plain Lines page with no where clause on the TableRelation, as 1901 has, for the
+//   unfiltered cell. The expected values are BC's answers, observed on a local BC 29.1 OnPrem w1 container
+//   (29.1.57326.57497, 3 runs of 3). BC shows and saves the row in every test; the shown readings follow the controls a
+//   change rebinds (LT WF0 Lines DB, IB, LN, RS, SW, VB and VM), and every other test reads as its cell of 1901. The saved
+//   row differs only where the Value control is bound to Mark (LT WF0 Lines VM).
 // Not measured: two or more of these changes together, or one beside a fact of 1909 or 1915; the changes 1923 runs on all
 //   six cells of this section (a Caption on the Name control; the Name control without ApplicationArea; an OnValidate of
 //   its own on Value); a Caption on the Note control: 1901's LT NM9 section runs it on all six cells of this page; a
