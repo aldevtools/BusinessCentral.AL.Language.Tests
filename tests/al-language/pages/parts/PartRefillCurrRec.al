@@ -2,7 +2,7 @@
 // Scope: in-scope
 // local object: the host's row triggers, its field's OnValidate and the part's own refill are what is under test, and no shared
 //   fixture has a temporary source table keyed on Item No. and Line No. with three Boolean link fields
-// Fixtures used: shared Assert (60021); own tables 91141-91142, pages 91143-91150 and 91153-91161, codeunit 91151, test codeunit 91152
+// Fixtures used: shared Assert (60021); own tables 91141-91142, pages 91143-91150 and 91153-91164, codeunit 91151, test codeunit 91152
 // Probe (al-runner issue 10255): a Card refills its ListPart over a temporary table (Reset, SetRange on the link field,
 //   DeleteAll, Insert, SetRange on three Boolean fields, the part's CurrPage.Update(false)) from OnAfterGetRecord when its row
 //   changes and from a host field's OnValidate. The part links on the host's "No." and two Boolean constants. The card opens on
@@ -16,6 +16,12 @@
 //   with CurrPage.Update(true), the field set twice, the part's value read or its Last before the move, the part's Next after
 //   it, Previous after the field refilled the part on I2, and two logging cards, with and without OnAfterGetCurrRecord (host
 //   triggers and the part's filter groups 4 and 0 at each refill). Results are the part's "Item No." or `no row`.
+// Follow-up probe (al-runner issue 10260), on the logging cards, one fact varied per cell against their cells: the field set
+//   twice on I1 (each card), GoToRecord(I2) without a refill on I1 and then the field on I2 (each card), the card with
+//   OnAfterGetCurrRecord opened by OpenEdit; a part control typed into before the field's first refill (Line No. set to 20000,
+//   and to its own value 10000), then the field set twice (each card) or the field and GoToRecord(I2); GoToRecord(I2) again
+//   after the refill and the move; and the field set twice on each logging card over a part whose refill runs no
+//   CurrPage.Update(false) (pages 91162-91164). Results are the logs.
 // Fact (observed on BC 27.5, 28.5 and 29.0): a part's CurrPage.Update(false) or Update(true) from the host field's OnValidate
 //   keeps the part's filters outside the link as its view; after a move of a host that declares OnAfterGetCurrRecord, the part's
 //   filters outside the link are that view again, under the new row's link. The part's First after the field refilled it on I1
@@ -35,8 +41,20 @@
 //     host Previous back to I1, a third row then I1      I1
 //     the field again on I2                              I2
 //   The logging cards show the same at the open: after OnAfterGetCurrRecord the part holds the view it opened with (no filter).
-//   Without OnAfterGetCurrRecord the part keeps the last refill's filters. Refills under other shapes: PartRefillTestFilter.al
-//   and PartRefillShapes.al.
+//   Without OnAfterGetCurrRecord the part keeps the last refill's filters.
+// Fact (follow-up, the same on BC 27.5, 28.5 and 29.0): after the field's OnValidate refilled the part, its next refill reads
+//   the link in group 4 again without a host move (the second refill on I1 reads g4=I1); a refill without CurrPage.Update(false)
+//   reads it too, so the host's refresh after the OnValidate sets it, not the part's Update; and without that Update the
+//   refill's own group-0 filter is gone after the open and after the OnValidate (g0= on both cards), where with it the card
+//   without OnAfterGetCurrRecord keeps it (g0=I1). Without a refill on I1, GoToRecord(I2) of the card with
+//   OnAfterGetCurrRecord drops the group-0 filter of the move's refill again (the view it opened with: the field's refill on
+//   I2 reads g0=), where the card without it keeps g0=I2; its open by OpenEdit drops it as the trapped Run does. A part
+//   control typed into before the field's first refill changes none of these logs. GoToRecord(I2) again reruns AGR(I1) with a
+//   refill, then AGR(I1), AGCR(I1) and AGR(I2) with a refill and AGCR(I2), and the part shows no row.
+// Not measured: a non-temporary part on the logging cards, a refill from a host action or from the part's own code on them,
+//   a Validate of the field from code instead of the page field, a part filtered by the test or whose action ran, a host field
+//   other than the one that refills, the OpenEdit route for the field set twice or for a move, and host moves other than
+//   GoToRecord on the logging cards. Refills under other shapes: PartRefillTestFilter.al and PartRefillShapes.al.
 // BC versions: 27, 28, 29
 table 91141 "PG PRC Host"
 {
@@ -970,6 +988,182 @@ page 91161 "PG PRC Save Card"
         RequiredQty: Decimal;
 }
 
+// Page 91149 whose Refill ends without CurrPage.Update(false) (review of corpus PR 1953: whether the part's Update or the
+// host's refresh after the field's OnValidate sets the link again).
+page 91162 "PG PRC Quiet Log Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PG PRC Row";
+    SourceTableTemporary = true;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Item No."; Rec."Item No.") { ApplicationArea = All; }
+                field("Line No."; Rec."Line No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    procedure Refill(PGPRCHost: Record "PG PRC Host")
+    var
+        PGPRCLog: Codeunit "PG PRC Log";
+    begin
+        PGPRCLog.Add('RF(' + PGPRCHost."No." + ')' + LinkFilters());
+        Rec.Reset();
+        PGPRCLog.Add('reset' + LinkFilters());
+        Rec.SetRange("Item No.", PGPRCHost."No.");
+        Rec.DeleteAll();
+
+        Rec.Init();
+        Rec."Item No." := PGPRCHost."No.";
+        Rec."Line No." := 10000;
+        Rec."Show Line" := true;
+        Rec."Show Component Line" := true;
+        Rec."Hide Line by Filter" := false;
+        Rec.Insert();
+
+        Rec.SetRange("Show Line", true);
+        Rec.SetRange("Show Component Line", true);
+        Rec.SetRange("Hide Line by Filter", false);
+        PGPRCLog.Add('n=' + Format(Rec.Count()));
+    end;
+
+    local procedure LinkFilters(): Text
+    var
+        Group4: Text;
+        Group0: Text;
+    begin
+        Rec.FilterGroup(4);
+        Group4 := Rec.GetFilter("Item No.");
+        Rec.FilterGroup(0);
+        Group0 := Rec.GetFilter("Item No.");
+        exit('[g4=' + Group4 + ',g0=' + Group0 + ']');
+    end;
+}
+
+// Page 91150 over page 91162.
+page 91163 "PG PRC Quiet Log Card"
+{
+    PageType = Card;
+    SourceTable = "PG PRC Host";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = Documents;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(RequiredQty; RequiredQty)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Required Quantity';
+
+                    trigger OnValidate()
+                    var
+                        PGPRCLog: Codeunit "PG PRC Log";
+                    begin
+                        PGPRCLog.Add('VAL(' + Rec."No." + ')');
+                        CurrPage.Lines.Page.Refill(Rec);
+                    end;
+                }
+            }
+            part(Lines; "PG PRC Quiet Log Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No."),
+                              "Show Line" = const(true),
+                              "Show Component Line" = const(true);
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        PGPRCLog: Codeunit "PG PRC Log";
+    begin
+        PGPRCLog.Add('AGR(' + Rec."No." + ')');
+        if Rec."No." <> RefilledItemNo then begin
+            RefilledItemNo := Rec."No.";
+            CurrPage.Lines.Page.Refill(Rec);
+        end;
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        PGPRCLog: Codeunit "PG PRC Log";
+    begin
+        PGPRCLog.Add('AGCR(' + Rec."No." + ')');
+    end;
+
+    var
+        RefilledItemNo: Code[20];
+        RequiredQty: Decimal;
+}
+
+// Page 91153 over page 91162.
+page 91164 "PG PRC Quiet Log Plain Card"
+{
+    PageType = Card;
+    SourceTable = "PG PRC Host";
+    InsertAllowed = false;
+    ApplicationArea = All;
+    UsageCategory = Documents;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(RequiredQty; RequiredQty)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Required Quantity';
+
+                    trigger OnValidate()
+                    var
+                        PGPRCLog: Codeunit "PG PRC Log";
+                    begin
+                        PGPRCLog.Add('VAL(' + Rec."No." + ')');
+                        CurrPage.Lines.Page.Refill(Rec);
+                    end;
+                }
+            }
+            part(Lines; "PG PRC Quiet Log Lines")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Item No." = field("No."),
+                              "Show Line" = const(true),
+                              "Show Component Line" = const(true);
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        PGPRCLog: Codeunit "PG PRC Log";
+    begin
+        PGPRCLog.Add('AGR(' + Rec."No." + ')');
+        if Rec."No." <> RefilledItemNo then begin
+            RefilledItemNo := Rec."No.";
+            CurrPage.Lines.Page.Refill(Rec);
+        end;
+    end;
+
+    var
+        RefilledItemNo: Code[20];
+        RequiredQty: Decimal;
+}
+
 codeunit 91152 "PG PRC Tests"
 {
     Subtype = Test;
@@ -1661,7 +1855,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_LogCard_NoRefillOnI1_ThenSetOnI2_Logs()
+    procedure GoToRecord_LogCard_NoRefillOnI1_ThenSetOnI2_LogsOpenView()
     var
         PGPRCLogCard: TestPage "PG PRC Log Card";
         PGPRCLog: Codeunit "PG PRC Log";
@@ -1679,7 +1873,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_LogPlainCard_NoRefillOnI1_ThenSetOnI2_Logs()
+    procedure GoToRecord_LogPlainCard_NoRefillOnI1_ThenSetOnI2_LogsLastRefill()
     var
         PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card";
         PGPRCLog: Codeunit "PG PRC Log";
@@ -1697,7 +1891,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure OpenEdit_LogCard_SetOnI1_Logs()
+    procedure OpenEdit_LogCard_SetOnI1_LogsOpenView()
     var
         PGPRCLogCard: TestPage "PG PRC Log Card";
         PGPRCLog: Codeunit "PG PRC Log";
@@ -1757,7 +1951,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_LogCard_PartWriteFirst_RefillOnI1_Logs()
+    procedure GoToRecord_LogCard_PartWriteFirst_RefillOnI1_LogsKeptView()
     var
         PGPRCLogCard: TestPage "PG PRC Log Card";
         PGPRCLog: Codeunit "PG PRC Log";
@@ -1777,7 +1971,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_LogCard_RefillOnI1_ThenGoToRecordAgain_Logs()
+    procedure GoToRecord_LogCard_RefillOnI1_ThenGoToRecordAgain_LogsRowTriggersAgain()
     var
         PGPRCLogCard: TestPage "PG PRC Log Card";
         PGPRCLog: Codeunit "PG PRC Log";
@@ -1839,7 +2033,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_LogCard_PartSameValueFirst_RefillOnI1_Logs()
+    procedure GoToRecord_LogCard_PartSameValueFirst_RefillOnI1_LogsKeptView()
     var
         PGPRCLogCard: TestPage "PG PRC Log Card";
         PGPRCLog: Codeunit "PG PRC Log";
@@ -1856,6 +2050,45 @@ codeunit 91152 "PG PRC Tests"
         Seen += '|goto:' + PGPRCLog.Take();
         Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
         Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|same:|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|goto:AGR(I1);AGCR(I1);AGR(I2);RF(I2)[g4=I1,g0=I1];reset[g4=,g0=];n=1;AGCR(I2);|first=no row:', Seen, 'Logging card: its own value typed into a part control, then the field on I1 and GoToRecord(I2)');
+    end;
+
+    // Review of corpus PR 1953: the field set twice on I1 on each logging card over page 91162, whose refill runs no
+    //   CurrPage.Update(false); whether the second refill still reads the link in group 4.
+
+    [Test]
+    procedure SetTwice_QuietLogPlainCard_RefillOnI1_LogsSecondRefill()
+    var
+        PGPRCQuietLogPlainCard: TestPage "PG PRC Quiet Log Plain Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenQuietLogPlainCard(PGPRCQuietLogPlainCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCQuietLogPlainCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCQuietLogPlainCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfQuietLogPlain(PGPRCQuietLogPlainCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card without OnAfterGetCurrRecord over a refill without Update: the field set twice on I1');
+    end;
+
+    [Test]
+    procedure SetTwice_QuietLogCard_RefillOnI1_LogsSecondRefill()
+    var
+        PGPRCQuietLogCard: TestPage "PG PRC Quiet Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenQuietLogCard(PGPRCQuietLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCQuietLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCQuietLogCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfQuietLog(PGPRCQuietLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card over a refill without Update: the field set twice on I1');
     end;
 
     local procedure OpenLogPlainCard(var PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card")
@@ -1876,5 +2109,45 @@ codeunit 91152 "PG PRC Tests"
         if not PGPRCLogPlainCard.Lines.First() then
             exit(NoRowTok);
         exit(PGPRCLogPlainCard.Lines."Item No.".Value());
+    end;
+
+    local procedure OpenQuietLogCard(var PGPRCQuietLogCard: TestPage "PG PRC Quiet Log Card")
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Quiet Log Card";
+    begin
+        ViewOnI1(PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        PGPRCQuietLogCard.Trap();
+        CardPage.Run();
+        Assert.AreEqual('I1', PGPRCQuietLogCard."No.".Value(), 'The card opens on I1');
+    end;
+
+    local procedure OpenQuietLogPlainCard(var PGPRCQuietLogPlainCard: TestPage "PG PRC Quiet Log Plain Card")
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Quiet Log Plain Card";
+    begin
+        ViewOnI1(PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        PGPRCQuietLogPlainCard.Trap();
+        CardPage.Run();
+        Assert.AreEqual('I1', PGPRCQuietLogPlainCard."No.".Value(), 'The card opens on I1');
+    end;
+
+    local procedure FirstOfQuietLog(var PGPRCQuietLogCard: TestPage "PG PRC Quiet Log Card"): Text
+    begin
+        if not PGPRCQuietLogCard.Lines.First() then
+            exit(NoRowTok);
+        exit(PGPRCQuietLogCard.Lines."Item No.".Value());
+    end;
+
+    local procedure FirstOfQuietLogPlain(var PGPRCQuietLogPlainCard: TestPage "PG PRC Quiet Log Plain Card"): Text
+    begin
+        if not PGPRCQuietLogPlainCard.Lines.First() then
+            exit(NoRowTok);
+        exit(PGPRCQuietLogPlainCard.Lines."Item No.".Value());
     end;
 }
