@@ -12,16 +12,21 @@
 //   either row and Last, a host Previous back to I1, GoToRecord(I2) again, the field again on I2, a host Next or GoToKey instead
 //   of GoToRecord, a read of the part before the move, the OpenEdit route, the part's filter text, a host field whose OnValidate
 //   is empty, a part refill without CurrPage.Update(false), a refill from a host action, a third row and back to the first, a
-//   refill that clears its link-field filter, the part over a stored table, and two logging cards, with and without
-//   OnAfterGetCurrRecord (host triggers and the part's filter groups 4 and 0 at each refill). Results are the part's
-//   "Item No." or `no row`.
-// Fact (observed on BC 27.5, 28.5 and 29.0): a part's CurrPage.Update(false) from the host field's OnValidate keeps the part's
-//   filters outside the link as its view; after a move of a host that declares OnAfterGetCurrRecord, the part's filters outside
-//   the link are that view again, under the new row's link. The part's First after the field refilled it on I1 and GoToRecord(I2):
-//     card with OnAfterGetCurrRecord                     no row  (also after Next, GoToKey, OpenEdit, a part read before the
-//                                                                move, an action refill, a stored part, GoToRecord(I2) again
-//                                                                and a third row; the part's Last also no row, its GoToKey
-//                                                                false on I1 and on I2, its Filter.GetFilter("Item No.") I2)
+//   refill that clears its link-field filter, the part over a stored table, a card with one more field, a refill that ends
+//   with CurrPage.Update(true), the field set twice, the part's value read or its Last before the move, the part's Next after
+//   it, Previous after the field refilled the part on I2, and two logging cards, with and without OnAfterGetCurrRecord (host
+//   triggers and the part's filter groups 4 and 0 at each refill). Results are the part's "Item No." or `no row`.
+// Fact (observed on BC 27.5, 28.5 and 29.0): a part's CurrPage.Update(false) or Update(true) from the host field's OnValidate
+//   keeps the part's filters outside the link as its view; after a move of a host that declares OnAfterGetCurrRecord, the part's
+//   filters outside the link are that view again, under the new row's link. The part's First after the field refilled it on I1
+//   and GoToRecord(I2):
+//     card with OnAfterGetCurrRecord                     no row  (also after Next, GoToKey, OpenEdit, a part read or Last
+//                                                                before the move, the field set twice, an action refill, a
+//                                                                refill with Update(true), a stored part, one more host
+//                                                                field, GoToRecord(I2) again and a third row; the part's Last
+//                                                                also no row, its Next and its GoToKey on I1 and on I2
+//                                                                false, its Filter.GetFilter("Item No.") I2)
+//     the field refilled the part on I2, then Previous   no row
 //     the same without the refill on I1                  I2
 //     card without OnAfterGetCurrRecord                  I2
 //     a refill without CurrPage.Update(false)            I2
