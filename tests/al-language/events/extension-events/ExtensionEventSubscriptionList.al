@@ -112,6 +112,11 @@ codeunit 76537 "EEL List Rows"
         Observer.Observe('rows_of_subscriber_codeunit', Format(E.Count()));
         E.SetRange("Subscriber Function", 'OnListExtSub');
         Observer.Observe('rows_of_list_subscriber', Format(E.Count()));
-        Observer.Finish();
+        Observer.Expect('list_row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=76532;Published Function=OnListExtIntegration;Active=Yes;Error Information=;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Originating App Name=AL Language Coverage Tests');
+        Observer.Expect('list_skip_flags_row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=76532;Published Function=OnListExtIntegration;Active=Yes;Error Information=;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Originating App Name=AL Language Coverage Tests');
+        Observer.Expect('listpart_row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=76534;Published Function=OnListPartExtIntegration;Active=Yes;Error Information=;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Originating App Name=AL Language Coverage Tests');
+        Observer.Expect('rows_of_subscriber_codeunit', '3');
+        Observer.Expect('rows_of_list_subscriber', '1');
+        Observer.Verify();
     end;
 }

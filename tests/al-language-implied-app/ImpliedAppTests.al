@@ -348,7 +348,9 @@ codeunit 62820 "IA Implied App Tests"
     begin
         Observer.Observe('dependencies', DepsOf('5486410b-0889-560e-a749-c5f3a7de466c'));
         Observer.Observe('current_module_info', CurrentDepsOf(62840));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'System Application (Microsoft); Application (Microsoft); ');
+        Observer.Expect('current_module_info', '2: System Application (Microsoft); Application (Microsoft); ');
+        Observer.Verify();
     end;
 
     // al-runner issue 10062 (readings first taken by SShadowS on BC 28.4): fixture T, application floor, Base Application declared only. GetModuleInfo from this app,
@@ -360,7 +362,9 @@ codeunit 62820 "IA Implied App Tests"
     begin
         Observer.Observe('dependencies', DepsOf('d28dc875-e2fa-5a68-a394-09fd1043c93a'));
         Observer.Observe('current_module_info', CurrentDepsOf(62845));
-        Observer.Finish();
+        Observer.Expect('dependencies', 'Base Application (Microsoft); Application (Microsoft); ');
+        Observer.Expect('current_module_info', '2: Base Application (Microsoft); Application (Microsoft); ');
+        Observer.Verify();
     end;
 
     // al-runner issue 10062 (readings first taken by SShadowS on BC 28.4): fixture U, platform floor only, no dependencies. GetModuleInfo from this app,
@@ -372,7 +376,9 @@ codeunit 62820 "IA Implied App Tests"
     begin
         Observer.Observe('dependencies', DepsOf('95e0e187-5ec7-5305-9e6d-c367d3ce8990'));
         Observer.Observe('current_module_info', CurrentDepsOf(62850));
-        Observer.Finish();
+        Observer.Expect('dependencies', '');
+        Observer.Expect('current_module_info', '0: ');
+        Observer.Verify();
     end;
 
     local procedure CurrentDepsOf(CodeunitId: Integer): Text

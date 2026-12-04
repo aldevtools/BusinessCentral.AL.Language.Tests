@@ -104,6 +104,11 @@ codeunit 76531 "PAS Anchor Separator Tests"
         TP.InGrp2.Invoke();
         TP.Close();
         Observer.Observe('trail', Log.Take());
-        Observer.Finish();
+        Observer.Expect('after_top_sep_visible', 'Yes');
+        Observer.Expect('after_top_sep_enabled', 'Yes');
+        Observer.Expect('before_grp_sep_visible', 'Yes');
+        Observer.Expect('before_grp_sep_enabled', 'Yes');
+        Observer.Expect('trail', 'AfterTopSep;BeforeGrpSep;First;Second;InGrp1;InGrp2;');
+        Observer.Verify();
     end;
 }

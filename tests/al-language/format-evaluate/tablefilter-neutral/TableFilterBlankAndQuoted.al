@@ -79,7 +79,13 @@ codeunit 76525 "TFQ Blank Quoted Tests"
         Observer.Observe('code_blank', Ev('Code='''''));
         Observer.Observe('code_not_blank', Ev('Code=<>'''''));
         Observer.Observe('text_blank', Ev('Text Field='''''));
-        Observer.Finish();
+        Observer.Expect('enum_blank_member', 'Yes|TFQ Row: Choice='' ''');
+        Observer.Expect('enum_no_blank_member', 'No|');
+        Observer.Expect('option_blank_first', 'Yes|TFQ Row: Status='' ''');
+        Observer.Expect('code_blank', 'Yes|TFQ Row: Code=''''');
+        Observer.Expect('code_not_blank', 'Yes|TFQ Row: Code=<>''''');
+        Observer.Expect('text_blank', 'Yes|TFQ Row: Text Field=''''');
+        Observer.Verify();
     end;
 
     [Test]
@@ -92,7 +98,12 @@ codeunit 76525 "TFQ Blank Quoted Tests"
         Observer.Observe('at_least_fraction', Ev('Dec Field=>=40.5'));
         Observer.Observe('range', Ev('Dec Field=40..50'));
         Observer.Observe('quoted_number', Ev('Dec Field=''40'''));
-        Observer.Finish();
+        Observer.Expect('at_least', 'Yes|TFQ Row: Dec Field=>=40');
+        Observer.Expect('not_zero', 'Yes|TFQ Row: Dec Field=<>0');
+        Observer.Expect('at_least_fraction', 'Yes|TFQ Row: Dec Field=>=40.5');
+        Observer.Expect('range', 'Yes|TFQ Row: Dec Field=40..50');
+        Observer.Expect('quoted_number', 'Yes|TFQ Row: Dec Field=40');
+        Observer.Verify();
     end;
 
     [Test]
@@ -102,7 +113,9 @@ codeunit 76525 "TFQ Blank Quoted Tests"
     begin
         Observer.Observe('quoted_comma', Ev('Text Field="A,B"'));
         Observer.Observe('quoted_plain', Ev('Text Field="A"'));
-        Observer.Finish();
+        Observer.Expect('quoted_comma', 'Yes|TFQ Row: Text Field="A,B"');
+        Observer.Expect('quoted_plain', 'Yes|TFQ Row: Text Field=A');
+        Observer.Verify();
     end;
 
     [Test]
@@ -118,6 +131,12 @@ codeunit 76525 "TFQ Blank Quoted Tests"
         Observer.Observe('area_99_by_name', Ev('Num Raw=>=1'));
         FieldRow.Get(Database::"TFQ Row", 7);
         Observer.Observe('field_table_caption', FieldRow."Field Caption");
-        Observer.Finish();
+        Observer.Expect('by_field_name', 'Yes|TFQ Row: Nominal Price=>=40');
+        Observer.Expect('by_caption', 'Yes|TFQ Row: Nominal Price=>=40');
+        Observer.Expect('by_resolved_caption', 'No|');
+        Observer.Expect('area_xyz_by_name', 'Yes|TFQ Row: Area Cap=>=1');
+        Observer.Expect('area_99_by_name', 'Yes|TFQ Row: Num Cap=>=1');
+        Observer.Expect('field_table_caption', 'Nominal Price');
+        Observer.Verify();
     end;
 }

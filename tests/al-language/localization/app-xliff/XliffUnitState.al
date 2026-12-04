@@ -82,6 +82,20 @@ codeunit 76527 "XUS Unit State Tests"
         for I := 1 to Names.Count() do
             Observer.Observe('nl_' + Names.Get(I), Values.Get(I));
         Observer.Observe('en_translated', Labels.Get('translated'));
-        Observer.Finish();
+        Observer.Expect('nl_translated', 'Doel translated');
+        Observer.Expect('nl_needs-translation', 'Doel needs-translation');
+        Observer.Expect('nl_needs-review-translation', 'Doel needs-review-translation');
+        Observer.Expect('nl_final', 'Doel final');
+        Observer.Expect('nl_signed-off', 'Doel signed-off');
+        Observer.Expect('nl_new', 'Doel new');
+        Observer.Expect('nl_needs-adaptation', 'Doel needs-adaptation');
+        Observer.Expect('nl_needs-l10n', 'Doel needs-l10n');
+        Observer.Expect('nl_needs-review-adaptation', 'Doel needs-review-adaptation');
+        Observer.Expect('nl_needs-review-l10n', 'Doel needs-review-l10n');
+        Observer.Expect('nl_no state', 'Doel no state');
+        Observer.Expect('nl_empty needs-translation', 'Xus empty needs-translation');
+        Observer.Expect('nl_empty translated', 'Xus empty translated');
+        Observer.Expect('en_translated', 'Xus translated');
+        Observer.Verify();
     end;
 }
