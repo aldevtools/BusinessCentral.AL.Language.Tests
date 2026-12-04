@@ -1566,16 +1566,17 @@ codeunit 97205 "LT OR RpExt Own Record"
         Observer.Verify();
     end;
 
-    // 13. Report.Execute without a page: no request page trigger; the extension's run triggers see OnOpenPage did not run.
+    // 13. Report.Execute with a parameter string and no page shown: measured on BC 27.5, 28.5 and 29.0, the request page triggers
+    //     (base and extension OnOpenPage and OnClosePage) still run before OnPreReport, unlike Report.Run with UseRequestPage false (14).
     [Test]
     procedure Execute_NoPage_ExtRunTriggersOnly()
     begin
         SeedOrt();
         Report.Execute(Report::"LT ORT RpExt Base", '<?xml version="1.0" standalone="yes"?><ReportParameters name="LT ORT RpExt Base" id="' + Format(Report::"LT ORT RpExt Base") + '"><Options></Options><DataItems></DataItems></ReportParameters>');
         TakeOrt();
-        Observer.Expect('log', 'base PreReport base=0;ext init perZone=Yes;ext PreReport opened=No loc=[LOC] perZone=Yes maxLines=0 explicit=No base=0;ext BeforePreDataItem opened=No loc=[LOC] perZone=Yes maxLines=0 explicit=No base=0;base PreDataItem;base Row 1;base Row 2;base PostReport;');
-        Observer.Expect('handoff', 'predataitem perZone=Yes maxLines=0;');
-        Observer.Finish();
+        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;base close base=1;ext close opened=Yes perZone=Yes maxLines=0;base PreReport base=1;ext PreReport opened=Yes loc=[LOC] perZone=Yes maxLines=0 explicit=No base=1;ext BeforePreDataItem opened=Yes loc=[LOC] perZone=Yes maxLines=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=0;');
+        Observer.Verify();
     end;
 
     // 14. Report.Run with UseRequestPage false: as 13.
@@ -1591,6 +1592,8 @@ codeunit 97205 "LT OR RpExt Own Record"
     end;
 
     // 15. The extension's OnValidate raises an error (TestField on the record OnOpenPage read) when the handler sets the control.
+    //     Measured on BC 27.5, 28.5 and 29.0: the error reaches the test wrapped as a control validation error (code TestValidation),
+    //     and the control keeps its old value (maxLines=0) in OnClosePage.
     [Test]
     [HandlerFunctions('OrtErrorHandler')]
     procedure Run_ExtControlOnValidateError_ReachesTheTest()
@@ -1600,11 +1603,11 @@ codeunit 97205 "LT OR RpExt Own Record"
         asserterror Report.Run(Report::"LT ORT RpExt Base");
         Observer.ObserveError('run');
         TakeOrt();
-        Observer.Expect('run|text', 'Per Zone must be equal to ''No''  in LT OR Pick Params: Code=LOC. Current value is ''Yes''.');
-        Observer.Expect('run|code', 'TestField');
-        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;ext validate maxLines=99 loc=[LOC] locPerZone=Yes;ext queryclose action=Cancel;base close base=1;ext close opened=Yes perZone=Yes maxLines=99;');
-        Observer.Expect('handoff', 'close perZone=Yes maxLines=99;');
-        Observer.Finish();
+        Observer.Expect('run|text', 'Validation error for Field: OrtMaxLinesCtl,  Message = ''Per Zone must be equal to ''No''  in LT OR Pick Params: Code=LOC. Current value is ''Yes''.''');
+        Observer.Expect('run|code', 'TestValidation');
+        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;ext validate maxLines=99 loc=[LOC] locPerZone=Yes;ext queryclose action=Cancel;base close base=1;ext close opened=Yes perZone=Yes maxLines=0;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=0;');
+        Observer.Verify();
     end;
 
     [RequestPageHandler]
