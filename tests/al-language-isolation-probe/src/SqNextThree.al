@@ -17,7 +17,7 @@ namespace ALLanguage.IsolationProbe;
 // Cells T7-T10 (AL Runner issue 8002, review of the runner fix): the three Next with a guarded Codeunit.Run or a table row in test a.
 // T7 = the three Next inside an `if Runee.Run()` whose OnRun raises after them; T8 = a succeeding guarded run (it commits) before the three Next;
 // T9 = a succeeding guarded run after the three Next; T10 = a table row insert, then the three Next.
-// Object ids 79368-79380.
+// Object ids 79368-79379 and 79395 (T10; 79380 is taken by SqNextNoCommit.al).
 // BC versions: the Windows nightly's.
 
 codeunit 79368 "LT SQT3 Seq"
@@ -614,7 +614,7 @@ codeunit 79379 "LT SQT3 T9"
 
 // T10: a table row insert in test a, then the 3 Next.
 // T10a takes the numbers and passes; T10b asserts the readings.
-codeunit 79380 "LT SQT3 T10"
+codeunit 79395 "LT SQT3 T10"
 {
     Subtype = Test;
     TestPermissions = Disabled;
