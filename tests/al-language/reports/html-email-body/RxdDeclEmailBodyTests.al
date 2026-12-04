@@ -14,6 +14,9 @@
 //     GetBody <> body, holds rgb(1, 2, 3) once and no 'rgba('.
 //   - Where the RDLC layout runs (company RDLC row, alone or with the empty-company row, with or without SetTempLayoutSelected('')):
 //     SaveAs returns false with ReportUnsupportedFormat, the body is empty, and GetBody = body.
+//   - Statement form (Report.SaveAs as a statement, four-argument and five-argument with the source record, the form of
+//     Report Selections.DoSaveReportAsHTMLInTempBlob) with the temporary GUID tenant selection, every stored state: expected the
+//     same as the answer-used form (Html body with marker tenant, rgba(1,2,3,1) once; GetBody holds rgb(1, 2, 3) once).
 // BC versions: 27 - 29
 
 codeunit 80044 "RXD Decl Email Body Tests"
@@ -48,6 +51,38 @@ codeunit 80044 "RXD Decl Email Body Tests"
         Completed := Helper.TrySave(ReportFormat::Html, TempBlob, Ok);
         Observer.Observe('completed', Format(Completed));
         Observer.Observe('returned', Format(Ok));
+        Observer.ObserveError('err');
+        Body := Helper.BodyText(TempBlob);
+        Observer.Observe('body <> empty', Format(Body <> ''));
+        Observer.Observe('body marker', Helper.Markers(Body));
+        Observer.Observe('body rgba( count', Format(Helper.CountOf(Body, 'rgba(')));
+        Observer.Observe('body rgb( count', Format(Helper.CountOf(Body, 'rgb(')));
+        Observer.Observe('body rgba(1,2,3,1)', Format(Helper.CountOf(Body, 'rgba(1,2,3,1)')));
+        Observer.Observe('body rgb(1, 2, 3)', Format(Helper.CountOf(Body, 'rgb(1, 2, 3)')));
+        Msg.Create(ToTxt, 'RXD subject', Body, true);
+        Got := Msg.GetBody();
+        Observer.Observe('GetBody = body', Format(Got = Body));
+        Observer.Observe('GetBody rgba( count', Format(Helper.CountOf(Got, 'rgba(')));
+        Observer.Observe('GetBody rgb( count', Format(Helper.CountOf(Got, 'rgb(')));
+        Observer.Observe('GetBody rgba(1,2,3,1)', Format(Helper.CountOf(Got, 'rgba(1,2,3,1)')));
+        Observer.Observe('GetBody rgb(1, 2, 3)', Format(Helper.CountOf(Got, 'rgb(1, 2, 3)')));
+    end;
+
+    local procedure BodyFactsStatement(var Observer: Codeunit "Probe Observer"; Mode: Integer; WithRecord: Boolean)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Msg: Codeunit "Email Message";
+        Body: Text;
+        Got: Text;
+        Completed: Boolean;
+    begin
+        Helper.SetTemp(Mode);
+        ClearLastError();
+        if WithRecord then
+            Completed := Helper.TrySaveStatementWithRecord(ReportFormat::Html, TempBlob)
+        else
+            Completed := Helper.TrySaveStatement(ReportFormat::Html, TempBlob);
+        Observer.Observe('completed', Format(Completed));
         Observer.ObserveError('err');
         Body := Helper.BodyText(TempBlob);
         Observer.Observe('body <> empty', Format(Body <> ''));
@@ -452,6 +487,256 @@ codeunit 80044 "RXD Decl Email Body Tests"
         Observer.Expect('GetBody rgb( count', '2');
         Observer.Expect('GetBody rgba(1,2,3,1)', '0');
         Observer.Expect('GetBody rgb(1, 2, 3)', '2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatement_NoRow_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(0, 1);
+        BodyFactsStatement(Observer, 1, false);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatementRecord_NoRow_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(0, 1);
+        BodyFactsStatement(Observer, 1, true);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatement_RdlcCompany_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(1, 1);
+        BodyFactsStatement(Observer, 1, false);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatementRecord_RdlcCompany_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(1, 1);
+        BodyFactsStatement(Observer, 1, true);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatement_RdlcEmptyCompany_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(2, 1);
+        BodyFactsStatement(Observer, 1, false);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatementRecord_RdlcEmptyCompany_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(2, 1);
+        BodyFactsStatement(Observer, 1, true);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatement_RdlcBoth_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(3, 1);
+        BodyFactsStatement(Observer, 1, false);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatementRecord_RdlcBoth_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(3, 1);
+        BodyFactsStatement(Observer, 1, true);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatement_WordCompany_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(4, 1);
+        BodyFactsStatement(Observer, 1, false);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EmailBodyStatementRecord_WordCompany_TempGuid()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Setup(4, 1);
+        BodyFactsStatement(Observer, 1, true);
+        Helper.Cleanup();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('body <> empty', 'Yes');
+        Observer.Expect('body marker', 'tenant;');
+        Observer.Expect('body rgba( count', '1');
+        Observer.Expect('body rgb( count', '0');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('GetBody = body', 'No');
+        Observer.Expect('GetBody rgba( count', '0');
+        Observer.Expect('GetBody rgb( count', '1');
+        Observer.Expect('GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('GetBody rgb(1, 2, 3)', '1');
         Observer.Verify();
     end;
 }
