@@ -22,7 +22,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `empty-error-text/`: errors with an empty text in page actions and validation (2 AL files).
 - `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (2 AL files).
 - `expression-refresh/`: refreshing Visible and other expressions after a change (1 AL file).
-- `extensions/`: extension objects of this object type (77 AL files).
+- `extensions/`: extension objects of this object type (84 AL files).
 - `filterpagebuilder/`: FilterPageBuilder (2 AL files).
 - `journal-batch-switch/`: switching the batch of a journal worksheet page (1 AL file).
 - `lifecycle/`: opening, closing and page variables, and the TestPage lifecycle matrix per page shape (3 AL files).

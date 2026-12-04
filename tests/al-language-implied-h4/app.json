@@ -1,0 +1,45 @@
+{
+  "id": "3a624d20-61ed-5e25-ad54-4742a6584ec9",
+  "name": "AL Language Implied H4",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Implied Application dependency probe fixture H4 (al-runner issue 10149, PR 10138 matrix): declares System Application, Base Application and A, no `application`; its id is below Base Application's id.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "d173f49a-6f20-573f-846d-6324bc38509d",
+      "name": "AL Language Implied A",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62830,
+      "to": 62834
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
