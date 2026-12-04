@@ -18,10 +18,10 @@
 //   triggers and the part's filter groups 4 and 0 at each refill). Results are the part's "Item No." or `no row`.
 // Follow-up probe (al-runner issue 10260), on the logging cards, one fact varied per cell against their cells: the field set
 //   twice on I1 (each card), GoToRecord(I2) without a refill on I1 and then the field on I2 (each card), the card with
-//   OnAfterGetCurrRecord opened by OpenEdit; a part control typed into before the field's first refill (Line No. set to 20000,
-//   and to its own value 10000), then the field set twice (each card) or the field and GoToRecord(I2); GoToRecord(I2) again
-//   after the refill and the move; and the field set twice on each logging card over a part whose refill runs no
-//   CurrPage.Update(false) (pages 91162-91164). Results are the logs.
+//   OnAfterGetCurrRecord opened by OpenEdit; a part control typed into before the field's first refill (Line No. set to 20000
+//   and to its own value 10000, and the link field Item No. set to the host row key I1), then the field set twice (each card)
+//   or the field and GoToRecord(I2); GoToRecord(I2) again after the refill and the move; and the field set twice on each
+//   logging card over a part whose refill runs no CurrPage.Update(false) (pages 91162-91164). Results are the logs.
 // Fact (observed on BC 27.5, 28.5 and 29.0): a part's CurrPage.Update(false) or Update(true) from the host field's OnValidate
 //   keeps the part's filters outside the link as its view; after a move of a host that declares OnAfterGetCurrRecord, the part's
 //   filters outside the link are that view again, under the new row's link. The part's First after the field refilled it on I1
@@ -43,18 +43,20 @@
 //   The logging cards show the same at the open: after OnAfterGetCurrRecord the part holds the view it opened with (no filter).
 //   Without OnAfterGetCurrRecord the part keeps the last refill's filters.
 // Fact (follow-up, the same on BC 27.5, 28.5 and 29.0): after the field's OnValidate refilled the part, its next refill reads
-//   the link in group 4 again without a host move (the second refill on I1 reads g4=I1); a refill without CurrPage.Update(false)
-//   reads it too, so the host's refresh after the OnValidate sets it, not the part's Update; and without that Update the
-//   refill's own group-0 filter is gone after the open and after the OnValidate (g0= on both cards), where with it the card
-//   without OnAfterGetCurrRecord keeps it (g0=I1). Without a refill on I1, GoToRecord(I2) of the card with
-//   OnAfterGetCurrRecord drops the group-0 filter of the move's refill again (the view it opened with: the field's refill on
-//   I2 reads g0=), where the card without it keeps g0=I2; its open by OpenEdit drops it as the trapped Run does. A part
-//   control typed into before the field's first refill changes none of these logs. GoToRecord(I2) again reruns AGR(I1) with a
-//   refill, then AGR(I1), AGCR(I1) and AGR(I2) with a refill and AGCR(I2), and the part shows no row.
-// Not measured: a non-temporary part on the logging cards, a refill from a host action or from the part's own code on them,
-//   a Validate of the field from code instead of the page field, a part filtered by the test or whose action ran, a host field
-//   other than the one that refills, the OpenEdit route for the field set twice or for a move, and host moves other than
-//   GoToRecord on the logging cards. Refills under other shapes: PartRefillTestFilter.al and PartRefillShapes.al.
+//   the link in group 4 again without a host move (the second refill on I1 reads g4=I1); a refill without
+//   CurrPage.Update(false) reads it too, so the host's refresh after the OnValidate sets it, not the part's Update; and without
+//   that Update the refill's own group-0 filter is gone after the open and after the OnValidate (g0= on both cards), where with
+//   it the card without OnAfterGetCurrRecord keeps it (g0=I1). Without a refill on I1, GoToRecord(I2) of the card with
+//   OnAfterGetCurrRecord drops the group-0 filter of the move's refill again (the view it opened with: the field's refill on I2
+//   reads g0=), where the card without it keeps g0=I2; its open by OpenEdit drops it as the trapped Run does. A value typed
+//   into either part control before the field's first refill (Line No. set to 20000 or to its own 10000, the link field
+//   Item No. set to the host row key I1) changes none of these logs. GoToRecord(I2) again reruns AGR(I1) with a refill, then
+//   AGR(I1), AGCR(I1) and AGR(I2) with a refill and AGCR(I2), and the part shows no row.
+// Not measured: a non-temporary part on the logging cards, a refill from a host action or from the part's own code on them, a
+//   Validate of the field from code instead of the page field, a part filtered by the test or whose action ran, the link field
+//   set to another key before the first refill, a host field other than the one that refills, the OpenEdit route for the field
+//   set twice or for a move, and host moves other than GoToRecord on the logging cards. Refills under other shapes:
+//   PartRefillTestFilter.al and PartRefillShapes.al.
 // BC versions: 27, 28, 29
 table 91141 "PG PRC Host"
 {
@@ -2050,6 +2052,69 @@ codeunit 91152 "PG PRC Tests"
         Seen += '|goto:' + PGPRCLog.Take();
         Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
         Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|same:|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|goto:AGR(I1);AGCR(I1);AGR(I2);RF(I2)[g4=I1,g0=I1];reset[g4=,g0=];n=1;AGCR(I2);|first=no row:', Seen, 'Logging card: its own value typed into a part control, then the field on I1 and GoToRecord(I2)');
+    end;
+
+    // The same cells with the host row's own key ('I1') typed into the part's link field "Item No.", so the part row does not
+    //   change (review of al-runner PR 10320).
+
+    [Test]
+    procedure SetTwice_LogPlainCard_PartLinkValueFirst_LogsSecondRefill()
+    var
+        PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogPlainCard(PGPRCLogPlainCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.Lines."Item No.".SetValue('I1');
+        Seen += '|link:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLogPlain(PGPRCLogPlainCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;|link:|set:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card without OnAfterGetCurrRecord: the host row key typed into the part link field, then the field set twice on I1');
+    end;
+
+    [Test]
+    procedure SetTwice_LogCard_PartLinkValueFirst_LogsSecondRefill()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.Lines."Item No.".SetValue('I1');
+        Seen += '|link:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|link:|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card: the host row key typed into the part link field, then the field set twice on I1');
+    end;
+
+    [Test]
+    procedure GoToRecord_LogCard_PartLinkValueFirst_RefillOnI1_LogsKeptView()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.Lines."Item No.".SetValue('I1');
+        Seen += '|link:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogCard.GoToRecord(Host('I2'));
+        Seen += '|goto:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|link:|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|goto:AGR(I1);AGCR(I1);AGR(I2);RF(I2)[g4=I1,g0=I1];reset[g4=,g0=];n=1;AGCR(I2);|first=no row:', Seen, 'Logging card: the host row key typed into the part link field, then the field on I1 and GoToRecord(I2)');
     end;
 
     // Review of corpus PR 1953: the field set twice on I1 on each logging card over page 91162, whose refill runs no
