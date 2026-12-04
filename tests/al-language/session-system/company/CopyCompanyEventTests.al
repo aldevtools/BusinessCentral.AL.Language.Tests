@@ -58,7 +58,9 @@ codeunit 92187 "LT CCE Control Insert False"
         Observer.Observe('company', Helper.Describe('LT CCE Ctl A'));
         Helper.Drop('LT CCE Ctl A');
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert false', '[BeforeInsert:LT CCE Ctl A|disp=LT CCE Ctl Display|eval=Yes|bp=LT CCE Profile|idnull=Yes|rt=No|tmp=No|co=+0|exists=No|rows=-;AfterInsert:LT CCE Ctl A|disp=LT CCE Ctl Display|eval=Yes|bp=LT CCE Profile|idnull=No|rt=No|tmp=No|co=+1|exists=Yes|rows=0;]');
+        Observer.Expect('company', 'disp=LT CCE Ctl Display|eval=Yes|rows=0');
+        Observer.Verify();
     end;
 }
 
@@ -95,7 +97,8 @@ codeunit 92188 "LT CCE Control Insert True"
         Observer.Observe('insert true', Log.Take());
         Helper.Drop('LT CCE Ctl B');
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert true', '[BeforeInsert:LT CCE Ctl B|disp=LT CCE Ctl Display|eval=Yes|bp=LT CCE Profile|idnull=Yes|rt=Yes|tmp=No|co=+0|exists=No|rows=-;AfterInsert:LT CCE Ctl B|disp=LT CCE Ctl Display|eval=Yes|bp=LT CCE Profile|idnull=No|rt=Yes|tmp=No|co=+1|exists=Yes|rows=0;]');
+        Observer.Verify();
     end;
 }
 
@@ -133,7 +136,9 @@ codeunit 92189 "LT CCE Control Sets Display"
         Observer.Observe('company', Helper.Describe('LT CCE Ctl C'));
         Helper.Drop('LT CCE Ctl C');
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert', '[BeforeInsert:LT CCE Ctl C|disp=LT CCE Ctl Display|eval=Yes|bp=LT CCE Profile|idnull=Yes|rt=No|tmp=No|co=+0|exists=No|rows=-;AfterInsert:LT CCE Ctl C|disp=LT CCE Set By Sub|eval=Yes|bp=LT CCE Profile|idnull=No|rt=No|tmp=No|co=+1|exists=Yes|rows=0;]');
+        Observer.Expect('company', 'disp=LT CCE Set By Sub|eval=Yes|rows=0');
+        Observer.Verify();
     end;
 }
 
@@ -163,7 +168,10 @@ codeunit 92190 "LT CCE Copy Committed"
         Helper.Drop('LT CCE A Src');
         Helper.Drop('LT CCE A Dst');
         Commit();
-        Observer.Finish();
+        Observer.Expect('copy', '[BeforeInsert:LT CCE A Dst|disp=|eval=Yes|bp=|idnull=Yes|rt=Yes|tmp=No|co=+0|exists=No|rows=-;AfterInsert:LT CCE A Dst|disp=|eval=Yes|bp=|idnull=No|rt=Yes|tmp=No|co=+1|exists=Yes|rows=3;]');
+        Observer.Expect('destination', 'disp=|eval=Yes|rows=3');
+        Observer.Expect('source', 'disp=LT CCE Source Display|eval=Yes|rows=3');
+        Observer.Verify();
     end;
 }
 
@@ -199,7 +207,10 @@ codeunit 92191 "LT CCE Copy Write Transaction"
         Helper.Drop('LT CCE B Dst');
         Shared.DeleteAll();
         Commit();
-        Observer.Finish();
+        Observer.Expect('copy', '[BeforeInsert:LT CCE B Dst|disp=|eval=Yes|bp=|idnull=Yes|rt=Yes|tmp=No|co=+0|exists=No|rows=-;AfterInsert:LT CCE B Dst|disp=|eval=Yes|bp=|idnull=No|rt=Yes|tmp=No|co=+1|exists=Yes|rows=3;]');
+        Observer.Expect('destination', 'disp=|eval=Yes|rows=3');
+        Observer.Expect('after rollback', 'no company|shared 0');
+        Observer.Verify();
     end;
 }
 
@@ -229,7 +240,10 @@ codeunit 92192 "LT CCE Copy Sets Display"
         Helper.Drop('LT CCE C Src');
         Helper.Drop('LT CCE C Dst');
         Commit();
-        Observer.Finish();
+        Observer.Expect('copy', '[BeforeInsert:LT CCE C Dst|disp=|eval=Yes|bp=|idnull=Yes|rt=Yes|tmp=No|co=+0|exists=No|rows=-;AfterInsert:LT CCE C Dst|disp=LT CCE Set By Sub|eval=Yes|bp=|idnull=No|rt=Yes|tmp=No|co=+1|exists=Yes|rows=3;]');
+        Observer.Expect('destination', 'disp=LT CCE Set By Sub|eval=Yes|rows=3');
+        Observer.Expect('source', 'disp=LT CCE Source Display|eval=Yes|rows=3');
+        Observer.Verify();
     end;
 }
 
@@ -261,7 +275,11 @@ codeunit 92193 "LT CCE Copy Error Before"
         Helper.Drop('LT CCE D Src');
         Helper.Drop('LT CCE D Dst');
         Commit();
-        Observer.Finish();
+        Observer.Expect('run', 'No');
+        Observer.Expect('error', 'LT CCE subscriber error in before');
+        Observer.Expect('copy', '[BeforeInsert:LT CCE D Dst|disp=|eval=Yes|bp=|idnull=Yes|rt=Yes|tmp=No|co=+0|exists=No|rows=-;]');
+        Observer.Expect('destination', 'no company');
+        Observer.Verify();
     end;
 }
 
@@ -293,7 +311,11 @@ codeunit 92194 "LT CCE Copy Error After"
         Helper.Drop('LT CCE E Src');
         Helper.Drop('LT CCE E Dst');
         Commit();
-        Observer.Finish();
+        Observer.Expect('run', 'No');
+        Observer.Expect('error', 'LT CCE subscriber error in after');
+        Observer.Expect('copy', '[BeforeInsert:LT CCE E Dst|disp=|eval=Yes|bp=|idnull=Yes|rt=Yes|tmp=No|co=+0|exists=No|rows=-;AfterInsert:LT CCE E Dst|disp=|eval=Yes|bp=|idnull=No|rt=Yes|tmp=No|co=+1|exists=Yes|rows=3;]');
+        Observer.Expect('destination', 'no company');
+        Observer.Verify();
     end;
 }
 
@@ -318,7 +340,11 @@ codeunit 92195 "LT CCE Copy Missing Source"
         Observer.ObserveError('missing source');
         Observer.Observe('missing source log', Log.Take());
         Observer.Observe('destination', Helper.Describe('LT CCE F Dst'));
-        Observer.Finish();
+        Observer.Expect('missing source|text', 'The Company does not exist. Identification fields and values: Name=''LT CCE F No Such''');
+        Observer.Expect('missing source|code', 'DB:RecordNotFound');
+        Observer.Expect('missing source log', '[]');
+        Observer.Expect('destination', 'no company');
+        Observer.Verify();
     end;
 }
 
@@ -348,7 +374,10 @@ codeunit 92196 "LT CCE Copy Existing Dest"
         Helper.Drop('LT CCE G Src');
         Helper.Drop('LT CCE G Dst');
         Commit();
-        Observer.Finish();
+        Observer.Expect('existing destination|text', 'The record in table Company already exists. Identification fields and values: Name=''LT CCE G Dst''');
+        Observer.Expect('existing destination|code', 'DB:RecordExists');
+        Observer.Expect('existing destination log', '[BeforeInsert:LT CCE G Dst|disp=|eval=Yes|bp=|idnull=Yes|rt=Yes|tmp=No|co=+0|exists=Yes|rows=3;]');
+        Observer.Verify();
     end;
 }
 
