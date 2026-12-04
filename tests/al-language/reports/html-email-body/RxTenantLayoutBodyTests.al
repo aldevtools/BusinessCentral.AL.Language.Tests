@@ -462,8 +462,8 @@ codeunit 80024 "RX Tenant Layout Body Tests"
     //   inside it; Mid2 one, inside it one with two items inside it; Mid7 one, inside it one with seven items inside it.
     //   Asked per cell: the save completes, the body is Html and holds the layout's marker, the 'rgba(' and 'rgb(' counts of the body
     //   and of GetBody, and the counts of the static texts (TextCounts) in the body and in GetBody (Html true and false).
-    //   Expected (predicted from RX Word Rgba above, the same static texts): every tree and declaration renders the static texts once;
-    //   GetBody replaces rgba(1,2,3,1) and rgba(7, 8, 9, 1.0) and keeps rgba(4,5,6,0.5).
+    //   Measured on BC 27.5, 28.5 and 29.0 (the same as RX Word Rgba above, the same static texts): every tree and declaration renders
+    //   the static texts once; GetBody replaces rgba(1,2,3,1) and rgba(7, 8, 9, 1.0) and keeps rgba(4,5,6,0.5).
 
     local procedure TreeFacts(var Observer: Codeunit "Probe Observer"; ReportId: Integer; SelectionsForm: Boolean)
     var
