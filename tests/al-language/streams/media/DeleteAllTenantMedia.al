@@ -10,11 +10,24 @@
 //   listed by Media.FindOrphans). FindOrphans reads the whole database: only Contains(<own id>) is observed.
 //   Cells: DeleteAll() and DeleteAll(true) on 1, 2 and 3 rows; reverse insert order; 2 items per set; SetRange filters; a table
 //   without a trigger; Ascending(false); a row without a set in the middle and first; a record buffer loaded by Get; two MediaSet
-//   fields on the primary key and on a secondary key (ascending and descending); OnBeforeDeleteEvent and OnAfterDeleteEvent
-//   subscribers; MarkedOnly; an OnDelete trigger with code; a table extension OnBeforeDelete trigger; a temporary record; a Media
-//   value and a MediaSet value shared by two rows.
-//   Not measured: DeleteAll through RecordRef; a MediaSet of a table extension field; DeleteAll inside Codeunit.Run or after Commit;
-//   a global (SetFilter on another filter group) filter; a user-defined OnDelete trigger that itself deletes rows.
+//   fields (which rows hold which field, primary key, secondary key ascending and descending, secondary key in primary key order);
+//   OnBeforeDeleteEvent and OnAfterDeleteEvent subscribers; MarkedOnly; an OnDelete trigger with code; a table extension
+//   OnBeforeDelete trigger; a temporary record; a Media value and a MediaSet value shared by two rows.
+//   What BC does (the same on 27.5, 28.5 and 29.0, every cell):
+//   - Media: DeleteAll removes the Tenant Media row of every deleted row's Media field, unless a row that is not deleted still holds
+//     the same media (shared picture: kept until its last holder is deleted).
+//   - MediaSet: DeleteAll releases exactly ONE set: the first non-empty MediaSet value found when it walks the deleted rows in the
+//     record's current key order (Ascending(false) reverses it; filters and MarkedOnly limit it to the deleted rows) and, within a
+//     row, the fields in field order. That set loses its Tenant Media Set rows and its items' Tenant Media rows. Every other set of
+//     the deleted rows keeps its rows: its set id is then listed by MediaSet.FindOrphans, its items are not Media orphans. A set
+//     shared by two deleted rows is that one set. Rows without a set are skipped (the first row that holds a set is used).
+//   - The same with DeleteAll(true), with an OnDelete trigger with code (DeleteAll() does not run it: 0 log rows; DeleteAll(true)
+//     runs it: 2 log rows), with no trigger, a table extension trigger, OnBeforeDeleteEvent and OnAfterDeleteEvent subscribers, and
+//     a record buffer loaded by Get.
+//   - A temporary record: DeleteAll leaves every Tenant Media and Tenant Media Set row as it was (they were orphans before).
+//   Not measured: DeleteAll through RecordRef; a MediaSet field of a table extension; DeleteAll inside Codeunit.Run or after Commit;
+//   a filter in another filter group; an OnDelete trigger that itself deletes rows; more than two MediaSet fields; a Media field
+//   shared with a row of another table.
 // Every test records what BC produced with Observer.Expect and ends in Verify().
 // BC versions: 27, 28, 29
 
@@ -423,7 +436,9 @@ codeunit 76754 "TDA DeleteAll Media"
         Seed(Row, Ids3(1, 2, 0), 1);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -435,7 +450,9 @@ codeunit 76754 "TDA DeleteAll Media"
         Seed(Row, Ids3(1, 2, 0), 1);
         Row.DeleteAll(true);
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -447,7 +464,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Seed(Row, Ids3(1, 2, 3), 1);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -459,7 +479,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Seed(Row, Ids3(1, 2, 3), 1);
         Row.DeleteAll(true);
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -471,7 +494,8 @@ codeunit 76754 "TDA DeleteAll Media"
         Seed(Row, Ids3(1, 0, 0), 1);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -483,7 +507,9 @@ codeunit 76754 "TDA DeleteAll Media"
         Seed(Row, Ids3(2, 1, 0), 1);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -495,7 +521,9 @@ codeunit 76754 "TDA DeleteAll Media"
         Seed(Row, Ids3(1, 2, 0), 2);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=2,setrows=2,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -507,7 +535,9 @@ codeunit 76754 "TDA DeleteAll Media"
         Seed(Row, Ids3(1, 2, 0), 2);
         Row.DeleteAll(true);
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=2,setrows=2,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -520,7 +550,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.SetRange(Id, 1, 2);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=1,items=1,setrows=1,setorph=No,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -533,7 +566,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.SetRange(Id, 3);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=1,items=1,setrows=1,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=1,items=1,setrows=1,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -545,7 +581,9 @@ codeunit 76754 "TDA DeleteAll Media"
         SeedOther(Database::"TDA Media NoTrig", Ids3(1, 2, 0));
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -558,7 +596,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.Ascending(false);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     // Row 2 holds a picture and no media set.
@@ -572,7 +613,10 @@ codeunit 76754 "TDA DeleteAll Media"
         AddRow(Row, 2, 0);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     // Row 1 holds a picture and no media set; rows 2 and 3 hold one.
@@ -586,7 +630,10 @@ codeunit 76754 "TDA DeleteAll Media"
         AddRow(Row, 1, 0);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r2', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -599,7 +646,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.Get(2);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -616,7 +666,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.MarkedOnly(true);
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=1,items=1,setrows=1,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -628,7 +681,9 @@ codeunit 76754 "TDA DeleteAll Media"
         SeedOther(Database::"TDA Media BeforeEv", Ids3(1, 2, 0));
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -640,7 +695,9 @@ codeunit 76754 "TDA DeleteAll Media"
         SeedOther(Database::"TDA Media BeforeEv", Ids3(1, 2, 0));
         Row.DeleteAll(true);
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -652,7 +709,9 @@ codeunit 76754 "TDA DeleteAll Media"
         SeedOther(Database::"TDA Media AfterEv", Ids3(1, 2, 0));
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -666,7 +725,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.DeleteAll();
         Report(Observer);
         Observer.Observe('log rows', Format(Log.Count()));
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('log rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -680,7 +742,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.DeleteAll(true);
         Report(Observer);
         Observer.Observe('log rows', Format(Log.Count()));
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('log rows', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -692,7 +757,9 @@ codeunit 76754 "TDA DeleteAll Media"
         SeedOther(Database::"TDA Media ExtTrig", Ids3(1, 2, 0));
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -704,7 +771,9 @@ codeunit 76754 "TDA DeleteAll Media"
         SeedOther(Database::"TDA Media ExtTrig", Ids3(1, 2, 0));
         Row.DeleteAll(true);
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     // Two rows of a temporary "TDA Media"; their Media and MediaSet values are written to Tenant Media and Tenant Media Set.
@@ -735,7 +804,12 @@ codeunit 76754 "TDA DeleteAll Media"
         TempRow.DeleteAll();
         Observer.Observe('after|count', Format(TempRow.Count()));
         ReportAs(Observer, 'after|');
-        Observer.Finish();
+        Observer.Expect('before|r1', 'pic=1,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=Yes');
+        Observer.Expect('before|r2', 'pic=1,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=Yes');
+        Observer.Expect('after|count', '0');
+        Observer.Expect('after|r1', 'pic=1,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=Yes');
+        Observer.Expect('after|r2', 'pic=1,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=Yes');
+        Observer.Verify();
     end;
 
     // Rows 1, 2 and 3 hold the same picture (assigned from row 1) and their own set; DeleteAll of rows 1 and 2, then of row 3.
@@ -770,7 +844,12 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.SetRange(Id, 3);
         Row.DeleteAll();
         Observer.Observe('after row 3|pic', Format(Tm(PicIds.Get(1))));
-        Observer.Finish();
+        Observer.Expect('same picture', 'Yes');
+        Observer.Expect('r1', 'pic=1,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=1,items=1,setrows=1,setorph=Yes,itemorph=0,picorph=No');
+        Observer.Expect('r3', 'pic=1,items=1,setrows=1,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('after row 3|pic', '0');
+        Observer.Verify();
     end;
 
     // Rows 1 and 2 hold the same media set (row 2's assigned from row 1) and their own picture.
@@ -798,7 +877,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Row.Reset();
         Row.DeleteAll();
         Report(Observer);
-        Observer.Finish();
+        Observer.Expect('same set', 'Yes');
+        Observer.Expect('r1', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Expect('r2', 'pic=0,items=0,setrows=0,setorph=No,itemorph=0,picorph=No');
+        Observer.Verify();
     end;
 
     // Two MediaSet fields on rows 1, 2 and 3. Shape names the fields each row holds a set in, per row id ('A', 'B', 'AB'); Ord sets the
@@ -877,7 +959,11 @@ codeunit 76754 "TDA DeleteAll Media"
         Observer: Codeunit "Probe Observer";
     begin
         TwoCell(Observer, Shape3('B', 'AB', 'AB'), Ids3(20, 30, 10), false, false);
-        Observer.Finish();
+        Observer.Expect('a row holds one set id in A and B', 'No');
+        Observer.Expect('r1', 'aitem=0,arows=0,bitem=0,brows=0');
+        Observer.Expect('r2', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Expect('r3', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Verify();
     end;
 
     // Same rows; key ByOrd sorts them 3, 1, 2.
@@ -887,7 +973,11 @@ codeunit 76754 "TDA DeleteAll Media"
         Observer: Codeunit "Probe Observer";
     begin
         TwoCell(Observer, Shape3('B', 'AB', 'AB'), Ids3(20, 30, 10), true, false);
-        Observer.Finish();
+        Observer.Expect('a row holds one set id in A and B', 'No');
+        Observer.Expect('r1', 'aitem=0,arows=0,bitem=1,brows=1');
+        Observer.Expect('r2', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Expect('r3', 'aitem=0,arows=0,bitem=1,brows=1');
+        Observer.Verify();
     end;
 
     // Same rows; key ByOrd descending sorts them 2, 1, 3.
@@ -897,7 +987,11 @@ codeunit 76754 "TDA DeleteAll Media"
         Observer: Codeunit "Probe Observer";
     begin
         TwoCell(Observer, Shape3('B', 'AB', 'AB'), Ids3(20, 30, 10), true, true);
-        Observer.Finish();
+        Observer.Expect('a row holds one set id in A and B', 'No');
+        Observer.Expect('r1', 'aitem=0,arows=0,bitem=1,brows=1');
+        Observer.Expect('r2', 'aitem=0,arows=0,bitem=1,brows=1');
+        Observer.Expect('r3', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Verify();
     end;
 
     // Every row holds both sets. Key order 1, 2, 3.
@@ -907,7 +1001,11 @@ codeunit 76754 "TDA DeleteAll Media"
         Observer: Codeunit "Probe Observer";
     begin
         TwoCell(Observer, Shape3('AB', 'AB', 'AB'), Ids3(20, 30, 10), false, false);
-        Observer.Finish();
+        Observer.Expect('a row holds one set id in A and B', 'No');
+        Observer.Expect('r1', 'aitem=0,arows=0,bitem=1,brows=1');
+        Observer.Expect('r2', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Expect('r3', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Verify();
     end;
 
     // Every row holds both sets. Key ByOrd sorts them 3, 1, 2.
@@ -917,7 +1015,11 @@ codeunit 76754 "TDA DeleteAll Media"
         Observer: Codeunit "Probe Observer";
     begin
         TwoCell(Observer, Shape3('AB', 'AB', 'AB'), Ids3(20, 30, 10), true, false);
-        Observer.Finish();
+        Observer.Expect('a row holds one set id in A and B', 'No');
+        Observer.Expect('r1', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Expect('r2', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Expect('r3', 'aitem=0,arows=0,bitem=1,brows=1');
+        Observer.Verify();
     end;
 
     // Row 1 holds only A, row 2 only B, row 3 both. Key order 1, 2, 3.
@@ -927,7 +1029,11 @@ codeunit 76754 "TDA DeleteAll Media"
         Observer: Codeunit "Probe Observer";
     begin
         TwoCell(Observer, Shape3('A', 'B', 'AB'), Ids3(20, 30, 10), false, false);
-        Observer.Finish();
+        Observer.Expect('a row holds one set id in A and B', 'No');
+        Observer.Expect('r1', 'aitem=0,arows=0,bitem=0,brows=0');
+        Observer.Expect('r2', 'aitem=0,arows=0,bitem=1,brows=1');
+        Observer.Expect('r3', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Verify();
     end;
 
     // Row 3 (first on key ByOrd) holds only B, rows 1 and 2 both. Key ByOrd sorts them 3, 1, 2.
@@ -937,7 +1043,11 @@ codeunit 76754 "TDA DeleteAll Media"
         Observer: Codeunit "Probe Observer";
     begin
         TwoCell(Observer, Shape3('AB', 'AB', 'B'), Ids3(20, 30, 10), true, false);
-        Observer.Finish();
+        Observer.Expect('a row holds one set id in A and B', 'No');
+        Observer.Expect('r1', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Expect('r2', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Expect('r3', 'aitem=0,arows=0,bitem=0,brows=0');
+        Observer.Verify();
     end;
 
     // Same Ord order as the primary key (key ByOrd sorts them 1, 2, 3); rows as DeleteAll_TwoSetFields_PrimaryKey.
@@ -947,6 +1057,10 @@ codeunit 76754 "TDA DeleteAll Media"
         Observer: Codeunit "Probe Observer";
     begin
         TwoCell(Observer, Shape3('B', 'AB', 'AB'), Ids3(10, 20, 30), true, false);
-        Observer.Finish();
+        Observer.Expect('a row holds one set id in A and B', 'No');
+        Observer.Expect('r1', 'aitem=0,arows=0,bitem=0,brows=0');
+        Observer.Expect('r2', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Expect('r3', 'aitem=1,arows=1,bitem=1,brows=1');
+        Observer.Verify();
     end;
 }
