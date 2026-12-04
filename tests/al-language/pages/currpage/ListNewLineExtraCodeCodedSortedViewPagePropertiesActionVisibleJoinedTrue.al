@@ -17,8 +17,8 @@
 //   MarkLine's Visible set to the true joined forms of ListNewLineExtraCodeCodedActionVisibleJoined.al (pull request
 //   1720), (Rec.Source = Rec.Source::None) and (Rec."Source No." <> 1) (:581) and (Rec.Source = Rec.Source::None) or
 //   (Rec.Source = Rec.Source::Copied) (:595), each true on the new line, with every cell of 1908 copied onto its page's
-//   copy. The expected values are those of 1908, with the action's Visible() read Yes after each SetValue. Measured on
-//   a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3).
+//   copy. The expected values are 1908's, with the action's Visible() read Yes after each SetValue. Measured on a local
+//   BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3); CI on BC 27.5, 28.5 and 29.0 gives the same values.
 // Not measured: an action invoked; a joined form whose value changes while the page is open beside these facts
 //   (ListNewLineExtraCodeCodedActionVisibleJoinedChanged.al reads it on the plain page since pull request 1907); an or
 //   form true only by its second comparison; which of the partner's controls carry which of the other properties (here
