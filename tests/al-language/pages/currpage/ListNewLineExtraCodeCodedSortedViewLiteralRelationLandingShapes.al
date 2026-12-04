@@ -5,7 +5,8 @@
 //   control (Name), and a field control that carries Editable = true and Style = None as literals, each with one single
 //   change (a change of ListNewLineExtraCodeCodedSortedViewLiteralRelationShapes.al, pull request 1923, or one of the
 //   further single changes named below), are what is under test
-// Fixtures used: own tables, pages and codeunits 57983 to 58244, test codeunits 58184, 58199, 58214, 58229 and 58244
+// Fixtures used: own tables, pages and codeunits 57983 to 58245, test codeunits 58184, 58199, 58214, 58229, 58244 and
+//   58245
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): the LT NT8 section of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelation.al (pull request 1901), the landing-relation page, with its
 //   fixtures once more under a prefix of their own (LT WA0 here). Each LT WF0 Lines page below is that page with one
@@ -34,7 +35,8 @@
 // Not measured: two or more of these changes together, or one beside a fact of 1909 or 1915; the changes 1923 runs on all
 //   six cells of this section (a Caption on the Name control; the Name control without ApplicationArea; an OnValidate of
 //   its own on Value); a Caption on the Note control: 1901's LT NM9 section runs it on all six cells of this page; a
-//   Caption on the page of the first FactBox, Info: 1901's LT NF9 section runs it on all six cells of this page; the
+//   Caption on the page of the first FactBox, Info: 1901's LT NF9 section runs it on all six cells of this page; a Caption
+//   on the Mark, Shown or Status control: 1901's LT NP9, NQ9 and NR9 sections run each on all six cells of this page; the
 //   landing control's StyleExpr on a page variable of type Integer, Option, Enum or Decimal, which does not compile
 //   (AL0298: the valid data types are Boolean, Text or Code), on a field of Rec other than the Text field Status, or a
 //   StyleExpr on another control; the Value control's Editable a comparison with = or any other operator than <>, or a
@@ -15883,1739 +15885,6 @@ codeunit 58184 "LT WF0 Tests"
         Check('stamps', 'Value V;', Stamps());
     end;
 
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener SW";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener SW";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener SW";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerSW')]
-    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener SW";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener SW";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener LN";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener LN";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener LN";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerLN')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener LN";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener LN";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener RS";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener RS";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener RS";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerRS')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener RS";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener RS";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VM";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VM";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener VM";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerVM')]
-    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener VM";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener VM";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener RA";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener RA";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener RA";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerRA')]
-    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener RA";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener RA";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VA";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VA";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener VA";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerVA')]
-    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener VA";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener VA";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationThirdActionWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener TH";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationThirdActionWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener TH";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationThirdActionWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener TH";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerTH')]
-    procedure NewLine_SortedLiteralRelationThirdActionWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener TH";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationThirdActionWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener TH";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener AC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener AC";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener AC";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerAC')]
-    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener AC";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener AC";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener AN";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener AN";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener AN";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerAN')]
-    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener AN";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener AN";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener XV";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener XV";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener XV";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerXV')]
-    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener XV";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener XV";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYV')]
-    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener YV";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYV')]
-    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener YV";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYV')]
-    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener YV";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerYV')]
-    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener YV";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYV')]
-    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener YV";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener XK";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener XK";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener XK";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerXK')]
-    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener XK";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener XK";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener YK";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener YK";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener YK";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerYK')]
-    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener YK";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener YK";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener XU";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener XU";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener XU";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerXU')]
-    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener XU";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener XU";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationCaptionOnActionWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener XA";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationCaptionOnActionWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener XA";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationCaptionOnActionWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener XA";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerXA')]
-    procedure NewLine_SortedLiteralRelationCaptionOnActionWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener XA";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationCaptionOnActionWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener XA";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariable_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener WS";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener WS";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener WS";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener WS";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerWS')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener WS";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener WS";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVN')]
-    procedure NewLine_SortedLiteralRelationEditableComparison_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VN";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVN')]
-    procedure NewLine_SortedLiteralRelationEditableComparisonWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VN";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVN')]
-    procedure NewLine_SortedLiteralRelationEditableComparisonWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VN";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVN')]
-    procedure NewLine_SortedLiteralRelationEditableComparisonWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener VN";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerVN')]
-    procedure NewLine_SortedLiteralRelationEditableComparisonWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener VN";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVN')]
-    procedure NewLine_SortedLiteralRelationEditableComparisonWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener VN";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVL')]
-    procedure NewLine_SortedLiteralRelationEditableVariableAlone_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VL";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVL')]
-    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VL";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVL')]
-    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener VL";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVL')]
-    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener VL";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerVL')]
-    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener VL";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVL')]
-    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener VL";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener EC";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener EC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener EC";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener EC";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerEC')]
-    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener EC";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener EC";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnStatusField_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener SR";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener SR";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener SR";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener SR";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerSR')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener SR";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener SR";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariable_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener QB";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener QB";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener QB";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener QB";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerQB')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener QB";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener QB";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariable_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener QC";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithNoRelatedRow_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener QC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Opener QC";
-    begin
-        Initialize();
-        AddTag(1, 'A', true);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithRelatedRowInOtherCase_KeepsTypedCase()
-    var
-        Opener: Codeunit "LT WF0 Opener QC";
-    begin
-        Initialize();
-        AddTag(1, 'a', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('PlainHandlerQC')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithUnfilteredRelation_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT WF0 Plain Opener QC";
-    begin
-        Initialize();
-        AddTag(1, 'A', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithRelatedRowStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT WF0 Opener QC";
-    begin
-        Initialize();
-        AddTag(1, 'AB', false);
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
     [ModalPageHandler]
     procedure LinesHandlerFP(var Lines: TestPage "LT WF0 Lines FP")
     begin
@@ -18304,622 +16573,6 @@ codeunit 58184 "LT WF0 Tests"
 
     [ModalPageHandler]
     procedure PlainHandlerKA(var Lines: TestPage "LT WF0 Plain Lines KA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerSW(var Lines: TestPage "LT WF0 Lines SW")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerSW(var Lines: TestPage "LT WF0 Plain Lines SW")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerLN(var Lines: TestPage "LT WF0 Lines LN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerLN(var Lines: TestPage "LT WF0 Plain Lines LN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerRS(var Lines: TestPage "LT WF0 Lines RS")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerRS(var Lines: TestPage "LT WF0 Plain Lines RS")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVM(var Lines: TestPage "LT WF0 Lines VM")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerVM(var Lines: TestPage "LT WF0 Plain Lines VM")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerRA(var Lines: TestPage "LT WF0 Lines RA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerRA(var Lines: TestPage "LT WF0 Plain Lines RA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVA(var Lines: TestPage "LT WF0 Lines VA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerVA(var Lines: TestPage "LT WF0 Plain Lines VA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerTH(var Lines: TestPage "LT WF0 Lines TH")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerTH(var Lines: TestPage "LT WF0 Plain Lines TH")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerAC(var Lines: TestPage "LT WF0 Lines AC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerAC(var Lines: TestPage "LT WF0 Plain Lines AC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerAN(var Lines: TestPage "LT WF0 Lines AN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerAN(var Lines: TestPage "LT WF0 Plain Lines AN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXV(var Lines: TestPage "LT WF0 Lines XV")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerXV(var Lines: TestPage "LT WF0 Plain Lines XV")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerYV(var Lines: TestPage "LT WF0 Lines YV")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerYV(var Lines: TestPage "LT WF0 Plain Lines YV")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXK(var Lines: TestPage "LT WF0 Lines XK")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerXK(var Lines: TestPage "LT WF0 Plain Lines XK")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerYK(var Lines: TestPage "LT WF0 Lines YK")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerYK(var Lines: TestPage "LT WF0 Plain Lines YK")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXU(var Lines: TestPage "LT WF0 Lines XU")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerXU(var Lines: TestPage "LT WF0 Plain Lines XU")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXA(var Lines: TestPage "LT WF0 Lines XA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerXA(var Lines: TestPage "LT WF0 Plain Lines XA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerWS(var Lines: TestPage "LT WF0 Lines WS")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerWS(var Lines: TestPage "LT WF0 Plain Lines WS")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVN(var Lines: TestPage "LT WF0 Lines VN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerVN(var Lines: TestPage "LT WF0 Plain Lines VN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVL(var Lines: TestPage "LT WF0 Lines VL")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerVL(var Lines: TestPage "LT WF0 Plain Lines VL")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerEC(var Lines: TestPage "LT WF0 Lines EC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerEC(var Lines: TestPage "LT WF0 Plain Lines EC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerSR(var Lines: TestPage "LT WF0 Lines SR")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerSR(var Lines: TestPage "LT WF0 Plain Lines SR")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerQB(var Lines: TestPage "LT WF0 Lines QB")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerQB(var Lines: TestPage "LT WF0 Plain Lines QB")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerQC(var Lines: TestPage "LT WF0 Lines QC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure PlainHandlerQC(var Lines: TestPage "LT WF0 Plain Lines QC")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -21861,6 +19514,2429 @@ codeunit 58244 "LT WL0 Tests"
         Commit();
     end;
 
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The second test codeunit of the changes to the LT WF0 Lines page: the tests of the remaining changes, so that each of the two runs about half of them.
+codeunit 58245 "LT WF0 Tests B"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener SW";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener SW";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener SW";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerSW')]
+    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener SW";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationNoteAndShownControlsSwappedWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener SW";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener LN";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener LN";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener LN";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerLN')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener LN";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnNoteFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener LN";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener RS";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener RS";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener RS";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerRS')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener RS";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationLiteralControlOnUnshownFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener RS";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VM";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VM";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener VM";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerVM')]
+    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener VM";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationValueControlOnMarkFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener VM";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied/Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener RA";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener RA";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener RA";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerRA')]
+    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener RA";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationLiteralControlNoAppAreaWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener RA";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VA";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VA";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener VA";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerVA')]
+    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener VA";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationValueControlNoAppAreaWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener VA";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationThirdActionWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener TH";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationThirdActionWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener TH";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationThirdActionWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener TH";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerTH')]
+    procedure NewLine_SortedLiteralRelationThirdActionWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener TH";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationThirdActionWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener TH";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener AC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener AC";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener AC";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerAC')]
+    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener AC";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationActionWithoutCodeWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener AC";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener AN";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener AN";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener AN";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerAN')]
+    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener AN";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationActionNoAppAreaWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener AN";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener XV";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener XV";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener XV";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerXV')]
+    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener XV";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationCaptionOnValueControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener XV";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYV')]
+    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener YV";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYV')]
+    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener YV";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYV')]
+    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener YV";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerYV')]
+    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener YV";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYV')]
+    procedure NewLine_SortedLiteralRelationToolTipOnValueControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener YV";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener XK";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener XK";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener XK";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerXK')]
+    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener XK";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationCaptionOnVariableControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener XK";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener YK";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener YK";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener YK";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerYK')]
+    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener YK";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationToolTipOnVariableControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener YK";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener XU";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener XU";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener XU";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerXU')]
+    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener XU";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationCaptionOnThirdFactBoxPageWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener XU";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationCaptionOnActionWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener XA";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationCaptionOnActionWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener XA";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationCaptionOnActionWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener XA";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerXA')]
+    procedure NewLine_SortedLiteralRelationCaptionOnActionWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener XA";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationCaptionOnActionWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener XA";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariable_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener WS";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerWS')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnPageVariableWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVN')]
+    procedure NewLine_SortedLiteralRelationEditableComparison_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VN";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVN')]
+    procedure NewLine_SortedLiteralRelationEditableComparisonWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VN";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVN')]
+    procedure NewLine_SortedLiteralRelationEditableComparisonWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VN";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVN')]
+    procedure NewLine_SortedLiteralRelationEditableComparisonWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener VN";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerVN')]
+    procedure NewLine_SortedLiteralRelationEditableComparisonWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener VN";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVN')]
+    procedure NewLine_SortedLiteralRelationEditableComparisonWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener VN";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationEditableVariableAlone_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VL";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VL";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener VL";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener VL";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerVL')]
+    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener VL";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationEditableVariableAloneWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener VL";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener EC";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener EC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener EC";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener EC";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerEC')]
+    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener EC";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationCaptionOnRemarkControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener EC";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnStatusField_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener SR";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener SR";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener SR";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener SR";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerSR')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener SR";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnStatusFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener SR";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariable_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener QB";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener QB";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener QB";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener QB";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerQB')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener QB";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnBooleanVariableWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener QB";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariable_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener QC";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener QC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Opener QC";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT WF0 Opener QC";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerQC')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT WF0 Plain Opener QC";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationStyleExprOnCodeVariableWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT WF0 Opener QC";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerSW(var Lines: TestPage "LT WF0 Lines SW")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerSW(var Lines: TestPage "LT WF0 Plain Lines SW")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerLN(var Lines: TestPage "LT WF0 Lines LN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerLN(var Lines: TestPage "LT WF0 Plain Lines LN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerRS(var Lines: TestPage "LT WF0 Lines RS")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerRS(var Lines: TestPage "LT WF0 Plain Lines RS")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVM(var Lines: TestPage "LT WF0 Lines VM")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerVM(var Lines: TestPage "LT WF0 Plain Lines VM")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerRA(var Lines: TestPage "LT WF0 Lines RA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerRA(var Lines: TestPage "LT WF0 Plain Lines RA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVA(var Lines: TestPage "LT WF0 Lines VA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerVA(var Lines: TestPage "LT WF0 Plain Lines VA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerTH(var Lines: TestPage "LT WF0 Lines TH")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerTH(var Lines: TestPage "LT WF0 Plain Lines TH")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerAC(var Lines: TestPage "LT WF0 Lines AC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerAC(var Lines: TestPage "LT WF0 Plain Lines AC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerAN(var Lines: TestPage "LT WF0 Lines AN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerAN(var Lines: TestPage "LT WF0 Plain Lines AN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXV(var Lines: TestPage "LT WF0 Lines XV")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerXV(var Lines: TestPage "LT WF0 Plain Lines XV")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerYV(var Lines: TestPage "LT WF0 Lines YV")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerYV(var Lines: TestPage "LT WF0 Plain Lines YV")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXK(var Lines: TestPage "LT WF0 Lines XK")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerXK(var Lines: TestPage "LT WF0 Plain Lines XK")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerYK(var Lines: TestPage "LT WF0 Lines YK")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerYK(var Lines: TestPage "LT WF0 Plain Lines YK")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXU(var Lines: TestPage "LT WF0 Lines XU")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerXU(var Lines: TestPage "LT WF0 Plain Lines XU")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXA(var Lines: TestPage "LT WF0 Lines XA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerXA(var Lines: TestPage "LT WF0 Plain Lines XA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerWS(var Lines: TestPage "LT WF0 Lines WS")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerWS(var Lines: TestPage "LT WF0 Plain Lines WS")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVN(var Lines: TestPage "LT WF0 Lines VN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerVN(var Lines: TestPage "LT WF0 Plain Lines VN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVL(var Lines: TestPage "LT WF0 Lines VL")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerVL(var Lines: TestPage "LT WF0 Plain Lines VL")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerEC(var Lines: TestPage "LT WF0 Lines EC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerEC(var Lines: TestPage "LT WF0 Plain Lines EC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerSR(var Lines: TestPage "LT WF0 Lines SR")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerSR(var Lines: TestPage "LT WF0 Plain Lines SR")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerQB(var Lines: TestPage "LT WF0 Lines QB")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerQB(var Lines: TestPage "LT WF0 Plain Lines QB")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerQC(var Lines: TestPage "LT WF0 Lines QC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerQC(var Lines: TestPage "LT WF0 Plain Lines QC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+    local procedure Initialize()
+    var
+        Line: Record "LT WA0 Line";
+        Detail: Record "LT WA0 Detail";
+        Stamp: Record "LT WA0 Stamp";
+        Tag: Record "LT WA0 Tag";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Tag.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT WA0 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT WA0 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT WA0 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    local procedure AddTag(EntryNo: Integer; Name: Text[30]; Blocked: Boolean)
+    var
+        Tag: Record "LT WA0 Tag";
+    begin
+        Tag."Entry No." := EntryNo;
+        Tag.Name := Name;
+        Tag.Blocked := Blocked;
+        Tag.Insert();
+        Commit();
+    end;
 
     local procedure Check(What: Text; Expected: Text; Actual: Text)
     begin
