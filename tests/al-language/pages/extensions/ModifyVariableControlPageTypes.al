@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from XApp A (tests/al-language-xapp-a/ModVarPTXaObjects.al): table "XA ModVarPT Row",
 //   enum "XA ModVarPT Period", codeunit "XA ModVarPT Log" and page "XA ModVarPT ListPlus"
-// local object: the pages' controls and the page extensions' modify() triggers are under test (pages 77651-77667 and 77670,
-//   page extensions 77650-77668 and 77671).
+// local object: the pages' controls and the page extensions' modify() triggers are under test (pages 77651-77667, 77670, 77672
+//   and 77674, page extensions 77650-77668, 77671, 77673 and 77675).
 // Area: OnBeforeValidate and OnAfterValidate in a pageextension modify() of a control bound to a page VARIABLE, by page type and
 //   by the route that opened the page (al-runner issue 9956: page 99000887 "Work Center Load" of Base Application is a ListPlus
 //   page with a source table and the control `field(PeriodType; PeriodType)` over a protected page variable of an enum type with
@@ -28,6 +28,11 @@
 //     both reads between two SetValues, the Text control set after reads of the Enum control; Editable() and Visible() of a
 //     control before the SetValue on every other route and page type above and before each control of the control types page.
 //     Every read answers true (OpenView included) and runs no trigger.
+//   - The same reads of a control whose Editable or Visible is set (the reported extension of Work Center Load sets Editable on
+//     AmountType): Editable = false on the page, Editable = a page variable that OnOpenPage sets to false, Editable = false and
+//     Editable = an expression from the extension's modify(), Visible = false on the page, Visible = a variable of the
+//     extension from its modify() (ListPlus page 77672 and extension 77673, OpenEdit); and Editable() of the control that is
+//     set, which the extension's modify() makes not editable (page 77674 and extension 77675).
 //   Every cell gives the same answer: the extensions' OnBeforeValidate in extension order, the control's own OnValidate (and
 //   what it calls), the extensions' OnAfterValidate in extension order; every trigger reads the new value; OnAfterGetRecord
 //   does not run again; the control shows the new value; OpenView lets the variable control be set.
@@ -1745,6 +1750,237 @@ codeunit 77669 "PAG ModVarPT Tests"
         Observer.Verify();
     end;
 
+    // ---- Reads of a control whose Editable or Visible is set, on the page or by the extension's modify(), as the reported
+    // extension of Work Center Load sets Editable on AmountType (page 77672, its extension 77673, OpenEdit) ----
+
+    // Editable = false on the page.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_EditableFalseOnPage()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+        Answer: Boolean;
+        Obs: Text;
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Obs := 'open=' + Log.Take();
+        asserterror begin
+            Answer := PP.LockedNote.Editable();
+            Error('read ok');
+        end;
+        if GetLastErrorText() = 'read ok' then
+            Obs += ' read=' + ReadAnswer(Answer)
+        else
+            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
+        Obs += ' after=' + Log.Take();
+        asserterror begin
+            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+            Error('set ok');
+        end;
+        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        PP.Close();
+        Obs += ' close=' + Log.Take();
+        Error('OBS %1', Obs);
+    end;
+
+    // Editable = a page variable that OnOpenPage sets to false.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_EditableVariableSetInOnOpenPage()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+        Answer: Boolean;
+        Obs: Text;
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Obs := 'open=' + Log.Take();
+        asserterror begin
+            Answer := PP.GatedNote.Editable();
+            Error('read ok');
+        end;
+        if GetLastErrorText() = 'read ok' then
+            Obs += ' read=' + ReadAnswer(Answer)
+        else
+            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
+        Obs += ' after=' + Log.Take();
+        asserterror begin
+            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+            Error('set ok');
+        end;
+        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        PP.Close();
+        Obs += ' close=' + Log.Take();
+        Error('OBS %1', Obs);
+    end;
+
+    // Editable = false from the extension's modify().
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_EditableFalseFromModify()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+        Answer: Boolean;
+        Obs: Text;
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Obs := 'open=' + Log.Take();
+        asserterror begin
+            Answer := PP.ExtLockedNote.Editable();
+            Error('read ok');
+        end;
+        if GetLastErrorText() = 'read ok' then
+            Obs += ' read=' + ReadAnswer(Answer)
+        else
+            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
+        Obs += ' after=' + Log.Take();
+        asserterror begin
+            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+            Error('set ok');
+        end;
+        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        PP.Close();
+        Obs += ' close=' + Log.Take();
+        Error('OBS %1', Obs);
+    end;
+
+    // Editable = ViewBy = ViewBy::Week from the extension's modify(); ViewBy holds Day.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_EditableExpressionFromModify()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+        Answer: Boolean;
+        Obs: Text;
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Obs := 'open=' + Log.Take();
+        asserterror begin
+            Answer := PP.ExtExprNote.Editable();
+            Error('read ok');
+        end;
+        if GetLastErrorText() = 'read ok' then
+            Obs += ' read=' + ReadAnswer(Answer)
+        else
+            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
+        Obs += ' after=' + Log.Take();
+        asserterror begin
+            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+            Error('set ok');
+        end;
+        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        PP.Close();
+        Obs += ' close=' + Log.Take();
+        Error('OBS %1', Obs);
+    end;
+
+    // Visible = false on the page.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_VisibleFalseOnPage()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+        Answer: Boolean;
+        Obs: Text;
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Obs := 'open=' + Log.Take();
+        asserterror begin
+            Answer := PP.HiddenNote.Visible();
+            Error('read ok');
+        end;
+        if GetLastErrorText() = 'read ok' then
+            Obs += ' read=' + ReadAnswer(Answer)
+        else
+            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
+        Obs += ' after=' + Log.Take();
+        asserterror begin
+            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+            Error('set ok');
+        end;
+        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        PP.Close();
+        Obs += ' close=' + Log.Take();
+        Error('OBS %1', Obs);
+    end;
+
+    // Visible = a variable of the extension, false, from the extension's modify().
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_VisibleVariableFromModify()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+        Answer: Boolean;
+        Obs: Text;
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Obs := 'open=' + Log.Take();
+        asserterror begin
+            Answer := PP.ExtHiddenNote.Visible();
+            Error('read ok');
+        end;
+        if GetLastErrorText() = 'read ok' then
+            Obs += ' read=' + ReadAnswer(Answer)
+        else
+            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
+        Obs += ' after=' + Log.Take();
+        asserterror begin
+            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+            Error('set ok');
+        end;
+        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        PP.Close();
+        Obs += ' close=' + Log.Take();
+        Error('OBS %1', Obs);
+    end;
+
+    // What every cell of page 77672 observes: the read answers false and runs no trigger; the SetValue runs the triggers it runs
+    // without the read.
+    local procedure ExpectAfterPropertyRead()
+    begin
+        Observer.Expect('open', 'page.OnOpenPage;');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'ext.before.ViewBy(Month);page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // The control that is set has Editable = false from the extension's modify() (page 77674, its extension 77675, OpenEdit).
+    [Test]
+    procedure ModifyVariableControl_AfterReads_EditableFalseFromModifyOnTheControlSet()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT Locked";
+        Obs: Text;
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenEdit();
+        Obs := 'open=' + Log.Take();
+        Obs += ' read=' + ReadAnswer(LP.ViewBy.Editable()) + ' after=' + Log.Take();
+        asserterror begin
+            LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+            Error('set ok');
+        end;
+        Obs += ' set=' + GetLastErrorText() + '/' + GetLastErrorCode() + '/' + Log.Take() + ' value=' + LP.ViewBy.Value();
+        LP.Close();
+        Obs += ' close=' + Log.Take();
+        Error('OBS %1', Obs);
+    end;
+
     // What the cells of the other page types and the Card observe.
     local procedure ExpectAfterReadsOtherPageType()
     begin
@@ -1993,6 +2229,175 @@ pageextension 77671 "PAG ModVarPT Types Ext" extends "PAG ModVarPT Types"
             trigger OnAfterValidate()
             begin
                 Log.Add('ext.after.PlainCtl');
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+}
+
+// The page of the ModifyVariableControl_AfterReads_Props_* cells: ViewBy as on page 77651, and one control bound to a page
+// variable for each way the cells give a control Editable or Visible. Extension 77673 sets the rest.
+page 77672 "PAG ModVarPT Props"
+{
+    PageType = ListPlus;
+    SourceTable = "XA ModVarPT Row";
+    UsageCategory = None;
+    Caption = 'PAG ModVarPT Props';
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(ViewBy; ViewBy)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.ViewBy(' + Format(ViewBy) + ')');
+                    end;
+                }
+                field(LockedNote; LockedText)
+                {
+                    ApplicationArea = All;
+                    Editable = false;
+                }
+                field(GatedNote; GatedText)
+                {
+                    ApplicationArea = All;
+                    Editable = GatedEditable;
+                }
+                field(ExtLockedNote; ExtLockedText)
+                {
+                    ApplicationArea = All;
+                }
+                field(ExtExprNote; ExtExprText)
+                {
+                    ApplicationArea = All;
+                }
+                field(HiddenNote; HiddenText)
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field(ExtHiddenNote; ExtHiddenText)
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        GatedEditable := false;
+        Log.Add('page.OnOpenPage');
+    end;
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+        GatedEditable: Boolean;
+
+    protected var
+        ViewBy: Enum "XA ModVarPT Period";
+        LockedText: Text;
+        GatedText: Text;
+        ExtLockedText: Text;
+        ExtExprText: Text;
+        HiddenText: Text;
+        ExtHiddenText: Text;
+}
+
+pageextension 77673 "PAG ModVarPT Props Ext" extends "PAG ModVarPT Props"
+{
+    layout
+    {
+        modify(ViewBy)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.ViewBy(' + Format(ViewBy) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.ViewBy(' + Format(ViewBy) + ')');
+            end;
+        }
+        modify(ExtLockedNote)
+        {
+            Editable = false;
+        }
+        modify(ExtExprNote)
+        {
+            Editable = ViewBy = ViewBy::Week;
+        }
+        modify(ExtHiddenNote)
+        {
+            Visible = ShowExtHidden;
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+        ShowExtHidden: Boolean;
+}
+
+// The page of ModifyVariableControl_AfterReads_EditableFalseFromModifyOnTheControlSet: ViewBy as on page 77651; extension 77675
+// makes it not editable and wraps its validate.
+page 77674 "PAG ModVarPT Locked"
+{
+    PageType = ListPlus;
+    SourceTable = "XA ModVarPT Row";
+    UsageCategory = None;
+    Caption = 'PAG ModVarPT Locked';
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(ViewBy; ViewBy)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.ViewBy(' + Format(ViewBy) + ')');
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+
+    protected var
+        ViewBy: Enum "XA ModVarPT Period";
+}
+
+pageextension 77675 "PAG ModVarPT Locked Ext" extends "PAG ModVarPT Locked"
+{
+    layout
+    {
+        modify(ViewBy)
+        {
+            Editable = false;
+
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.ViewBy(' + Format(ViewBy) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.ViewBy(' + Format(ViewBy) + ')');
             end;
         }
     }
