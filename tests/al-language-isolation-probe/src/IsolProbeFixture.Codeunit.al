@@ -159,6 +159,80 @@ codeunit 61302 "Isol Probe Fixture"
             Error('The row T10 inserted and committed before its duplicate (RXCOMMIT) is still there in T11: the Commit outlived the failed test');
     end;
 
+    // T12-T17 (al-runner issue 10317): the T8/T9 pair under the other TransactionModels and after a Commit that
+    // [CommitBehavior(CommitBehavior::Ignore)] ignores. Standalone measurement on BC 27.5, 28.5 and 29.0 under
+    // "Test Runner - Isol. Codeunit": T12 (AutoCommit) and T16 (default, ignored Commit) FAIL with the duplicate's
+    // "already exists" text, T14 (AutoRollback) PASSES; T13, T15 and T17 find no row. The main corpus cells are in
+    // record/duplicate-insert/Y7407DuplicateInsertBuffer.al (the Tx* tests).
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure T12_AutoCommitEndsWithDeferredDuplicateInsert()
+    var
+        ProbeRow: Record "Isol Probe Row";
+    begin
+        ProbeRow."Key" := 'RXACDUP';
+        ProbeRow.Insert();
+        ProbeRow."Key" := 'RXACDUP';
+        ProbeRow.Insert();
+    end;
+
+    [Test]
+    procedure T13_RowOfT12IsGone()
+    var
+        ProbeRow: Record "Isol Probe Row";
+    begin
+        if ProbeRow.Get('RXACDUP') then
+            Error('The row T12 inserted before its duplicate (RXACDUP) is still there in T13: the failed AutoCommit test was not rolled back');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure T14_AutoRollbackEndsWithDeferredDuplicateInsert()
+    var
+        ProbeRow: Record "Isol Probe Row";
+    begin
+        ProbeRow."Key" := 'RXARDUP';
+        ProbeRow.Insert();
+        ProbeRow."Key" := 'RXARDUP';
+        ProbeRow.Insert();
+    end;
+
+    [Test]
+    procedure T15_RowOfT14IsGone()
+    var
+        ProbeRow: Record "Isol Probe Row";
+    begin
+        if ProbeRow.Get('RXARDUP') then
+            Error('The row T14 inserted before its duplicate (RXARDUP) is still there in T15: the AutoRollback test was not rolled back');
+    end;
+
+    [Test]
+    procedure T16_EndsWithDeferredDuplicateInsertAfterIgnoredCommit()
+    var
+        ProbeRow: Record "Isol Probe Row";
+    begin
+        ProbeRow."Key" := 'RXIGNDUP';
+        ProbeRow.Insert();
+        ProbeRow."Key" := 'RXIGNDUP';
+        ProbeRow.Insert();
+        CommitIgnored();
+    end;
+
+    [Test]
+    procedure T17_RowOfT16IsGone()
+    var
+        ProbeRow: Record "Isol Probe Row";
+    begin
+        if ProbeRow.Get('RXIGNDUP') then
+            Error('The row T16 inserted before its duplicate (RXIGNDUP) is still there in T17: the ignored Commit outlived the failed test');
+    end;
+
+    [CommitBehavior(CommitBehavior::Ignore)]
+    local procedure CommitIgnored()
+    begin
+        Commit();
+    end;
+
     local procedure ExpectInteger(Expected: Integer; Actual: Integer; What: Text)
     begin
         if Actual <> Expected then
