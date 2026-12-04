@@ -8,9 +8,11 @@
 //   - B: the lower id has OnPreReport; the higher id has a request page section only.
 //   - C: both have a request page section only (reference).
 //   - D: the lower id changes the run with a procedure only (no trigger); the higher id has a request page section only.
-//   Per shape: set the higher-id control, the lower-id control, both in each order; the live value of the other control, the value the
-//   base OnPreReport (and the run-changing extension's OnPreReport) sees, the RunRequestPage parameters text, and seeding by the variable
-//   name and by each control name.
+//   Shapes A to C: set the higher-id control, the lower-id control, both in each order; the live value of the other control, the value
+//   the base OnPreReport (and the run-changing extension's OnPreReport) sees, the RunRequestPage parameters text, and seeding by the
+//   variable name and by each control name. Shape D: the two single sets only (no orders, no seeds).
+//   ReportExtRequestPageMixedMirrorMore.al adds the same pairs with the higher id declared first (addfirst), a control named like the
+//   variable, and SaveValues = true; ../../../al-language-onprem/reports/layouts-saveas/ReportExtSaveValuesMixedMirror.al the SaveAsXml close.
 // Facts (local BC 27.5, 28.5 and 29.0, same values on all three):
 //   - In every shape only the control of the extension with the LOWEST object id writes the variable. Whether an extension changes the
 //     run (OnPreReport, a procedure) or has a request page section only does not matter.
@@ -19,6 +21,8 @@
 //   - A SetValue on the lower-id control shows at once in both controls and reaches the base and extension OnPreReport.
 //   - The parameters text lists the variable once, under the variable name. Seeding by the variable name fills both controls; seeding
 //     by either control name fills nothing.
+// Not measured: extensions from different apps; a run change through a dataset or rendering section only (D covers the procedure kind);
+//   a base control on the variable (pinned by W3RpExtRequestPage.al); D's orders and seeds.
 // BC versions: 27, 28, 29
 
 codeunit 92784 "RXX Log"
