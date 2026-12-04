@@ -3,21 +3,26 @@
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task, whose
 //   table field's OnValidate inserts the page's new line, with a sorted SourceTableView, with two or three kinds of page,
 //   control, action or part properties, or with one kind, none or every kind, and whose field controls carry Editable =
-//   true, Visible = false and Style = None as literals between the Name and Note controls or between the Note and Mark
-//   controls, without a TableRelation, are what is under test
-// Fixtures used: own tables, pages and codeunits 53690 to 53777, test codeunits 53766, 53767, 53768, 53769, 53770, 53771,
-//   53772, 53773, 53774, 53775, 53776 and 53777
+//   true, Visible = false and Style = None as literals between the Name and Note controls, between the Note and Mark
+//   controls, between the Status and EntryNo controls, between the EntryNo and Kind controls, or between the Status and
+//   Kind controls on the pages without EntryNo, without a TableRelation, are what is under test
+// Fixtures used: own tables, pages and codeunits 53690 to 53799 and 53880 to 53905, test codeunits 53894, 53895, 53896,
+//   53897, 53898, 53899, 53900, 53901, 53902, 53903, 53904 and 53905
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): the pages of
 //   ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al (pull request 1923) with the pair and the Hint control between
 //   the Shown and Status controls, with their fixtures once more (prefix LT SB0 here). 1923 measures the pair and the Hint
-//   control in five slots (before Name, right after Value, between Shown and Status, after the last control, and split);
-//   here they stand in the two slots it leaves: between the Name and Note controls, and between the Note and Mark
-//   controls, on each of the ten pages with two or three kinds (LT SB0 PC to CAF Tests), on each one-kind page (LT SB0 One
-//   Kind Tests) and on the pages with no kind and with every kind (LT SB0 No Or Every Tests). The expected values are BC's
-//   answers, observed on a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3). BC shows and saves the row
-//   in every test, with the readings of 1923's cell between the Shown and Status controls.
-// Not measured: these slots with a TableRelation; these slots beside the other literal shapes of 1872; a view on two
-//   fields or descending.
+//   control in five slots (before Name, before Value, right after Value, between Shown and Status, after the last control)
+//   and split; here they stand in each slot it leaves: between the Name and Note controls, between the Note and Mark
+//   controls, and after the Status control (between Status and EntryNo and between EntryNo and Kind on the eight pages
+//   with the EntryNo control, between Status and Kind on the eight without), on each of the ten pages with two or three
+//   kinds (LT SB0 PC to CAF Tests), on each one-kind page (LT SB0 One Kind Tests) and on the pages with no kind and with
+//   every kind (LT SB0 No Or Every Tests). The expected values are BC's answers, observed on a local BC 29.1 OnPrem w1
+//   container (29.1.57326.57497, 3 runs of 3). BC shows and saves the row in every test, with the readings of 1923's cell
+//   between the Shown and Status controls.
+// Not measured: two or more of these slots together, or a slot beside a fact of 1909 or 1915 or beside a single change of
+//   1923's LT RF0 section; these slots with a TableRelation; these slots beside the other literal shapes of 1872; the pair
+//   and the Hint control split over two slots other than before Name and after the last control; a view on two fields or
+//   descending.
 // BC versions: 27, 28, 29
 // The fixtures of the LT SA0 objects of ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al (pull request
 // 1923), once more under a prefix of their own.
@@ -786,8 +791,400 @@ codeunit 53705 "LT SB0 PC NoteMark Opener"
     end;
 }
 
+// The sorted page with Page and Control property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and EntryNo controls.
+page 53706 "LT SB0 PC StatusEntry Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 53707 "LT SB0 PC StatusEntry Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PC StatusEntry Lines", Line);
+    end;
+}
+
+// The sorted page with Page and Control property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the EntryNo and Kind controls.
+page 53708 "LT SB0 PC EntryKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 53709 "LT SB0 PC EntryKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PC EntryKind Lines", Line);
+    end;
+}
+
 // The sorted page with Page and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53706 "LT SB0 PA NameNote Lines"
+page 53710 "LT SB0 PA NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -965,7 +1362,7 @@ page 53706 "LT SB0 PA NameNote Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53707 "LT SB0 PA NameNote Opener"
+codeunit 53711 "LT SB0 PA NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -977,7 +1374,7 @@ codeunit 53707 "LT SB0 PA NameNote Opener"
 }
 
 // The sorted page with Page and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53708 "LT SB0 PA NoteMark Lines"
+page 53712 "LT SB0 PA NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -1155,7 +1552,7 @@ page 53708 "LT SB0 PA NoteMark Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53709 "LT SB0 PA NoteMark Opener"
+codeunit 53713 "LT SB0 PA NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1166,8 +1563,198 @@ codeunit 53709 "LT SB0 PA NoteMark Opener"
     end;
 }
 
+// The sorted page with Page and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and Kind controls.
+page 53714 "LT SB0 PA StatusKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        SuggestVisible: Boolean;
+}
+
+codeunit 53715 "LT SB0 PA StatusKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PA StatusKind Lines", Line);
+    end;
+}
+
 // The sorted page with Page and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53710 "LT SB0 PF NameNote Lines"
+page 53716 "LT SB0 PF NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -1308,7 +1895,7 @@ page 53710 "LT SB0 PF NameNote Lines"
         Kind: Text;
 }
 
-codeunit 53711 "LT SB0 PF NameNote Opener"
+codeunit 53717 "LT SB0 PF NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1320,7 +1907,7 @@ codeunit 53711 "LT SB0 PF NameNote Opener"
 }
 
 // The sorted page with Page and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53712 "LT SB0 PF NoteMark Lines"
+page 53718 "LT SB0 PF NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -1461,7 +2048,7 @@ page 53712 "LT SB0 PF NoteMark Lines"
         Kind: Text;
 }
 
-codeunit 53713 "LT SB0 PF NoteMark Opener"
+codeunit 53719 "LT SB0 PF NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1472,8 +2059,161 @@ codeunit 53713 "LT SB0 PF NoteMark Opener"
     end;
 }
 
+// The sorted page with Page and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and Kind controls.
+page 53720 "LT SB0 PF StatusKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 53721 "LT SB0 PF StatusKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PF StatusKind Lines", Line);
+    end;
+}
+
 // The sorted page with Control and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53714 "LT SB0 CA NameNote Lines"
+page 53722 "LT SB0 CA NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -1691,7 +2431,7 @@ page 53714 "LT SB0 CA NameNote Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53715 "LT SB0 CA NameNote Opener"
+codeunit 53723 "LT SB0 CA NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1703,7 +2443,7 @@ codeunit 53715 "LT SB0 CA NameNote Opener"
 }
 
 // The sorted page with Control and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53716 "LT SB0 CA NoteMark Lines"
+page 53724 "LT SB0 CA NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -1921,7 +2661,7 @@ page 53716 "LT SB0 CA NoteMark Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53717 "LT SB0 CA NoteMark Opener"
+codeunit 53725 "LT SB0 CA NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -1932,8 +2672,468 @@ codeunit 53717 "LT SB0 CA NoteMark Opener"
     end;
 }
 
+// The sorted page with Control and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and EntryNo controls.
+page 53726 "LT SB0 CA StatusEntry Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+        SuggestVisible: Boolean;
+}
+
+codeunit 53727 "LT SB0 CA StatusEntry Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 CA StatusEntry Lines", Line);
+    end;
+}
+
+// The sorted page with Control and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the EntryNo and Kind controls.
+page 53728 "LT SB0 CA EntryKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+        SuggestVisible: Boolean;
+}
+
+codeunit 53729 "LT SB0 CA EntryKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 CA EntryKind Lines", Line);
+    end;
+}
+
 // The sorted page with Control and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53718 "LT SB0 CF NameNote Lines"
+page 53730 "LT SB0 CF NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -2116,7 +3316,7 @@ page 53718 "LT SB0 CF NameNote Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 53719 "LT SB0 CF NameNote Opener"
+codeunit 53731 "LT SB0 CF NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2128,7 +3328,7 @@ codeunit 53719 "LT SB0 CF NameNote Opener"
 }
 
 // The sorted page with Control and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53720 "LT SB0 CF NoteMark Lines"
+page 53732 "LT SB0 CF NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -2311,7 +3511,7 @@ page 53720 "LT SB0 CF NoteMark Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 53721 "LT SB0 CF NoteMark Opener"
+codeunit 53733 "LT SB0 CF NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2322,8 +3522,398 @@ codeunit 53721 "LT SB0 CF NoteMark Opener"
     end;
 }
 
+// The sorted page with Control and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and EntryNo controls.
+page 53734 "LT SB0 CF StatusEntry Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 53735 "LT SB0 CF StatusEntry Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 CF StatusEntry Lines", Line);
+    end;
+}
+
+// The sorted page with Control and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the EntryNo and Kind controls.
+page 53736 "LT SB0 CF EntryKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 53737 "LT SB0 CF EntryKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 CF EntryKind Lines", Line);
+    end;
+}
+
 // The sorted page with Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53722 "LT SB0 AF NameNote Lines"
+page 53738 "LT SB0 AF NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -2500,7 +4090,7 @@ page 53722 "LT SB0 AF NameNote Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53723 "LT SB0 AF NameNote Opener"
+codeunit 53739 "LT SB0 AF NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2512,7 +4102,7 @@ codeunit 53723 "LT SB0 AF NameNote Opener"
 }
 
 // The sorted page with Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53724 "LT SB0 AF NoteMark Lines"
+page 53740 "LT SB0 AF NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -2689,7 +4279,7 @@ page 53724 "LT SB0 AF NoteMark Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53725 "LT SB0 AF NoteMark Opener"
+codeunit 53741 "LT SB0 AF NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2700,8 +4290,197 @@ codeunit 53725 "LT SB0 AF NoteMark Opener"
     end;
 }
 
+// The sorted page with Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and Kind controls.
+page 53742 "LT SB0 AF StatusKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        SuggestVisible: Boolean;
+}
+
+codeunit 53743 "LT SB0 AF StatusKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 AF StatusKind Lines", Line);
+    end;
+}
+
 // The sorted page with Page, Control and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53726 "LT SB0 PCA NameNote Lines"
+page 53744 "LT SB0 PCA NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -2924,7 +4703,7 @@ page 53726 "LT SB0 PCA NameNote Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53727 "LT SB0 PCA NameNote Opener"
+codeunit 53745 "LT SB0 PCA NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -2936,7 +4715,7 @@ codeunit 53727 "LT SB0 PCA NameNote Opener"
 }
 
 // The sorted page with Page, Control and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53728 "LT SB0 PCA NoteMark Lines"
+page 53746 "LT SB0 PCA NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -3159,7 +4938,7 @@ page 53728 "LT SB0 PCA NoteMark Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53729 "LT SB0 PCA NoteMark Opener"
+codeunit 53747 "LT SB0 PCA NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3170,8 +4949,478 @@ codeunit 53729 "LT SB0 PCA NoteMark Opener"
     end;
 }
 
+// The sorted page with Page, Control and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and EntryNo controls.
+page 53748 "LT SB0 PCA StatusEntry Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+        SuggestVisible: Boolean;
+}
+
+codeunit 53749 "LT SB0 PCA StatusEntry Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PCA StatusEntry Lines", Line);
+    end;
+}
+
+// The sorted page with Page, Control and Action property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the EntryNo and Kind controls.
+page 53750 "LT SB0 PCA EntryKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+        SuggestVisible: Boolean;
+}
+
+codeunit 53751 "LT SB0 PCA EntryKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PCA EntryKind Lines", Line);
+    end;
+}
+
 // The sorted page with Page, Control and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53730 "LT SB0 PCF NameNote Lines"
+page 53752 "LT SB0 PCF NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -3359,7 +5608,7 @@ page 53730 "LT SB0 PCF NameNote Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 53731 "LT SB0 PCF NameNote Opener"
+codeunit 53753 "LT SB0 PCF NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3371,7 +5620,7 @@ codeunit 53731 "LT SB0 PCF NameNote Opener"
 }
 
 // The sorted page with Page, Control and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53732 "LT SB0 PCF NoteMark Lines"
+page 53754 "LT SB0 PCF NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -3559,7 +5808,7 @@ page 53732 "LT SB0 PCF NoteMark Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 53733 "LT SB0 PCF NoteMark Opener"
+codeunit 53755 "LT SB0 PCF NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3570,8 +5819,408 @@ codeunit 53733 "LT SB0 PCF NoteMark Opener"
     end;
 }
 
+// The sorted page with Page, Control and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and EntryNo controls.
+page 53756 "LT SB0 PCF StatusEntry Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 53757 "LT SB0 PCF StatusEntry Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PCF StatusEntry Lines", Line);
+    end;
+}
+
+// The sorted page with Page, Control and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the EntryNo and Kind controls.
+page 53758 "LT SB0 PCF EntryKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 53759 "LT SB0 PCF EntryKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PCF EntryKind Lines", Line);
+    end;
+}
+
 // The sorted page with Page, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53734 "LT SB0 PAF NameNote Lines"
+page 53760 "LT SB0 PAF NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -3753,7 +6402,7 @@ page 53734 "LT SB0 PAF NameNote Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53735 "LT SB0 PAF NameNote Opener"
+codeunit 53761 "LT SB0 PAF NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3765,7 +6414,7 @@ codeunit 53735 "LT SB0 PAF NameNote Opener"
 }
 
 // The sorted page with Page, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53736 "LT SB0 PAF NoteMark Lines"
+page 53762 "LT SB0 PAF NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -3947,7 +6596,7 @@ page 53736 "LT SB0 PAF NoteMark Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53737 "LT SB0 PAF NoteMark Opener"
+codeunit 53763 "LT SB0 PAF NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -3958,8 +6607,202 @@ codeunit 53737 "LT SB0 PAF NoteMark Opener"
     end;
 }
 
+// The sorted page with Page, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and Kind controls.
+page 53764 "LT SB0 PAF StatusKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        SuggestVisible: Boolean;
+}
+
+codeunit 53765 "LT SB0 PAF StatusKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PAF StatusKind Lines", Line);
+    end;
+}
+
 // The sorted page with Control, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53738 "LT SB0 CAF NameNote Lines"
+page 53766 "LT SB0 CAF NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -4181,7 +7024,7 @@ page 53738 "LT SB0 CAF NameNote Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53739 "LT SB0 CAF NameNote Opener"
+codeunit 53767 "LT SB0 CAF NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4193,7 +7036,7 @@ codeunit 53739 "LT SB0 CAF NameNote Opener"
 }
 
 // The sorted page with Control, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53740 "LT SB0 CAF NoteMark Lines"
+page 53768 "LT SB0 CAF NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -4415,7 +7258,7 @@ page 53740 "LT SB0 CAF NoteMark Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53741 "LT SB0 CAF NoteMark Opener"
+codeunit 53769 "LT SB0 CAF NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4426,8 +7269,476 @@ codeunit 53741 "LT SB0 CAF NoteMark Opener"
     end;
 }
 
+// The sorted page with Control, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and EntryNo controls.
+page 53770 "LT SB0 CAF StatusEntry Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+        SuggestVisible: Boolean;
+}
+
+codeunit 53771 "LT SB0 CAF StatusEntry Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 CAF StatusEntry Lines", Line);
+    end;
+}
+
+// The sorted page with Control, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the EntryNo and Kind controls.
+page 53772 "LT SB0 CAF EntryKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+        SuggestVisible: Boolean;
+}
+
+codeunit 53773 "LT SB0 CAF EntryKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 CAF EntryKind Lines", Line);
+    end;
+}
+
 // The sorted page with Page property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53742 "LT SB0 P NameNote Lines"
+page 53774 "LT SB0 P NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -4564,7 +7875,7 @@ page 53742 "LT SB0 P NameNote Lines"
         Kind: Text;
 }
 
-codeunit 53743 "LT SB0 P NameNote Opener"
+codeunit 53775 "LT SB0 P NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4576,7 +7887,7 @@ codeunit 53743 "LT SB0 P NameNote Opener"
 }
 
 // The sorted page with Page property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53744 "LT SB0 P NoteMark Lines"
+page 53776 "LT SB0 P NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -4713,7 +8024,7 @@ page 53744 "LT SB0 P NoteMark Lines"
         Kind: Text;
 }
 
-codeunit 53745 "LT SB0 P NoteMark Opener"
+codeunit 53777 "LT SB0 P NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4724,8 +8035,157 @@ codeunit 53745 "LT SB0 P NoteMark Opener"
     end;
 }
 
+// The sorted page with Page property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and Kind controls.
+page 53778 "LT SB0 P StatusKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 53779 "LT SB0 P StatusKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 P StatusKind Lines", Line);
+    end;
+}
+
 // The sorted page with Control property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53746 "LT SB0 C NameNote Lines"
+page 53780 "LT SB0 C NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -4904,7 +8364,7 @@ page 53746 "LT SB0 C NameNote Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 53747 "LT SB0 C NameNote Opener"
+codeunit 53781 "LT SB0 C NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -4916,7 +8376,7 @@ codeunit 53747 "LT SB0 C NameNote Opener"
 }
 
 // The sorted page with Control property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53748 "LT SB0 C NoteMark Lines"
+page 53782 "LT SB0 C NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -5095,7 +8555,7 @@ page 53748 "LT SB0 C NoteMark Lines"
         KindHeader: array[2] of Text[30];
 }
 
-codeunit 53749 "LT SB0 C NoteMark Opener"
+codeunit 53783 "LT SB0 C NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5106,8 +8566,390 @@ codeunit 53749 "LT SB0 C NoteMark Opener"
     end;
 }
 
+// The sorted page with Control property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and EntryNo controls.
+page 53784 "LT SB0 C StatusEntry Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 53785 "LT SB0 C StatusEntry Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 C StatusEntry Lines", Line);
+    end;
+}
+
+// The sorted page with Control property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the EntryNo and Kind controls.
+page 53786 "LT SB0 C EntryKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+}
+
+codeunit 53787 "LT SB0 C EntryKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 C EntryKind Lines", Line);
+    end;
+}
+
 // The sorted page with Action property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53750 "LT SB0 A NameNote Lines"
+page 53788 "LT SB0 A NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -5280,7 +9122,7 @@ page 53750 "LT SB0 A NameNote Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53751 "LT SB0 A NameNote Opener"
+codeunit 53789 "LT SB0 A NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5292,7 +9134,7 @@ codeunit 53751 "LT SB0 A NameNote Opener"
 }
 
 // The sorted page with Action property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53752 "LT SB0 A NoteMark Lines"
+page 53790 "LT SB0 A NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -5465,7 +9307,7 @@ page 53752 "LT SB0 A NoteMark Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53753 "LT SB0 A NoteMark Opener"
+codeunit 53791 "LT SB0 A NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5476,8 +9318,193 @@ codeunit 53753 "LT SB0 A NoteMark Opener"
     end;
 }
 
+// The sorted page with Action property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and Kind controls.
+page 53792 "LT SB0 A StatusKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        SuggestVisible: Boolean;
+}
+
+codeunit 53793 "LT SB0 A StatusKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 A StatusKind Lines", Line);
+    end;
+}
+
 // The sorted page with Part property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53754 "LT SB0 F NameNote Lines"
+page 53794 "LT SB0 F NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -5613,7 +9640,7 @@ page 53754 "LT SB0 F NameNote Lines"
         Kind: Text;
 }
 
-codeunit 53755 "LT SB0 F NameNote Opener"
+codeunit 53795 "LT SB0 F NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5625,7 +9652,7 @@ codeunit 53755 "LT SB0 F NameNote Opener"
 }
 
 // The sorted page with Part property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53756 "LT SB0 F NoteMark Lines"
+page 53796 "LT SB0 F NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -5761,7 +9788,7 @@ page 53756 "LT SB0 F NoteMark Lines"
         Kind: Text;
 }
 
-codeunit 53757 "LT SB0 F NoteMark Opener"
+codeunit 53797 "LT SB0 F NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5772,8 +9799,156 @@ codeunit 53757 "LT SB0 F NoteMark Opener"
     end;
 }
 
+// The sorted page with Part property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and Kind controls.
+page 53798 "LT SB0 F StatusKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 53799 "LT SB0 F StatusKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 F StatusKind Lines", Line);
+    end;
+}
+
 // The sorted page with no property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53758 "LT SB0 N NameNote Lines"
+page 53880 "LT SB0 N NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -5905,7 +10080,7 @@ page 53758 "LT SB0 N NameNote Lines"
         Kind: Text;
 }
 
-codeunit 53759 "LT SB0 N NameNote Opener"
+codeunit 53881 "LT SB0 N NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -5917,7 +10092,7 @@ codeunit 53759 "LT SB0 N NameNote Opener"
 }
 
 // The sorted page with no property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53760 "LT SB0 N NoteMark Lines"
+page 53882 "LT SB0 N NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -6049,7 +10224,7 @@ page 53760 "LT SB0 N NoteMark Lines"
         Kind: Text;
 }
 
-codeunit 53761 "LT SB0 N NoteMark Opener"
+codeunit 53883 "LT SB0 N NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6060,8 +10235,152 @@ codeunit 53761 "LT SB0 N NoteMark Opener"
     end;
 }
 
+// The sorted page with no property kind, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and Kind controls.
+page 53884 "LT SB0 N StatusKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT SB0 Plain Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT SB0 Plain Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Plain Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 53885 "LT SB0 N StatusKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 N StatusKind Lines", Line);
+    end;
+}
+
 // The sorted page with Page, Control, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Name and Note controls.
-page 53762 "LT SB0 PCAF NameNote Lines"
+page 53886 "LT SB0 PCAF NameNote Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -6288,7 +10607,7 @@ page 53762 "LT SB0 PCAF NameNote Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53763 "LT SB0 PCAF NameNote Opener"
+codeunit 53887 "LT SB0 PCAF NameNote Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6300,7 +10619,7 @@ codeunit 53763 "LT SB0 PCAF NameNote Opener"
 }
 
 // The sorted page with Page, Control, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Note and Mark controls.
-page 53764 "LT SB0 PCAF NoteMark Lines"
+page 53888 "LT SB0 PCAF NoteMark Lines"
 {
     PageType = List;
     SourceTable = "LT SB0 Line";
@@ -6527,7 +10846,7 @@ page 53764 "LT SB0 PCAF NoteMark Lines"
         SuggestVisible: Boolean;
 }
 
-codeunit 53765 "LT SB0 PCAF NoteMark Opener"
+codeunit 53889 "LT SB0 PCAF NoteMark Opener"
 {
     procedure Open(GroupCode: Code[10])
     var
@@ -6538,7 +10857,485 @@ codeunit 53765 "LT SB0 PCAF NoteMark Opener"
     end;
 }
 
-codeunit 53766 "LT SB0 PC Tests"
+// The sorted page with Page, Control, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the Status and EntryNo controls.
+page 53890 "LT SB0 PCAF StatusEntry Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+        SuggestVisible: Boolean;
+}
+
+codeunit 53891 "LT SB0 PCAF StatusEntry Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PCAF StatusEntry Lines", Line);
+    end;
+}
+
+// The sorted page with Page, Control, Action and Part property kinds, with the pair and a Hint control with Visible = false and Editable = true as literals, between the EntryNo and Kind controls.
+page 53892 "LT SB0 PCAF EntryKind Lines"
+{
+    PageType = List;
+    SourceTable = "LT SB0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                IndentationColumn = 0;
+                Caption = 'Lines';
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Rec."Style Text";
+                    ToolTip = 'Specifies the name.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Note';
+                    ToolTip = 'Specifies the note.';
+                    Visible = NoteVisible;
+                }
+                field(Mark; Rec.Mark)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark';
+                    Visible = (Rec.Status <> 'Hidden');
+                }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    Editable = ValueEditable;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT SB0 Stamper";
+                        Applier: Codeunit "LT SB0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Shown';
+                    Style = Strong;
+                    DrillDown = false;
+                    Lookup = false;
+                }
+                field(Status; Rec.Status)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Status';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '1.0';
+                    ObsoleteReason = 'Kept for older layouts.';
+                }
+                field(EntryNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Entry No.';
+                    BlankZero = true;
+                    Editable = false;
+                }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Hint; Rec.Hint) { ApplicationArea = All; Visible = false; Editable = true; }
+                field(Kind; Kind)
+                {
+                    ApplicationArea = All;
+                    CaptionClass = KindHeader[1];
+                    Editable = false;
+                    ToolTip = 'Specifies the kind.';
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Notes; Notes)
+            {
+                ApplicationArea = All;
+            }
+            part(Info; "LT SB0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+                UpdatePropagation = SubPart;
+            }
+            part(Picture; "LT SB0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT SB0 Usage")
+            {
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(Process)
+            {
+                Caption = 'Process';
+
+                action(MarkLine)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Mark Line';
+                    Image = Approve;
+                    ToolTip = 'Marks the line.';
+                    Visible = NoteVisible;
+
+                    trigger OnAction()
+                    begin
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ClearNote)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Clear Note';
+                    Enabled = NoteVisible;
+                    Image = Delete;
+                    ToolTip = 'Clears the note.';
+
+                    trigger OnAction()
+                    begin
+                        Rec.Note := '';
+                        CurrPage.Update(true);
+                    end;
+                }
+            }
+        }
+        area(Prompting)
+        {
+            action(Suggest)
+            {
+                ApplicationArea = All;
+                Caption = 'Suggest';
+                Image = Sparkle;
+                ToolTip = 'Suggests lines.';
+                Visible = SuggestVisible;
+
+                trigger OnAction()
+                begin
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+                actionref(MarkLine_Promoted; MarkLine) { }
+                actionref(ClearNote_Promoted; ClearNote) { }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+        NoteVisible := true;
+        SuggestVisible := false;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+        ValueEditable := true;
+        KindHeader[1] := 'Kind';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT SB0 Line")
+    var
+        Other: Record "LT SB0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+        NoteVisible: Boolean;
+        ValueEditable: Boolean;
+        KindHeader: array[2] of Text[30];
+        SuggestVisible: Boolean;
+}
+
+codeunit 53893 "LT SB0 PCAF EntryKind Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT SB0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT SB0 PCAF EntryKind Lines", Line);
+    end;
+}
+
+codeunit 53894 "LT SB0 PC Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6566,6 +11363,34 @@ codeunit 53766 "LT SB0 PC Tests"
     procedure NewLine_SortedPageWithPageAndControlPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 PC NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPCStatusEntry')]
+    procedure NewLine_SortedPageWithPageAndControlPropertiesAndTwoLiteralControlsBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PC StatusEntry Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPCEntryKind')]
+    procedure NewLine_SortedPageWithPageAndControlPropertiesAndTwoLiteralControlsBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PC EntryKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -6603,6 +11428,34 @@ codeunit 53766 "LT SB0 PC Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HPCStatusEntry(var Lines: TestPage "LT SB0 PC StatusEntry Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HPCEntryKind(var Lines: TestPage "LT SB0 PC EntryKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -6655,7 +11508,7 @@ codeunit 53766 "LT SB0 PC Tests"
     end;
 }
 
-codeunit 53767 "LT SB0 PA Tests"
+codeunit 53895 "LT SB0 PA Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6683,6 +11536,20 @@ codeunit 53767 "LT SB0 PA Tests"
     procedure NewLine_SortedPageWithPageAndActionPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 PA NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPAStatusKind')]
+    procedure NewLine_SortedPageWithPageAndActionPropertiesAndTwoLiteralControlsBetweenStatusAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PA StatusKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -6720,6 +11587,20 @@ codeunit 53767 "LT SB0 PA Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HPAStatusKind(var Lines: TestPage "LT SB0 PA StatusKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -6772,7 +11653,7 @@ codeunit 53767 "LT SB0 PA Tests"
     end;
 }
 
-codeunit 53768 "LT SB0 PF Tests"
+codeunit 53896 "LT SB0 PF Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6800,6 +11681,20 @@ codeunit 53768 "LT SB0 PF Tests"
     procedure NewLine_SortedPageWithPageAndPartPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 PF NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPFStatusKind')]
+    procedure NewLine_SortedPageWithPageAndPartPropertiesAndTwoLiteralControlsBetweenStatusAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PF StatusKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -6837,6 +11732,20 @@ codeunit 53768 "LT SB0 PF Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HPFStatusKind(var Lines: TestPage "LT SB0 PF StatusKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -6889,7 +11798,7 @@ codeunit 53768 "LT SB0 PF Tests"
     end;
 }
 
-codeunit 53769 "LT SB0 CA Tests"
+codeunit 53897 "LT SB0 CA Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -6917,6 +11826,34 @@ codeunit 53769 "LT SB0 CA Tests"
     procedure NewLine_SortedPageWithControlAndActionPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 CA NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HCAStatusEntry')]
+    procedure NewLine_SortedPageWithControlAndActionPropertiesAndTwoLiteralControlsBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 CA StatusEntry Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HCAEntryKind')]
+    procedure NewLine_SortedPageWithControlAndActionPropertiesAndTwoLiteralControlsBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 CA EntryKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -6954,6 +11891,34 @@ codeunit 53769 "LT SB0 CA Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HCAStatusEntry(var Lines: TestPage "LT SB0 CA StatusEntry Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HCAEntryKind(var Lines: TestPage "LT SB0 CA EntryKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -7006,7 +11971,7 @@ codeunit 53769 "LT SB0 CA Tests"
     end;
 }
 
-codeunit 53770 "LT SB0 CF Tests"
+codeunit 53898 "LT SB0 CF Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7034,6 +11999,34 @@ codeunit 53770 "LT SB0 CF Tests"
     procedure NewLine_SortedPageWithControlAndPartPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 CF NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HCFStatusEntry')]
+    procedure NewLine_SortedPageWithControlAndPartPropertiesAndTwoLiteralControlsBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 CF StatusEntry Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HCFEntryKind')]
+    procedure NewLine_SortedPageWithControlAndPartPropertiesAndTwoLiteralControlsBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 CF EntryKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -7071,6 +12064,34 @@ codeunit 53770 "LT SB0 CF Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HCFStatusEntry(var Lines: TestPage "LT SB0 CF StatusEntry Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HCFEntryKind(var Lines: TestPage "LT SB0 CF EntryKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -7123,7 +12144,7 @@ codeunit 53770 "LT SB0 CF Tests"
     end;
 }
 
-codeunit 53771 "LT SB0 AF Tests"
+codeunit 53899 "LT SB0 AF Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7151,6 +12172,20 @@ codeunit 53771 "LT SB0 AF Tests"
     procedure NewLine_SortedPageWithActionAndPartPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 AF NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HAFStatusKind')]
+    procedure NewLine_SortedPageWithActionAndPartPropertiesAndTwoLiteralControlsBetweenStatusAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 AF StatusKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -7188,6 +12223,20 @@ codeunit 53771 "LT SB0 AF Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HAFStatusKind(var Lines: TestPage "LT SB0 AF StatusKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -7240,7 +12289,7 @@ codeunit 53771 "LT SB0 AF Tests"
     end;
 }
 
-codeunit 53772 "LT SB0 PCA Tests"
+codeunit 53900 "LT SB0 PCA Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7268,6 +12317,34 @@ codeunit 53772 "LT SB0 PCA Tests"
     procedure NewLine_SortedPageWithPageControlAndActionPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 PCA NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPCAStatusEntry')]
+    procedure NewLine_SortedPageWithPageControlAndActionPropertiesAndTwoLiteralControlsBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PCA StatusEntry Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPCAEntryKind')]
+    procedure NewLine_SortedPageWithPageControlAndActionPropertiesAndTwoLiteralControlsBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PCA EntryKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -7305,6 +12382,34 @@ codeunit 53772 "LT SB0 PCA Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HPCAStatusEntry(var Lines: TestPage "LT SB0 PCA StatusEntry Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HPCAEntryKind(var Lines: TestPage "LT SB0 PCA EntryKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -7357,7 +12462,7 @@ codeunit 53772 "LT SB0 PCA Tests"
     end;
 }
 
-codeunit 53773 "LT SB0 PCF Tests"
+codeunit 53901 "LT SB0 PCF Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7385,6 +12490,34 @@ codeunit 53773 "LT SB0 PCF Tests"
     procedure NewLine_SortedPageWithPageControlAndPartPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 PCF NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPCFStatusEntry')]
+    procedure NewLine_SortedPageWithPageControlAndPartPropertiesAndTwoLiteralControlsBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PCF StatusEntry Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPCFEntryKind')]
+    procedure NewLine_SortedPageWithPageControlAndPartPropertiesAndTwoLiteralControlsBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PCF EntryKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -7422,6 +12555,34 @@ codeunit 53773 "LT SB0 PCF Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HPCFStatusEntry(var Lines: TestPage "LT SB0 PCF StatusEntry Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HPCFEntryKind(var Lines: TestPage "LT SB0 PCF EntryKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -7474,7 +12635,7 @@ codeunit 53773 "LT SB0 PCF Tests"
     end;
 }
 
-codeunit 53774 "LT SB0 PAF Tests"
+codeunit 53902 "LT SB0 PAF Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7502,6 +12663,20 @@ codeunit 53774 "LT SB0 PAF Tests"
     procedure NewLine_SortedPageWithPageActionAndPartPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 PAF NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPAFStatusKind')]
+    procedure NewLine_SortedPageWithPageActionAndPartPropertiesAndTwoLiteralControlsBetweenStatusAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PAF StatusKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -7539,6 +12714,20 @@ codeunit 53774 "LT SB0 PAF Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HPAFStatusKind(var Lines: TestPage "LT SB0 PAF StatusKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -7591,7 +12780,7 @@ codeunit 53774 "LT SB0 PAF Tests"
     end;
 }
 
-codeunit 53775 "LT SB0 CAF Tests"
+codeunit 53903 "LT SB0 CAF Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7619,6 +12808,34 @@ codeunit 53775 "LT SB0 CAF Tests"
     procedure NewLine_SortedPageWithControlActionAndPartPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 CAF NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HCAFStatusEntry')]
+    procedure NewLine_SortedPageWithControlActionAndPartPropertiesAndTwoLiteralControlsBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 CAF StatusEntry Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HCAFEntryKind')]
+    procedure NewLine_SortedPageWithControlActionAndPartPropertiesAndTwoLiteralControlsBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 CAF EntryKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -7656,6 +12873,34 @@ codeunit 53775 "LT SB0 CAF Tests"
         Lines.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure HCAFStatusEntry(var Lines: TestPage "LT SB0 CAF StatusEntry Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HCAFEntryKind(var Lines: TestPage "LT SB0 CAF EntryKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
     local procedure Initialize()
     var
         Line: Record "LT SB0 Line";
@@ -7708,7 +12953,7 @@ codeunit 53775 "LT SB0 CAF Tests"
     end;
 }
 
-codeunit 53776 "LT SB0 One Kind Tests"
+codeunit 53904 "LT SB0 One Kind Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -7736,6 +12981,20 @@ codeunit 53776 "LT SB0 One Kind Tests"
     procedure NewLine_SortedPageWithPagePropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 P NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPStatusKind')]
+    procedure NewLine_SortedPageWithPagePropertiesAndTwoLiteralControlsBetweenStatusAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 P StatusKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -7774,6 +13033,34 @@ codeunit 53776 "LT SB0 One Kind Tests"
     end;
 
     [Test]
+    [HandlerFunctions('HCStatusEntry')]
+    procedure NewLine_SortedPageWithControlPropertiesAndTwoLiteralControlsBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 C StatusEntry Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HCEntryKind')]
+    procedure NewLine_SortedPageWithControlPropertiesAndTwoLiteralControlsBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 C EntryKind Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
     [HandlerFunctions('HANameNote')]
     procedure NewLine_SortedPageWithActionPropertiesAndTwoLiteralControlsBetweenNameAndNote_ShowsAndSavesTheRow()
     var
@@ -7792,6 +13079,20 @@ codeunit 53776 "LT SB0 One Kind Tests"
     procedure NewLine_SortedPageWithActionPropertiesAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 A NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HAStatusKind')]
+    procedure NewLine_SortedPageWithActionPropertiesAndTwoLiteralControlsBetweenStatusAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 A StatusKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -7829,6 +13130,20 @@ codeunit 53776 "LT SB0 One Kind Tests"
         Check('stamps', 'Value V;', Stamps());
     end;
 
+    [Test]
+    [HandlerFunctions('HFStatusKind')]
+    procedure NewLine_SortedPageWithPartPropertiesAndTwoLiteralControlsBetweenStatusAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 F StatusKind Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
     [ModalPageHandler]
     procedure HPNameNote(var Lines: TestPage "LT SB0 P NameNote Lines")
     begin
@@ -7845,6 +13160,20 @@ codeunit 53776 "LT SB0 One Kind Tests"
 
     [ModalPageHandler]
     procedure HPNoteMark(var Lines: TestPage "LT SB0 P NoteMark Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HPStatusKind(var Lines: TestPage "LT SB0 P StatusKind Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -7886,6 +13215,34 @@ codeunit 53776 "LT SB0 One Kind Tests"
     end;
 
     [ModalPageHandler]
+    procedure HCStatusEntry(var Lines: TestPage "LT SB0 C StatusEntry Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HCEntryKind(var Lines: TestPage "LT SB0 C EntryKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure HANameNote(var Lines: TestPage "LT SB0 A NameNote Lines")
     begin
         Lines.New();
@@ -7914,6 +13271,20 @@ codeunit 53776 "LT SB0 One Kind Tests"
     end;
 
     [ModalPageHandler]
+    procedure HAStatusKind(var Lines: TestPage "LT SB0 A StatusKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure HFNameNote(var Lines: TestPage "LT SB0 F NameNote Lines")
     begin
         Lines.New();
@@ -7929,6 +13300,20 @@ codeunit 53776 "LT SB0 One Kind Tests"
 
     [ModalPageHandler]
     procedure HFNoteMark(var Lines: TestPage "LT SB0 F NoteMark Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HFStatusKind(var Lines: TestPage "LT SB0 F StatusKind Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -7993,7 +13378,7 @@ codeunit 53776 "LT SB0 One Kind Tests"
     end;
 }
 
-codeunit 53777 "LT SB0 No Or Every Tests"
+codeunit 53905 "LT SB0 No Or Every Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -8031,6 +13416,20 @@ codeunit 53777 "LT SB0 No Or Every Tests"
     end;
 
     [Test]
+    [HandlerFunctions('HNStatusKind')]
+    procedure NewLine_SortedPageWithNoPropertyKindAndTwoLiteralControlsBetweenStatusAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 N StatusKind Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
     [HandlerFunctions('HPCAFNameNote')]
     procedure NewLine_SortedPageWithEveryPropertyKindAndTwoLiteralControlsBetweenNameAndNote_ShowsAndSavesTheRow()
     var
@@ -8049,6 +13448,34 @@ codeunit 53777 "LT SB0 No Or Every Tests"
     procedure NewLine_SortedPageWithEveryPropertyKindAndTwoLiteralControlsBetweenNoteAndMark_ShowsAndSavesTheRow()
     var
         Opener: Codeunit "LT SB0 PCAF NoteMark Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPCAFStatusEntry')]
+    procedure NewLine_SortedPageWithEveryPropertyKindAndTwoLiteralControlsBetweenStatusAndEntryNo_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PCAF StatusEntry Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('HPCAFEntryKind')]
+    procedure NewLine_SortedPageWithEveryPropertyKindAndTwoLiteralControlsBetweenEntryNoAndKind_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT SB0 PCAF EntryKind Opener";
     begin
         Initialize();
         Opener.Open('G1');
@@ -8087,6 +13514,20 @@ codeunit 53777 "LT SB0 No Or Every Tests"
     end;
 
     [ModalPageHandler]
+    procedure HNStatusKind(var Lines: TestPage "LT SB0 N StatusKind Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure HPCAFNameNote(var Lines: TestPage "LT SB0 PCAF NameNote Lines")
     begin
         Lines.New();
@@ -8102,6 +13543,34 @@ codeunit 53777 "LT SB0 No Or Every Tests"
 
     [ModalPageHandler]
     procedure HPCAFNoteMark(var Lines: TestPage "LT SB0 PCAF NoteMark Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HPCAFStatusEntry(var Lines: TestPage "LT SB0 PCAF StatusEntry Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure HPCAFEntryKind(var Lines: TestPage "LT SB0 PCAF EntryKind Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
