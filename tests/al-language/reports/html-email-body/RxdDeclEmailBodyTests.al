@@ -15,8 +15,8 @@
 //   - Where the RDLC layout runs (company RDLC row, alone or with the empty-company row, with or without SetTempLayoutSelected('')):
 //     SaveAs returns false with ReportUnsupportedFormat, the body is empty, and GetBody = body.
 //   - Statement form (Report.SaveAs as a statement, four-argument and five-argument with the source record, the form of
-//     Report Selections.DoSaveReportAsHTMLInTempBlob) with the temporary GUID tenant selection, every stored state: expected the
-//     same as the answer-used form (Html body with marker tenant, rgba(1,2,3,1) once; GetBody holds rgb(1, 2, 3) once).
+//     Report Selections.DoSaveReportAsHTMLInTempBlob) with the temporary GUID tenant selection, every stored state: CI legs
+//     BC 27.5, 28.5 and 29.0 give the same as the answer-used form (Html body with marker tenant, rgba(1,2,3,1) once; GetBody holds rgb(1, 2, 3) once).
 // BC versions: 27 - 29
 
 codeunit 80044 "RXD Decl Email Body Tests"
