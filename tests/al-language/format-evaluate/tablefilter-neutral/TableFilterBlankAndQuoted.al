@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enums 76521 and 76522, tables 76523 and 76524, test codeunit 76525.
+// Fixtures used: Probe Observer (69160); own enums 76521, 76522 and 76526, tables 76523, 76524 and 76527, test codeunit 76525.
 // Probe: al-runner issue 9625 (assumptions tablefilter-quoted-blank-kept, tablefilter-decimal-at-least-kept,
 //   tablefilter-quoted-comma-text-kept, tablefilter-caption-class-declared), readings first taken by SShadowS on BC 28.4.
 //   Evaluate(Holder.Flt, '<table>: <condition>') into a TableFilter field, with its return value, and Format of the field.
@@ -139,4 +139,92 @@ codeunit 76525 "TFQ Blank Quoted Tests"
         Observer.Expect('field_table_caption', 'Nominal Price');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure TableFilter_QuotedBlank_NoBlankEnum_Reads()
+    var
+        Observer: Codeunit "Probe Observer";
+        Holder: Record "TFQ Holder";
+        Ok: Boolean;
+    begin
+        // With the result used, on an empty field: the last error after the false.
+        Clear(Holder);
+        ClearLastError();
+        Ok := Evaluate(Holder.Flt, 'TFQ Row: Kind=''''');
+        Observer.Observe('used_ok_flt', Format(Ok) + '|' + Format(Holder.Flt));
+        Observer.ObserveError('used');
+        // With the result used, on a field that holds a filter.
+        Clear(Holder);
+        Ok := Evaluate(Holder.Flt, 'TFQ Row: Code=X');
+        Ok := Evaluate(Holder.Flt, 'TFQ Row: Kind=''''');
+        Observer.Observe('filled_ok_flt', Format(Ok) + '|' + Format(Holder.Flt));
+        Observer.ObserveError('filled');
+        // As a statement, on a field that holds a filter.
+        Clear(Holder);
+        Ok := Evaluate(Holder.Flt, 'TFQ Row: Code=X');
+        asserterror Evaluate(Holder.Flt, 'TFQ Row: Kind=''''');
+        Observer.Observe('statement_flt', Format(Holder.Flt));
+        Observer.ObserveError('statement');
+        // An Enum whose captions differ from its names.
+        Clear(Holder);
+        Ok := Evaluate(Holder.Flt, 'TFQ Cap Row: Kind Cap=''''');
+        Observer.Observe('captions_ok_flt', Format(Ok) + '|' + Format(Holder.Flt));
+        Observer.ObserveError('captions');
+        // In a second condition, on an empty field.
+        Clear(Holder);
+        ClearLastError();
+        Ok := Evaluate(Holder.Flt, 'TFQ Row: Code=X,Kind=''''');
+        Observer.Observe('second_ok_flt', Format(Ok) + '|' + Format(Holder.Flt));
+        Observer.ObserveError('second');
+        Observer.Expect('used_ok_flt', 'No|');
+        Observer.Expect('used|text', 'The value "TFQ Row: Kind=''''" can''t be evaluated into type TableFilter. '''' is not an option. The existing options are: Alpha,Beta');
+        Observer.Expect('used|code', 'Evaluate:InvalidFilterExpression');
+        Observer.Expect('filled_ok_flt', 'No|TFQ Row: Code=X');
+        Observer.Expect('filled|text', 'The value "TFQ Row: Kind=''''" can''t be evaluated into type TableFilter. '''' is not an option. The existing options are: Alpha,Beta');
+        Observer.Expect('filled|code', 'Evaluate:InvalidFilterExpression');
+        Observer.Expect('statement_flt', 'TFQ Row: Code=X');
+        Observer.Expect('statement|text', 'The value "TFQ Row: Kind=''''" can''t be evaluated into type TableFilter. '''' is not an option. The existing options are: Alpha,Beta');
+        Observer.Expect('statement|code', 'Evaluate:InvalidFilterExpression');
+        Observer.Expect('captions_ok_flt', 'No|');
+        Observer.Expect('captions|text', 'The value "TFQ Cap Row: Kind Cap=''''" can''t be evaluated into type TableFilter. '''' is not an option. The existing options are: Alpha Cap,Beta Cap');
+        Observer.Expect('captions|code', 'Evaluate:InvalidFilterExpression');
+        Observer.Expect('second_ok_flt', 'No|');
+        Observer.Expect('second|text', 'The value "TFQ Row: Code=X,Kind=''''" can''t be evaluated into type TableFilter. '''' is not an option. The existing options are: Alpha,Beta');
+        Observer.Expect('second|code', 'Evaluate:InvalidFilterExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableFilter_Decimal_AtLeast_SignAndZero()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('negative_fraction', Ev('Dec Field=>=-4.5'));
+        Observer.Observe('zero_fraction', Ev('Dec Field=>=0.5'));
+        Observer.Observe('negative_zero_fraction', Ev('Dec Field=>=-0.5'));
+        Observer.Expect('negative_fraction', 'Yes|TFQ Row: Dec Field=>=-4.5');
+        Observer.Expect('zero_fraction', 'Yes|TFQ Row: Dec Field=>=0.5');
+        Observer.Expect('negative_zero_fraction', 'Yes|TFQ Row: Dec Field=>=-0.5');
+        Observer.Verify();
+    end;
+}
+
+
+// An Enum without a blank member whose captions differ from its names (TableFilter_QuotedBlank_NoBlankEnum_Reads).
+enum 76526 "TFQ Kind Cap"
+{
+    Extensible = false;
+    value(0; Alpha) { Caption = 'Alpha Cap'; }
+    value(4; Beta) { Caption = 'Beta Cap'; }
+}
+
+table 76527 "TFQ Cap Row"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "Code"; Code[20]) { }
+        field(2; "Kind Cap"; Enum "TFQ Kind Cap") { }
+    }
+    keys { key(PK; "Code") { Clustered = true; } }
 }
