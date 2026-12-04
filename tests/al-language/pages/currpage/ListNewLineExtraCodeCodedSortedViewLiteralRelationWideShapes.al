@@ -15977,6 +15977,7 @@ codeunit 57782 "LT UF0 Plain Opener QC"
     end;
 }
 
+// The first test codeunit of the changes to the LT UF0 Lines page; the second, LT UF0 Tests B, is at the end of the file.
 codeunit 57783 "LT UF0 Tests"
 {
     Subtype = Test;
