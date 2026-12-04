@@ -14,6 +14,12 @@
 //   extension field.
 //   Measured on local BC 27.5, 28.5 and 29.0 service tiers (Linux, W1) on 2026-12-04 with a standalone app holding these
 //   objects: every field reads loaded in every test, on every version.
+//   SetTable_* (review round 5 of al-runner pull request 10289): whose SetLoadFields list a Record has after
+//   RecordRef.GetTable, a change of the RecordRef's list (untouched, SetLoadFields(0), SetLoadFields(2)) and
+//   RecordRef.SetTable, read by a later Get with and without an earlier full Get of the row through another variable; and
+//   a RecordRef opened on the table (no list, or SetLoadFields(7)) set into a Record with its own list. Measured the same
+//   way on 2026-12-04 on 27.5, 28.5 and 29.0, the same readings on each: the Record takes the RecordRef's list (none
+//   included); after the earlier full Get every field reads loaded.
 // BC versions: 27.5, 28.5, 29.0
 
 table 96488 "RCL Item"
@@ -398,6 +404,308 @@ codeunit 96492 "RCL Row Cache Tests"
         Std.Get('RCLS2');
         Observer.Observe('loaded', LoadedStd(Std));
         Observer.Expect('loaded', 'Code=Yes Description=Yes StdExt=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_AfterFullGet_ItemNet_RecRefUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS1');
+        Full.Get('RCS1');
+        Item.SetLoadFields(Net);
+        RecRef.GetTable(Item);
+        RecRef.SetTable(Item);
+        Item.Get('RCS1');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=Yes Pic=Yes Img=Yes Imgs=Yes Net=Yes DF=Yes ExtF=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_AfterFullGet_ItemNet_RecRefClear()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS2');
+        Full.Get('RCS2');
+        Item.SetLoadFields(Net);
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(0);
+        RecRef.SetTable(Item);
+        Item.Get('RCS2');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=Yes Pic=Yes Img=Yes Imgs=Yes Net=Yes DF=Yes ExtF=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_AfterFullGet_ItemNet_RecRefKind()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS3');
+        Full.Get('RCS3');
+        Item.SetLoadFields(Net);
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(2);
+        RecRef.SetTable(Item);
+        Item.Get('RCS3');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=Yes Pic=Yes Img=Yes Imgs=Yes Net=Yes DF=Yes ExtF=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_AfterFullGet_ItemAmount_RecRefUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS4');
+        Full.Get('RCS4');
+        Item.SetLoadFields(Amount);
+        RecRef.GetTable(Item);
+        RecRef.SetTable(Item);
+        Item.Get('RCS4');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=Yes Pic=Yes Img=Yes Imgs=Yes Net=Yes DF=Yes ExtF=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_AfterFullGet_ItemAmount_RecRefClear()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS5');
+        Full.Get('RCS5');
+        Item.SetLoadFields(Amount);
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(0);
+        RecRef.SetTable(Item);
+        Item.Get('RCS5');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=Yes Pic=Yes Img=Yes Imgs=Yes Net=Yes DF=Yes ExtF=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_AfterFullGet_ItemAmount_RecRefKind()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS6');
+        Full.Get('RCS6');
+        Item.SetLoadFields(Amount);
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(2);
+        RecRef.SetTable(Item);
+        Item.Get('RCS6');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=Yes Pic=Yes Img=Yes Imgs=Yes Net=Yes DF=Yes ExtF=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_AfterFullGet_ItemNone_RecRefKind()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS7');
+        Full.Get('RCS7');
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(2);
+        RecRef.SetTable(Item);
+        Item.Get('RCS7');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=Yes Pic=Yes Img=Yes Imgs=Yes Net=Yes DF=Yes ExtF=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemNet_RecRefUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS8');
+        Item.SetLoadFields(Net);
+        RecRef.GetTable(Item);
+        RecRef.SetTable(Item);
+        Item.Get('RCS8');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=No Amount=No Pic=Yes Img=No Imgs=No Net=Yes DF=Yes ExtF=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemNet_RecRefClear()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS9');
+        Item.SetLoadFields(Net);
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(0);
+        RecRef.SetTable(Item);
+        Item.Get('RCS9');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=No Amount=No Pic=Yes Img=No Imgs=No Net=Yes DF=Yes ExtF=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemNet_RecRefKind()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS10');
+        Item.SetLoadFields(Net);
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(2);
+        RecRef.SetTable(Item);
+        Item.Get('RCS10');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=No Pic=Yes Img=No Imgs=No Net=Yes DF=Yes ExtF=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemAmount_RecRefUntouched()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS11');
+        Item.SetLoadFields(Amount);
+        RecRef.GetTable(Item);
+        RecRef.SetTable(Item);
+        Item.Get('RCS11');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=No Amount=Yes Pic=Yes Img=No Imgs=No Net=Yes DF=Yes ExtF=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemAmount_RecRefClear()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS12');
+        Item.SetLoadFields(Amount);
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(0);
+        RecRef.SetTable(Item);
+        Item.Get('RCS12');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=No Amount=No Pic=Yes Img=No Imgs=No Net=Yes DF=Yes ExtF=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemAmount_RecRefKind()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS13');
+        Item.SetLoadFields(Amount);
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(2);
+        RecRef.SetTable(Item);
+        Item.Get('RCS13');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=No Pic=Yes Img=No Imgs=No Net=Yes DF=Yes ExtF=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemNone_RecRefKind()
+    var
+        Observer: Codeunit "Probe Observer";
+        Full: Record "RCL Item";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS14');
+        RecRef.GetTable(Item);
+        RecRef.SetLoadFields(2);
+        RecRef.SetTable(Item);
+        Item.Get('RCS14');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=No Pic=Yes Img=No Imgs=No Net=Yes DF=Yes ExtF=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemAmount_RecRefOpenedNoList()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS15');
+        Item.SetLoadFields(Amount);
+        RecRef.Open(Database::"RCL Item");
+        RecRef.SetTable(Item);
+        Item.Get('RCS15');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=Yes Amount=Yes Pic=Yes Img=Yes Imgs=Yes Net=Yes DF=Yes ExtF=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetTable_NoFullGet_ItemAmount_RecRefOpenedNet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Item: Record "RCL Item";
+        RecRef: RecordRef;
+    begin
+        Seed('RCS16');
+        Item.SetLoadFields(Amount);
+        RecRef.Open(Database::"RCL Item");
+        RecRef.SetLoadFields(7);
+        RecRef.SetTable(Item);
+        Item.Get('RCS16');
+        Observer.Observe('loaded', Loaded(Item));
+        Observer.Expect('loaded', 'No=Yes Kind=No Amount=No Pic=Yes Img=No Imgs=No Net=Yes DF=Yes ExtF=No');
         Observer.Verify();
     end;
 }
