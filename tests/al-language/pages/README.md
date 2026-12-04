@@ -29,7 +29,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `link-filter/`: SubPageLink and RunPageLink filter values (2 AL files).
 - `link-quoted-member/`: page links that name a member in quotes (1 AL file).
 - `list-key-navigation/`: moving through a list page on a key (2 AL files).
-- `list-order/`: row order of list pages (5 AL files).
+- `list-order/`: row order of list pages (6 AL files).
 - `list-refill-key-order/`: refilling a list on its key and order (1 AL file).
 - `long-list-open/`: opening and moving in long lists (5 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
