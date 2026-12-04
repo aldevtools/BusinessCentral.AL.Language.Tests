@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Self-test for compare-results.py, the nightly comparison (CONTRIBUTING.md, "Nightly full run"): which codeunits a
+"""Self-test for compare-results.py, the nightly comparison (CONTRIBUTING.md, "Scheduled full runs"): which codeunits a
 master run at the nightly's commit would have reused from the base run, the key-by-key comparison of those codeunits,
 the choice of the base run, and the comparison fields it writes into the nightly's results manifest. Also checks that
-ci.yml runs the nightly in the same workflow as the push runs and has the job "Nightly comparison"."""
+ci.yml runs master on its schedule (four times a day, no push runs) and has the job "Nightly comparison"."""
 import importlib.util
 import json
 import os
@@ -253,8 +253,9 @@ def main():
               err and 'junit-al-language.xml' in err, err)
 
     # ---- the base run ----
-    def run(id_, sha, attempt=1, conclusion='success'):
-        return {'id': id_, 'head_sha': sha, 'run_attempt': attempt, 'status': 'completed', 'conclusion': conclusion}
+    def run(id_, sha, attempt=1, conclusion='success', event='schedule'):
+        return {'id': id_, 'head_sha': sha, 'run_attempt': attempt, 'status': 'completed', 'conclusion': conclusion,
+                'event': event, 'created_at': '2026-11-%02dT01:30:00Z' % (id_ - 180)}
 
     runs = [run(205, 'later'), run(204, 'nomanifest'), run(203, 'rerun', attempt=2), run(202, 'good'), run(201, 'old')]
     mans = {204: None, 203: dict(manifest(203, 'rerun', {}), run_attempt=1), 202: manifest(202, 'good', {}),
@@ -329,10 +330,18 @@ def main():
             selected.append((base, head))
             return dict(SUBSET, apps={'tests/al-language': {'codeunits': [{'id': 50009, 'sentinel': True}]}})
 
+        listed = []
+
         def gh_json(*args):
-            check('nightly: lists the green master push runs of ci.yml',
-                  'actions/workflows/ci.yml/runs?branch=master&event=push&status=success' in args[1], args)
-            return {'workflow_runs': [run(205, 'later'), run(202, 'good')]}
+            check('nightly: lists the green master runs of ci.yml',
+                  'actions/workflows/ci.yml/runs?branch=master&event=' in args[1] and '&status=success' in args[1], args)
+            event = args[1].split('&event=')[1].split('&')[0]
+            listed.append(event)
+            # master stopped running on push on 2026-12-02: the base may be a scheduled run or an older push run
+            # a full run by hand on master (workflow_dispatch without inputs, owner 2026-12-02) is a base too
+            return {'workflow_runs': {'schedule': [run(205, 'later'), run(202, 'good')],
+                                      'workflow_dispatch': [],
+                                      'push': [run(201, 'old', event='push')]}[event]}
 
         out = os.path.join(d, 'out.json')
         a = cr.argparse.Namespace(repo='o/r', head='head', manifest_dir=os.path.join(d, 'manifest'),
@@ -344,6 +353,8 @@ def main():
         cr.nightly(cr.argparse.Namespace(**dict(vars(a), github=True)), gh_json=gh_json, download=download,
                    is_ancestor=lambda x, y: x != 'later', select=select, gone_rule=never_gone)
         written = json.load(open(out))
+        check('nightly: lists the scheduled, the by-hand and the push runs',
+              sorted(listed) == ['push', 'schedule', 'workflow_dispatch'], listed)
         check('nightly: --github writes the answer to GITHUB_OUTPUT', open(gh_out).read() == 'answer=differs\n',
               open(gh_out).read())
         e = written['versions']['27.5']
@@ -410,13 +421,14 @@ def main():
     # ---- the real ci.yml ----
     ci = (HERE.parent / 'workflows' / 'ci.yml').read_text()
     on = re.search(r'^on:\n((?:  .*\n|\n)*)', ci, re.M).group(1)
-    check('real ci.yml: the nightly is a schedule of the same workflow as the push runs',
-          re.search(r"^  schedule:\n    - cron: '[^']+'", on, re.M) is not None and re.search(r'^  push:', on, re.M))
+    check('real ci.yml: master runs on the schedule, four times a day, and not on push (owner, 2026-12-02)',
+          re.search(r"^  schedule:\n    - cron: '30 1,7,13,19 \* \* \*'", on, re.M) is not None
+          and re.search(r'^  push:', on, re.M) is None)
     job = re.search(r'^  nightly-comparison:\n((?:    .*\n|\n)*)', ci, re.M)
     body = job.group(1) if job else ''
     check('real ci.yml: the job "Nightly comparison" runs on the schedule after the manifest job',
           re.search(r'^    name: Nightly comparison$', body, re.M) and re.search(r'^    needs: \[.*\bmanifest\b.*\]', body, re.M)
-          and re.search(r"^    if: .*github\.event_name == 'schedule'", body, re.M), body[:300])
+          and re.search(r"^    if: .*full_master", body, re.M), body[:300])
     check('real ci.yml: it runs compare-results.py and replaces the manifest artifact',
           'compare-results.py nightly' in body and 'name: results-manifest' in body and 'overwrite: true' in body)
     final = re.search(r'- name: Comparison result\n((?:        .*\n|\n)*)', body)
@@ -425,9 +437,39 @@ def main():
           and re.search(r'if \[ "\$ANSWER" != identical \]', final.group(1)), final and final.group(1))
     m = re.search(r'^  manifest:\n((?:    .*\n|\n)*)', ci, re.M)
     cond = m and re.search(r'^    if: (.*)$', m.group(1), re.M)
-    check('real ci.yml: the manifest job runs for push and schedule runs',
-          cond and "github.event_name == 'push'" in cond.group(1) and "github.event_name == 'schedule'" in cond.group(1),
-          cond and cond.group(1))
+    check('real ci.yml: the manifest job runs for full master runs',
+          cond and "full_master" in cond.group(1), cond and cond.group(1))
+    prep = re.search(r'^  prepare:\n((?:    .*\n|\n)*)', ci, re.M)
+    prep = prep.group(1) if prep else ''
+    set_at = prep.find('- id: set')
+    step = re.search(r'- name: Cancel when a green full master run already tested this commit and these builds\n'
+                     r'((?:        .*\n|\n)*)', prep)
+    step = step.group(1) if step else ''
+    check('real ci.yml: a scheduled run cancels itself in prepare, after the builds are resolved (id: set)',
+          re.search(r'^      actions: write$', prep, re.M) and "if: github.event_name == 'schedule'" in step
+          and 'gh run cancel "$GITHUB_RUN_ID"' in step and 0 <= set_at < prep.index('gh run cancel'), prep[:300])
+    check('real ci.yml: the self-cancel compares the BC builds and the attempt (provenance.py tested-by)',
+          'provenance.py tested-by' in step and 'steps.set.outputs.matrix' in step, step[:300])
+    check('real ci.yml: a failed gh run cancel runs the tests (exit 0), never a red run',
+          re.search(r'gh run cancel "\$GITHUB_RUN_ID" -R "\$GITHUB_REPOSITORY" \\?\s*\|\| \{[^}]*exit 0; \}', step), step)
+    # A full master run: every scheduled run, and a dispatch on master without inputs (owner, 2026-12-02, "Cron plus a
+    # run per bump"). The same condition keys the concurrency group and the prepare output full_master.
+    conc = re.search(r'^concurrency:\n((?:  .*\n)*)', ci, re.M)
+    conc = conc.group(1) if conc else ''
+    out = re.search(r'^      full_master: \$\{\{ (.*) \}\}$', prep, re.M)
+    cond_full = out and out.group(1)
+    check('real ci.yml: prepare has the output full_master: schedule, or a dispatch on master without inputs',
+          cond_full and "github.event_name == 'schedule'" in cond_full and "github.ref == 'refs/heads/master'" in cond_full
+          and all("inputs.%s == ''" % i in cond_full for i in ('bc_version', 'select_base', 'select_codeunits')),
+          cond_full)
+    check('real ci.yml: full master runs share one concurrency group that never cancels a running run',
+          cond_full and ('(%s)' % cond_full) in conc and "'full-master'" in conc
+          and re.search(r"^  cancel-in-progress: \$\{\{ !\(", conc, re.M) and conc.count(cond_full) == 2, conc)
+    for name in ('manifest', 'nightly-comparison'):
+        j = re.search(r'^  %s:\n((?:    .*\n|\n)*)' % name, ci, re.M)
+        check('real ci.yml: the job %s runs on every full master run' % name,
+              j and re.search(r"^    if: \$\{\{ needs\.prepare\.outputs\.full_master == 'true' && success\(\) \}\}$",
+                              j.group(1), re.M), j and j.group(1)[:200])
 
     if FAILED:
         raise SystemExit('%d check(s) failed: %s' % (len(FAILED), FAILED))

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="da-DK" original="AL Language Coverage Tests">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 1451235535 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TC Row Cap</source>
+          <target>TC Række</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 1726892861 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TC Key Cap</source>
+          <target>Nøgle</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field K - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 4085362997 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoCap</source>
+          <target>UdenTekst</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field NoCap - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 3698291261 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Opt</source>
+          <target>Valgfelt</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field Opt - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 3698291261 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Draft Cap,Posted Cap</source>
+          <target>Kladde,Bogført</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field Opt - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Table 1451235535 - Field 478283073 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>St</source>
+          <target>Opregning</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT DK Row - Field St - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1128883182 - NamedType 982998817" maxwidth="6" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ov</source>
+          <target>Mnopqrs</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT DK Labels - NamedType CutByOneLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1128883182 - NamedType 1117537996" maxwidth="3" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Abc</source>
+          <target>Abcdef</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT DK Labels - NamedType CutLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1128883182 - NamedType 4266826211" maxwidth="6" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Ed</source>
+          <target>Stuvwx</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT DK Labels - NamedType ExactLbl</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 1128883182 - NamedType 461926420" maxwidth="10" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Short</source>
+          <target>Kort</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT DK Labels - NamedType ShortLbl</note>
+        </trans-unit>
+        <trans-unit id="Enum 1067166721 - EnumValue 3116416530 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>High Cap</source>
+          <target>Høj</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT DK Kind - EnumValue High - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 1067166721 - EnumValue 3592530208 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Low Cap</source>
+          <target>Lav</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT DK Kind - EnumValue Low - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
