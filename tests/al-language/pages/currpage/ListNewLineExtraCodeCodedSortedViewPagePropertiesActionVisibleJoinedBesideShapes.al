@@ -23,12 +23,12 @@
 //   visible readings, (2) the array element cells (:2522, :2536) and the cuegroup cell (:2550) with ClearNote's reading
 //   Yes, (3) and (5) the array element cells (:2522, :2536), (4) the cuegroup cells (:2550, :2564), (6) the procedure
 //   cells (:2578, :2592), (7) the no-row relation cells (:3408, :3533). Measured in three runs on a local BC 29.1
-//   OnPrem w1 container (29.1.57326.57497).
-// Not measured: these facts on the LT NW4 Three And and Three Or pages (:2036, :2275 there); two of these facts at
-//   once; an action invoked; MarkLine's Visible() on the page of (1), and ClearNote's Visible() on the other pages; a
-//   background task that fails, so that the error trigger of (3) runs; other array lengths, element types and element
-//   counts; other cuegroup layouts (two cuegroups with a Caption each, a cuegroup field outside a cuegroup); other
-//   FactBox triggers; other relation cells beside a captioned ClearNote.
+//   OnPrem w1 container (29.1.57326.57497); CI on BC 27.5, 28.5 and 29.0 gives the same values.
+// Not measured: the true joined forms (pull request 1936); these facts on the LT NW4 Three And and Three Or pages
+//   (:2036, :2275 there); two of these facts at once; an action invoked; MarkLine's Visible() on the page of (1), and
+//   ClearNote's Visible() on the other pages; a background task that fails, so that the error trigger of (3) runs;
+//   other array lengths, element types and element counts; other cuegroup layouts (two cuegroups with a Caption each, a
+//   cuegroup field outside a cuegroup); other FactBox triggers; other relation cells beside a captioned ClearNote.
 // BC versions: 27, 28, 29
 
 // The LT NW4 Cue And page of
