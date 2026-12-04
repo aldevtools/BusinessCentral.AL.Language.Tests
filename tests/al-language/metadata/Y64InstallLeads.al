@@ -92,4 +92,96 @@ codeunit 93333 "LT Y64 Install Leads"
         Observer.Expect('rows now', '0|0');
         Observer.Verify();
     end;
+
+    // al-runner issue 9953: the AllObjWithCaption TableData rows of other table kinds as install codeunit 93329 described them (SeeDescribe in
+    // CmInstallObjects.al, text of Render.Describe in tests/al-language-xapp-a/Y79XaObjects.al), against the same Describe in this test session.
+    local procedure DescribeTargets(var Codes: List of [Text]; var Ids: List of [Integer]; var Owners: List of [Text])
+    begin
+        Codes.Add('DESCRIBE TEMPORARY');
+        Ids.Add(Database::"ALT Temp Only");
+        Owners.Add('');
+        Codes.Add('DESCRIBE CRM');
+        Ids.Add(Database::"ALT CRM Entity");
+        Owners.Add('');
+        Codes.Add('DESCRIBE CDS');
+        Ids.Add(Database::"LT U Cds Option");
+        Owners.Add('');
+        Codes.Add('DESCRIBE BASE CDS');
+        Ids.Add(5341);
+        Owners.Add('');
+        Codes.Add('DESCRIBE INTEGER');
+        Ids.Add(Database::Integer);
+        Owners.Add('');
+        Codes.Add('DESCRIBE ALLOBJ');
+        Ids.Add(Database::AllObj);
+        Owners.Add('');
+        Codes.Add('DESCRIBE DATE');
+        Ids.Add(Database::Date);
+        Owners.Add('');
+        Codes.Add('DESCRIBE FIELD');
+        Ids.Add(Database::Field);
+        Owners.Add('');
+        Codes.Add('DESCRIBE XAPP A');
+        Ids.Add(61370);
+        Owners.Add('cd6a4292-f27b-4af9-89bc-15a5956f5c71');
+        Codes.Add('DESCRIBE SYSTEM APP');
+        Ids.Add(3901);
+        Owners.Add('63ca2fa4-4f03-4f2b-a480-172fef340d3f');
+    end;
+
+    local procedure SessionDescribe(TableId: Integer; Owner: Text): Text
+    var
+        Render: Codeunit "LT Y79 XA Render";
+        Info: ModuleInfo;
+        AppId: Guid;
+    begin
+        if Owner = '' then
+            NavApp.GetCurrentModuleInfo(Info)
+        else begin
+            Evaluate(AppId, Owner);
+            if NavApp.GetModuleInfo(AppId, Info) then;
+        end;
+        exit(Render.Describe(TableId, Info));
+    end;
+
+    // One line per target: 'same' when the install text equals the test session's text, else both texts.
+    local procedure CompareDescribe(Co: Text): Text
+    var
+        Codes: List of [Text];
+        Ids: List of [Integer];
+        Owners: List of [Text];
+        I: Integer;
+        Installed: Text;
+        SessionText: Text;
+        Result: Text;
+    begin
+        DescribeTargets(Codes, Ids, Owners);
+        for I := 1 to Codes.Count() do begin
+            Installed := Seen(CopyStr(Co, 1, 30), CopyStr(Codes.Get(I), 1, 30));
+            SessionText := SessionDescribe(Ids.Get(I), Owners.Get(I));
+            if Installed = SessionText then
+                Result += Codes.Get(I) + '=same;'
+            else
+                Result += Codes.Get(I) + '=install[' + Installed + '] session[' + SessionText + '];';
+        end;
+        exit(Result);
+    end;
+
+    [Test]
+    procedure Y64_Install_AllObjTableDataKinds_PerCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('install vs session', CompareDescribe(CompanyName()));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Y64_Install_AllObjTableDataKinds_PerDatabase()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('install vs session', CompareDescribe('<db>'));
+        Observer.Finish();
+    end;
 }

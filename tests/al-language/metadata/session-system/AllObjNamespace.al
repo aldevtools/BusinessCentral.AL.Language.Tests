@@ -304,4 +304,71 @@ codeunit 73193 "LT P163 AllObj Namespace"
         Observer.Expect('platform table Company', 'cap name=Company caption=Company subtype=[Normal] ns=[System.Environment] pkg=other rt=null rt=pkg:No app=null |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
         Observer.Verify();
     end;
+
+    // al-runner issue 9953: the same four columns (App Package ID, App Runtime Package ID, App ID, AL Namespace) of the AllObjWithCaption TableData row for
+    // the table kinds Y79_AllObjWithCaption_TableDataRow_AppColumns leaves out: TableType = Temporary, CRM and CDS tables of this app and a CDS table of
+    // Base Application (5341 CRM Account).
+    [Test]
+    procedure Y79_AllObjWithCaption_TableDataRow_AppColumns_TableTypes()
+    var
+        Observer: Codeunit "Probe Observer";
+        Render: Codeunit "LT Y79 XA Render";
+        Info: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(Info);
+        Observer.Observe('TableType Temporary table of this app', Render.Describe(Database::"ALT Temp Only", Info));
+        Observer.Observe('TableType CRM table of this app', Render.Describe(Database::"ALT CRM Entity", Info));
+        Observer.Observe('TableType CDS table of this app', Render.Describe(Database::"LT U Cds Option", Info));
+        Observer.Observe('TableType CDS table of Base Application', Render.Describe(5341, Info));
+        Observer.Finish();
+    end;
+
+    // al-runner issue 9953: the virtual platform tables Integer, AllObj, Date and Field.
+    [Test]
+    procedure Y79_AllObjWithCaption_TableDataRow_AppColumns_Virtual()
+    var
+        Observer: Codeunit "Probe Observer";
+        Render: Codeunit "LT Y79 XA Render";
+        Info: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(Info);
+        Observer.Observe('virtual table Integer', Render.Describe(Database::Integer, Info));
+        Observer.Observe('virtual table AllObj', Render.Describe(Database::AllObj, Info));
+        Observer.Observe('virtual table Date', Render.Describe(Database::Date, Info));
+        Observer.Observe('virtual table Field', Render.Describe(Database::Field, Info));
+        Observer.Finish();
+    end;
+
+    // al-runner issue 9953: a Normal table of a dependency other than Base Application: table 61370 of cross-app fixture A (AL Language XApp A),
+    // described once with that app as "own" and once with this app as "own".
+    [Test]
+    procedure Y79_AllObjWithCaption_TableDataRow_AppColumns_XappA()
+    var
+        Observer: Codeunit "Probe Observer";
+        Render: Codeunit "LT Y79 XA Render";
+        Info: ModuleInfo;
+        XappA: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(Info);
+        Observer.Observe('found XApp A', Format(NavApp.GetModuleInfo('cd6a4292-f27b-4af9-89bc-15a5956f5c71', XappA)));
+        Observer.Observe('XApp A table, own = XApp A', Render.Describe(61370, XappA));
+        Observer.Observe('XApp A table, own = this app', Render.Describe(61370, Info));
+        Observer.Finish();
+    end;
+
+    // al-runner issue 9953: the same for a Microsoft dependency other than Base Application: table 3901 Retention Policy Setup of System Application.
+    [Test]
+    procedure Y79_AllObjWithCaption_TableDataRow_AppColumns_SystemApp()
+    var
+        Observer: Codeunit "Probe Observer";
+        Render: Codeunit "LT Y79 XA Render";
+        Info: ModuleInfo;
+        SystemApp: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(Info);
+        Observer.Observe('found System Application', Format(NavApp.GetModuleInfo('63ca2fa4-4f03-4f2b-a480-172fef340d3f', SystemApp)));
+        Observer.Observe('System Application table, own = System Application', Render.Describe(3901, SystemApp));
+        Observer.Observe('System Application table, own = this app', Render.Describe(3901, Info));
+        Observer.Finish();
+    end;
 }
