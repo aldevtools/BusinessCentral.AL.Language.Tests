@@ -16,6 +16,9 @@
 //    The unresolvable name gives code HttpRequest:Socket with "There was an error while executing the HTTP request. Make sure you are
 //    connecting to a valid endpoint."; the Boolean not used raises the same.
 //  - GetLastErrorText(true) equals GetLastErrorText() in every cell.
+// Seen, not asserted: the Allow Always / Block Always answer is kept in the database. Without AutoRollback, after a passing Allow Always
+//   test the later tests of the same codeunit got no prompt; a failing test rolled the answer back. So the six Always tests run with
+//   TransactionModel AutoRollback, and every test starts with no stored answer.
 // Not asserted (Linux suspect): code and text of the loopback and localhost cells after Allow. BC on Linux gives HttpRequest:Security
 //   ("..., the connecting endpoint violates security requirements. ..."); the reporter's BC 29.0 container on Windows gives
 //   HttpRequest:HttpRequest ("There was an error while executing the HTTP request, error request: ConnectionError. Make sure you are
@@ -157,6 +160,7 @@ codeunit 85662 "LT Http Send Prompt"
 
     [Test]
     [HandlerFunctions('OutboundRequestHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure Send_Loopback_AllowAlways()
     var
         Observer: Codeunit "Probe Observer";
@@ -177,6 +181,7 @@ codeunit 85662 "LT Http Send Prompt"
 
     [Test]
     [HandlerFunctions('OutboundRequestHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure Send_Loopback_BlockAlways()
     var
         Observer: Codeunit "Probe Observer";
@@ -275,6 +280,7 @@ codeunit 85662 "LT Http Send Prompt"
 
     [Test]
     [HandlerFunctions('OutboundRequestHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure Send_LocalHost_AllowAlways()
     var
         Observer: Codeunit "Probe Observer";
@@ -295,6 +301,7 @@ codeunit 85662 "LT Http Send Prompt"
 
     [Test]
     [HandlerFunctions('OutboundRequestHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure Send_LocalHost_BlockAlways()
     var
         Observer: Codeunit "Probe Observer";
@@ -399,6 +406,7 @@ codeunit 85662 "LT Http Send Prompt"
 
     [Test]
     [HandlerFunctions('OutboundRequestHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure Send_Unresolvable_AllowAlways()
     var
         Observer: Codeunit "Probe Observer";
@@ -423,6 +431,7 @@ codeunit 85662 "LT Http Send Prompt"
 
     [Test]
     [HandlerFunctions('OutboundRequestHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure Send_Unresolvable_BlockAlways()
     var
         Observer: Codeunit "Probe Observer";
