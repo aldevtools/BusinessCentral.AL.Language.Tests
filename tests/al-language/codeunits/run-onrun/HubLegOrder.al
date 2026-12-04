@@ -110,7 +110,15 @@ codeunit 87322 "LGO W Restr Low"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326,87331,87322,87323,87324,87328,87329,87330,87322');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87322');
+        Observer.Verify();
+#endif
     end;
 }
 
@@ -134,7 +142,15 @@ codeunit 87323 "LGO W NonRestr Low"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326,87331,87322,87323,87324,87328,87329,87330,87323');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87323');
+        Observer.Verify();
+#endif
     end;
 }
 
@@ -161,7 +177,15 @@ codeunit 87324 "LGO W Handler Low"
     begin
         Message('LGO');
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326,87331,87322,87323,87324,87328,87329,87330,87324');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87324');
+        Observer.Verify();
+#endif
     end;
 
     [MessageHandler]
@@ -191,7 +215,15 @@ codeunit 87325 "LGO Hub Low"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87325');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87325');
+        Observer.Verify();
+#endif
     end;
 }
 
@@ -222,7 +254,15 @@ codeunit 87326 "LGO Hub A"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87326');
+        Observer.Verify();
+#endif
     end;
 }
 
@@ -247,7 +287,15 @@ codeunit 87327 "LGO Hub Codeunit High"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326,87327');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87327');
+        Observer.Verify();
+#endif
     end;
 }
 
@@ -274,7 +322,15 @@ codeunit 87328 "LGO W Handler High"
     begin
         Message('LGO');
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326,87331,87322,87323,87324,87328,87329,87330,87328');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87328');
+        Observer.Verify();
+#endif
     end;
 
     [MessageHandler]
@@ -302,7 +358,15 @@ codeunit 87329 "LGO W Restr High"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326,87331,87322,87323,87324,87328,87329,87330,87329');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87329');
+        Observer.Verify();
+#endif
     end;
 }
 
@@ -326,7 +390,15 @@ codeunit 87330 "LGO W NonRestr High"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326,87331,87322,87323,87324,87328,87329,87330,87330');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87330');
+        Observer.Verify();
+#endif
     end;
 }
 
@@ -351,6 +423,14 @@ codeunit 87331 "LGO Hub High"
         Observer: Codeunit "Probe Observer";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('MARK row of LGO Hub A', 'true');
+        Observer.Expect('OnRun log', '87325,87326,87331');
+        Observer.Verify();
+#else
+        Observer.Expect('MARK row of LGO Hub A', 'false');
+        Observer.Expect('OnRun log', '87322,87323,87324,87325,87326,87327,87328,87329,87330,87331,87331');
+        Observer.Verify();
+#endif
     end;
 }
