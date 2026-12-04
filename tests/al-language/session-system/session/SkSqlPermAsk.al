@@ -15,10 +15,19 @@
 //   - TestPermissions = Disabled, no mock (the base cell in this shape).
 //   Each codeunit has its own three tables, each first used in the session by that test: after a Commit, a first Insert into a warm-up
 //   table, then the first and second Insert into "ctl", then into "rp", then Count of "rp". Value: SqlStatementsExecuted() change.
-// Facts: the first Insert into the table whose ask calls ReadPermission costs one statement, the same as the control table, under every
-//   permission state, also when ReadPermission answers No. The ask runs once per table. The first Insert after the Commit (warm-up table)
-//   costs more under the mock and under NonRestrictive than under Disabled and differed per state; only "at least 1" is asserted for it.
-// Measured on BC 27.5, 28.5 and 29.0 (standalone app, local observe), 2026-12-04.
+// Facts: the first Insert into the table whose ask calls ReadPermission costs as many statements as the first Insert into the control
+//   table, under every permission state, also when ReadPermission answers No. The ask runs once per table. The second Insert of each
+//   table costs 0. The first Insert after the Commit (warm-up table) costs more under the mock and under NonRestrictive than under
+//   Disabled and differed per state; only "at least 1" is asserted for it.
+// Order: the absolute cost of a first Insert depends on what earlier tests of the session left in Base Application's Change Log
+//   Management (SingleInstance). In a fresh session the control table's first Insert costs 1 (BC 27.5, 28.5 and 29.0). After
+//   "LT LM Login Cache Tests" and "... Tests B" (75887, 75888) it costs 2 on every table, the "rp" table too. Likely cause (read
+//   from the Base Application source, not isolated per test): ChangeLog_AfterLogin activates the Change Log Setup inside a
+//   rolled-back asserterror and calls InitChangeLog; the next ask's `if ChangeLogSetup.Get() then;` finds no row after the rollback
+//   and keeps the stale "Change Log Activated" = true, so each later new table's ask reads Change Log Setup (Table) once.
+//   The CI shard of BC 27.5 ran these tests after 75887, so only the relation is asserted.
+// Measured on BC 27.5, 28.5 and 29.0 (standalone app and corpus app alone, local observe), and on BC 27.5 and 29.0 after 75887 and
+//   75888 (corpus app, local observe), 2026-12-04.
 // BC versions: 27 - 29
 
 table 76303 "SKP Setup" { DataClassification = SystemMetadata; fields { field(1; Id; Integer) { } } keys { key(PK; Id) { Clustered = true; } } }
@@ -113,6 +122,8 @@ codeunit 76304 "SKP Restrictive Grant"
         Rp: Record "SKP Rp Grant";
         SetupRec: Record "SKP Setup";
         WarmFirst: BigInteger;
+        CtlFirst: BigInteger;
+        RpFirst: BigInteger;
     begin
         Mock.Start();
         Mock.Set('SKP GRANT');
@@ -126,7 +137,7 @@ codeunit 76304 "SKP Restrictive Grant"
         Mark();
         Ctl.Id := 1;
         Ctl.Insert();
-        Observer.Observe('ctl first', Format(Delta()));
+        CtlFirst := Delta();
         Mark();
         Ctl.Id := 2;
         Ctl.Insert();
@@ -134,7 +145,8 @@ codeunit 76304 "SKP Restrictive Grant"
         Mark();
         Rp.Id := 1;
         Rp.Insert();
-        Observer.Observe('rp first', Format(Delta()));
+        RpFirst := Delta();
+        Observer.Observe('rp first equals ctl first', Format(RpFirst = CtlFirst));
         Mark();
         Rp.Id := 2;
         Rp.Insert();
@@ -146,9 +158,8 @@ codeunit 76304 "SKP Restrictive Grant"
         Observer.Observe('test ReadPermission', Format(SetupRec.ReadPermission()));
         UnbindSubscription(Subs);
         Mock.Stop();
-        Observer.Expect('ctl first', '1');
         Observer.Expect('ctl second', '0');
-        Observer.Expect('rp first', '1');
+        Observer.Expect('rp first equals ctl first', 'Yes');
         Observer.Expect('rp second', '0');
         Observer.Expect('rp count', '2 3');
         Observer.Expect('warm first at least 1', 'Yes');
@@ -187,6 +198,8 @@ codeunit 76305 "SKP Restrictive Deny"
         Rp: Record "SKP Rp Deny";
         SetupRec: Record "SKP Setup";
         WarmFirst: BigInteger;
+        CtlFirst: BigInteger;
+        RpFirst: BigInteger;
     begin
         Mock.Start();
         Mock.Set('SKP DENY');
@@ -200,7 +213,7 @@ codeunit 76305 "SKP Restrictive Deny"
         Mark();
         Ctl.Id := 1;
         Ctl.Insert();
-        Observer.Observe('ctl first', Format(Delta()));
+        CtlFirst := Delta();
         Mark();
         Ctl.Id := 2;
         Ctl.Insert();
@@ -208,7 +221,8 @@ codeunit 76305 "SKP Restrictive Deny"
         Mark();
         Rp.Id := 1;
         Rp.Insert();
-        Observer.Observe('rp first', Format(Delta()));
+        RpFirst := Delta();
+        Observer.Observe('rp first equals ctl first', Format(RpFirst = CtlFirst));
         Mark();
         Rp.Id := 2;
         Rp.Insert();
@@ -220,9 +234,8 @@ codeunit 76305 "SKP Restrictive Deny"
         Observer.Observe('test ReadPermission', Format(SetupRec.ReadPermission()));
         UnbindSubscription(Subs);
         Mock.Stop();
-        Observer.Expect('ctl first', '1');
         Observer.Expect('ctl second', '0');
-        Observer.Expect('rp first', '1');
+        Observer.Expect('rp first equals ctl first', 'Yes');
         Observer.Expect('rp second', '0');
         Observer.Expect('rp count', '2 3');
         Observer.Expect('warm first at least 1', 'Yes');
@@ -260,6 +273,8 @@ codeunit 76306 "SKP NonRestrictive"
         Rp: Record "SKP Rp NonR";
         SetupRec: Record "SKP Setup";
         WarmFirst: BigInteger;
+        CtlFirst: BigInteger;
+        RpFirst: BigInteger;
     begin
         BindSubscription(Subs);
         Subs.Arm(Database::"SKP Rp NonR", Database::"SKP Ctl NonR");
@@ -271,7 +286,7 @@ codeunit 76306 "SKP NonRestrictive"
         Mark();
         Ctl.Id := 1;
         Ctl.Insert();
-        Observer.Observe('ctl first', Format(Delta()));
+        CtlFirst := Delta();
         Mark();
         Ctl.Id := 2;
         Ctl.Insert();
@@ -279,7 +294,8 @@ codeunit 76306 "SKP NonRestrictive"
         Mark();
         Rp.Id := 1;
         Rp.Insert();
-        Observer.Observe('rp first', Format(Delta()));
+        RpFirst := Delta();
+        Observer.Observe('rp first equals ctl first', Format(RpFirst = CtlFirst));
         Mark();
         Rp.Id := 2;
         Rp.Insert();
@@ -290,9 +306,8 @@ codeunit 76306 "SKP NonRestrictive"
         Observer.Observe('subscriber', Subs.State());
         Observer.Observe('test ReadPermission', Format(SetupRec.ReadPermission()));
         UnbindSubscription(Subs);
-        Observer.Expect('ctl first', '1');
         Observer.Expect('ctl second', '0');
-        Observer.Expect('rp first', '1');
+        Observer.Expect('rp first equals ctl first', 'Yes');
         Observer.Expect('rp second', '0');
         Observer.Expect('rp count', '2 3');
         Observer.Expect('warm first at least 1', 'Yes');
@@ -330,6 +345,8 @@ codeunit 76307 "SKP Disabled"
         Rp: Record "SKP Rp Dis";
         SetupRec: Record "SKP Setup";
         WarmFirst: BigInteger;
+        CtlFirst: BigInteger;
+        RpFirst: BigInteger;
     begin
         BindSubscription(Subs);
         Subs.Arm(Database::"SKP Rp Dis", Database::"SKP Ctl Dis");
@@ -341,7 +358,7 @@ codeunit 76307 "SKP Disabled"
         Mark();
         Ctl.Id := 1;
         Ctl.Insert();
-        Observer.Observe('ctl first', Format(Delta()));
+        CtlFirst := Delta();
         Mark();
         Ctl.Id := 2;
         Ctl.Insert();
@@ -349,7 +366,8 @@ codeunit 76307 "SKP Disabled"
         Mark();
         Rp.Id := 1;
         Rp.Insert();
-        Observer.Observe('rp first', Format(Delta()));
+        RpFirst := Delta();
+        Observer.Observe('rp first equals ctl first', Format(RpFirst = CtlFirst));
         Mark();
         Rp.Id := 2;
         Rp.Insert();
@@ -360,9 +378,8 @@ codeunit 76307 "SKP Disabled"
         Observer.Observe('subscriber', Subs.State());
         Observer.Observe('test ReadPermission', Format(SetupRec.ReadPermission()));
         UnbindSubscription(Subs);
-        Observer.Expect('ctl first', '1');
         Observer.Expect('ctl second', '0');
-        Observer.Expect('rp first', '1');
+        Observer.Expect('rp first equals ctl first', 'Yes');
         Observer.Expect('rp second', '0');
         Observer.Expect('rp count', '2 3');
         Observer.Expect('warm first at least 1', 'Yes');
