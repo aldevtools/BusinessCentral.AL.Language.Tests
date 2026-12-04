@@ -294,32 +294,6 @@ codeunit 57992 "LT WA0 Usage Task"
     end;
 }
 
-// The Info FactBox page of LT WA0 with a Caption.
-page 57993 "LT WA0 Info Captioned"
-{
-    PageType = CardPart;
-    SourceTable = "LT WA0 Line";
-    Caption = 'Caption of Info';
-
-    layout
-    {
-        area(Content)
-        {
-            field(Note; Rec.Note) { ApplicationArea = All; }
-            field(Mark; Rec.Mark) { ApplicationArea = All; }
-            field(Info; Info) { ApplicationArea = All; }
-        }
-    }
-
-    trigger OnAfterGetRecord()
-    begin
-        Info := Rec.Name;
-    end;
-
-    var
-        Info: Text;
-}
-
 // The Picture FactBox page of LT WA0 with a Caption.
 page 57994 "LT WA0 Picture Captioned"
 {
@@ -14026,6 +14000,7 @@ codeunit 58183 "LT WF0 Plain Opener QC"
     end;
 }
 
+// The first test codeunit of the changes to the LT WF0 Lines page; the second, LT WF0 Tests B, is at the end of the file.
 codeunit 58184 "LT WF0 Tests"
 {
     Subtype = Test;
