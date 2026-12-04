@@ -8401,6 +8401,7 @@ codeunit 55586 "LT VF0 Opener QC"
     end;
 }
 
+// The first test codeunit of the changes to the LT VF0 Lines page; the second, LT VF0 Tests B, is at the end of the file.
 codeunit 55587 "LT VF0 Tests"
 {
     Subtype = Test;
