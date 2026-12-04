@@ -18,6 +18,11 @@
 //     In OnInsert, OnDelete and the extension's OnBeforeInsert and OnBeforeDelete also the acts LockTable (then Rec.GetFilters as a
 //     control) and FilterGroup(2) without switching back: reads of xRec's and Rec's filters and FilterGroup() in group 2, then again
 //     after Rec.FilterGroup(0).
+//   Flt_{TabM,ExtBM,ExtAM,SubBM,SubAM}_*FilterGroup*: Modify(true), reads in the table's OnModify, the extension's OnBeforeModify
+//     and OnAfterModify, and the xRec parameter of the OnBeforeModifyEvent and OnAfterModifyEvent subscribers: xRec's and Rec's
+//     GetFilters, FilterGroup() and GetFilter(V). Filters set in the trigger (SetRange 'a', FilterGroup(2), SetRange 'b'; read in
+//     group 2, then after FilterGroup(0)), or set on the variable before Modify(true) (the same, or left with FilterGroup(0)
+//     before Modify); controls with SetRange in group 0 only.
 //   Chain_*: a trigger (the table's OnInsert, OnModify, OnDelete, OnRename, the extension's OnBefore triggers) calls ProcA on Rec,
 //     ProcA reads xRec and calls ProcB on Rec, ProcB returns xRec; each call qualified (Rec.ProcA()) or not (ProcA()).
 // Facts:
@@ -42,6 +47,11 @@
 //   - In OnInsert, OnDelete and the extension's OnBeforeInsert and OnBeforeDelete: after Rec.LockTable and SetRange 'b', xRec's
 //     and Rec's filters are 'V: b'. After Rec.FilterGroup(2) and SetRange 'b', xRec.FilterGroup() is 2 like Rec's and both read
 //     'V: b' (the filters of group 2); after Rec.FilterGroup(0) both read 'V: a' and xRec.FilterGroup() is 0.
+//   - In OnModify, the extension's OnBeforeModify and OnAfterModify and the OnBeforeModifyEvent and OnAfterModifyEvent subscribers'
+//     xRec parameter: xRec's filters and filter group are Rec's at the read, also when the variable's filters were set before
+//     Modify(true). In group 2 both read 'V: b', FilterGroup() 2, GetFilter(V) 'b'; after Rec.FilterGroup(0) (in the trigger or
+//     before Modify) both read 'V: a', 0, 'a'; the group-0 controls read 'V: b', 0, 'b'. A FilterGroup(0) in the trigger leaves
+//     the variable in group 0 after Modify.
 //   - In every trigger, ProcA called on Rec and ProcB called on Rec from ProcA see the trigger's xRec (the record at the call:
 //     'NEW/buf' on Insert, 'OLD/buf' on Modify, Delete and Rename), qualified or not.
 // BC versions: 27, 28, 29 (measured on local BC 27.5, 28.5 and 29.0: the same values, except the TransferFields cell, guarded by BC28PLUS)
@@ -260,6 +270,36 @@ codeunit 96931 "XCS Call Shapes Tests"
         Log.Reset('chain', Pos, 0);
         Log.SetChain(QualA, QualB);
         RunPosOp(Pos);
+        Observer.Observe('log', Log.Dump());
+        Log.Reset('', '', 0);
+    end;
+
+    // Modify(true) of OLD (V 'buf' in the buffer) in mode 'fg' with shape Shape at position Pos. Shapes 1-3 set Rec's filters in the
+    // trigger: 1 SetRange 'a', FilterGroup(2), SetRange 'b', read in group 2, then FilterGroup(0) and read again; 2 the same but
+    // FilterGroup(0) before the only read; 3 SetRange 'a', SetRange 'b' in group 0 (control). Shapes 4-6 set the filters on the
+    // variable before Modify(true): 4 SetRange 'a', FilterGroup(2), SetRange 'b' (read in group 2, then FilterGroup(0) in the
+    // trigger and read again); 5 the same, then FilterGroup(0) before Modify; 6 SetRange 'b' in group 0 (control). After Modify
+    // the log gets the variable's filters and filter group (C=).
+    local procedure RunFg(Pos: Text; Shape: Integer; var Observer: Codeunit "Probe Observer")
+    var
+        Other: Record "XCS Row";
+        Row: Record "XCS Row";
+    begin
+        Start(Other);
+        Row.Get('OLD');
+        Row.V := 'buf';
+        if Shape in [4, 5] then begin
+            Row.SetRange(V, 'a');
+            Row.FilterGroup(2);
+            Row.SetRange(V, 'b');
+            if Shape = 5 then
+                Row.FilterGroup(0);
+        end;
+        if Shape = 6 then
+            Row.SetRange(V, 'b');
+        Log.Reset('fg', Pos, Shape);
+        Row.Modify(true);
+        Log.Add('C=' + Row.GetFilters() + ' CG=' + Format(Row.FilterGroup()));
         Observer.Observe('log', Log.Dump());
         Log.Reset('', '', 0);
     end;
@@ -2272,6 +2312,306 @@ codeunit 96931 "XCS Call Shapes Tests"
     begin
         RunFlt('E.BD', 1, 7, true, false, Observer);
         Observer.Expect('log', 'F1=V: a ; F2=V: b ; R2=V: b ; G2 x=2 r=2 ; F0=V: a ; R0=V: a ; G0 x=0 r=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabM_FilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('T.M', 1, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabM_FilterGroup2_LeftBeforeRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('T.M', 2, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabM_FilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('T.M', 3, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabM_CallerFilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('T.M', 4, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabM_CallerFilterGroup2_LeftBeforeModify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('T.M', 5, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_TabM_CallerFilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('T.M', 6, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBM_FilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.BM', 1, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBM_FilterGroup2_LeftBeforeRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.BM', 2, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBM_FilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.BM', 3, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBM_CallerFilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.BM', 4, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBM_CallerFilterGroup2_LeftBeforeModify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.BM', 5, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtBM_CallerFilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.BM', 6, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtAM_FilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.AM', 1, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtAM_FilterGroup2_LeftBeforeRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.AM', 2, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtAM_FilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.AM', 3, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtAM_CallerFilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.AM', 4, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtAM_CallerFilterGroup2_LeftBeforeModify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.AM', 5, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_ExtAM_CallerFilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('E.AM', 6, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubBM_FilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.BM', 1, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubBM_FilterGroup2_LeftBeforeRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.BM', 2, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubBM_FilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.BM', 3, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubBM_CallerFilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.BM', 4, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubBM_CallerFilterGroup2_LeftBeforeModify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.BM', 5, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubBM_CallerFilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.BM', 6, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubAM_FilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.AM', 1, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubAM_FilterGroup2_LeftBeforeRead()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.AM', 2, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubAM_FilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.AM', 3, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubAM_CallerFilterGroup2_ReadInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.AM', 4, Observer);
+        Observer.Expect('log', 'X=V: b XG=2 XV=b R=V: b RG=2 RV=b ; X0=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubAM_CallerFilterGroup2_LeftBeforeModify()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.AM', 5, Observer);
+        Observer.Expect('log', 'X=V: a XG=0 XV=a R=V: a RG=0 RV=a ; C=V: a CG=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Flt_SubAM_CallerFilterGroup0_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunFg('S.AM', 6, Observer);
+        Observer.Expect('log', 'X=V: b XG=0 XV=b R=V: b RG=0 RV=b ; C=V: b CG=0');
         Observer.Verify();
     end;
 

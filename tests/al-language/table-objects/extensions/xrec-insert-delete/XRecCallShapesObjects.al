@@ -1,5 +1,5 @@
 // Fixtures of XRecCallShapesTests.al (runner PR 10280 review, issue 6924): a table with one table extension, a SingleInstance
-// log that holds the mode of the running test, and static OnBefore event subscribers.
+// log that holds the mode of the running test, and static event subscribers.
 // Modes (Log.Mode()):
 //   'sid'   every trigger and subscriber logs how Rec.SystemId and xRec.SystemId relate to the ids of the test (null, src = the
 //           row the variable's buffer came from, oth = the row another variable inserted, new = none of these); at the position
@@ -15,8 +15,13 @@
 //           Rec.FilterGroup(0) and xRec's and Rec's filters and filter groups again (F0, R0, G0).
 //   'chain' at the position Log.Pos() the trigger calls ProcA on Rec (qualified or not, Log.QualA()), which logs xRec and calls ProcB
 //           on Rec (qualified or not, Log.QualB()), which returns xRec.
+//   'fg'    at the position Log.Pos() (T.M, E.BM, E.AM, S.BM, S.AM) the shape Log.Act(): 1 Rec.SetRange(V, 'a'), FilterGroup(2),
+//           SetRange(V, 'b'); 2 the same, then FilterGroup(0); 3 SetRange 'a', SetRange 'b' without FilterGroup; 4-6 nothing (the test set
+//           the filters before Modify). Then it logs xRec's and Rec's GetFilters, FilterGroup() and GetFilter(V); for 1 and 4 also after
+//           Rec.FilterGroup(0) (X0=).
 // Positions: T.I, T.M, T.D, T.R (the table's OnInsert, OnModify, OnDelete, OnRename), E.BI, E.BM, E.BD, E.BR (the extension's
-//   OnBefore triggers), S.BI (the OnBeforeInsertEvent subscriber).
+//   OnBefore triggers), E.AM (the extension's OnAfterModify), S.BI (the OnBeforeInsertEvent subscriber), S.BM, S.AM (the
+//   OnBeforeModifyEvent and OnAfterModifyEvent subscribers, reading their xRec parameter).
 table 96927 "XCS Row"
 {
     DataClassification = SystemMetadata;
@@ -161,6 +166,21 @@ table 96927 "XCS Row"
                     Rec.SetRange(V, 'b');
             end;
         end;
+        if Log.FgAt('T.M') then begin
+            if Log.Act() in [1, 2, 3] then begin
+                Rec.SetRange(V, 'a');
+                if Log.Act() in [1, 2] then
+                    Rec.FilterGroup(2);
+                Rec.SetRange(V, 'b');
+                if Log.Act() = 2 then
+                    Rec.FilterGroup(0);
+            end;
+            Log.Add('X=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            if Log.Act() in [1, 4] then begin
+                Rec.FilterGroup(0);
+                Log.Add('X0=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            end;
+        end;
         if Log.ChainAt('T.M') then begin
             Log.Add('T x=' + xRec.K + '/' + xRec.V);
             if Log.QualA() then
@@ -297,12 +317,46 @@ tableextension 96928 "XCS Row Ext" extends "XCS Row"
             Rec.SetRange(V, 'b');
             Log2.Add('F2=' + xRec.GetFilters());
         end;
+        if Log2.FgAt('E.BM') then begin
+            if Log2.Act() in [1, 2, 3] then begin
+                Rec.SetRange(V, 'a');
+                if Log2.Act() in [1, 2] then
+                    Rec.FilterGroup(2);
+                Rec.SetRange(V, 'b');
+                if Log2.Act() = 2 then
+                    Rec.FilterGroup(0);
+            end;
+            Log2.Add('X=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            if Log2.Act() in [1, 4] then begin
+                Rec.FilterGroup(0);
+                Log2.Add('X0=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            end;
+        end;
         if Log2.ChainAt('E.BM') then begin
             Log2.Add('T x=' + xRec.K + '/' + xRec.V);
             if Log2.QualA() then
                 Log2.Add('PA ' + Rec.ProcA())
             else
                 Log2.Add('PA ' + ProcA());
+        end;
+    end;
+
+    trigger OnAfterModify()
+    begin
+        if Log2.FgAt('E.AM') then begin
+            if Log2.Act() in [1, 2, 3] then begin
+                Rec.SetRange(V, 'a');
+                if Log2.Act() in [1, 2] then
+                    Rec.FilterGroup(2);
+                Rec.SetRange(V, 'b');
+                if Log2.Act() = 2 then
+                    Rec.FilterGroup(0);
+            end;
+            Log2.Add('X=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            if Log2.Act() in [1, 4] then begin
+                Rec.FilterGroup(0);
+                Log2.Add('X0=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            end;
         end;
     end;
 
@@ -456,6 +510,11 @@ codeunit 96929 "XCS Log"
         exit((M = 'flt') and (P = Where));
     end;
 
+    procedure FgAt(Where: Text): Boolean
+    begin
+        exit((M = 'fg') and (P = Where));
+    end;
+
     procedure ChainAt(Where: Text): Boolean
     begin
         exit((M = 'chain') and (P = Where));
@@ -521,6 +580,43 @@ codeunit 96930 "XCS Subs"
     begin
         Log.Note('S.BM', Rec.SystemId, xRec.SystemId);
         Log.Note('S.BM.rp', Rec.SystemId, Rec.XSid());
+        if Log.FgAt('S.BM') then begin
+            if Log.Act() in [1, 2, 3] then begin
+                Rec.SetRange(V, 'a');
+                if Log.Act() in [1, 2] then
+                    Rec.FilterGroup(2);
+                Rec.SetRange(V, 'b');
+                if Log.Act() = 2 then
+                    Rec.FilterGroup(0);
+            end;
+            Log.Add('X=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            if Log.Act() in [1, 4] then begin
+                Rec.FilterGroup(0);
+                Log.Add('X0=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            end;
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"XCS Row", 'OnAfterModifyEvent', '', false, false)]
+    local procedure OnAfterModify(var Rec: Record "XCS Row"; var xRec: Record "XCS Row"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "XCS Log";
+    begin
+        if Log.FgAt('S.AM') then begin
+            if Log.Act() in [1, 2, 3] then begin
+                Rec.SetRange(V, 'a');
+                if Log.Act() in [1, 2] then
+                    Rec.FilterGroup(2);
+                Rec.SetRange(V, 'b');
+                if Log.Act() = 2 then
+                    Rec.FilterGroup(0);
+            end;
+            Log.Add('X=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            if Log.Act() in [1, 4] then begin
+                Rec.FilterGroup(0);
+                Log.Add('X0=' + xRec.GetFilters() + ' XG=' + Format(xRec.FilterGroup()) + ' XV=' + xRec.GetFilter(V) + ' R=' + Rec.GetFilters() + ' RG=' + Format(Rec.FilterGroup()) + ' RV=' + Rec.GetFilter(V));
+            end;
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"XCS Row", 'OnBeforeDeleteEvent', '', false, false)]
