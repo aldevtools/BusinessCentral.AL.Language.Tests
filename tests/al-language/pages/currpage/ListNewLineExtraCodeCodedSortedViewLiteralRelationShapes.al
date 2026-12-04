@@ -4,7 +4,7 @@
 //   field's OnValidate inserts the page's new line, with a sorted SourceTableView, a TableRelation on the landing control or
 //   on a later control, and a field control that carries Editable = true and Style = None as literals, each with one change
 //   that no cell of 1901, 1909 or 1915 measures, are what is under test
-// Fixtures used: own tables, pages and codeunits 63032 to 63274, test codeunits 63177, 63186, 63204, 63209, 63222, 63235, 63248, 63261 and 63274
+// Fixtures used: own tables, pages and codeunits 63032 to 63282, test codeunits 63177, 63186, 63204, 63209, 63222, 63235, 63248, 63261 and 63274
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): four sections of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelation.al (pull request 1901), each with its fixtures once more under a prefix
 //   of its own: LT NT8, the landing-relation page, as ListNewLineExtraCodeCodedSortedViewLiteralRelationSets.al (pull request
@@ -24,11 +24,19 @@
 //     comparison of a field of Rec;
 //   - LT RH0 to LT RL0, a change to a table field (Remark or Value a Code[30], an OnValidate of its own on Remark or Value,
 //     Name a Code[30] beside the TableRelation on the Value control), each over its own copy of the fixtures.
-//   Each test is the first cell of its section; the expected values are BC's answers, observed on a local BC 29.1 OnPrem w1
-//   container (29.1.57326.57497, 3 runs of 3). BC shows and saves the row in every test; the shown readings follow the
-//   controls a change rebinds, moves or retypes, and the saved row differs only where the Value control is bound to Mark.
-// Not measured: two or more of these changes together; the changes on pages without a TableRelation (see
-//   ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al); a view on two fields or descending.
+//   Each change runs on the first cell of its section. Ten changes run on all six cells of their section of 1901 (no related
+//   row, filtered out, in other case, unfiltered, starts with typed; or the related row of the line, inactive, of another
+//   line, in other case, starts with typed): the Caption on Name, Name without ApplicationArea, the TableRelation beside a
+//   validated Value field (LT RF0, LT RK0), the StyleExpr on Name (LT RM0), the Caption or ToolTip on Value and the pair right
+//   before Value (LT RG0), the Editable of Value (LT RN0), Name a Code[30] (LT RL0). Each of the four landing pages among them
+//   has a Plain Lines page, with no where clause on the TableRelation, for the unfiltered cell.
+//   The expected values are BC's answers, observed on a local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3).
+//   BC shows and saves the row in every test; the shown readings follow the controls a change rebinds, moves or retypes, the
+//   saved row differs only where the Value control is bound to Mark, and the other five cells of a change read as their cells
+//   of 1901.
+// Not measured: the other five cells of their section for every change but these ten; two or more of these changes together;
+//   the changes on pages without a TableRelation (see ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al); a view on two
+//   fields or descending.
 // BC versions: 27, 28, 29
 // The fixtures of the LT NT8 section of 1901 (the landing-relation page), as 1915 copies them with its Info FactBox page with a Caption, once more under a prefix of their own.
 table 63032 "LT RA0 Line"
@@ -1837,6 +1845,152 @@ codeunit 63083 "LT RF0 Opener CL"
     end;
 }
 
+// The LT RF0 Lines CL page above with no where clause on the TableRelation of the Name control, for the cell with an
+// unfiltered TableRelation.
+page 63275 "LT RF0 Plain Lines CL"
+{
+    PageType = List;
+    SourceTable = "LT RA0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT RA0 Tag".Name;
+                    Caption = 'Caption of Name';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT RA0 Stamper";
+                        Applier: Codeunit "LT RA0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT RA0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT RA0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT RA0 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT RA0 Line")
+    var
+        Other: Record "LT RA0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 63276 "LT RF0 Plain Opener CL"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT RA0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT RF0 Plain Lines CL", Line);
+    end;
+}
+
 // The landing page with a Caption on the page of the second FactBox, Picture.
 page 63084 "LT RF0 Lines CF"
 {
@@ -3457,7 +3611,7 @@ page 63106 "LT RF0 Lines PR"
                         CurrPage.Update(false);
                     end;
                 }
-                                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
                 field(Value; Rec.Value)
                 {
                     ApplicationArea = All;
@@ -7051,6 +7205,150 @@ codeunit 63155 "LT RF0 Opener LA"
     end;
 }
 
+// The LT RF0 Lines LA page above with no where clause on the TableRelation of the Name control, for the cell with an
+// unfiltered TableRelation.
+page 63277 "LT RF0 Plain Lines LA"
+{
+    PageType = List;
+    SourceTable = "LT RA0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    TableRelation = "LT RA0 Tag".Name;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT RA0 Stamper";
+                        Applier: Codeunit "LT RA0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT RA0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT RA0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT RA0 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT RA0 Line")
+    var
+        Other: Record "LT RA0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 63278 "LT RF0 Plain Opener LA"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT RA0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT RF0 Plain Lines LA", Line);
+    end;
+}
+
 // The landing page with the Value control without ApplicationArea, no fact.
 page 63156 "LT RF0 Lines VA"
 {
@@ -8622,6 +8920,80 @@ codeunit 63177 "LT RF0 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('LinesHandlerCL')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLandingControlWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RF0 Opener CL";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerCL')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLandingControlWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RF0 Opener CL";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerCL')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLandingControlWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT RF0 Opener CL";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerCL')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLandingControlWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RF0 Plain Opener CL";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerCL')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLandingControlWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RF0 Opener CL";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
     [HandlerFunctions('LinesHandlerCF')]
     procedure NewLine_SortedLiteralRelationCaptionOnTheSecondFactBoxPage_ShowsAndSavesTheRow()
     var
@@ -9162,6 +9534,80 @@ codeunit 63177 "LT RF0 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationLandingControlWithoutApplicationAreaWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RF0 Opener LA";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationLandingControlWithoutApplicationAreaWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RF0 Opener LA";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationLandingControlWithoutApplicationAreaWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT RF0 Opener LA";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerLA')]
+    procedure NewLine_SortedLiteralRelationLandingControlWithoutApplicationAreaWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RF0 Plain Opener LA";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationLandingControlWithoutApplicationAreaWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RF0 Opener LA";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
     [HandlerFunctions('LinesHandlerVA')]
     procedure NewLine_SortedLiteralRelationValueControlWithoutApplicationArea_ShowsAndSavesTheRow()
     var
@@ -9369,6 +9815,20 @@ codeunit 63177 "LT RF0 Tests"
 
     [ModalPageHandler]
     procedure LinesHandlerCL(var Lines: TestPage "LT RF0 Lines CL")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerCL(var Lines: TestPage "LT RF0 Plain Lines CL")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -9873,6 +10333,20 @@ codeunit 63177 "LT RF0 Tests"
 
     [ModalPageHandler]
     procedure LinesHandlerLA(var Lines: TestPage "LT RF0 Lines LA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerLA(var Lines: TestPage "LT RF0 Plain Lines LA")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -10698,6 +11172,85 @@ codeunit 63186 "LT RG0 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('LinesHandlerXR')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLaterRelatedControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener XR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXR')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLaterRelatedControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener XR";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXR')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLaterRelatedControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener XR";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXR')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLaterRelatedControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RG0 Opener XR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXR')]
+    procedure NewLine_SortedLiteralRelationCaptionOnTheLaterRelatedControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RG0 Opener XR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('LinesHandlerYR')]
     procedure NewLine_SortedLiteralRelationToolTipOnTheLaterRelatedControl_ShowsAndSavesTheRow()
     var
@@ -10709,6 +11262,85 @@ codeunit 63186 "LT RG0 Tests"
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYR')]
+    procedure NewLine_SortedLiteralRelationToolTipOnTheLaterRelatedControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener YR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYR')]
+    procedure NewLine_SortedLiteralRelationToolTipOnTheLaterRelatedControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener YR";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYR')]
+    procedure NewLine_SortedLiteralRelationToolTipOnTheLaterRelatedControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener YR";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYR')]
+    procedure NewLine_SortedLiteralRelationToolTipOnTheLaterRelatedControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RG0 Opener YR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYR')]
+    procedure NewLine_SortedLiteralRelationToolTipOnTheLaterRelatedControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RG0 Opener YR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
     end;
 
     [Test]
@@ -10738,6 +11370,85 @@ codeunit 63186 "LT RG0 Tests"
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLR')]
+    procedure NewLine_SortedLiteralRelationPairRightBeforeTheLaterLandingControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener LR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLR')]
+    procedure NewLine_SortedLiteralRelationPairRightBeforeTheLaterLandingControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener LR";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLR')]
+    procedure NewLine_SortedLiteralRelationPairRightBeforeTheLaterLandingControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RG0 Opener LR";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLR')]
+    procedure NewLine_SortedLiteralRelationPairRightBeforeTheLaterLandingControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RG0 Opener LR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLR')]
+    procedure NewLine_SortedLiteralRelationPairRightBeforeTheLaterLandingControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RG0 Opener LR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
     end;
 
     [ModalPageHandler]
@@ -11733,6 +12444,156 @@ codeunit 63199 "LT RM0 Opener WS"
     end;
 }
 
+// The LT RM0 Lines WS page above with no where clause on the TableRelation of the Name control, for the cell with an
+// unfiltered TableRelation.
+page 63279 "LT RM0 Plain Lines WS"
+{
+    PageType = List;
+    SourceTable = "LT RC0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    Caption = 'Lines';
+    Editable = true;
+    Extensible = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    StyleExpr = Kind;
+                    ToolTip = 'Specifies the name.';
+                    TableRelation = "LT RC0 Tag".Name;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT RC0 Stamper";
+                        Applier: Codeunit "LT RC0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT RC0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT RC0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT RC0 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT RC0 Line")
+    var
+        Other: Record "LT RC0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 63280 "LT RM0 Plain Opener WS"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT RC0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT RM0 Plain Lines WS", Line);
+    end;
+}
+
 // The sorted landing page with the page properties of 1901 (LT NH7 Lines, LT RC0 here) with a Caption on the page of the second FactBox, Picture, no fact.
 page 63200 "LT RM0 Lines WP"
 {
@@ -12116,6 +12977,80 @@ codeunit 63204 "LT RM0 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWidePageLandingStyleExprOnAPageVariableWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RM0 Opener WS";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWidePageLandingStyleExprOnAPageVariableWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RM0 Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWidePageLandingStyleExprOnAPageVariableWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT RM0 Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWidePageLandingStyleExprOnAPageVariableWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RM0 Plain Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWidePageLandingStyleExprOnAPageVariableWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RM0 Opener WS";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
     [HandlerFunctions('LinesHandlerWP')]
     procedure NewLine_SortedLiteralRelationWidePageCaptionOnTheSecondFactBoxPage_ShowsAndSavesTheRow()
     var
@@ -12203,6 +13138,20 @@ codeunit 63204 "LT RM0 Tests"
 
     [ModalPageHandler]
     procedure LinesHandlerWS(var Lines: TestPage "LT RM0 Lines WS")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandlerWS(var Lines: TestPage "LT RM0 Plain Lines WS")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -12637,6 +13586,85 @@ codeunit 63209 "LT RN0 Tests"
     end;
 
     [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableVariableAloneWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RN0 Opener VL";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableVariableAloneWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RN0 Opener VL";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableVariableAloneWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RN0 Opener VL";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableVariableAloneWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RN0 Opener VL";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVL')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableVariableAloneWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RN0 Opener VL";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
     [HandlerFunctions('LinesHandlerVE')]
     procedure NewLine_SortedLiteralRelationWidePageLaterEditableComparison_ShowsAndSavesTheRow()
     var
@@ -12648,6 +13676,85 @@ codeunit 63209 "LT RN0 Tests"
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVE')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableComparisonWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RN0 Opener VE";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVE')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableComparisonWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RN0 Opener VE";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVE')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableComparisonWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RN0 Opener VE";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVE')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableComparisonWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RN0 Opener VE";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVE')]
+    procedure NewLine_SortedLiteralRelationWidePageLaterEditableComparisonWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RN0 Opener VE";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
     end;
 
     [ModalPageHandler]
@@ -14684,6 +15791,151 @@ codeunit 63260 "LT RK0 Opener"
     end;
 }
 
+// The LT RK0 Lines page above with no where clause on the TableRelation of the Name control, for the cell with an
+// unfiltered TableRelation.
+page 63281 "LT RK0 Plain Lines"
+{
+    PageType = List;
+    SourceTable = "LT RK0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT RK0 Tag".Name;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT RK0 Stamper";
+                        Applier: Codeunit "LT RK0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT RK0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT RK0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT RK0 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT RK0 Line")
+    var
+        Other: Record "LT RK0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 63282 "LT RK0 Plain Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT RK0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT RK0 Plain Lines", Line);
+    end;
+}
+
 codeunit 63261 "LT RK0 Tests"
 {
     Subtype = Test;
@@ -14708,8 +15960,96 @@ codeunit 63261 "LT RK0 Tests"
         Check('stamps', 'Value V;', Stamps());
     end;
 
+    [Test]
+    [HandlerFunctions('LinesHandlerNS')]
+    procedure NewLine_SortedLiteralRelationLandingRelationBesideAValidatedValueFieldWithNoRelatedRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RK0 Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNS')]
+    procedure NewLine_SortedLiteralRelationLandingRelationBesideAValidatedValueFieldWithRelatedRowFilteredOut_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RK0 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', true);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNS')]
+    procedure NewLine_SortedLiteralRelationLandingRelationBesideAValidatedValueFieldWithRelatedRowInOtherCase_KeepsTypedCase()
+    var
+        Opener: Codeunit "LT RK0 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'a', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure NewLine_SortedLiteralRelationLandingRelationBesideAValidatedValueFieldWithUnfilteredRelation_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RK0 Plain Opener";
+    begin
+        Initialize();
+        AddTag(1, 'A', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNS')]
+    procedure NewLine_SortedLiteralRelationLandingRelationBesideAValidatedValueFieldWithRelatedRowStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RK0 Opener";
+    begin
+        Initialize();
+        AddTag(1, 'AB', false);
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
     [ModalPageHandler]
     procedure LinesHandlerNS(var Lines: TestPage "LT RK0 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainHandler(var Lines: TestPage "LT RK0 Plain Lines")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -15224,6 +16564,85 @@ codeunit 63274 "LT RL0 Tests"
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterLandingControlOnACodeFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RL0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterLandingControlOnACodeFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RL0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterLandingControlOnACodeFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT RL0 Opener";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterLandingControlOnACodeFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RL0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterLandingControlOnACodeFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT RL0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
     end;
 
     [ModalPageHandler]
