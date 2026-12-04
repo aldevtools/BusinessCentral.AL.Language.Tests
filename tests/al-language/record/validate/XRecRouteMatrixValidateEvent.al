@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 56830..56841 (XRK V Log, XRK V Line, the
+// Fixtures used: Probe Observer (codeunit 69160); own objects 81030..81041 (XRK V Log, XRK V Line, the
 //   OnAfterValidateEvent subscribers, helper codeunits, page, XmlPort and XRK V Tests)
 // local object: the tables, table extension, field triggers, subscribers and callers of the Validate are what is under test.
 // Probe (al-runner issue 6924, risk 1 of the xRec work): which xRec an OnAfterValidateEvent subscriber, with and without
@@ -17,7 +17,7 @@
 // Facts (measured on 29.0, 28.5 and 27.5, identical): see the Expect lines; they are the measured route of xRec and Rec for
 //   every site and caller above.
 // BC versions: 27.5, 28.5, 29.0
-table 56840 "XRK V Doc"
+table 81040 "XRK V Doc"
 {
     fields
     {
@@ -27,7 +27,7 @@ table 56840 "XRK V Doc"
     keys { key(PK; K) { Clustered = true; } }
 }
 
-table 56831 "XRK V Line"
+table 81031 "XRK V Line"
 {
     fields
     {
@@ -89,7 +89,7 @@ table 56831 "XRK V Line"
     procedure TableRead(Tag: Text) var Log: Codeunit "XRK V Log"; begin Log.Add(Tag + ' x=' + Log.Fmt(xRec) + ' r=' + Log.Fmt(Rec)); end;
 }
 
-tableextension 56832 "XRK V Line Ext" extends "XRK V Line"
+tableextension 81032 "XRK V Line Ext" extends "XRK V Line"
 {
     fields
     {
@@ -100,7 +100,7 @@ tableextension 56832 "XRK V Line Ext" extends "XRK V Line"
     procedure ExtThroughHelper() var Helper: Codeunit "XRK V Helper"; begin Helper.CallExt(Rec); end;
 }
 
-page 56838 "XRK V Card"
+page 81038 "XRK V Card"
 {
     PageType = Card;
     SourceTable = "XRK V Line";
@@ -116,7 +116,7 @@ page 56838 "XRK V Card"
     }
 }
 
-xmlport 56839 "XRK V Import"
+xmlport 81039 "XRK V Import"
 {
     Direction = Import;
     Format = Xml;
@@ -135,7 +135,7 @@ xmlport 56839 "XRK V Import"
     }
 }
 
-codeunit 56830 "XRK V Log"
+codeunit 81030 "XRK V Log"
 {
     SingleInstance = true;
     var
@@ -148,12 +148,12 @@ codeunit 56830 "XRK V Log"
     procedure Fmt(Line: Record "XRK V Line"): Text begin exit(Format(Line.Mode, 0, 2) + '/' + Line.Series); end;
 }
 
-codeunit 56833 "XRK V Helper"
+codeunit 81033 "XRK V Helper"
 {
     procedure CallExt(var Line: Record "XRK V Line") begin Line.ExtRead('C'); Line.TableRead('CP'); end;
 }
 
-codeunit 56834 "XRK V Subscriber"
+codeunit 81034 "XRK V Subscriber"
 {
     [EventSubscriber(ObjectType::Table, Database::"XRK V Line", 'OnAfterValidateEvent', 'Mode', false, false)]
     local procedure OnAfterValidateMode(var Rec: Record "XRK V Line"; var xRec: Record "XRK V Line"; CurrFieldNo: Integer)
@@ -229,7 +229,7 @@ codeunit 56834 "XRK V Subscriber"
     end;
 }
 
-codeunit 56835 "XRK V Single Subscriber"
+codeunit 81035 "XRK V Single Subscriber"
 {
     SingleInstance = true;
 
@@ -269,7 +269,7 @@ codeunit 56835 "XRK V Single Subscriber"
     end;
 }
 
-codeunit 56836 "XRK V Runner"
+codeunit 81036 "XRK V Runner"
 {
     TableNo = "XRK V Line";
     trigger OnRun()
@@ -278,7 +278,7 @@ codeunit 56836 "XRK V Runner"
     end;
 }
 
-codeunit 56837 "XRK V Manual Subscriber"
+codeunit 81037 "XRK V Manual Subscriber"
 {
     EventSubscriberInstance = Manual;
 
@@ -292,7 +292,7 @@ codeunit 56837 "XRK V Manual Subscriber"
         Rec.TableRead('P');
     end;
 }
-codeunit 56841 "XRK V Tests"
+codeunit 81041 "XRK V Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

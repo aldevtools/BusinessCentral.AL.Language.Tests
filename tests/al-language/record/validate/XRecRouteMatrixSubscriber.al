@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 56800..56819 (XRK S Log, XRK S Line, XRK S Other, the
+// Fixtures used: Probe Observer (codeunit 69160); own objects 81000..81019 (XRK S Log, XRK S Line, XRK S Other, the
 //   subscribers, helper codeunits, report, page, XmlPort and XRK S Tests)
 // local object: the tables, table extension, field triggers, subscribers and callers of the Validate are what is under test.
 // Probe (al-runner issue 6924, risk 1 of the xRec work): which xRec a procedure reads when it is reached through an
@@ -18,9 +18,9 @@
 // Facts (measured on 29.0, 28.5 and 27.5, identical): see the Expect lines; they are the measured route of xRec and Rec for
 //   every site and caller above.
 // BC versions: 27.5, 28.5, 29.0
-table 56801 "XRK S Other" { fields { field(1; "Code"; Code[20]) { } } keys { key(PK; "Code") { Clustered = true; } } }
+table 81001 "XRK S Other" { fields { field(1; "Code"; Code[20]) { } } keys { key(PK; "Code") { Clustered = true; } } }
 
-table 56818 "XRK S Doc"
+table 81018 "XRK S Doc"
 {
     fields
     {
@@ -30,7 +30,7 @@ table 56818 "XRK S Doc"
     keys { key(PK; K) { Clustered = true; } }
 }
 
-table 56802 "XRK S Line"
+table 81002 "XRK S Line"
 {
     fields
     {
@@ -181,7 +181,7 @@ table 56802 "XRK S Line"
     local procedure OnModeByValueSecond(var Line: Record "XRK S Line"; Other: Record "XRK S Other") begin end;
 }
 
-tableextension 56803 "XRK S Line Ext" extends "XRK S Line"
+tableextension 81003 "XRK S Line Ext" extends "XRK S Line"
 {
     fields
     {
@@ -214,7 +214,7 @@ interface "XRK S IValidator"
     procedure ValidateMode(var Line: Record "XRK S Line");
 }
 
-page 56816 "XRK S Card"
+page 81016 "XRK S Card"
 {
     PageType = Card;
     SourceTable = "XRK S Line";
@@ -231,7 +231,7 @@ page 56816 "XRK S Card"
     }
 }
 
-xmlport 56817 "XRK S Import"
+xmlport 81017 "XRK S Import"
 {
     Direction = Import;
     Format = Xml;
@@ -252,7 +252,7 @@ xmlport 56817 "XRK S Import"
     }
 }
 
-codeunit 56800 "XRK S Log"
+codeunit 81000 "XRK S Log"
 {
     SingleInstance = true;
     var
@@ -265,17 +265,17 @@ codeunit 56800 "XRK S Log"
     procedure Fmt(Line: Record "XRK S Line"): Text begin exit(Format(Line.Mode, 0, 2) + '/' + Line.Series + '/' + Line."Item No."); end;
 }
 
-codeunit 56807 "XRK S Iface Mover" implements "XRK S IMover"
+codeunit 81007 "XRK S Iface Mover" implements "XRK S IMover"
 {
     procedure Handle(var Line: Record "XRK S Line") begin Line.ExtRead('CI'); end;
 }
 
-codeunit 56815 "XRK S Iface Validator" implements "XRK S IValidator"
+codeunit 81015 "XRK S Iface Validator" implements "XRK S IValidator"
 {
     procedure ValidateMode(var Line: Record "XRK S Line") begin Line.Validate(Mode, Line.Mode::Production); end;
 }
 
-codeunit 56804 "XRK S Subscriber"
+codeunit 81004 "XRK S Subscriber"
 {
     [EventSubscriber(ObjectType::Table, Database::"XRK S Line", 'OnModeElse', '', false, false)]
     local procedure OnModeElse(var Line: Record "XRK S Line")
@@ -346,7 +346,7 @@ codeunit 56804 "XRK S Subscriber"
     end;
 }
 
-codeunit 56805 "XRK S Manual Subscriber"
+codeunit 81005 "XRK S Manual Subscriber"
 {
     EventSubscriberInstance = Manual;
 
@@ -358,7 +358,7 @@ codeunit 56805 "XRK S Manual Subscriber"
     end;
 }
 
-codeunit 56808 "XRK S Single Subscriber"
+codeunit 81008 "XRK S Single Subscriber"
 {
     SingleInstance = true;
 
@@ -376,7 +376,7 @@ codeunit 56808 "XRK S Single Subscriber"
     end;
 }
 
-codeunit 56809 "XRK S Second Subscriber"
+codeunit 81009 "XRK S Second Subscriber"
 {
     // Parameters bind by name: only the second parameter of the event.
     [EventSubscriber(ObjectType::Table, Database::"XRK S Line", 'OnModeWideOther', '', false, false)]
@@ -390,14 +390,14 @@ codeunit 56809 "XRK S Second Subscriber"
     end;
 }
 
-codeunit 56810 "XRK S Single Helper"
+codeunit 81010 "XRK S Single Helper"
 {
     SingleInstance = true;
     procedure CallExt(var Line: Record "XRK S Line") begin Line.ExtRead('C'); Line.TableRead('CP'); end;
     procedure ValidateMode(var Line: Record "XRK S Line") begin Line.Validate(Mode, Line.Mode::Production); end;
 }
 
-codeunit 56811 "XRK S Runner"
+codeunit 81011 "XRK S Runner"
 {
     TableNo = "XRK S Line";
 
@@ -414,7 +414,7 @@ codeunit 56811 "XRK S Runner"
     end;
 }
 
-report 56813 "XRK S Direct Report"
+report 81013 "XRK S Direct Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -431,12 +431,12 @@ report 56813 "XRK S Direct Report"
     }
 }
 
-codeunit 56806 "XRK S Helper"
+codeunit 81006 "XRK S Helper"
 {
     procedure CallExt(var Line: Record "XRK S Line") begin Line.ExtRead('C'); Line.TableRead('CP'); end;
     procedure ValidateMode(var Line: Record "XRK S Line") begin Line.Validate(Mode, Line.Mode::Production); end;
 }
-codeunit 56819 "XRK S Tests"
+codeunit 81019 "XRK S Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
