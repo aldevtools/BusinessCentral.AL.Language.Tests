@@ -1569,7 +1569,7 @@ codeunit 97205 "LT OR RpExt Own Record"
     // 13. Report.Execute with a parameter string and no page shown: measured on BC 27.5, 28.5 and 29.0, the request page triggers
     //     (base and extension OnOpenPage and OnClosePage) still run before OnPreReport, unlike Report.Run with UseRequestPage false (14).
     [Test]
-    procedure Execute_NoPage_ExtRunTriggersOnly()
+    procedure Execute_NoPage_RequestPageTriggersStillRun()
     begin
         SeedOrt();
         Report.Execute(Report::"LT ORT RpExt Base", '<?xml version="1.0" standalone="yes"?><ReportParameters name="LT ORT RpExt Base" id="' + Format(Report::"LT ORT RpExt Base") + '"><Options></Options><DataItems></DataItems></ReportParameters>');
@@ -1579,7 +1579,7 @@ codeunit 97205 "LT OR RpExt Own Record"
         Observer.Verify();
     end;
 
-    // 14. Report.Run with UseRequestPage false: as 13.
+    // 14. Report.Run with UseRequestPage false: no request page trigger runs (unlike 13); the run triggers see the extension init.
     [Test]
     procedure Run_WithoutRequestPage_ExtRunTriggersOnly()
     begin
