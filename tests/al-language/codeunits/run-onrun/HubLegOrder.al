@@ -20,6 +20,25 @@
 //     OnRun row is rolled back with the codeunit, so it is not in the later logs).
 //   - 87328 130450 by [HandlerFunctions], higher id (issue cell 2); 87329 130450, no TestPermissions, higher id (issue cell 3); 87330
 //     130450, NonRestrictive, higher id; 87331 hub Disabled, higher id (issue cell 4: the log gives the run order of all of them).
+// Measured on BC 27.5, 28.5 and 29.0, local BC on Linux legs that mirror the CI legs (2026-12-04), first as a standalone app, then as
+//   this file; same values both times:
+//   - BC 28.5 and 29.0: the hub leg runs first, in ascending id order (87325, 87326, 87327, 87331). No hub codeunit sees an OnRun
+//     row of a 130450 codeunit, not even of the ones with a lower id (87322-87324): the whole 130450 leg, its discovery included,
+//     runs after the last hub codeunit. Then the 130450 leg runs the discovery OnRun of its six codeunits in id order, then the
+//     codeunits in id order. A codeunit's own run leaves no row for the next one (rolled back with the codeunit, Commit or not);
+//     the discovery rows stay.
+//   - The MARK row of "LGO Hub A" (Disabled, no Commit) is seen by the later hub codeunits (87327 Codeunit, 87331 Disabled), not by
+//     the hub codeunit with the lower id (87325), and by every 130450 codeunit: lower or higher id, with handlers, with
+//     TestPermissions NonRestrictive or without TestPermissions (issue cells 1, 2 and 3 all read true).
+//   - BC 27.5: every codeunit runs under 130450: the discovery OnRun of all ten in id order, then the ten in id order. The MARK row
+//     is seen only inside "LGO Hub A"; it is rolled back with that codeunit, so no other codeunit sees it.
+//   - So, on a BC 28+ CI leg, the rows a hub codeunit with RequiredTestIsolation = Disabled leaves are seen by the hub codeunits with
+//     a higher id and by every 130450 codeunit of the SAME shard. Codeunits of another shard never see them: each shard of a leg runs
+//     in a BC container of its own (.github/workflows/bc-leg.yml, the shard job; boundaries in .github/ci-shards.json). On a BC 27
+//     leg no later codeunit sees them.
+// Not measured: the order inside a TestRunnerHub reconnect (bc-linux retries an interrupted codeunit once), and Windows BC.
+// Object ids 87320-87331.
+// BC versions: 27.5, 28.5, 29.0
 
 
 table 87320 "LGO Row"
