@@ -872,7 +872,7 @@ codeunit 78903 "WOE Tests"
     end;
 
     // The partner sequence: OpenEdit or OpenView, optionally SetValue on the filter controls, the action, First and a value read,
-    // then '=0' or '=1' on IsHist (no control), '=Order' on an Enum field with a control, a walk, '<>Order' on it, a walk.
+    // then '=0' or '=1' on IsHist (no control), '=Order' on an Enum field with a control, a walk, '<>Order' on it (GetFilter returns '<>1', the ordinal, on 27.5, 28.5 and 29.0), a walk.
     local procedure HistPlain(Mode: Text; HistText: Text; Fld: Integer; SetCtls: Boolean): Text
     var
         P: TestPage "WOE Hist WS Plain";
@@ -940,7 +940,7 @@ codeunit 78903 "WOE Tests"
     end;
 
     // The partner sequence: OpenEdit or OpenView, optionally SetValue on the filter controls, the action, First and a value read,
-    // then '=0' or '=1' on IsHist (no control), '=Order' on an Enum field with a control, a walk, '<>Order' on it, a walk.
+    // then '=0' or '=1' on IsHist (no control), '=Order' on an Enum field with a control, a walk, '<>Order' on it (GetFilter returns '<>1', the ordinal, on 27.5, 28.5 and 29.0), a walk.
     local procedure HistProps(Mode: Text; HistText: Text; Fld: Integer; SetCtls: Boolean): Text
     var
         P: TestPage "WOE Hist WS Props";
@@ -1008,7 +1008,7 @@ codeunit 78903 "WOE Tests"
     end;
 
     // The partner sequence: OpenEdit or OpenView, optionally SetValue on the filter controls, the action, First and a value read,
-    // then '=0' or '=1' on IsHist (no control), '=Order' on an Enum field with a control, a walk, '<>Order' on it, a walk.
+    // then '=0' or '=1' on IsHist (no control), '=Order' on an Enum field with a control, a walk, '<>Order' on it (GetFilter returns '<>1', the ordinal, on 27.5, 28.5 and 29.0), a walk.
     local procedure HistCtls(Mode: Text; HistText: Text; Fld: Integer; SetCtls: Boolean): Text
     var
         P: TestPage "WOE Hist WS Ctls";
@@ -1081,7 +1081,7 @@ codeunit 78903 "WOE Tests"
     end;
 
     // The partner sequence: OpenEdit or OpenView, optionally SetValue on the filter controls, the action, First and a value read,
-    // then '=0' or '=1' on IsHist (no control), '=Order' on an Enum field with a control, a walk, '<>Order' on it, a walk.
+    // then '=0' or '=1' on IsHist (no control), '=Order' on an Enum field with a control, a walk, '<>Order' on it (GetFilter returns '<>1', the ordinal, on 27.5, 28.5 and 29.0), a walk.
     local procedure HistFull(Mode: Text; HistText: Text; Fld: Integer; SetCtls: Boolean): Text
     var
         P: TestPage "WOE Hist WS Full";
@@ -1131,10 +1131,10 @@ codeunit 78903 "WOE Tests"
         Observer.Observe('=1|doc', HistPlain('Edit', '=1', 1, false));
         Observer.Observe('=0|pdoc', HistPlain('Edit', '=0', 2, false));
         Observer.Observe('=1|pdoc', HistPlain('Edit', '=1', 2, false));
-        Observer.Expect('=0|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4,0:, ne=<>Order rows=1:R1,3:R3,0:,');
-        Observer.Expect('=1|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4,0:, ne=<>Order rows=1:R1,3:R3,0:,');
-        Observer.Expect('=0|pdoc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4,0:, ne=<>Order rows=1:R1,3:R3,0:,');
-        Observer.Expect('=1|pdoc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4,0:, ne=<>Order rows=1:R1,3:R3,0:,');
+        Observer.Expect('=0|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4,0:, ne=<>1 rows=1:R1,3:R3,0:,');
+        Observer.Expect('=1|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4,0:, ne=<>1 rows=1:R1,3:R3,0:,');
+        Observer.Expect('=0|pdoc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4,0:, ne=<>1 rows=1:R1,3:R3,0:,');
+        Observer.Expect('=1|pdoc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4,0:, ne=<>1 rows=1:R1,3:R3,0:,');
         Observer.Verify();
     end;
 
@@ -1148,10 +1148,10 @@ codeunit 78903 "WOE Tests"
         Observer.Observe('=1|doc', HistProps('Edit', '=1', 1, false));
         Observer.Observe('=0|pdoc', HistProps('Edit', '=0', 2, false));
         Observer.Observe('=1|pdoc', HistProps('Edit', '=1', 2, false));
-        Observer.Expect('=0|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=0|pdoc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|pdoc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
+        Observer.Expect('=0|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=0|pdoc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|pdoc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
         Observer.Verify();
     end;
 
@@ -1166,11 +1166,11 @@ codeunit 78903 "WOE Tests"
         Observer.Observe('=0|doc|set', HistCtls('Edit', '=0', 1, true));
         Observer.Observe('=1|doc|set', HistCtls('Edit', '=1', 1, true));
         Observer.Observe('=1|pdoc|set', HistCtls('Edit', '=1', 2, true));
-        Observer.Expect('=0|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=0|doc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|doc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|pdoc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
+        Observer.Expect('=0|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=0|doc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|doc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|pdoc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
         Observer.Verify();
     end;
 
@@ -1185,11 +1185,11 @@ codeunit 78903 "WOE Tests"
         Observer.Observe('=0|doc|set', HistFull('Edit', '=0', 1, true));
         Observer.Observe('=1|doc|set', HistFull('Edit', '=1', 1, true));
         Observer.Observe('=1|pdoc|set', HistFull('Edit', '=1', 2, true));
-        Observer.Expect('=0|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=0|doc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|doc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|pdoc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
+        Observer.Expect('=0|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|doc', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=0|doc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|doc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|pdoc|set', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
         Observer.Verify();
     end;
 
@@ -1201,8 +1201,8 @@ codeunit 78903 "WOE Tests"
         Initialize();
         Observer.Observe('=0|doc|view', HistFull('View', '=0', 1, false));
         Observer.Observe('=1|doc|view', HistFull('View', '=1', 1, false));
-        Observer.Expect('=0|doc|view', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
-        Observer.Expect('=1|doc|view', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>Order rows=1:R1,3:R3,');
+        Observer.Expect('=0|doc|view', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
+        Observer.Expect('=1|doc|view', 'first=Yes:1 hist= eq= rows=1:R1,2:R2,3:R3,4:R4, ne=<>1 rows=1:R1,3:R3,');
         Observer.Verify();
     end;
 
