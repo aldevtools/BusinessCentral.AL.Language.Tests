@@ -16,6 +16,8 @@
 //   and GoToKey(1) ('=1' and '=0'), each followed by the current Id.
 // local object: the page shapes (Worksheet, SourceTableTemporary, a Boolean field with or without a control) are what the test checks.
 // What BC did: see the assertions (measured by the pull request's CI run).
+// Not measured: a subscriber in another app on the page events of the search Worksheet (the partner Purchase page has one; a
+//   separate cross-app cell).
 // BC versions: 27.5, 28.5, 29.0
 
 page 78900 "WOE Temp WS Act"
