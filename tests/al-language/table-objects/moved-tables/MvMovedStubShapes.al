@@ -141,19 +141,19 @@ codeunit 70025 "MV Moved Stub Shapes"
     end;
 
     [Test]
-    procedure StubOnlyAppNsRecord_StubOnlyField_HoldsValue()
+    procedure StubOnlyAppNsRecord_StubOnlyField_RunTimeError()
     var
         Row: Record ALLanguage.MovedProbe."LT MV XA Ns Row";
         Observer: Codeunit "Probe Observer";
     begin
-        // Codeunit 95862 of fixture V assigns the field 3 "Stub Note" that only the stub declares, writes what it reads back in memory
-        // into row 20, and what a Get of row 20 reads into row 21.
+        // Codeunit 95862 of fixture V assigns the field 3 "Stub Note" that only the stub declares. The assignment compiles in V and
+        // fails at run time: the table at run time is A's live table, which has no field 3. Nothing is inserted.
         Row.DeleteAll();
-        Codeunit.Run(95862);
-        Observer.Observe('row20', Format(Row.Get(20)) + ':' + Row.Name);
-        Observer.Observe('row21', Format(Row.Get(21)) + ':' + Row.Name);
-        Observer.Expect('row20', 'Yes:mem=note');
-        Observer.Expect('row21', 'Yes:db=note');
+        asserterror Codeunit.Run(95862);
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Observe('row20', Format(Row.Get(20)));
+        Observer.Expect('error', 'The supplied field number ''3'' cannot be found in the ''LT MV XA Ns Row'' table.');
+        Observer.Expect('row20', 'No');
         Observer.Verify();
     end;
 }

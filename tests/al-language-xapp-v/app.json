@@ -4,7 +4,7 @@
   "publisher": "Vantage Probe Publisher",
   "version": "1.0.0.0",
   "brief": "Cross-app fixture V: an app on XApp B only that propagates its dependencies and runs a Moved stub at run time.",
-  "description": "Depends on XApp B (which holds Moved stubs and does not propagate XApp A) and sets propagateDependencies, so an app on V sees B and not A (al-runner PR 10276, compile cases 4144 and 4145 of tests/must-not-compile). Its codeunits 95860 to 95862 write and read A's table 95846 through B's stub by the namespace-qualified name; the main test app runs them by id (MvMovedStubShapes.al). No app depends on it.",
+  "description": "Depends on XApp B (which holds Moved stubs and does not propagate XApp A) and sets propagateDependencies, so an app on V sees B and not A (al-runner PR 10276, compile cases 4144 and 4145 of tests/must-not-compile). Its codeunits 95860 to 95862 write and read A's table 95846 through B's stub by the namespace-qualified name (95862 assigns a field only the stub declares, a run-time error); the main test app runs them by id (MvMovedStubShapes.al). No app depends on it.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
