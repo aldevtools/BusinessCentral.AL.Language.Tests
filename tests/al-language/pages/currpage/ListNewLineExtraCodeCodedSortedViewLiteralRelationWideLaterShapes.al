@@ -6,7 +6,8 @@
 //   a field control that carries Editable = true and Style = None as literals, each with one single change (a change of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelationShapes.al, pull request 1923, or one of the further single changes
 //   named below), are what is under test
-// Fixtures used: own tables, pages and codeunits 55470 to 55639, test codeunits 55587, 55600, 55613, 55626 and 55639
+// Fixtures used: own tables, pages and codeunits 55470 to 55640, test codeunits 55587, 55600, 55613, 55626, 55639 and
+//   55640
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): the LT NH8 section of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelation.al (pull request 1901), the later-relation page with the page
 //   properties of pull request 1761, with its fixtures once more under a prefix of their own (LT VA0 here). Each LT VF0
@@ -10827,2424 +10828,6 @@ codeunit 55587 "LT VF0 Tests"
         Check('choice', 'same', ChoiceLine());
     end;
 
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwapped_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener SW";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener SW";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener SW";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener SW";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener SW";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSW')]
-    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener SW";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteField_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener LN";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener LN";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener LN";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener LN";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener LN";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLN')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener LN";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownField_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener RS";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener RS";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener RS";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener RS";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener RS";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRS')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener RS";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkField_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener VM";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener VM";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener VM";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener VM";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener VM";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVM')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener VM";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value ;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppArea_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener RA";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener RA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener RA";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener RA";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener RA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerRA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener RA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppArea_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener LA";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener LA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener LA";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener LA";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener LA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerLA')]
-    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener LA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppArea_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener VA";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener VA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener VA";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener VA";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener VA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerVA')]
-    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener VA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationWideLaterThirdAction_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener TH";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener TH";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener TH";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener TH";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener TH";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerTH')]
-    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener TH";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCode_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener AC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener AC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener AC";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener AC";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener AC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAC')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener AC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppArea_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener AN";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener AN";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener AN";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener AN";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener AN";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerAN')]
-    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener AN";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XV";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XV";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XV";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XV";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener XV";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXV')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener XV";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XK";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XK";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XK";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XK";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener XK";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXK')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener XK";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener YK";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener YK";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener YK";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener YK";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener YK";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerYK')]
-    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener YK";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPage_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XU";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XU";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XU";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XU";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener XU";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXU')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener XU";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnAction_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XA";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XA";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener XA";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener XA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerXA')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener XA";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWF')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPage_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener WF";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWF')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener WF";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWF')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener WF";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWF')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener WF";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWF')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener WF";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWF')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener WF";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariable_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener WS";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener WS";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener WS";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener WS";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener WS";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerWS')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener WS";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerNC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener NC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerNC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener NC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerNC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener NC";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerNC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener NC";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerNC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener NC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerNC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener NC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerMC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener MC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerMC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener MC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerMC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener MC";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerMC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener MC";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerMC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener MC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerMC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener MC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener EC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener EC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener EC";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener EC";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener EC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerEC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener EC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerHC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener HC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerHC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener HC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerHC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener HC";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerHC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener HC";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerHC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener HC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerHC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener HC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerUC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener UC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerUC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener UC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerUC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener UC";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerUC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener UC";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerUC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener UC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerUC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener UC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerKC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControl_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener KC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerKC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener KC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerKC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener KC";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerKC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener KC";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerKC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener KC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerKC')]
-    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener KC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusField_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener SR";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener SR";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener SR";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener SR";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener SR";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerSR')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener SR";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariable_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener QB";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener QB";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener QB";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener QB";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener QB";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQB')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener QB";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariable_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener QC";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener QC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener QC";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT VF0 Opener QC";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener QC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandlerQC')]
-    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT VF0 Opener QC";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
     [ModalPageHandler]
     procedure LinesHandlerFP(var Lines: TestPage "LT VF0 Lines FP")
     begin
@@ -13597,370 +11180,6 @@ codeunit 55587 "LT VF0 Tests"
 
     [ModalPageHandler]
     procedure LinesHandlerKA(var Lines: TestPage "LT VF0 Lines KA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerSW(var Lines: TestPage "LT VF0 Lines SW")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerLN(var Lines: TestPage "LT VF0 Lines LN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerRS(var Lines: TestPage "LT VF0 Lines RS")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVM(var Lines: TestPage "LT VF0 Lines VM")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerRA(var Lines: TestPage "LT VF0 Lines RA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerLA(var Lines: TestPage "LT VF0 Lines LA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVA(var Lines: TestPage "LT VF0 Lines VA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerTH(var Lines: TestPage "LT VF0 Lines TH")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerAC(var Lines: TestPage "LT VF0 Lines AC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerAN(var Lines: TestPage "LT VF0 Lines AN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXV(var Lines: TestPage "LT VF0 Lines XV")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXK(var Lines: TestPage "LT VF0 Lines XK")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerYK(var Lines: TestPage "LT VF0 Lines YK")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXU(var Lines: TestPage "LT VF0 Lines XU")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXA(var Lines: TestPage "LT VF0 Lines XA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerWF(var Lines: TestPage "LT VF0 Lines WF")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerWS(var Lines: TestPage "LT VF0 Lines WS")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerNC(var Lines: TestPage "LT VF0 Lines NC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerMC(var Lines: TestPage "LT VF0 Lines MC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerEC(var Lines: TestPage "LT VF0 Lines EC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerHC(var Lines: TestPage "LT VF0 Lines HC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerUC(var Lines: TestPage "LT VF0 Lines UC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerKC(var Lines: TestPage "LT VF0 Lines KC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerSR(var Lines: TestPage "LT VF0 Lines SR")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerQB(var Lines: TestPage "LT VF0 Lines QB")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerQC(var Lines: TestPage "LT VF0 Lines QC")
     begin
         Lines.New();
         Lines.Name.SetValue('A');
@@ -16504,6 +13723,2883 @@ codeunit 55639 "LT VL0 Tests"
     var
         Line: Record "LT VL0 Line";
         Choice: Record "LT VL0 Choice";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if not (Line.FindFirst() and Choice.FindFirst()) then
+            exit('none');
+        if Choice."Line Entry No." = Line."Entry No." then
+            exit('same');
+        exit('other');
+    end;
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The second test codeunit of the changes to the LT VF0 Lines page: the tests of the remaining changes, so that each of the two runs about half of them.
+codeunit 55640 "LT VF0 Tests B"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwapped_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener SW";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener SW";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener SW";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener SW";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener SW";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSW')]
+    procedure NewLine_SortedLiteralRelationWideLaterNoteAndShownControlsSwappedWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener SW";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A//Stamped//Noted part=Resolved/Stamped/A value=A/Value V/Stamped/V/Resolved/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteField_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener LN";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener LN";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener LN";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener LN";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener LN";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLN')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnNoteFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener LN";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=Resolved ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownField_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener RS";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener RS";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener RS";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener RS";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener RS";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRS')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlOnUnshownFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener RS";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark=0 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkField_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener VM";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener VM";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener VM";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener VM";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener VM";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVM')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlOnMarkFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener VM";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped/Stamped/Noted part=Resolved/Stamped/A value=A/Resolved/V/V/Value /Applied//Noted part=Resolved/V/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/V//Value /Applied/;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value ;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppArea_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener RA";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener RA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener RA";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener RA";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener RA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerRA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLiteralControlNoAppAreaWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener RA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppArea_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener LA";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener LA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener LA";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener LA";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener LA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerLA')]
+    procedure NewLine_SortedLiteralRelationWideLaterLandingControlNoAppAreaWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener LA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppArea_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener VA";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener VA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener VA";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener VA";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener VA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerVA')]
+    procedure NewLine_SortedLiteralRelationWideLaterValueControlNoAppAreaWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener VA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationWideLaterThirdAction_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener TH";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener TH";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener TH";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener TH";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener TH";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerTH')]
+    procedure NewLine_SortedLiteralRelationWideLaterThirdActionWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener TH";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCode_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener AC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener AC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener AC";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener AC";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener AC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAC')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionWithoutCodeWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener AC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppArea_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener AN";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener AN";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener AN";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener AN";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener AN";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerAN')]
+    procedure NewLine_SortedLiteralRelationWideLaterActionNoAppAreaWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener AN";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XV";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XV";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XV";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XV";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener XV";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXV')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnValueControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener XV";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XK";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XK";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XK";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XK";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener XK";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXK')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnVariableControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener XK";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener YK";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener YK";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener YK";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener YK";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener YK";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerYK')]
+    procedure NewLine_SortedLiteralRelationWideLaterToolTipOnVariableControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener YK";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPage_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XU";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XU";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XU";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XU";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener XU";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXU')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnThirdFactBoxPageWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener XU";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnAction_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XA";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XA";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener XA";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener XA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerXA')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnActionWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener XA";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWF')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPage_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener WF";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWF')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener WF";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWF')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener WF";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWF')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener WF";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWF')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener WF";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWF')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnFirstFactBoxPageWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener WF";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariable_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener WS";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener WS";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener WS";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener WS";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener WS";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerWS')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnPageVariableWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener WS";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener NC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener NC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener NC";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener NC";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener NC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerNC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnNoteControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener NC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerMC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener MC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerMC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener MC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerMC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener MC";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerMC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener MC";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerMC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener MC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerMC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnMarkControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener MC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener EC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener EC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener EC";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener EC";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener EC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerEC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnRemarkControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener EC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerHC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener HC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerHC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener HC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerHC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener HC";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerHC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener HC";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerHC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener HC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerHC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnShownControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener HC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerUC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener UC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerUC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener UC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerUC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener UC";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerUC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener UC";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerUC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener UC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerUC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnStatusControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener UC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerKC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControl_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener KC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerKC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener KC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerKC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener KC";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerKC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener KC";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerKC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener KC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerKC')]
+    procedure NewLine_SortedLiteralRelationWideLaterCaptionOnCheckedControlWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener KC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusField_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener SR";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener SR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener SR";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener SR";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener SR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerSR')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnStatusFieldWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener SR";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariable_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener QB";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener QB";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener QB";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener QB";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener QB";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQB')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnBooleanVariableWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener QB";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariable_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener QC";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener QC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener QC";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT VF0 Opener QC";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener QC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandlerQC')]
+    procedure NewLine_SortedLiteralRelationWideLaterStyleExprOnCodeVariableWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT VF0 Opener QC";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerSW(var Lines: TestPage "LT VF0 Lines SW")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerLN(var Lines: TestPage "LT VF0 Lines LN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerRS(var Lines: TestPage "LT VF0 Lines RS")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVM(var Lines: TestPage "LT VF0 Lines VM")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerRA(var Lines: TestPage "LT VF0 Lines RA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerLA(var Lines: TestPage "LT VF0 Lines LA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVA(var Lines: TestPage "LT VF0 Lines VA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerTH(var Lines: TestPage "LT VF0 Lines TH")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerAC(var Lines: TestPage "LT VF0 Lines AC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerAN(var Lines: TestPage "LT VF0 Lines AN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXV(var Lines: TestPage "LT VF0 Lines XV")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXK(var Lines: TestPage "LT VF0 Lines XK")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerYK(var Lines: TestPage "LT VF0 Lines YK")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXU(var Lines: TestPage "LT VF0 Lines XU")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXA(var Lines: TestPage "LT VF0 Lines XA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerWF(var Lines: TestPage "LT VF0 Lines WF")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerWS(var Lines: TestPage "LT VF0 Lines WS")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerNC(var Lines: TestPage "LT VF0 Lines NC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerMC(var Lines: TestPage "LT VF0 Lines MC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerEC(var Lines: TestPage "LT VF0 Lines EC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerHC(var Lines: TestPage "LT VF0 Lines HC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerUC(var Lines: TestPage "LT VF0 Lines UC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerKC(var Lines: TestPage "LT VF0 Lines KC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerSR(var Lines: TestPage "LT VF0 Lines SR")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerQB(var Lines: TestPage "LT VF0 Lines QB")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerQC(var Lines: TestPage "LT VF0 Lines QC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+    local procedure Initialize()
+    var
+        Line: Record "LT VA0 Line";
+        Detail: Record "LT VA0 Detail";
+        Stamp: Record "LT VA0 Stamp";
+        Choice: Record "LT VA0 Choice";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Choice.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT VA0 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT VA0 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT VA0 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
+    // AutoIncrement number is read from a row inserted and deleted in another group first.
+    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
+    var
+        Line: Record "LT VA0 Line";
+        Choice: Record "LT VA0 Choice";
+    begin
+        Line."Group Code" := 'G0';
+        Line.Insert();
+        Choice."Group Code" := 'G1';
+        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
+        Choice.Value := Value;
+        Choice.Active := Active;
+        Choice.Insert();
+        Line.Delete();
+        Commit();
+    end;
+
+    // Whether the choice row's line is the line the page saved: same or other.
+    local procedure ChoiceLine(): Text
+    var
+        Line: Record "LT VA0 Line";
+        Choice: Record "LT VA0 Choice";
     begin
         Line.SetRange("Group Code", 'G1');
         if not (Line.FindFirst() and Choice.FindFirst()) then
