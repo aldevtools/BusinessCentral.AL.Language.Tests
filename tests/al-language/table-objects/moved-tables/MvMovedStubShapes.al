@@ -102,4 +102,58 @@ codeunit 70025 "MV Moved Stub Shapes"
         Observer.Expect('recRefName', 'alpha');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure StubOnlyAppNsRecord_InsertThenCount_LiveTableHoldsRows()
+    var
+        Row: Record ALLanguage.MovedProbe."LT MV XA Ns Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Codeunit 95860 of fixture V (an app on fixture B only) inserts row 1 through the stub by its namespace-qualified name, then
+        // inserts row 2 with the Count it read.
+        Row.DeleteAll();
+        Codeunit.Run(95860);
+        Observer.Observe('liveCount', Format(Row.Count()));
+        Observer.Observe('row1', Format(Row.Get(1)) + ':' + Row.Name);
+        Observer.Observe('row2', Format(Row.Get(2)) + ':' + Row.Name);
+        Observer.Expect('liveCount', '2');
+        Observer.Expect('row1', 'Yes:from V');
+        Observer.Expect('row2', 'Yes:count=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StubOnlyAppNsRecord_GetRowOfLiveTable_Found()
+    var
+        Row: Record ALLanguage.MovedProbe."LT MV XA Ns Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // This app inserts row 10 through the live table; codeunit 95861 of fixture V gets it through the stub and writes what it
+        // found into row 11.
+        Row.DeleteAll();
+        Row.Id := 10;
+        Row.Name := 'from A';
+        Row.Insert();
+        Codeunit.Run(95861);
+        Observer.Observe('row11', Format(Row.Get(11)) + ':' + Row.Name);
+        Observer.Expect('row11', 'Yes:get=Yes:from A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure StubOnlyAppNsRecord_StubOnlyField_HoldsValue()
+    var
+        Row: Record ALLanguage.MovedProbe."LT MV XA Ns Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        // Codeunit 95862 of fixture V assigns the field 3 "Stub Note" that only the stub declares, writes what it reads back in memory
+        // into row 20, and what a Get of row 20 reads into row 21.
+        Row.DeleteAll();
+        Codeunit.Run(95862);
+        Observer.Observe('row20', Format(Row.Get(20)) + ':' + Row.Name);
+        Observer.Observe('row21', Format(Row.Get(21)) + ':' + Row.Name);
+        Observer.Expect('row20', 'Yes:mem=note');
+        Observer.Expect('row21', 'Yes:db=note');
+        Observer.Verify();
+    end;
 }

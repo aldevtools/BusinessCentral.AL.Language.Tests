@@ -1,0 +1,45 @@
+{
+  "id": "5b0e7c3d-91a4-4f6e-b2d8-3c7a1e9f4d26",
+  "name": "AL Language XApp V",
+  "publisher": "Vantage Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture V: an app on XApp B only that propagates its dependencies and runs a Moved stub at run time.",
+  "description": "Depends on XApp B (which holds Moved stubs and does not propagate XApp A) and sets propagateDependencies, so an app on V sees B and not A (al-runner PR 10276, compile cases 4144 and 4145 of tests/must-not-compile). Its codeunits 95860 to 95862 write and read A's table 95846 through B's stub by the namespace-qualified name; the main test app runs them by id (MvMovedStubShapes.al). No app depends on it.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "propagateDependencies": true,
+  "dependencies": [
+    {
+      "id": "c87ced6d-11a6-4ad2-87c7-ac10083d0a2f",
+      "name": "AL Language XApp B",
+      "publisher": "Zulu Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 95860,
+      "to": 95864
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
