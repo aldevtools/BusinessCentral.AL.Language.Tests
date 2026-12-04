@@ -20,7 +20,7 @@
 //   without a Caption; LT QC0, the ToolTip, the Info FactBox without a Caption; LT QD0, the captioned Info FactBox, no ToolTip;
 //   LT QE0, the ToolTip and the captioned Info FactBox. A set's objects and cells carry its Caption letters (None for no
 //   Caption). Each set has the six cells of LT NT8, with its readings; the expected values are BC's answers, observed on a
-//   local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3).
+//   local BC 29.1 OnPrem w1 container (29.1.57326.57497, 3 runs of 3), and on BC 27.5, 28.5 and 29.0 with the same values.
 // Not measured: those facts on the later-relation half of 1901; other Captions or ToolTips (on the Remark, Value or Kind
 //   controls, on the other FactBoxes); the other literal shapes beside a TableRelation; the page properties without the sorted
 //   view; a view on two fields or descending.
