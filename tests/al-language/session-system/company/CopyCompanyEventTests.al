@@ -22,7 +22,9 @@
 //   OnDatabaseInsert. The setup is asked once per session at the first Company write and not again after a BindSubscription, so a
 //   corpus test cannot switch it on without changing every Company write of the corpus run.
 //   One scenario per test codeunit, as in Y22CopyCompany.al: several company creations in one test codeunit lost the test session on the
-//   local BC 28.5 leg (each company insert takes about half a minute in the corpus app).
+//   local BC 28.5 leg (each company insert takes about half a minute in the corpus app). In the corpus app the local websocket runner also
+//   lost its session ("Transaction was rolled back by the server") after three to five company-creating codeunits in one run; every
+//   codeunit here ran clean in a smaller run, with the same values as in the standalone app.
 // BC versions: 27 - 29
 codeunit 92187 "LT CCE Control Insert False"
 {
