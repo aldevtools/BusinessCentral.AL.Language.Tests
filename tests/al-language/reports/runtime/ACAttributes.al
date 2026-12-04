@@ -126,6 +126,7 @@ codeunit 77532 "LT AC Attributes"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Calls := 0;
         Observer.Observe('caption', Captioned());
         Observer.Observe('none', NoneAttr());
         Observer.Observe('obsolete_pending', PendingObsolete());
@@ -267,6 +268,7 @@ codeunit 77532 "LT AC Attributes"
         Observer: Codeunit "Probe Observer";
         ReportState: Codeunit "LT AC Report State";
     begin
+        Calls := 5; // the five procedure calls of AC_Attr_Procedures, which the expected count below includes
         ReportState.Reset();
         Report.Run(Report::"LT AC Attr Report");
         Observer.Observe('notes', ReportState.Text());

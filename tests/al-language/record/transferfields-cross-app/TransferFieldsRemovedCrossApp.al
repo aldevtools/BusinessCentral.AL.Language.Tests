@@ -4,9 +4,7 @@
 //   (tests/al-language-xapp-a/TfrXaTables.al, tests/al-language-xapp-b/TfrXbExtensions.al); own tables 95850-95857, codeunit 95850
 // Probe: al-runner issue 6924 (a partner suite transfers fields of Base Application's Sales Header into a table of its own app, and Sales Header's
 //   "Coupled to CRM" is declared ObsoleteState = Removed). TransferFieldsRemovedField.al says "Not measured: removed fields of two different apps
-//   (cross-app)"; this file measures that area. The values asserted below are the expected ones from the one-app cells of
-//   TransferFieldsRemovedField.al; the corpus CI on BC 27.5, 28.5 and 29.0 is the first measurement, and a value that CI does not confirm is replaced
-//   by what BC returned.
+//   (cross-app)"; this file measures that area. All 12 tests passed on BC 27.5, 28.5 and 29.0 in the corpus CI (JUnit of each version).
 // Area: Record.TransferFields where a field of a table, or of a table extension, is declared ObsoleteState = Removed in ANOTHER app than the table
 //   on the other side of the call. No AL code can name a removed field, so only the other fields and the call result are observed: the target
 //   field of the same number is seeded with a non-default value, so a copy over it shows. Every cell runs three calls on fresh records:
@@ -19,6 +17,13 @@
 //   - P7-P8: the removed field is a field of a table extension of fixture B (extending fixture A's table), as source with a live target field of
 //     the main app (P7) and as target with a live source field of the main app (P8); the field number is that of the extension.
 //   - P9: P1 with a temporary target record.
+// Facts (identical on 27.5, 28.5 and 29.0, same as the one-app cells of TransferFieldsRemovedField.al):
+//   - A removed SOURCE field of another app is not copied, with default arguments, with InitPrimaryKeyFields false and with
+//     SkipFieldsNotMatchingType true: a live target field of the same number keeps its value, whatever its type (Boolean, Integer, Code[5]), also
+//     for a temporary target record, and for a removed field of a table extension of a third app. The call raises nothing and the other fields
+//     are copied (Keep = 3). The control with the removed field in the main app (one app) gives the same result.
+//   - A removed TARGET field of another app never raises and never blocks the other fields, for a Boolean source into a removed Boolean or a
+//     removed Code[5] (no type check), and for a field of a table extension. A removed field on both sides, in two apps, raises nothing.
 // Not measured: removed fields of apps with no dependency between them (the cross-app fixtures give every app a dependency on A; a new app is a
 //   bigger change, CONTRIBUTING.md "Multi-app fixtures"), a removed field of Base Application's own table (no AL code in a Cloud app can fill it
 //   either way; the runner's refusal is about the same call shape).

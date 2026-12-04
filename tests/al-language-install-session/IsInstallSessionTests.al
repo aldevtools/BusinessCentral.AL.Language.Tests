@@ -14,6 +14,9 @@
 //   per-database install code runs last, with a blank company, and no event before it. A subscriber of XApp A (installed
 //   earlier) runs there too. The "User Login" row is not created or changed in the install session (it is in the test session);
 //   with a blank company the table cannot be read. TaskScheduler.CanCreateTask() is true in install code, false in the test.
+// Moved on 2026-11-30 from tests/al-language/install-upgrade/ into its own app tests/al-language-install-session (CI job
+//   test-install-session), with the same objects, ids, test names and assertions; "this app" above is now that app. Reason: the main
+//   coverage app must not hold a global subscriber that reads a System Application table (IsInstallSession.al).
 // BC versions: 27 - 29
 codeunit 75433 "LT IS9 Install Session Tests"
 {

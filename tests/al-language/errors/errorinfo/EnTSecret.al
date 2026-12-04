@@ -206,6 +206,10 @@ codeunit 73033 "LT EnT Isolated Storage"
         Observer: Codeunit "Probe Observer";
         K: Text;
     begin
+        if IsolatedStorage.Contains('') then begin
+            IsolatedStorage.Delete(''); // the empty key that Key_Empty_Set stores
+            Commit(); // the asserterror below must not roll the delete back
+        end;
         Observer.Observe('empty key contains', Format(IsolatedStorage.Contains('')));
         asserterror IsolatedStorage.Delete('');
         Observer.ObserveError('empty key delete');

@@ -722,8 +722,11 @@ jobs:
           # published right after A, before B, as in ci.yml (subscriber order of apps that do not depend on each other).
           $apps = @('tests/al-language-internals-fixture', 'tests/al-language-xapp-a', 'tests/al-language-xapp-d',
                     'tests/al-language-xapp-b', 'tests/al-language-xapp-c', 'tests/al-language-xapp-n',
-                    'tests/al-language-xapp-t', 'tests/al-language-xapp-e', 'tests/al-language-xapp-m',
-                    'tests/al-language-xapp-f', 'tests/al-language', 'tests/al-language-onprem')
+                    'tests/al-language-xapp-t', 'tests/al-language-xapp-e', 'tests/al-language-xapp-g',
+                    'tests/al-language-xapp-h', 'tests/al-language-xapp-j', 'tests/al-language-xapp-k',
+                    'tests/al-language-xapp-p', 'tests/al-language-xapp-q', 'tests/al-language-xapp-r',
+                    'tests/al-language-xapp-m', 'tests/al-language-xapp-f', 'tests/al-language',
+                    'tests/al-language-onprem')
           $outDir = Join-Path $env:GITHUB_WORKSPACE '.output'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
@@ -1021,6 +1024,33 @@ jobs:
             @{ runner = '130450'; range = '79350..79399'; out = 'xunit-sequence-next-130450.xml' },
             @{ runner = '61301'; range = '79350..79399'; out = 'xunit-sequence-next-codeunit.xml' },
             @{ runner = '61300'; range = '79350..79399'; out = 'xunit-sequence-next-function.xml' },
+            # Sequence cells with mixed access kinds between two transaction ends, a posting preview rollback and two
+            # failed tests in one codeunit (79520..79589, SqMixedAccess.al): each cell codeunit asserts its own readings in
+            # its test c; tests b and b2 fail on purpose. XP is a control in which b passes; in PN, b would pass but
+            # the guarded Codeunit.Run fails it.
+            @{ runner = '130450'; range = '79520..79589'; out = 'xunit-sequence-mixed-130450.xml' },
+            @{ runner = '61301'; range = '79520..79589'; out = 'xunit-sequence-mixed-codeunit.xml' },
+            @{ runner = '61300'; range = '79520..79589'; out = 'xunit-sequence-mixed-function.xml' },
+            # Number sequences after a failed test, by route and transaction model (76950..76999, SqFailedRoutes.al; AL Runner
+            # issue 9473, corpus issue 1817): each cell's tests ending in _Fails fail on purpose; the readers 76996, 76998 and 76999 assert (76997 under 61304).
+            @{ runner = '130450'; range = '76950..76996|76998..76999'; out = 'xunit-sequence-routes-130450.xml' },
+            @{ runner = '61301'; range = '76950..76996|76998..76999'; out = 'xunit-sequence-routes-codeunit.xml' },
+            # The five D cells (RequiredTestIsolation = Disabled) under a runner with TestIsolation = Disabled; reader 76997.
+            @{ runner = '61304'; range = '76984..76988|76997'; out = 'xunit-sequence-routes-disabled.xml' },
+            # Probe P-RC (79475..79499, RcFixture.al; AL Runner issue 9473): a sequence call and a table access in a passing test,
+            # then a failing test. Measured under 130450 only. Not measured: runners 61301 and 61300 (the readers fail there, no reading).
+            @{ runner = '130450'; range = '79475..79499'; out = 'xunit-sequence-rc-130450.xml' },
+            # Plain-row premise check (55800..55899, SqPlainRow.al; al-runner #9473): copies of the sequence cells with a plain
+            # table row next to each sequence call; each cell codeunit asserts what its next test reads, "LT SQP Reader" (55899)
+            # what a later test codeunit reads; the tests that say "fails on purpose" fail on purpose.
+            @{ runner = '130450'; range = '55800..55899'; out = 'xunit-sequence-plainrow-130450.xml' },
+            @{ runner = '61301'; range = '55800..55899'; out = 'xunit-sequence-plainrow-codeunit.xml' },
+            @{ runner = '61300'; range = '55800..55899'; out = 'xunit-sequence-plainrow-function.xml' },
+            # NumberSequence after seven commit kinds before or after a Next (93111..93159, SqCommitKindFunction.al; AL Runner
+            # PR 10177): each cell codeunit asserts the Function readings in its Z_Report; under 61301 the row-writing cells
+            # fail and their messages carry the Codeunit readings.
+            @{ runner = '61301'; range = '93111..93159'; out = 'xunit-sequence-commitkind-codeunit.xml' },
+            @{ runner = '61300'; range = '93111..93159'; out = 'xunit-sequence-commitkind-function.xml' },
             # Two handlers of one kind in one [HandlerFunctions] list (79420..79421, RpP9TwoHandlers.al; al-runner #9712): the cells
             # (79420) fail on purpose with "The following UI handlers were not executed"; "LT RP Reader P9" (79421) asserts what the
             # probe runners recorded for each cell.
@@ -1152,6 +1182,35 @@ jobs:
             --run "TestIsolation = Function (runner 61300)=xunit-sequence-next-function.xml" \
             --outdir test-results/sequence-next
 
+      # NumberSequence.Next without Commit() (one to three Nexts, a chained third test, the No. Series overloads), and Range, SetEncrypted
+      # and DataScope::Company after a Commit()
+      # (79380..79394, SqNextNoCommit.al; AL Runner issue 8002): the same three runs over 79350..79399 as above.
+      - name: Sequence or key changed by an earlier test, Next without Commit and other kinds -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence.Next without Commit (several Nexts, a chained third test), and Range and other key kinds after a Commit, read by a later test" \
+            --note "Not part of the headline above. AL Runner issue 8002, a follow-up of corpus pull request 1624: in each cell codeunit (79381-79388, 79390-79391) the last test asserts the reading for the runner of the run (61300, or 130450 and 61301); it fails only on a difference. D3 (79394) is an observe round under every runner: its last test fails on purpose with its reading." \
+            --fixture tests/al-language-isolation-probe/src/SqNextNoCommit.al \
+            --run "Runner 130450=xunit-sequence-next-130450.xml" \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-next-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-next-function.xml" \
+            --outdir test-results/sequence-no-commit
+
+      - name: Number sequence call and table access in a passing test -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "A NumberSequence call and a table access in a passing test, then a failing test (probe P-RC)" \
+            --note "Not part of the headline above. Measured under runner 130450 only; not measured: runners 61301 and 61300 (the readers fail there). In each cell codeunit (79478-79497) test B fails on purpose in all cells except RC12 and RC13; test C asserts the readings; LT RC Reader (79499) asserts what a later codeunit sees." \
+            --fixture tests/al-language-isolation-probe/src/RcReader.Codeunit.al \
+            --run "Runner 130450=xunit-sequence-rc-130450.xml" \
+            --outdir test-results/sequence-rc
+
       - name: Sequence after a failed test -- per-test rows
         if: always()
         continue-on-error: true
@@ -1195,6 +1254,50 @@ jobs:
             --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-scm-shapes-codeunit.xml" \
             --run "TestIsolation = Function (runner 61300)=xunit-sequence-scm-shapes-function.xml" \
             --outdir test-results/sequence-scm-shapes
+
+      # The mixed-access cells (SqMixedAccess.al): every test of the cell codeunits 79530-79577.
+      - name: Sequence with mixed access kinds and two failed tests -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence with mixed access kinds between two transaction ends, a posting preview rollback and two failed tests in one codeunit" \
+            --note "Not part of the headline above. In each cell codeunit (79530-79577) test b fails on purpose (not in XP; b2 too in FA-FE) and test c asserts what the cell left; a failure message of test c carries what was observed. The cells of SqEarlierCommit.al and SqTestPageAfterCommit.al in the same range are in the XUnit file only." \
+            --fixture tests/al-language-isolation-probe/src/SqMixedAccess.al \
+            --run "Runner 130450=xunit-sequence-mixed-130450.xml" \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-mixed-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-mixed-function.xml" \
+            --outdir test-results/sequence-mixed
+
+      # The plain-row premise cells (SqPlainRow.al): every test of the cell codeunits 55830-55887 and of "LT SQP Reader" (55899).
+      - name: Sequence next to a plain table row after a failed test -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence and a plain table row written next to it, after a failed test" \
+            --note "Not part of the headline above. Measured under runners 130450 and 61301 on Windows (Test Suite Mgt. route) and on Linux (websocket route), and on the hub on Linux (evidence only); this is the first run under 61300. Each cell codeunit (55830-55887) asserts the next test's reading; LT SQP Reader (55899) asserts the later codeunit's reading. The tests whose message says fails on purpose fail on purpose." \
+            --fixture tests/al-language-isolation-probe/src/SqPlainRow.al \
+            --run "Runner 130450=xunit-sequence-plainrow-130450.xml" \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-plainrow-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-plainrow-function.xml" \
+            --outdir test-results/sequence-plainrow
+
+      # The commit-kind cells (SqCommitKindFunction.al): every test of the cell codeunits 93117-93158 and of "LT SQK Cross" (93159).
+      - name: Sequence after a commit kind before or after a Next -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "NumberSequence after seven commit kinds before or after a Next" \
+            --note "Not part of the headline above. Measured on Linux under a copy of runner 61300 (BC 27.5, 28.5, 29.0) and of 61301 (29.0, 27.5); this is the first Windows run. Each cell codeunit asserts the Function readings in its Z_Report; under 61301 the row-writing cells fail and their messages carry the Codeunit readings." \
+            --fixture tests/al-language-isolation-probe/src/SqCommitKindFunction.al \
+            --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-commitkind-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61300)=xunit-sequence-commitkind-function.xml" \
+            --outdir test-results/sequence-commitkind
 
       # Fails the job, loudly, when a test codeunit is silently missing: neither reported nor
       # recorded as a runner stop. It
