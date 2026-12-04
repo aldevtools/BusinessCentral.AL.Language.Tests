@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openedit-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own table 78925, pages 78926-78945, page extension 78946, codeunit 78947, reports 78927 and 78948,
-//   tests 78950-78956; LT RPO Dep Preview (78999) and LT RPO Dep Row (78998) in the internals fixture app
+//   tests 78983-78989; LT RPO Dep Preview (78999) and LT RPO Dep Row (78998) in the internals fixture app
 // Probe (al-runner PR 9774, review findings): where a ReportPreview page opens on BC 27 and 28, and what the test sees after it.
 //   Continues the measurement in GetFieldByControlId.al (ReportPreview_GetFieldMissingId, page 97741). Local BC 27.5, 28.5 and 29.0
 //   agreed with a standalone app before this file was written; every literal below is what BC produced.
@@ -559,7 +559,7 @@ report 78948 "LT RPO Other Id Report"
     }
 }
 
-codeunit 78950 "LT RPO Open Tests"
+codeunit 78983 "LT RPO Open Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1864,7 +1864,7 @@ codeunit 78950 "LT RPO Open Tests"
     end;
 }
 
-codeunit 78951 "LT RPO Rows Tests"
+codeunit 78984 "LT RPO Rows Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2185,7 +2185,7 @@ codeunit 78951 "LT RPO Rows Tests"
     end;
 }
 
-codeunit 78952 "LT RPO Run Tests"
+codeunit 78985 "LT RPO Run Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2245,7 +2245,7 @@ codeunit 78952 "LT RPO Run Tests"
     end;
 }
 
-codeunit 78953 "LT RPO State Tests"
+codeunit 78986 "LT RPO State Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2405,7 +2405,7 @@ codeunit 78953 "LT RPO State Tests"
     end;
 }
 
-codeunit 78954 "LT RPO Host Tests"
+codeunit 78987 "LT RPO Host Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2474,7 +2474,7 @@ codeunit 78954 "LT RPO Host Tests"
     end;
 }
 
-codeunit 78955 "LT RPO RunModal Tests"
+codeunit 78988 "LT RPO RunModal Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2573,7 +2573,7 @@ codeunit 78955 "LT RPO RunModal Tests"
     end;
 }
 
-codeunit 78956 "LT RPO Dep Tests"
+codeunit 78989 "LT RPO Dep Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

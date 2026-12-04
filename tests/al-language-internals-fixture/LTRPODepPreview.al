@@ -1,5 +1,5 @@
 // Fixture for al-runner PR 9774 (review findings): a ReportPreview page declared in this DEPENDENCY app.
-// The test that opens it lives in tests/al-language/testpage/ReportPreviewOpen.al (codeunit 78956).
+// The test that opens it lives in tests/al-language/testpage/ReportPreviewOpen.al (codeunit 78989).
 table 78998 "LT RPO Dep Row"
 {
     DataClassification = SystemMetadata;
