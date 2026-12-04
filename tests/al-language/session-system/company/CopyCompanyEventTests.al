@@ -21,15 +21,16 @@
 //   CopyCompany raises OnGlobalInsert, then OnDatabaseInsert, between the two table events; a plain Company.Insert raises only
 //   OnDatabaseInsert. The setup is asked once per session at the first Company write and not again after a BindSubscription, so a
 //   corpus test cannot switch it on without changing every Company write of the corpus run.
+//   One scenario per test codeunit, as in Y22CopyCompany.al: several company creations in one test codeunit lost the test session on the
+//   local BC 28.5 leg (each company insert takes about half a minute in the corpus app).
 // BC versions: 27 - 29
-codeunit 92190 "LT CCE Copy Event Tests"
+codeunit 92187 "LT CCE Control Insert False"
 {
     Subtype = Test;
 
     var
         Helper: Codeunit "LT CCE Helper";
         Log: Codeunit "LT CCE Log";
-        Messages: Text;
 
     local procedure InsertOne(Name: Text; RunTrigger: Boolean)
     var
@@ -59,6 +60,27 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Commit();
         Observer.Finish();
     end;
+}
+
+codeunit 92188 "LT CCE Control Insert True"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
+
+    local procedure InsertOne(Name: Text; RunTrigger: Boolean)
+    var
+        Company: Record Company;
+    begin
+        Company.Init();
+        Company.Name := CopyStr(Name, 1, MaxStrLen(Company.Name));
+        Company."Display Name" := 'LT CCE Ctl Display';
+        Company."Evaluation Company" := true;
+        Company."Business Profile Id" := 'LT CCE Profile';
+        Company.Insert(RunTrigger);
+    end;
 
     [Test]
     procedure Control_InsertTrue_BeforeAfterInsert()
@@ -74,6 +96,27 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Helper.Drop('LT CCE Ctl B');
         Commit();
         Observer.Finish();
+    end;
+}
+
+codeunit 92189 "LT CCE Control Sets Display"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
+
+    local procedure InsertOne(Name: Text; RunTrigger: Boolean)
+    var
+        Company: Record Company;
+    begin
+        Company.Init();
+        Company.Name := CopyStr(Name, 1, MaxStrLen(Company.Name));
+        Company."Display Name" := 'LT CCE Ctl Display';
+        Company."Evaluation Company" := true;
+        Company."Business Profile Id" := 'LT CCE Profile';
+        Company.Insert(RunTrigger);
     end;
 
     [Test]
@@ -92,6 +135,15 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Commit();
         Observer.Finish();
     end;
+}
+
+codeunit 92190 "LT CCE Copy Committed"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
 
     [Test]
     procedure CopyCompany_Committed_BeforeAfterInsert()
@@ -113,6 +165,15 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Commit();
         Observer.Finish();
     end;
+}
+
+codeunit 92191 "LT CCE Copy Write Transaction"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
 
     [Test]
     procedure CopyCompany_InWriteTransaction_BeforeAfterInsert()
@@ -140,6 +201,15 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Commit();
         Observer.Finish();
     end;
+}
+
+codeunit 92192 "LT CCE Copy Sets Display"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
 
     [Test]
     procedure CopyCompany_SubscriberSetsDisplayName_Stored()
@@ -161,6 +231,15 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Commit();
         Observer.Finish();
     end;
+}
+
+codeunit 92193 "LT CCE Copy Error Before"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
 
     [Test]
     procedure CopyCompany_ErrorInBeforeInsert_NoCompany()
@@ -184,6 +263,15 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Commit();
         Observer.Finish();
     end;
+}
+
+codeunit 92194 "LT CCE Copy Error After"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
 
     [Test]
     procedure CopyCompany_ErrorInAfterInsert_NoCompany()
@@ -207,6 +295,15 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Commit();
         Observer.Finish();
     end;
+}
+
+codeunit 92195 "LT CCE Copy Missing Source"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
 
     [Test]
     procedure CopyCompany_MissingSource_NoEvent()
@@ -223,6 +320,15 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Observer.Observe('destination', Helper.Describe('LT CCE F Dst'));
         Observer.Finish();
     end;
+}
+
+codeunit 92196 "LT CCE Copy Existing Dest"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
 
     [Test]
     procedure CopyCompany_ExistingDestination_BeforeInsertOnly()
@@ -244,6 +350,16 @@ codeunit 92190 "LT CCE Copy Event Tests"
         Commit();
         Observer.Finish();
     end;
+}
+
+codeunit 92197 "LT CCE Copy Report"
+{
+    Subtype = Test;
+
+    var
+        Helper: Codeunit "LT CCE Helper";
+        Log: Codeunit "LT CCE Log";
+        Messages: Text;
 
     [Test]
     [HandlerFunctions('MessageHandler')]

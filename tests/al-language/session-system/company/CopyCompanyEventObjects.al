@@ -32,7 +32,8 @@ table 92182 "LT CCE Shared"
     }
 }
 
-// In-memory log of the Company subscribers of codeunit 92184. It records only while a test of codeunit 92190 has armed it, so
+// singleinstance-shared-on-purpose: every test codeunit of CopyCompanyEventTests.al (92187-92197) arms it first, which empties it
+// In-memory log of the Company subscribers of codeunit 92184. It records only while a test of CopyCompanyEventTests.al has armed it, so
 // Company writes of other tests leave it untouched. Arm also stores the number of companies, so a subscriber reports the change only.
 codeunit 92183 "LT CCE Log"
 {
