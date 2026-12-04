@@ -35,6 +35,15 @@
 //   - List with Boom modes 0, 2 and 3: the same as the Worksheet cells above (blank after any failed step; SaveRecord or no second step
 //     stays blank with Next false; Update(true) or Update(false) reads B2 again).
 //   StaleUpdateNewLineFacts.al has the cells that need other objects (field-bound errors, other page code, part, temporary table).
+// Round-2 cells (al-runner PR 10282 review; Entry_*, Reopen_*, RowsBack_*, As_*; same on 27.5, 28.5 and 29.0):
+//   - Entry error: Boom.SetValue('abc') (Integer control) or a 14-character CurrentBatch.SetValue (Code[10]) blanks the page like a
+//     failed OnValidate ("Line No." reads ''). A following Update(true) or Update(false) then reads B2 as after the failed OnValidate;
+//     no second step or SaveRecord stays blank. The overlong CurrentBatch followed by Update lands on the new-row line of B2.
+//   - Close and OpenEdit on the same variable clears the blank state (Line No. 0, "No." Editable true, New works), on Worksheet and List.
+//   - Rows come back and then an empty view again: the page is blank again, "No." Editable false, New raises ClientInsertDenied.
+//   - As* readers: after the failed Boom AsBoolean returns false, AsDate 0D and AsTime 0T on "No." and "Line No."; without the failed
+//     Boom the readers raise conversion errors (Argument). AsDateTime is not measured: it throws a CLR exception that neither a
+//     TryFunction nor asserterror catches, so a runtime must refuse it.
 
 table 73680 "LT FU Line"
 {
@@ -3637,6 +3646,848 @@ codeunit 73684 "LT FU NewLine Tests"
         Observer.Expect('next', 'Yes/20000/D:R:B2/20000;R:B2/20000;C:B2/20000');
         Observer.Expect('close log', '');
         Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Round-2 cells (al-runner PR 10282 review): entry errors, Close and a new open, rows that come back, the As* readers.
+
+    // Kind 1: Boom.SetValue('abc') (Boom is an Integer: the value is refused before any OnValidate runs);
+    // Kind 2: CurrentBatch.SetValue with 14 characters (CurrentBatch is a Code[10]: refused before its OnValidate runs).
+    [TryFunction]
+    local procedure TryEntryWs(var P: TestPage "LT FU Worksheet"; Kind: Integer)
+    begin
+        case Kind of
+            1:
+                P.Boom.SetValue('abc');
+            2:
+                P.CurrentBatch.SetValue('B2345678901234');
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryEntryList(var P: TestPage "LT FU List"; Kind: Integer)
+    begin
+        case Kind of
+            1:
+                P.Boom.SetValue('abc');
+            2:
+                P.CurrentBatch.SetValue('B2345678901234');
+        end;
+    end;
+
+    // Opens the page on the new-row line of the empty batch B3, lets an entry fail (Kind), then switches to batch B2 with the second step Second.
+    local procedure EntryWs(Kind: Integer; Second: Integer)
+    var
+        P: TestPage "LT FU Worksheet";
+        Ok: Boolean;
+    begin
+        Seed(false, Second, false, 0);
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Ok := TryEntryWs(P, Kind);
+        Observer.Observe('entry', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('entry error');
+        Observer.Observe('entry log', Log.Take());
+        Observer.Observe('after entry', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Boom.Value() + '/' + P.CurrentBatch.Value() + ':' + Log.Take());
+        Ok := TrySetBatchWs(P, 'B2');
+        Observer.Observe('validate', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('validate error');
+        Observer.Observe('validate log', Log.Take());
+        Observer.Observe('current', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Description.Value() + ':' + Log.Take());
+        Observer.Observe('stored after validate', StoredLines());
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close log', Log.Take());
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    local procedure EntryList(Kind: Integer; Second: Integer)
+    var
+        P: TestPage "LT FU List";
+        Ok: Boolean;
+    begin
+        Seed(false, Second, false, 0);
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Ok := TryEntryList(P, Kind);
+        Observer.Observe('entry', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('entry error');
+        Observer.Observe('entry log', Log.Take());
+        Observer.Observe('after entry', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Boom.Value() + '/' + P.CurrentBatch.Value() + ':' + Log.Take());
+        Ok := TrySetBatchList(P, 'B2');
+        Observer.Observe('validate', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('validate error');
+        Observer.Observe('validate log', Log.Take());
+        Observer.Observe('current', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Description.Value() + ':' + Log.Take());
+        Observer.Observe('stored after validate', StoredLines());
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close log', Log.Take());
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    // Worksheet: Boom.SetValue('abc') fails at entry, then the batch switch to B2 with CurrPage.Update(true).
+    [Test]
+    procedure Entry_Ws_BoomText_UpdateTrue()
+    begin
+        EntryWs(1, 2);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: Boom,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Boom''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;M:B2/10000/dB x=B3/0;L.OnModify:B2/10000/dB;V:done 10000;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('current', '10000/B/dB:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'Yes/20000/D:R:B2/20000;R:B2/20000;C:B2/20000');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Worksheet: CurrentBatch.SetValue with 14 characters fails at entry, then the batch switch to B2 with CurrPage.Update(true).
+    [Test]
+    procedure Entry_Ws_BatchTooLong_UpdateTrue()
+    begin
+        EntryWs(2, 2);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: CurrentBatch,  Message = ''The length of the string is 14, but it must be less than or equal to 10 characters. Value: B2345678901234''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;M:B2/10000/dB x=B3/0;L.OnModify:B2/10000/dB;V:done 10000;N:B2/0 below=Yes;C:B2/0;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000;N:B2/0 below=Yes;C:B2/0');
+        Observer.Expect('current', '0//:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Worksheet: Boom.SetValue('abc') fails at entry, then the batch switch to B2 with CurrPage.Update(false).
+    [Test]
+    procedure Entry_Ws_BoomText_UpdateFalse()
+    begin
+        EntryWs(1, 3);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: Boom,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Boom''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;V:done 10000;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('current', '10000/B/dB:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'Yes/20000/D:R:B2/20000;R:B2/20000;C:B2/20000');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Worksheet: Boom.SetValue('abc') fails at entry, then the batch switch to B2 without a second step.
+    [Test]
+    procedure Entry_Ws_BoomText_NoSecond()
+    begin
+        EntryWs(1, 0);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: Boom,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Boom''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;V:done 10000');
+        Observer.Expect('current', '//:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Worksheet: Boom.SetValue('abc') fails at entry, then the batch switch to B2 with CurrPage.SaveRecord().
+    [Test]
+    procedure Entry_Ws_BoomText_SaveRecord()
+    begin
+        EntryWs(1, 1);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: Boom,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Boom''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;M:B2/10000/dB x=B3/0;L.OnModify:B2/10000/dB;V:done 10000');
+        Observer.Expect('current', '//:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: Boom.SetValue('abc') fails at entry, then the batch switch to B2 with CurrPage.Update(true).
+    [Test]
+    procedure Entry_List_BoomText_UpdateTrue()
+    begin
+        EntryList(1, 2);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: Boom,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Boom''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;M:B2/10000/dB x=B3/0;L.OnModify:B2/10000/dB;V:done 10000;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('current', '10000/B/dB:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'Yes/20000/D:R:B2/20000;R:B2/20000;C:B2/20000');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: CurrentBatch.SetValue with 14 characters fails at entry, then the batch switch to B2 with CurrPage.Update(true).
+    [Test]
+    procedure Entry_List_BatchTooLong_UpdateTrue()
+    begin
+        EntryList(2, 2);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: CurrentBatch,  Message = ''The length of the string is 14, but it must be less than or equal to 10 characters. Value: B2345678901234''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;M:B2/10000/dB x=B3/0;L.OnModify:B2/10000/dB;V:done 10000;N:B2/0 below=Yes;C:B2/0;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000;N:B2/0 below=Yes;C:B2/0');
+        Observer.Expect('current', '0//:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: Boom.SetValue('abc') fails at entry, then the batch switch to B2 with CurrPage.Update(false).
+    [Test]
+    procedure Entry_List_BoomText_UpdateFalse()
+    begin
+        EntryList(1, 3);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: Boom,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Boom''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;V:done 10000;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('current', '10000/B/dB:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'Yes/20000/D:R:B2/20000;R:B2/20000;C:B2/20000');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: CurrentBatch.SetValue with 14 characters fails at entry, then the batch switch to B2 with CurrPage.Update(false).
+    [Test]
+    procedure Entry_List_BatchTooLong_UpdateFalse()
+    begin
+        EntryList(2, 3);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: CurrentBatch,  Message = ''The length of the string is 14, but it must be less than or equal to 10 characters. Value: B2345678901234''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;V:done 10000;N:B2/0 below=Yes;C:B2/0;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000;N:B2/0 below=Yes;C:B2/0');
+        Observer.Expect('current', '0//:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: Boom.SetValue('abc') fails at entry, then the batch switch to B2 without a second step.
+    [Test]
+    procedure Entry_List_BoomText_NoSecond()
+    begin
+        EntryList(1, 0);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: Boom,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Boom''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;V:done 10000');
+        Observer.Expect('current', '//:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: Boom.SetValue('abc') fails at entry, then the batch switch to B2 with CurrPage.SaveRecord().
+    [Test]
+    procedure Entry_List_BoomText_SaveRecord()
+    begin
+        EntryList(1, 1);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('entry', 'No');
+        Observer.Expect('entry error|text', 'Validation error for Field: Boom,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Boom''. The value "abc" can''t be evaluated into type Integer.''');
+        Observer.Expect('entry error|code', 'TestValidation');
+        Observer.Expect('entry log', '');
+        Observer.Expect('after entry', '//0/B3:');
+        Observer.Expect('validate', 'Yes');
+        Observer.Expect('validate log', 'V:start 0;M:B2/10000/dB x=B3/0;L.OnModify:B2/10000/dB;V:done 10000');
+        Observer.Expect('current', '//:');
+        Observer.Expect('stored after validate', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Opens the page on the new-row line of the empty batch B3, lets the Boom OnValidate fail if asked, closes the page and opens it again
+    // with OpenEdit on the same variable; then reads the controls, "No." Editable, optionally runs New, and Next.
+    local procedure ReopenWs(WithBoom: Boolean; DoNew: Boolean)
+    var
+        P: TestPage "LT FU Worksheet";
+        Ok: Boolean;
+        Result: Text;
+    begin
+        Seed(false, 0, false, 0);
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        if WithBoom then begin
+            Ok := TryBoomWs(P);
+            Observer.Observe('boom', Format(Ok));
+            if not Ok then
+                Observer.ObserveError('boom error');
+            Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        end;
+        P.Close();
+        Observer.Observe('close log', Log.Take());
+        P.OpenEdit();
+        Observer.Observe('reopen', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Description.Value() + ':' + Log.Take());
+        Observer.Observe('editable', Format(P."No.".Editable()) + '/' + Format(P.Editable()));
+        if DoNew then begin
+            Ok := TryStepWs(P, 17, Result);
+            Observer.Observe('new', Format(Ok));
+            if not Ok then
+                Observer.ObserveError('new error');
+            Observer.Observe('after new', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        end;
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    local procedure ReopenList(WithBoom: Boolean; DoNew: Boolean)
+    var
+        P: TestPage "LT FU List";
+        Ok: Boolean;
+        Result: Text;
+    begin
+        Seed(false, 0, false, 0);
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        if WithBoom then begin
+            Ok := TryBoomList(P);
+            Observer.Observe('boom', Format(Ok));
+            if not Ok then
+                Observer.ObserveError('boom error');
+            Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        end;
+        P.Close();
+        Observer.Observe('close log', Log.Take());
+        P.OpenEdit();
+        Observer.Observe('reopen', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Description.Value() + ':' + Log.Take());
+        Observer.Observe('editable', Format(P."No.".Editable()) + '/' + Format(P.Editable()));
+        if DoNew then begin
+            Ok := TryStepList(P, 17, Result);
+            Observer.Observe('new', Format(Ok));
+            if not Ok then
+                Observer.ObserveError('new error');
+            Observer.Observe('after new', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        end;
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    // Worksheet: failed Boom, Close, OpenEdit again: the controls, Editable and Next.
+    [Test]
+    procedure Reopen_Ws_Read()
+    begin
+        ReopenWs(true, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FU boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Worksheet: failed Boom, Close, OpenEdit again, then New.
+    [Test]
+    procedure Reopen_Ws_New()
+    begin
+        ReopenWs(true, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FU boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('new', 'Yes');
+        Observer.Expect('after new', '0/:N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Worksheet, control without the failed Boom: Close, OpenEdit again, then New.
+    [Test]
+    procedure Reopen_Ws_New_NoBoom()
+    begin
+        ReopenWs(false, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('new', 'Yes');
+        Observer.Expect('after new', '0/:N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: failed Boom, Close, OpenEdit again: the controls, Editable and Next.
+    [Test]
+    procedure Reopen_List_Read()
+    begin
+        ReopenList(true, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FU boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: failed Boom, Close, OpenEdit again, then New.
+    [Test]
+    procedure Reopen_List_New()
+    begin
+        ReopenList(true, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FU boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('new', 'Yes');
+        Observer.Expect('after new', '0/:N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List, control without the failed Boom: Close, OpenEdit again, then New.
+    [Test]
+    procedure Reopen_List_New_NoBoom()
+    begin
+        ReopenList(false, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('new', 'Yes');
+        Observer.Expect('after new', '0/:N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Opens the page on the new-row line of the empty batch B3, lets the Boom OnValidate fail, switches to batch B2 (rows) and then back
+    // to the empty batch B3, both with the second step Second.
+    local procedure RowsThenEmptyWs(Second: Integer)
+    var
+        P: TestPage "LT FU Worksheet";
+        Ok: Boolean;
+    begin
+        Seed(false, Second, false, 0);
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Ok := TryBoomWs(P);
+        Observer.Observe('boom', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('boom error');
+        Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Observer.Observe('rows', Format(TrySetBatchWs(P, 'B2')) + ':' + Log.Take());
+        Observer.Observe('on rows', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Observer.Observe('empty', Format(TrySetBatchWs(P, 'B3')) + ':' + Log.Take());
+        Observer.Observe('on empty', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Description.Value() + ':' + Log.Take());
+        Observer.Observe('editable', Format(P."No.".Editable()));
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    local procedure RowsThenEmptyList(Second: Integer)
+    var
+        P: TestPage "LT FU List";
+        Ok: Boolean;
+    begin
+        Seed(false, Second, false, 0);
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Ok := TryBoomList(P);
+        Observer.Observe('boom', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('boom error');
+        Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Observer.Observe('rows', Format(TrySetBatchList(P, 'B2')) + ':' + Log.Take());
+        Observer.Observe('on rows', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Observer.Observe('empty', Format(TrySetBatchList(P, 'B3')) + ':' + Log.Take());
+        Observer.Observe('on empty', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Description.Value() + ':' + Log.Take());
+        Observer.Observe('editable', Format(P."No.".Editable()));
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    // Worksheet: failed Boom, batch B2 then B3, each with CurrPage.Update(true).
+    [Test]
+    procedure RowsBack_Ws_UpdateTrue()
+    begin
+        RowsThenEmptyWs(2);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FU boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('rows', 'Yes:V:start 0;M:B2/10000/dB x=B3/0;L.OnModify:B2/10000/dB;V:done 10000;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('on rows', '10000/B:');
+        Observer.Expect('empty', 'Yes:V:start 10000;V:done 10000;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('on empty', '//:');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Worksheet: failed Boom, batch B2 then B3, each with CurrPage.Update(false).
+    [Test]
+    procedure RowsBack_Ws_UpdateFalse()
+    begin
+        RowsThenEmptyWs(3);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FU boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('rows', 'Yes:V:start 0;V:done 10000;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('on rows', '10000/B:');
+        Observer.Expect('empty', 'Yes:V:start 10000;V:done 10000;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('on empty', '//:');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: failed Boom, batch B2 then B3, each with CurrPage.Update(true).
+    [Test]
+    procedure RowsBack_List_UpdateTrue()
+    begin
+        RowsThenEmptyList(2);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FU boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('rows', 'Yes:V:start 0;M:B2/10000/dB x=B3/0;L.OnModify:B2/10000/dB;V:done 10000;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('on rows', '10000/B:');
+        Observer.Expect('empty', 'Yes:V:start 10000;V:done 10000;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('on empty', '//:');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // List: failed Boom, batch B2 then B3, each with CurrPage.Update(false).
+    [Test]
+    procedure RowsBack_List_UpdateFalse()
+    begin
+        RowsThenEmptyList(3);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FU boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('rows', 'Yes:V:start 0;V:done 10000;R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('on rows', '10000/B:');
+        Observer.Expect('empty', 'Yes:V:start 10000;V:done 10000;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('on empty', '//:');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Reader 1-6: AsBoolean, AsDate and AsTime of "No." (Code) and of "Line No." (Integer). AsDateTime is not measured: on a TestPage
+    // field it raises a CLR exception (NullReferenceException when blank, InvalidCastException otherwise) that neither a TryFunction nor
+    // asserterror catches, so the test fails in every state.
+    [TryFunction]
+    local procedure TryAsWs(var P: TestPage "LT FU Worksheet"; Reader: Integer; var Result: Text)
+    begin
+        Result := '';
+        case Reader of
+            1:
+                Result := Format(P."No.".AsBoolean());
+            2:
+                Result := Format(P."Line No.".AsBoolean());
+            3:
+                Result := Format(P."No.".AsDate() = 0D) + '/' + Format(P."No.".AsDate());
+            4:
+                Result := Format(P."Line No.".AsDate() = 0D) + '/' + Format(P."Line No.".AsDate());
+            5:
+                Result := Format(P."No.".AsTime() = 0T) + '/' + Format(P."No.".AsTime());
+            6:
+                Result := Format(P."Line No.".AsTime() = 0T) + '/' + Format(P."Line No.".AsTime());
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryAsList(var P: TestPage "LT FU List"; Reader: Integer; var Result: Text)
+    begin
+        Result := '';
+        case Reader of
+            1:
+                Result := Format(P."No.".AsBoolean());
+            2:
+                Result := Format(P."Line No.".AsBoolean());
+            3:
+                Result := Format(P."No.".AsDate() = 0D) + '/' + Format(P."No.".AsDate());
+            4:
+                Result := Format(P."Line No.".AsDate() = 0D) + '/' + Format(P."Line No.".AsDate());
+            5:
+                Result := Format(P."No.".AsTime() = 0T) + '/' + Format(P."No.".AsTime());
+            6:
+                Result := Format(P."Line No.".AsTime() = 0T) + '/' + Format(P."Line No.".AsTime());
+        end;
+    end;
+
+    local procedure AsName(Reader: Integer): Text
+    begin
+        case Reader of
+            1:
+                exit('No. AsBoolean');
+            2:
+                exit('Line No. AsBoolean');
+            3:
+                exit('No. AsDate');
+            4:
+                exit('Line No. AsDate');
+            5:
+                exit('No. AsTime');
+            6:
+                exit('Line No. AsTime');
+        end;
+    end;
+
+    // Opens the page on the new-row line of the empty batch B3, lets the Boom OnValidate fail if asked, then runs the readers First to Last.
+    local procedure AsReadersWs(WithBoom: Boolean; First: Integer; Last: Integer)
+    var
+        P: TestPage "LT FU Worksheet";
+        Reader: Integer;
+        Result: Text;
+    begin
+        Seed(false, 0, false, 0);
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        if WithBoom then begin
+            Observer.Observe('boom', Format(TryBoomWs(P)));
+            Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        end;
+        for Reader := First to Last do
+            if TryAsWs(P, Reader, Result) then
+                Observer.Observe(AsName(Reader), Result)
+            else
+                Observer.ObserveError(AsName(Reader));
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+    end;
+
+    local procedure AsReadersList(WithBoom: Boolean; First: Integer; Last: Integer)
+    var
+        P: TestPage "LT FU List";
+        Reader: Integer;
+        Result: Text;
+    begin
+        Seed(false, 0, false, 0);
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        if WithBoom then begin
+            Observer.Observe('boom', Format(TryBoomList(P)));
+            Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        end;
+        for Reader := First to Last do
+            if TryAsList(P, Reader, Result) then
+                Observer.Observe(AsName(Reader), Result)
+            else
+                Observer.ObserveError(AsName(Reader));
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+    end;
+
+    // Worksheet: after the failed Boom, AsBoolean and AsDate of "No." and "Line No.".
+    [Test]
+    procedure As_Ws_BooleanDate()
+    begin
+        AsReadersWs(true, 1, 4);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('No. AsBoolean', 'No');
+        Observer.Expect('Line No. AsBoolean', 'No');
+        Observer.Expect('No. AsDate', 'Yes/');
+        Observer.Expect('Line No. AsDate', 'Yes/');
+        Observer.Expect('next', 'No//:');
+        Observer.Verify();
+    end;
+
+    // Worksheet: after the failed Boom, AsTime of "No." and "Line No.".
+    [Test]
+    procedure As_Ws_Time()
+    begin
+        AsReadersWs(true, 5, 6);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('No. AsTime', 'Yes/');
+        Observer.Expect('Line No. AsTime', 'Yes/');
+        Observer.Expect('next', 'No//:');
+        Observer.Verify();
+    end;
+
+    // Worksheet, control without the failed Boom: AsBoolean and AsDate of "No." and "Line No.".
+    [Test]
+    procedure As_Ws_BooleanDate_NoBoom()
+    begin
+        AsReadersWs(false, 1, 4);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('No. AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('No. AsBoolean|code', 'Argument');
+        Observer.Expect('Line No. AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('Line No. AsBoolean|code', 'Argument');
+        Observer.Expect('No. AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('No. AsDate|code', 'Argument');
+        Observer.Expect('Line No. AsDate', 'Yes/');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Verify();
+    end;
+
+    // Worksheet, control without the failed Boom: AsTime of "No." and "Line No.".
+    [Test]
+    procedure As_Ws_Time_NoBoom()
+    begin
+        AsReadersWs(false, 5, 6);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('No. AsTime|text', 'The input string '''' was not in a correct format.');
+        Observer.Expect('No. AsTime|code', 'AL:Format');
+        Observer.Expect('Line No. AsTime', 'Yes/');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Verify();
+    end;
+
+    // List: after the failed Boom, AsBoolean and AsDate of "No." and "Line No.".
+    [Test]
+    procedure As_List_BooleanDate()
+    begin
+        AsReadersList(true, 1, 4);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('No. AsBoolean', 'No');
+        Observer.Expect('Line No. AsBoolean', 'No');
+        Observer.Expect('No. AsDate', 'Yes/');
+        Observer.Expect('Line No. AsDate', 'Yes/');
+        Observer.Expect('next', 'No//:');
+        Observer.Verify();
+    end;
+
+    // List: after the failed Boom, AsTime of "No." and "Line No.".
+    [Test]
+    procedure As_List_Time()
+    begin
+        AsReadersList(true, 5, 6);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('No. AsTime', 'Yes/');
+        Observer.Expect('Line No. AsTime', 'Yes/');
+        Observer.Expect('next', 'No//:');
+        Observer.Verify();
+    end;
+
+    // List, control without the failed Boom: AsBoolean and AsDate of "No." and "Line No.".
+    [Test]
+    procedure As_List_BooleanDate_NoBoom()
+    begin
+        AsReadersList(false, 1, 4);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('No. AsBoolean|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('No. AsBoolean|code', 'Argument');
+        Observer.Expect('Line No. AsBoolean|text', 'Invalid Conversion. Source: Int32, Destination: NavBoolean.');
+        Observer.Expect('Line No. AsBoolean|code', 'Argument');
+        Observer.Expect('No. AsDate|text', 'Invalid Conversion. Source: String, Destination: NavDate.');
+        Observer.Expect('No. AsDate|code', 'Argument');
+        Observer.Expect('Line No. AsDate', 'Yes/');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Verify();
+    end;
+
+    // List, control without the failed Boom: AsTime of "No." and "Line No.".
+    [Test]
+    procedure As_List_Time_NoBoom()
+    begin
+        AsReadersList(false, 5, 6);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('No. AsTime|text', 'The input string '''' was not in a correct format.');
+        Observer.Expect('No. AsTime|code', 'AL:Format');
+        Observer.Expect('Line No. AsTime', 'Yes/');
+        Observer.Expect('next', 'No/0/:');
         Observer.Verify();
     end;
 }

@@ -14,6 +14,13 @@
 //     "Line No." reads 0, the failed value is gone, Next returns false. The same on the new-row line below rows.
 //   - With rows in the view the failed Boom does not blank the page: on stored row B2/10000 the row stays and Next moves to 20000;
 //     on the new-row line below the rows (P.New()) the page reads stored row B2/10000 again (R, C) and Next moves to 20000.
+// Round-2 cells (al-runner PR 10282 review; PartMethod_*, Reopen_Part_*, Reopen_Ws_ReadNew, Plain_*):
+//   - Part: the same as the Worksheet. New raises ClientInsertDenied; First, Last, Previous, GoToKey and GoToRecord return false;
+//     Filter.SetFilter runs the new-row triggers twice and stays blank; Expand does nothing; SetValue on "No." raises TestRowNotFound;
+//     AssertEquals(0) fails (Actual ''); "No." Editable false; AsInteger and AsDecimal give 0. Without the failed Boom the part is normal.
+//   - Close of the host and OpenEdit clears the blank state on part and Worksheet. A Plain List (no source filter) whose view gets rows
+//     and then is empty again is blank again after a failed Boom; without the failed Boom it is not.
+//   - AsBoolean, AsDate on the part: false and 0D after the failed Boom, conversion errors without it.
 // BC versions: 27, 28, 29
 
 table 74573 "LT FUG Line"
@@ -407,6 +414,75 @@ page 74578 "LT FUG Host"
     }
 }
 
+// A List over "LT FUG Line" without a source filter and without OnOpenPage: a test filter alone decides whether the view has rows.
+page 74581 "LT FUG Plain List"
+{
+    PageType = List;
+    SourceTable = "LT FUG Line";
+    AutoSplitKey = true;
+    DelayedInsert = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Header)
+            {
+                field(Boom; Boom)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Boom';
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('B:start ' + Format(Rec."Line No."));
+                        Log.Add('B:error');
+                        Error('LT FUG boom');
+                    end;
+                }
+            }
+            repeater(Lines)
+            {
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = All;
+                }
+                field("No."; Rec."No.")
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('R:' + Rec."Batch Name" + '/' + Format(Rec."Line No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('C:' + Rec."Batch Name" + '/' + Format(Rec."Line No."));
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.Add('N:' + Rec."Batch Name" + '/' + Format(Rec."Line No.") + ' below=' + Format(BelowxRec));
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Log.Add('I:' + Rec."Batch Name" + '/' + Format(Rec."Line No."));
+        exit(true);
+    end;
+
+    var
+        Log: Codeunit "LT FUG Log";
+        Boom: Integer;
+}
+
 // The log of the LT FUG pages and the batch they open on. Used by test codeunit 74580 only.
 codeunit 74579 "LT FUG Log"
 {
@@ -745,6 +821,826 @@ codeunit 74580 "LT FUG Failed Step Tests"
         Observer.Expect('next', 'No//:');
         Observer.Expect('close log', '');
         Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Round-2 cells (al-runner PR 10282 review): TestPart methods after the failed Boom, Close and a new open, rows that come back.
+
+    // Runs one method on the part (Method: see the PartMethod_* tests).
+    [TryFunction]
+    local procedure TryStepPart(var P: TestPage "LT FUG Host"; Method: Integer; var Result: Text)
+    var
+        Line: Record "LT FUG Line";
+    begin
+        Result := '';
+        case Method of
+            1:
+                P.Lines.New();
+            2:
+                Result := Format(P.Lines.First());
+            3:
+                Result := Format(P.Lines.Last());
+            4:
+                Result := Format(P.Lines.Previous());
+            5:
+                Result := Format(P.Lines.GoToKey('B3', 0));
+            6:
+                Result := Format(P.Lines.GoToKey('B2', 10000));
+            7:
+                begin
+                    Line.Get('B2', 10000);
+                    Result := Format(P.Lines.GoToRecord(Line));
+                end;
+            8:
+                P.Lines.Filter.SetFilter("Batch Name", 'B2');
+            9:
+                P.Lines.Expand(true);
+            10:
+                P.Lines."No.".SetValue('X');
+            11:
+                P.Lines."Line No.".AssertEquals(0);
+            12:
+                P.Lines."No.".AssertEquals('');
+            13:
+                Result := Format(P.Lines."No.".Editable()) + '/' + Format(P.Lines."No.".Visible()) + '/' + Format(P.Lines."No.".Enabled());
+            14:
+                Result := Format(P.Lines.Editable());
+            15:
+                Result := Format(P.Lines."Line No.".AsInteger()) + '/' + Format(P.Lines."Line No.".AsDecimal());
+            16:
+                Result := Format(P.Lines."No.".AsBoolean());
+            17:
+                Result := Format(P.Lines."Line No.".AsDate() = 0D) + '/' + Format(P.Lines."Line No.".AsDate());
+        end;
+    end;
+
+    // Opens the host on the new-row line of the empty batch B3 in the part, lets the part's Boom OnValidate fail if asked, then runs one part method.
+    local procedure PartMethod(Method: Integer; WithBoom: Boolean)
+    var
+        P: TestPage "LT FUG Host";
+        Ok: Boolean;
+        Result: Text;
+    begin
+        Seed('B3');
+        P.OpenEdit();
+        Observer.Observe('open', P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + ':' + Log.Take());
+        if WithBoom then begin
+            Ok := TryBoomPart(P);
+            Observer.Observe('boom', Format(Ok));
+            if not Ok then
+                Observer.ObserveError('boom error');
+            Observer.Observe('boom log', Log.Take());
+            Observer.Observe('after boom', P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + ':' + Log.Take());
+        end;
+        Ok := TryStepPart(P, Method, Result);
+        Observer.Observe('step', Format(Ok));
+        if Ok then
+            Observer.Observe('result', Result)
+        else
+            Observer.ObserveError('step error');
+        Observer.Observe('step log', Log.Take());
+        Observer.Observe('after step', P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + '/' + P.Lines.Description.Value() + ':' + Log.Take());
+        Observer.Observe('stored after step', StoredLines());
+        Observer.Observe('next', Format(P.Lines.Next()) + '/' + P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close log', Log.Take());
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    // Part: after the failed Boom on the new-row line of the empty batch B3, P.Lines.New().
+    [Test]
+    procedure PartMethod_New()
+    begin
+        PartMethod(1, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'No');
+        Observer.Expect('step error|text', 'New method failed because Insert is not allowed. Page = LT FUG Part, Id = 74577.');
+        Observer.Expect('step error|code', 'DB:ClientInsertDenied');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.First().
+    [Test]
+    procedure PartMethod_First()
+    begin
+        PartMethod(2, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.Last().
+    [Test]
+    procedure PartMethod_Last()
+    begin
+        PartMethod(3, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.Previous().
+    [Test]
+    procedure PartMethod_Previous()
+    begin
+        PartMethod(4, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.GoToKey('B3', 0) (the new-row line).
+    [Test]
+    procedure PartMethod_GoToKeyNewLine()
+    begin
+        PartMethod(5, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.GoToKey('B2', 10000) (a stored row outside the view).
+    [Test]
+    procedure PartMethod_GoToKeyStored()
+    begin
+        PartMethod(6, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.GoToRecord of stored row B2/10000.
+    [Test]
+    procedure PartMethod_GoToRecordStored()
+    begin
+        PartMethod(7, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.Filter.SetFilter("Batch Name", 'B2').
+    [Test]
+    procedure PartMethod_FilterSetFilter()
+    begin
+        PartMethod(8, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', '');
+        Observer.Expect('step log', 'N:/0 below=Yes;C:/0;N:/0 below=Yes;C:/0');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.Expand(true).
+    [Test]
+    procedure PartMethod_Expand()
+    begin
+        PartMethod(9, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', '');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines."No.".SetValue('X').
+    [Test]
+    procedure PartMethod_SetValueFieldControl()
+    begin
+        PartMethod(10, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'No');
+        Observer.Expect('step error|text', 'The row does not exist on the TestPage.');
+        Observer.Expect('step error|code', 'TestRowNotFound');
+        Observer.Expect('step log', 'L.No:X');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines."Line No.".AssertEquals(0).
+    [Test]
+    procedure PartMethod_AssertEqualsZero()
+    begin
+        PartMethod(11, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'No');
+        Observer.Expect('step error|text', 'AssertEquals for Field: Line No. Expected = ''0'', Actual = ''''');
+        Observer.Expect('step error|code', 'TestAssertEquals');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines."No.".AssertEquals('').
+    [Test]
+    procedure PartMethod_AssertEqualsBlank()
+    begin
+        PartMethod(12, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', '');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines."No.".Editable(), Visible(), Enabled().
+    [Test]
+    procedure PartMethod_ControlState()
+    begin
+        PartMethod(13, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No/Yes/Yes');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines.Editable().
+    [Test]
+    procedure PartMethod_Editable()
+    begin
+        PartMethod(14, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, AsInteger and AsDecimal of P.Lines."Line No.".
+    [Test]
+    procedure PartMethod_AsIntegerDecimal()
+    begin
+        PartMethod(15, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', '0/0');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines."No.".AsBoolean().
+    [Test]
+    procedure PartMethod_AsBoolean()
+    begin
+        PartMethod(16, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: after the failed Boom, P.Lines."Line No.".AsDate().
+    [Test]
+    procedure PartMethod_AsDate()
+    begin
+        PartMethod(17, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'Yes/');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part, control without the failed Boom: P.Lines.New().
+    [Test]
+    procedure PartMethod_New_NoBoom()
+    begin
+        PartMethod(1, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', '');
+        Observer.Expect('step log', 'N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('after step', '0//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part, control without the failed Boom: P.Lines.Previous().
+    [Test]
+    procedure PartMethod_Previous_NoBoom()
+    begin
+        PartMethod(4, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '0//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part, control without the failed Boom: P.Lines.Filter.SetFilter("Batch Name", 'B2').
+    [Test]
+    procedure PartMethod_FilterSetFilter_NoBoom()
+    begin
+        PartMethod(8, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', '');
+        Observer.Expect('step log', 'N:/0 below=Yes;C:/0;N:/0 below=Yes;C:/0;N:/0 below=Yes;C:/0');
+        Observer.Expect('after step', '0//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part, control without the failed Boom: P.Lines."No.".SetValue('X').
+    [Test]
+    procedure PartMethod_SetValueFieldControl_NoBoom()
+    begin
+        PartMethod(10, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', '');
+        Observer.Expect('step log', 'L.No:X');
+        Observer.Expect('after step', '0/X/:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'Yes/0/:I:B3/10000;L.OnInsert:B3/10000;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;B3/10000/X/;');
+        Observer.Verify();
+    end;
+
+    // Part, control without the failed Boom: P.Lines."Line No.".AssertEquals(0).
+    [Test]
+    procedure PartMethod_AssertEqualsZero_NoBoom()
+    begin
+        PartMethod(11, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', '');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '0//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part, control without the failed Boom: P.Lines."No.".Editable(), Visible(), Enabled().
+    [Test]
+    procedure PartMethod_ControlState_NoBoom()
+    begin
+        PartMethod(13, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('step', 'Yes');
+        Observer.Expect('result', 'Yes/Yes/Yes');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '0//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part, control without the failed Boom: P.Lines."No.".AsBoolean().
+    [Test]
+    procedure PartMethod_AsBoolean_NoBoom()
+    begin
+        PartMethod(16, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('step', 'No');
+        Observer.Expect('step error|text', 'Invalid Conversion. Source: String, Destination: NavBoolean.');
+        Observer.Expect('step error|code', 'Argument');
+        Observer.Expect('step log', '');
+        Observer.Expect('after step', '0//:');
+        Observer.Expect('stored after step', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Opens the host, lets the part's Boom OnValidate fail if asked, closes the host and opens it again with OpenEdit on the same variable;
+    // then reads the part, its "No." Editable, optionally runs the part's New, and Next.
+    local procedure ReopenPart(WithBoom: Boolean; DoNew: Boolean)
+    var
+        P: TestPage "LT FUG Host";
+        Ok: Boolean;
+        Result: Text;
+    begin
+        Seed('B3');
+        P.OpenEdit();
+        Observer.Observe('open', P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + ':' + Log.Take());
+        if WithBoom then begin
+            Ok := TryBoomPart(P);
+            Observer.Observe('boom', Format(Ok));
+            if not Ok then
+                Observer.ObserveError('boom error');
+            Observer.Observe('after boom', P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + ':' + Log.Take());
+        end;
+        P.Close();
+        Observer.Observe('close log', Log.Take());
+        P.OpenEdit();
+        Observer.Observe('reopen', P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + '/' + P.Lines.Description.Value() + ':' + Log.Take());
+        Observer.Observe('editable', Format(P.Lines."No.".Editable()) + '/' + Format(P.Lines.Editable()));
+        if DoNew then begin
+            Ok := TryStepPart(P, 1, Result);
+            Observer.Observe('new', Format(Ok));
+            if not Ok then
+                Observer.ObserveError('new error');
+            Observer.Observe('after new', P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + ':' + Log.Take());
+        end;
+        Observer.Observe('next', Format(P.Lines.Next()) + '/' + P.Lines."Line No.".Value() + '/' + P.Lines."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    // Part: failed Boom, Close the host, OpenEdit again: the part's controls, Editable and Next.
+    [Test]
+    procedure Reopen_Part_Read()
+    begin
+        ReopenPart(true, false);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Part: failed Boom, Close the host, OpenEdit again, then the part's New.
+    [Test]
+    procedure Reopen_Part_New()
+    begin
+        ReopenPart(true, true);
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('new', 'Yes');
+        Observer.Expect('after new', '0/:N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Opens LT FUG Worksheet on the empty batch B3, lets Boom fail, Close, OpenEdit again: the controls, Editable, New and Next.
+    [Test]
+    procedure Reopen_Ws_ReadNew()
+    var
+        P: TestPage "LT FUG Worksheet";
+        Ok: Boolean;
+    begin
+        Seed('B3');
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Ok := TryFail(P, 0);
+        Observer.Observe('boom', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('boom error');
+        Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close log', Log.Take());
+        P.OpenEdit();
+        Observer.Observe('reopen', P."Line No.".Value() + '/' + P."No.".Value() + '/' + P.Description.Value() + ':' + Log.Take());
+        Observer.Observe('editable', Format(P."No.".Editable()) + '/' + Format(P.Editable()));
+        Ok := TryNewWsG(P);
+        Observer.Observe('new', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('new error');
+        Observer.Observe('after new', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('stored', StoredLines());
+        Observer.Expect('open', '0/:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('close log', '');
+        Observer.Expect('reopen', '0//:N:B3/0 below=Yes;C:B3/0;N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('editable', 'Yes/Yes');
+        Observer.Expect('new', 'Yes');
+        Observer.Expect('after new', '0/:N:B3/0 below=Yes;C:B3/0');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryNewWsG(var P: TestPage "LT FUG Worksheet")
+    begin
+        P.New();
+    end;
+
+    [TryFunction]
+    local procedure TryBoomPlain(var P: TestPage "LT FUG Plain List")
+    begin
+        P.Boom.SetValue(1);
+    end;
+
+    [TryFunction]
+    local procedure TryNewPlain(var P: TestPage "LT FUG Plain List")
+    begin
+        P.New();
+    end;
+
+    // Opens LT FUG Plain List (no source filter), filters it on the empty batch B9, lets Boom fail if asked, filters on B2 (rows),
+    // then on the empty batch B8 again; reads the controls and the log after each step, then "No." Editable, New and Next.
+    local procedure PlainRowsBack(WithBoom: Boolean)
+    var
+        P: TestPage "LT FUG Plain List";
+        Ok: Boolean;
+    begin
+        Seed('B3');
+        P.OpenEdit();
+        Observer.Observe('open', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Filter.SetFilter("Batch Name", 'B9');
+        Observer.Observe('empty', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        if WithBoom then begin
+            Ok := TryBoomPlain(P);
+            Observer.Observe('boom', Format(Ok));
+            if not Ok then
+                Observer.ObserveError('boom error');
+            Observer.Observe('boom log', Log.Take());
+            Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        end;
+        P.Filter.SetFilter("Batch Name", 'B2');
+        Observer.Observe('rows', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Filter.SetFilter("Batch Name", 'B8');
+        Observer.Observe('empty again', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Observer.Observe('editable', Format(P."No.".Editable()));
+        Ok := TryNewPlain(P);
+        Observer.Observe('new', Format(Ok));
+        if not Ok then
+            Observer.ObserveError('new error');
+        Observer.Observe('after new', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Observe('close log', Log.Take());
+        Observer.Observe('stored', StoredLines());
+    end;
+
+    // Plain List: empty filter, failed Boom, a filter with rows, an empty filter again.
+    [Test]
+    procedure Plain_RowsBack_Boom()
+    begin
+        PlainRowsBack(true);
+        Observer.Expect('open', '10000/A:R:B1/10000;R:B2/10000;R:B2/20000;R:B1/10000;R:B1/10000;C:B1/10000');
+        Observer.Expect('empty', '0/:N:B9/0 below=Yes;C:B9/0;N:B9/0 below=Yes;C:B9/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('boom error|text', 'Validation error for Field: Boom,  Message = ''LT FUG boom''');
+        Observer.Expect('boom error|code', 'TestValidation');
+        Observer.Expect('boom log', 'B:start 0;B:error');
+        Observer.Expect('after boom', '/:');
+        Observer.Expect('rows', '10000/B:R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('empty again', '/:N:B8/0 below=Yes;C:B8/0');
+        Observer.Expect('editable', 'No');
+        Observer.Expect('new', 'No');
+        Observer.Expect('new error|text', 'New method failed because Insert is not allowed. Page = LT FUG Plain List, Id = 74581.');
+        Observer.Expect('new error|code', 'DB:ClientInsertDenied');
+        Observer.Expect('after new', '/:');
+        Observer.Expect('next', 'No//:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Plain List, control without the failed Boom: empty filter, a filter with rows, an empty filter again.
+    [Test]
+    procedure Plain_RowsBack_NoBoom()
+    begin
+        PlainRowsBack(false);
+        Observer.Expect('open', '10000/A:R:B1/10000;R:B2/10000;R:B2/20000;R:B1/10000;R:B1/10000;C:B1/10000');
+        Observer.Expect('empty', '0/:N:B9/0 below=Yes;C:B9/0;N:B9/0 below=Yes;C:B9/0');
+        Observer.Expect('rows', '10000/B:R:B2/10000;R:B2/20000;R:B2/10000;R:B2/10000;C:B2/10000');
+        Observer.Expect('empty again', '0/:N:B8/0 below=Yes;C:B8/0;N:B8/0 below=Yes;C:B8/0');
+        Observer.Expect('editable', 'Yes');
+        Observer.Expect('new', 'Yes');
+        Observer.Expect('after new', '0/:N:B8/0 below=Yes;C:B8/0');
+        Observer.Expect('next', 'No/0/:');
+        Observer.Expect('close log', '');
+        Observer.Expect('stored', 'B1/10000/A/dA;B2/10000/B/dB;B2/20000/D/dD;');
+        Observer.Verify();
+    end;
+
+    // Plain List: empty filter B9, failed Boom, then the empty filter B8 without rows in between.
+    [Test]
+    procedure Plain_EmptyToEmpty_Boom()
+    var
+        P: TestPage "LT FUG Plain List";
+        Ok: Boolean;
+    begin
+        Seed('B3');
+        P.OpenEdit();
+        Log.Take();
+        P.Filter.SetFilter("Batch Name", 'B9');
+        Observer.Observe('empty', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Ok := TryBoomPlain(P);
+        Observer.Observe('boom', Format(Ok));
+        Observer.Observe('after boom', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Filter.SetFilter("Batch Name", 'B8');
+        Observer.Observe('empty again', P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        Observer.Observe('next', Format(P.Next()) + '/' + P."Line No.".Value() + '/' + P."No.".Value() + ':' + Log.Take());
+        P.Close();
+        Observer.Expect('empty', '0/:N:B9/0 below=Yes;C:B9/0;N:B9/0 below=Yes;C:B9/0');
+        Observer.Expect('boom', 'No');
+        Observer.Expect('after boom', '/:B:start 0;B:error');
+        Observer.Expect('empty again', '/:N:B8/0 below=Yes;C:B8/0');
+        Observer.Expect('next', 'No//:');
         Observer.Verify();
     end;
 }
