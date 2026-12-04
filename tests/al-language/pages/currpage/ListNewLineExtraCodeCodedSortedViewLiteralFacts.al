@@ -25,7 +25,7 @@
 //   alone before the Value control, which carries the TableRelation (F5, prefixes LT ND0 and LT NE0), and the former with a
 //   hidden control with Editable = true there (LT NF0). Each section is its base line for line with its fact added; the
 //   readings and expected values are the base's, with each visible literal control read empty. Measured on a local BC 29.1
-//   OnPrem w1 container (29.1.57326.57497, 3 runs of 3).
+//   OnPrem w1 container (29.1.57326.57497, 3 runs of 3); CI on BC 27.5, 28.5 and 29.0 gives the same values.
 // Not measured: two of these facts together (the full combination of the 80707f repros is prefix LT NW6 of
 //   ListNewLineExtraCodeCodedSortedViewPagePropertiesActionVisibleJoinedBeside.al, same pull request); F1's properties
 //   on a control beside a TableRelation; F2's sets beside a TableRelation; F3's facts without the page properties; Style

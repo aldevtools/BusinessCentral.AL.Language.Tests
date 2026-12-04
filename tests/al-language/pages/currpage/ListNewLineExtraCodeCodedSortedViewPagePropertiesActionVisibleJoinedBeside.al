@@ -37,7 +37,7 @@
 //   after each SetValue, as 1809 and 1853 do since pull request 1907, and LT NW6's handlers read the six visible
 //   literal controls before OK, as LT NB0's Many cell does. The expected values are those of 1853 and 1845, with these
 //   readings added. Each literal fact alone is measured in ListNewLineExtraCodeCodedSortedViewLiteralFacts.al. Measured
-//   on a local BC 29.1 OnPrem w1 container (29.1.57326.57497).
+//   on a local BC 29.1 OnPrem w1 container (29.1.57326.57497); CI on BC 27.5, 28.5 and 29.0 gives the same values.
 // Not measured: an action invoked; the joined forms true on the new line; which of the partner's controls carry which
 //   of the other properties (here the first eleven carry all of them); the six-condition relation on the sorted page with
 //   every property kind without the other facts (al-runner issue 10022, pull request 1897:
