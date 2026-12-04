@@ -190,7 +190,7 @@ codeunit 90434 "LT UM Ay Install"
 // table 93331; no TryFunction, Commit or `if Codeunit.Run` (on the SaaS sandbox a Commit in this
 // install raised 'An error occurred and the transaction is stopped.'): the reads use `if Get`, the Validate runs only when the row it reads exists,
 // and LoadPackageData is called directly (it raises no error outside install either: platform/lt-xmlport-session-navapp-cookie/P94NavApp.al:160).
-// Tests: Y64InstallLeads.al (codeunit 93333).
+// Tests: Y64InstallLeads.al (codeunit 93333). SeeDescribe (al-runner issue 9953) only reads AllObj and AllObjWithCaption rows and ModuleInfo.
 table 93330 "LT Y64 Install Seen"
 {
     DataClassification = SystemMetadata;

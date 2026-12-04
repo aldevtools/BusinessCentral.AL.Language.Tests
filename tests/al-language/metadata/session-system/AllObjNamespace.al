@@ -2,6 +2,10 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); LT P163 NS Table (73191), LT P163 NS Codeunit (73192), LT P163 NS Page (73194) in P163AllObjNsFixtures.al
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
+// al-runner issue 9953 (Y79_AllObjWithCaption_TableDataRow_AppColumns_TableTypes, _Virtual, _XappA, _SystemApp): the four app columns of the
+//   AllObjWithCaption TableData row equal the Table row's and AllObj's TableData row's for every table kind measured: TableType Temporary, CRM
+//   and CDS (CDS reads subtype CRM), the virtual tables Integer, AllObj, Date and Field, and Normal tables of XApp A and System Application.
+//   First measured with a standalone app on local BC 27.5, 28.5 and 29.0 (same on all three), then on a local BC 29.0 full-app leg.
 // BC versions: 29 (27 and 28 by CI)
 // RISKY: reads the AL Namespace columns (62 of AllObj, 63 of AllObjWithCaption); own file so a compile failure drops only this file.
 
@@ -320,7 +324,11 @@ codeunit 73193 "LT P163 AllObj Namespace"
         Observer.Observe('TableType CRM table of this app', Render.Describe(Database::"ALT CRM Entity", Info));
         Observer.Observe('TableType CDS table of this app', Render.Describe(Database::"LT U Cds Option", Info));
         Observer.Observe('TableType CDS table of Base Application', Render.Describe(5341, Info));
-        Observer.Finish();
+        Observer.Expect('TableType Temporary table of this app', 'cap name=ALT Temp Only caption=ALT Temp Only subtype=[Temporary] ns=[] pkg=own rt=own rt=pkg:Yes app=own |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Expect('TableType CRM table of this app', 'cap name=ALT CRM Entity caption=ALT CRM Entity subtype=[CRM] ns=[] pkg=own rt=own rt=pkg:Yes app=own |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Expect('TableType CDS table of this app', 'cap name=LT U Cds Option caption=LT U Cds Option subtype=[CRM] ns=[] pkg=own rt=own rt=pkg:Yes app=own |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Expect('TableType CDS table of Base Application', 'cap name=CRM Account caption=Dataverse Account subtype=[CRM] ns=[Microsoft.Integration.D365Sales] pkg=base rt=other rt=pkg:No app=base |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Verify();
     end;
 
     // al-runner issue 9953: the virtual platform tables Integer, AllObj, Date and Field.
@@ -336,7 +344,11 @@ codeunit 73193 "LT P163 AllObj Namespace"
         Observer.Observe('virtual table AllObj', Render.Describe(Database::AllObj, Info));
         Observer.Observe('virtual table Date', Render.Describe(Database::Date, Info));
         Observer.Observe('virtual table Field', Render.Describe(Database::Field, Info));
-        Observer.Finish();
+        Observer.Expect('virtual table Integer', 'cap name=Integer caption=Integer subtype=[Normal] ns=[System.Utilities] pkg=other rt=null rt=pkg:No app=null |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Expect('virtual table AllObj', 'cap name=AllObj caption=AllObj subtype=[Normal] ns=[System.Reflection] pkg=other rt=null rt=pkg:No app=null |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Expect('virtual table Date', 'cap name=Date caption=Date subtype=[Normal] ns=[System.Utilities] pkg=other rt=null rt=pkg:No app=null |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Expect('virtual table Field', 'cap name=Field caption=Field subtype=[Normal] ns=[System.Reflection] pkg=other rt=null rt=pkg:No app=null |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Verify();
     end;
 
     // al-runner issue 9953: a Normal table of a dependency other than Base Application: table 61370 of cross-app fixture A (AL Language XApp A),
@@ -353,7 +365,10 @@ codeunit 73193 "LT P163 AllObj Namespace"
         Observer.Observe('found XApp A', Format(NavApp.GetModuleInfo('cd6a4292-f27b-4af9-89bc-15a5956f5c71', XappA)));
         Observer.Observe('XApp A table, own = XApp A', Render.Describe(61370, XappA));
         Observer.Observe('XApp A table, own = this app', Render.Describe(61370, Info));
-        Observer.Finish();
+        Observer.Expect('found XApp A', 'Yes');
+        Observer.Expect('XApp A table, own = XApp A', 'cap name=LT Y79 XA Data caption=LT Y79 XA Data subtype=[Normal] ns=[] pkg=own rt=own rt=pkg:Yes app=own |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Expect('XApp A table, own = this app', 'cap name=LT Y79 XA Data caption=LT Y79 XA Data subtype=[Normal] ns=[] pkg=other rt=other rt=pkg:Yes app=other |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Verify();
     end;
 
     // al-runner issue 9953: the same for a Microsoft dependency other than Base Application: table 3901 Retention Policy Setup of System Application.
@@ -369,6 +384,9 @@ codeunit 73193 "LT P163 AllObj Namespace"
         Observer.Observe('found System Application', Format(NavApp.GetModuleInfo('63ca2fa4-4f03-4f2b-a480-172fef340d3f', SystemApp)));
         Observer.Observe('System Application table, own = System Application', Render.Describe(3901, SystemApp));
         Observer.Observe('System Application table, own = this app', Render.Describe(3901, Info));
-        Observer.Finish();
+        Observer.Expect('found System Application', 'Yes');
+        Observer.Expect('System Application table, own = System Application', 'cap name=Retention Policy Setup caption=Retention Policy Setup subtype=[Normal] ns=[System.DataAdministration] pkg=own rt=other rt=pkg:No app=own |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Expect('System Application table, own = this app', 'cap name=Retention Policy Setup caption=Retention Policy Setup subtype=[Normal] ns=[System.DataAdministration] pkg=other rt=other rt=pkg:No app=other |same as Table row: pkg=Yes rt=Yes app=Yes ns=Yes |AllObj same: pkg=Yes rt=Yes ns=Yes');
+        Observer.Verify();
     end;
 }

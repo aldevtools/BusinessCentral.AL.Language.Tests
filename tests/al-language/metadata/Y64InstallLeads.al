@@ -5,6 +5,11 @@
 //   Base Application tables during OnInstallAppPerCompany and OnInstallAppPerDatabase, the reporter's setup row (a field whose OnValidate reads
 //   AllObjWithCaption for TableData 5050, validated during the per-company install), and NavApp.LoadPackageData in install code. The install
 //   writes one row per company; the tests read the row of the current company.
+// al-runner issue 9953 (Y64_Install_AllObjTableDataKinds_*): the same install code also notes Render.Describe (cross-app fixture A, codeunit 61373) of
+//   the AllObjWithCaption TableData row of a TableType = Temporary, CRM and CDS table of this app, Base Application's CDS table 5341, the virtual
+//   tables Integer, AllObj, Date and Field, table 61370 of XApp A and table 3901 of System Application. Each text equals the test session's, per
+//   company and per database; the session values are pinned in metadata/session-system/AllObjNamespace.al (Y79_..._AppColumns_*). First measured
+//   with a standalone app on local BC 27.5, 28.5 and 29.0 (same result on all three), then this file on a local BC 29.0 full-app leg.
 // BC versions: 27-29
 
 codeunit 93333 "LT Y64 Install Leads"
@@ -173,7 +178,8 @@ codeunit 93333 "LT Y64 Install Leads"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('install vs session', CompareDescribe(CompanyName()));
-        Observer.Finish();
+        Observer.Expect('install vs session', 'DESCRIBE TEMPORARY=same;DESCRIBE CRM=same;DESCRIBE CDS=same;DESCRIBE BASE CDS=same;DESCRIBE INTEGER=same;DESCRIBE ALLOBJ=same;DESCRIBE DATE=same;DESCRIBE FIELD=same;DESCRIBE XAPP A=same;DESCRIBE SYSTEM APP=same;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -182,6 +188,7 @@ codeunit 93333 "LT Y64 Install Leads"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('install vs session', CompareDescribe('<db>'));
-        Observer.Finish();
+        Observer.Expect('install vs session', 'DESCRIBE TEMPORARY=same;DESCRIBE CRM=same;DESCRIBE CDS=same;DESCRIBE BASE CDS=same;DESCRIBE INTEGER=same;DESCRIBE ALLOBJ=same;DESCRIBE DATE=same;DESCRIBE FIELD=same;DESCRIBE XAPP A=same;DESCRIBE SYSTEM APP=same;');
+        Observer.Verify();
     end;
 }
