@@ -26,8 +26,11 @@
 //   rolled-back asserterror and calls InitChangeLog; the next ask's `if ChangeLogSetup.Get() then;` finds no row after the rollback
 //   and keeps the stale "Change Log Activated" = true, so each later new table's ask reads Change Log Setup (Table) once.
 //   The CI shard of BC 27.5 ran these tests after 75887, so only the relation is asserted.
-// Measured on BC 27.5, 28.5 and 29.0 (standalone app and corpus app alone, local observe), and on BC 27.5 and 29.0 after 75887 and
-//   75888 (corpus app, local observe), 2026-12-04.
+//   rp first equaled ctl first in every run, 1 = 1 and 2 = 2.
+// Measured on BC 27.5, 28.5 and 29.0 (standalone app and corpus app alone: 1 everywhere, local observe), and with 75887 and 75888
+//   run first (corpus app, local observe), 2026-12-04: BC 27.5 gives 2 in all four codeunits; on BC 29.0 the test host ran the
+//   Disabled codeunit right after 75888 (2) and the three others later in a separate batch (1), so the value follows the session
+//   state, not the BC version.
 // BC versions: 27 - 29
 
 table 76303 "SKP Setup" { DataClassification = SystemMetadata; fields { field(1; Id; Integer) { } } keys { key(PK; Id) { Clustered = true; } } }
