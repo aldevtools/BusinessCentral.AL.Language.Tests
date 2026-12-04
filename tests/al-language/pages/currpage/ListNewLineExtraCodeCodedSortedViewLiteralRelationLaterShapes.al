@@ -5,7 +5,7 @@
 //   control (Value), and a field control that carries Editable = true and Style = None as literals, each with one single
 //   change (a change of ListNewLineExtraCodeCodedSortedViewLiteralRelationShapes.al, pull request 1923, or one of the
 //   further single changes named below), are what is under test
-// Fixtures used: own tables, pages and codeunits 58578 to 58734, test codeunits 58695, 58708, 58721 and 58734
+// Fixtures used: own tables, pages and codeunits 58578 to 58735, test codeunits 58695, 58708, 58721, 58734 and 58735
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): the LT NT9 section of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelation.al (pull request 1901), the later-relation page, with its fixtures
 //   once more under a prefix of their own (LT TA0 here). Each LT TF0 Lines page below is that page with one single change:
@@ -10413,6 +10413,2289 @@ codeunit 58695 "LT TF0 Tests"
         Check('choice', 'same', ChoiceLine());
     end;
 
+    [ModalPageHandler]
+    procedure LinesHandlerFP(var Lines: TestPage "LT TF0 Lines FP")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerAG(var Lines: TestPage "LT TF0 Lines AG")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerAR(var Lines: TestPage "LT TF0 Lines AR")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerTP(var Lines: TestPage "LT TF0 Lines TP")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerCL(var Lines: TestPage "LT TF0 Lines CL")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerCF(var Lines: TestPage "LT TF0 Lines CF")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerPN(var Lines: TestPage "LT TF0 Lines PN")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerSC(var Lines: TestPage "LT TF0 Lines SC")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerPV(var Lines: TestPage "LT TF0 Lines PV")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerPL(var Lines: TestPage "LT TF0 Lines PL")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerBL(var Lines: TestPage "LT TF0 Lines BL")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerOP(var Lines: TestPage "LT TF0 Lines OP")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerCA(var Lines: TestPage "LT TF0 Lines CA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerXP(var Lines: TestPage "LT TF0 Lines XP")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVV(var Lines: TestPage "LT TF0 Lines VV")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVE(var Lines: TestPage "LT TF0 Lines VE")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerKF(var Lines: TestPage "LT TF0 Lines KF")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerIB(var Lines: TestPage "LT TF0 Lines IB")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerVB(var Lines: TestPage "LT TF0 Lines VB")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerDB(var Lines: TestPage "LT TF0 Lines DB")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerTB(var Lines: TestPage "LT TF0 Lines TB")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerKX(var Lines: TestPage "LT TF0 Lines KX")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerNE(var Lines: TestPage "LT TF0 Lines NE")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerSA(var Lines: TestPage "LT TF0 Lines SA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerKA(var Lines: TestPage "LT TF0 Lines KA")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandlerSW(var Lines: TestPage "LT TF0 Lines SW")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+    local procedure Initialize()
+    var
+        Line: Record "LT TA0 Line";
+        Detail: Record "LT TA0 Detail";
+        Stamp: Record "LT TA0 Stamp";
+        Choice: Record "LT TA0 Choice";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Choice.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT TA0 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT TA0 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT TA0 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
+    // AutoIncrement number is read from a row inserted and deleted in another group first.
+    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
+    var
+        Line: Record "LT TA0 Line";
+        Choice: Record "LT TA0 Choice";
+    begin
+        Line."Group Code" := 'G0';
+        Line.Insert();
+        Choice."Group Code" := 'G1';
+        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
+        Choice.Value := Value;
+        Choice.Active := Active;
+        Choice.Insert();
+        Line.Delete();
+        Commit();
+    end;
+
+    // Whether the choice row's line is the line the page saved: same or other.
+    local procedure ChoiceLine(): Text
+    var
+        Line: Record "LT TA0 Line";
+        Choice: Record "LT TA0 Choice";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if not (Line.FindFirst() and Choice.FindFirst()) then
+            exit('none');
+        if Choice."Line Entry No." = Line."Entry No." then
+            exit('same');
+        exit('other');
+    end;
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The fixtures of the LT NT9 section of 1901 once more, LT TH0 here, with Remark a Code[30].
+table 58696 "LT TH0 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                Shown := '';
+                Checked := 'Checked';
+            end;
+        }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        // Written only by the OnValidate of Value.
+        field(9; Checked; Text[10]) { }
+        field(10; "Sort No."; Integer) { }
+        field(11; Remark; Code[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+        key(BySort; "Group Code", "Sort No.") { }
+    }
+
+    // Numbers a new line after the last line of its group.
+    trigger OnInsert()
+    var
+        Last: Record "LT TH0 Line";
+    begin
+        Last.SetCurrentKey("Sort No.");
+        Last.SetRange("Group Code", "Group Code");
+        if Last.FindLast() then
+            "Sort No." := Last."Sort No." + 10;
+    end;
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT TH0 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 58697 "LT TH0 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 58698 "LT TH0 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 58699 "LT TH0 Choice"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Value; Text[30]) { }
+        field(4; Active; Boolean) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Line Entry No.", Value) { Clustered = true; }
+    }
+}
+
+codeunit 58700 "LT TH0 Applier"
+{
+    procedure Apply(var Line: Record "LT TH0 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+codeunit 58701 "LT TH0 Stamper"
+{
+    procedure Stamp(Line: Record "LT TH0 Line")
+    var
+        Stamp: Record "LT TH0 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+page 58702 "LT TH0 Info"
+{
+    PageType = CardPart;
+    SourceTable = "LT TH0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; }
+            field(Info; Info) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+page 58703 "LT TH0 Picture"
+{
+    PageType = CardPart;
+    SourceTable = "LT TH0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+page 58704 "LT TH0 Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT TH0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT TH0 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+}
+
+codeunit 58705 "LT TH0 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT TH0 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+page 58706 "LT TH0 Lines"
+{
+    PageType = List;
+    SourceTable = "LT TH0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT TH0 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT TH0 Stamper";
+                        Applier: Codeunit "LT TH0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT TH0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT TH0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT TH0 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT TH0 Line")
+    var
+        Other: Record "LT TH0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 58707 "LT TH0 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT TH0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT TH0 Lines", Line);
+    end;
+}
+
+codeunit 58708 "LT TH0 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkCode_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TH0 Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TH0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TH0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TH0 Opener";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT TH0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT TH0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT TH0 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT TH0 Line";
+        Detail: Record "LT TH0 Detail";
+        Stamp: Record "LT TH0 Stamp";
+        Choice: Record "LT TH0 Choice";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Choice.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT TH0 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT TH0 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT TH0 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
+    // AutoIncrement number is read from a row inserted and deleted in another group first.
+    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
+    var
+        Line: Record "LT TH0 Line";
+        Choice: Record "LT TH0 Choice";
+    begin
+        Line."Group Code" := 'G0';
+        Line.Insert();
+        Choice."Group Code" := 'G1';
+        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
+        Choice.Value := Value;
+        Choice.Active := Active;
+        Choice.Insert();
+        Line.Delete();
+        Commit();
+    end;
+
+    // Whether the choice row's line is the line the page saved: same or other.
+    local procedure ChoiceLine(): Text
+    var
+        Line: Record "LT TH0 Line";
+        Choice: Record "LT TH0 Choice";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if not (Line.FindFirst() and Choice.FindFirst()) then
+            exit('none');
+        if Choice."Line Entry No." = Line."Entry No." then
+            exit('same');
+        exit('other');
+    end;
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The fixtures of the LT NT9 section of 1901 once more, LT TI0 here, with an OnValidate of its own on Remark.
+table 58709 "LT TI0 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                Shown := '';
+                Checked := 'Checked';
+            end;
+        }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        // Written only by the OnValidate of Value.
+        field(9; Checked; Text[10]) { }
+        field(10; "Sort No."; Integer) { }
+        field(11; Remark; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                Mark := 'Remarked';
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+        key(BySort; "Group Code", "Sort No.") { }
+    }
+
+    // Numbers a new line after the last line of its group.
+    trigger OnInsert()
+    var
+        Last: Record "LT TI0 Line";
+    begin
+        Last.SetCurrentKey("Sort No.");
+        Last.SetRange("Group Code", "Group Code");
+        if Last.FindLast() then
+            "Sort No." := Last."Sort No." + 10;
+    end;
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT TI0 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 58710 "LT TI0 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 58711 "LT TI0 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 58712 "LT TI0 Choice"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Value; Text[30]) { }
+        field(4; Active; Boolean) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Line Entry No.", Value) { Clustered = true; }
+    }
+}
+
+codeunit 58713 "LT TI0 Applier"
+{
+    procedure Apply(var Line: Record "LT TI0 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+codeunit 58714 "LT TI0 Stamper"
+{
+    procedure Stamp(Line: Record "LT TI0 Line")
+    var
+        Stamp: Record "LT TI0 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+page 58715 "LT TI0 Info"
+{
+    PageType = CardPart;
+    SourceTable = "LT TI0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; }
+            field(Info; Info) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+page 58716 "LT TI0 Picture"
+{
+    PageType = CardPart;
+    SourceTable = "LT TI0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+page 58717 "LT TI0 Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT TI0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT TI0 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+}
+
+codeunit 58718 "LT TI0 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT TI0 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+page 58719 "LT TI0 Lines"
+{
+    PageType = List;
+    SourceTable = "LT TI0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT TI0 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT TI0 Stamper";
+                        Applier: Codeunit "LT TI0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT TI0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT TI0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT TI0 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT TI0 Line")
+    var
+        Other: Record "LT TI0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 58720 "LT TI0 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT TI0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT TI0 Lines", Line);
+    end;
+}
+
+codeunit 58721 "LT TI0 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkValidated_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TI0 Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TI0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TI0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TI0 Opener";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT TI0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT TI0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT TI0 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT TI0 Line";
+        Detail: Record "LT TI0 Detail";
+        Stamp: Record "LT TI0 Stamp";
+        Choice: Record "LT TI0 Choice";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Choice.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT TI0 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT TI0 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT TI0 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
+    // AutoIncrement number is read from a row inserted and deleted in another group first.
+    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
+    var
+        Line: Record "LT TI0 Line";
+        Choice: Record "LT TI0 Choice";
+    begin
+        Line."Group Code" := 'G0';
+        Line.Insert();
+        Choice."Group Code" := 'G1';
+        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
+        Choice.Value := Value;
+        Choice.Active := Active;
+        Choice.Insert();
+        Line.Delete();
+        Commit();
+    end;
+
+    // Whether the choice row's line is the line the page saved: same or other.
+    local procedure ChoiceLine(): Text
+    var
+        Line: Record "LT TI0 Line";
+        Choice: Record "LT TI0 Choice";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if not (Line.FindFirst() and Choice.FindFirst()) then
+            exit('none');
+        if Choice."Line Entry No." = Line."Entry No." then
+            exit('same');
+        exit('other');
+    end;
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The fixtures of the LT NT9 section of 1901 once more, LT TJ0 here, with Value a Code[30].
+table 58722 "LT TJ0 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Code[30])
+        {
+            trigger OnValidate()
+            begin
+                Shown := '';
+                Checked := 'Checked';
+            end;
+        }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        // Written only by the OnValidate of Value.
+        field(9; Checked; Text[10]) { }
+        field(10; "Sort No."; Integer) { }
+        field(11; Remark; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+        key(BySort; "Group Code", "Sort No.") { }
+    }
+
+    // Numbers a new line after the last line of its group.
+    trigger OnInsert()
+    var
+        Last: Record "LT TJ0 Line";
+    begin
+        Last.SetCurrentKey("Sort No.");
+        Last.SetRange("Group Code", "Group Code");
+        if Last.FindLast() then
+            "Sort No." := Last."Sort No." + 10;
+    end;
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT TJ0 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 58723 "LT TJ0 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 58724 "LT TJ0 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 58725 "LT TJ0 Choice"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Value; Text[30]) { }
+        field(4; Active; Boolean) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Line Entry No.", Value) { Clustered = true; }
+    }
+}
+
+codeunit 58726 "LT TJ0 Applier"
+{
+    procedure Apply(var Line: Record "LT TJ0 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+codeunit 58727 "LT TJ0 Stamper"
+{
+    procedure Stamp(Line: Record "LT TJ0 Line")
+    var
+        Stamp: Record "LT TJ0 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+page 58728 "LT TJ0 Info"
+{
+    PageType = CardPart;
+    SourceTable = "LT TJ0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; }
+            field(Info; Info) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+page 58729 "LT TJ0 Picture"
+{
+    PageType = CardPart;
+    SourceTable = "LT TJ0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+page 58730 "LT TJ0 Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT TJ0 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT TJ0 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+}
+
+codeunit 58731 "LT TJ0 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT TJ0 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+page 58732 "LT TJ0 Lines"
+{
+    PageType = List;
+    SourceTable = "LT TJ0 Line";
+    SourceTableView = sorting("Sort No.") order(ascending);
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT TJ0 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT TJ0 Stamper";
+                        Applier: Codeunit "LT TJ0 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Checked; Rec.Checked) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT TJ0 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT TJ0 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT TJ0 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT TJ0 Line")
+    var
+        Other: Record "LT TJ0 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 58733 "LT TJ0 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT TJ0 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT TJ0 Lines", Line);
+    end;
+}
+
+codeunit 58734 "LT TJ0 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterValueCode_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TJ0 Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TJ0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TJ0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT TJ0 Opener";
+    begin
+        Initialize();
+        AddChoice(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT TJ0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT TJ0 Opener";
+    begin
+        Initialize();
+        AddChoice(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT TJ0 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'remark=' + Lines.Remark.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT TJ0 Line";
+        Detail: Record "LT TJ0 Detail";
+        Stamp: Record "LT TJ0 Stamp";
+        Choice: Record "LT TJ0 Choice";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Choice.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT TJ0 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT TJ0 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT TJ0 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
+    // AutoIncrement number is read from a row inserted and deleted in another group first.
+    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
+    var
+        Line: Record "LT TJ0 Line";
+        Choice: Record "LT TJ0 Choice";
+    begin
+        Line."Group Code" := 'G0';
+        Line.Insert();
+        Choice."Group Code" := 'G1';
+        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
+        Choice.Value := Value;
+        Choice.Active := Active;
+        Choice.Insert();
+        Line.Delete();
+        Commit();
+    end;
+
+    // Whether the choice row's line is the line the page saved: same or other.
+    local procedure ChoiceLine(): Text
+    var
+        Line: Record "LT TJ0 Line";
+        Choice: Record "LT TJ0 Choice";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if not (Line.FindFirst() and Choice.FindFirst()) then
+            exit('none');
+        if Choice."Line Entry No." = Line."Entry No." then
+            exit('same');
+        exit('other');
+    end;
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}
+
+// The second test codeunit of the changes to the LT TF0 Lines page: the tests of the remaining changes, so that each of the two runs about half of them.
+codeunit 58735 "LT TF0 Tests B"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
     [Test]
     [HandlerFunctions('LinesHandlerLN')]
     procedure NewLine_SortedLiteralRelationLaterLiteralControlOnNoteField_ShowsAndSavesTheRow()
@@ -12818,370 +15101,6 @@ codeunit 58695 "LT TF0 Tests"
     end;
 
     [ModalPageHandler]
-    procedure LinesHandlerFP(var Lines: TestPage "LT TF0 Lines FP")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerAG(var Lines: TestPage "LT TF0 Lines AG")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerAR(var Lines: TestPage "LT TF0 Lines AR")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerTP(var Lines: TestPage "LT TF0 Lines TP")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerCL(var Lines: TestPage "LT TF0 Lines CL")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerCF(var Lines: TestPage "LT TF0 Lines CF")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerPN(var Lines: TestPage "LT TF0 Lines PN")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerSC(var Lines: TestPage "LT TF0 Lines SC")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerPV(var Lines: TestPage "LT TF0 Lines PV")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerPL(var Lines: TestPage "LT TF0 Lines PL")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerBL(var Lines: TestPage "LT TF0 Lines BL")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerOP(var Lines: TestPage "LT TF0 Lines OP")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerCA(var Lines: TestPage "LT TF0 Lines CA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerXP(var Lines: TestPage "LT TF0 Lines XP")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVV(var Lines: TestPage "LT TF0 Lines VV")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVE(var Lines: TestPage "LT TF0 Lines VE")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerKF(var Lines: TestPage "LT TF0 Lines KF")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerIB(var Lines: TestPage "LT TF0 Lines IB")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerVB(var Lines: TestPage "LT TF0 Lines VB")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerDB(var Lines: TestPage "LT TF0 Lines DB")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerTB(var Lines: TestPage "LT TF0 Lines TB")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerKX(var Lines: TestPage "LT TF0 Lines KX")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerNE(var Lines: TestPage "LT TF0 Lines NE")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerSA(var Lines: TestPage "LT TF0 Lines SA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerKA(var Lines: TestPage "LT TF0 Lines KA")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandlerSW(var Lines: TestPage "LT TF0 Lines SW")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
     procedure LinesHandlerLN(var Lines: TestPage "LT TF0 Lines LN")
     begin
         Lines.New();
@@ -13614,1830 +15533,6 @@ codeunit 58695 "LT TF0 Tests"
     var
         Line: Record "LT TA0 Line";
         Choice: Record "LT TA0 Choice";
-    begin
-        Line.SetRange("Group Code", 'G1');
-        if not (Line.FindFirst() and Choice.FindFirst()) then
-            exit('none');
-        if Choice."Line Entry No." = Line."Entry No." then
-            exit('same');
-        exit('other');
-    end;
-
-    local procedure Check(What: Text; Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
-    end;
-}
-
-// The fixtures of the LT NT9 section of 1901 once more, LT TH0 here, with Remark a Code[30].
-table 58696 "LT TH0 Line"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Group Code"; Code[10]) { }
-        field(2; "Entry No."; Integer) { AutoIncrement = true; }
-        field(3; Name; Text[30])
-        {
-            trigger OnValidate()
-            begin
-                if "Entry No." = 0 then
-                    Insert(true);
-                CopyDefaults();
-            end;
-        }
-        field(4; Note; Text[30]) { }
-        field(5; Mark; Text[30]) { }
-        field(6; Value; Text[30])
-        {
-            trigger OnValidate()
-            begin
-                Shown := '';
-                Checked := 'Checked';
-            end;
-        }
-        field(7; Shown; Text[30]) { }
-        field(8; Status; Text[10]) { }
-        // Written only by the OnValidate of Value.
-        field(9; Checked; Text[10]) { }
-        field(10; "Sort No."; Integer) { }
-        field(11; Remark; Code[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Group Code", "Entry No.") { Clustered = true; }
-        key(BySort; "Group Code", "Sort No.") { }
-    }
-
-    // Numbers a new line after the last line of its group.
-    trigger OnInsert()
-    var
-        Last: Record "LT TH0 Line";
-    begin
-        Last.SetCurrentKey("Sort No.");
-        Last.SetRange("Group Code", "Group Code");
-        if Last.FindLast() then
-            "Sort No." := Last."Sort No." + 10;
-    end;
-
-    // Sets the field that shows the value, as the page's Value control asks.
-    procedure ApplyValue()
-    begin
-        Shown := 'Value ' + Value;
-    end;
-
-    // Writes the default detail rows of the line into another table.
-    local procedure CopyDefaults()
-    var
-        Detail: Record "LT TH0 Detail";
-        Index: Integer;
-    begin
-        for Index := 1 to 2 do begin
-            Detail.Init();
-            Detail."Entry No." := 0;
-            Detail."Line Entry No." := "Entry No.";
-            Detail.Text := Name + Format(Index);
-            Detail.Insert();
-        end;
-    end;
-}
-
-table 58697 "LT TH0 Detail"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { AutoIncrement = true; }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Text; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-table 58698 "LT TH0 Stamp"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { AutoIncrement = true; }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Text; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-table 58699 "LT TH0 Choice"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Group Code"; Code[10]) { }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Value; Text[30]) { }
-        field(4; Active; Boolean) { }
-    }
-
-    keys
-    {
-        key(PK; "Group Code", "Line Entry No.", Value) { Clustered = true; }
-    }
-}
-
-codeunit 58700 "LT TH0 Applier"
-{
-    procedure Apply(var Line: Record "LT TH0 Line")
-    begin
-        Line.Status := 'Applied';
-        Line.Modify();
-    end;
-}
-
-codeunit 58701 "LT TH0 Stamper"
-{
-    procedure Stamp(Line: Record "LT TH0 Line")
-    var
-        Stamp: Record "LT TH0 Stamp";
-    begin
-        Stamp.Init();
-        Stamp."Line Entry No." := Line."Entry No.";
-        Stamp.Text := Line.Shown;
-        Stamp.Insert();
-    end;
-}
-
-page 58702 "LT TH0 Info"
-{
-    PageType = CardPart;
-    SourceTable = "LT TH0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Note; Rec.Note) { ApplicationArea = All; }
-            field(Mark; Rec.Mark) { ApplicationArea = All; }
-            field(Info; Info) { ApplicationArea = All; }
-        }
-    }
-
-    trigger OnAfterGetRecord()
-    begin
-        Info := Rec.Name;
-    end;
-
-    var
-        Info: Text;
-}
-
-page 58703 "LT TH0 Picture"
-{
-    PageType = CardPart;
-    SourceTable = "LT TH0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Value; Rec.Value) { ApplicationArea = All; }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(ClearValue)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    Rec.Value := '';
-                    Rec.Modify();
-                end;
-            }
-        }
-    }
-}
-
-page 58704 "LT TH0 Usage"
-{
-    PageType = CardPart;
-    SourceTable = "LT TH0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Usage; Usage) { ApplicationArea = All; }
-        }
-    }
-
-    trigger OnAfterGetCurrRecord()
-    var
-        Parameters: Dictionary of [Text, Text];
-    begin
-        Usage := '';
-        if Rec."Entry No." = 0 then
-            exit;
-        Parameters.Add('Entry', Format(Rec."Entry No."));
-        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT TH0 Usage Task", Parameters);
-    end;
-
-    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
-    begin
-        if CompletedTaskId = TaskId then
-            Usage := Results.Get('Count');
-    end;
-
-    // Clears the count, which the next refresh recomputes.
-    procedure ClearUsage()
-    begin
-        Usage := '';
-    end;
-
-    var
-        TaskId: Integer;
-        Usage: Text;
-}
-
-codeunit 58705 "LT TH0 Usage Task"
-{
-    trigger OnRun()
-    var
-        Detail: Record "LT TH0 Detail";
-        EntryNo: Integer;
-        Results: Dictionary of [Text, Text];
-    begin
-        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
-        Detail.SetRange("Line Entry No.", EntryNo);
-        Results.Add('Count', Format(Detail.Count()));
-        Page.SetBackgroundTaskResult(Results);
-    end;
-}
-
-page 58706 "LT TH0 Lines"
-{
-    PageType = List;
-    SourceTable = "LT TH0 Line";
-    SourceTableView = sorting("Sort No.") order(ascending);
-    AutoSplitKey = true;
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Lines)
-            {
-                field(Name; Rec.Name)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        Rec.Note := 'Resolved';
-                        CurrPage.SaveRecord();
-                        StampMark(Rec);
-                        CurrPage.Update(false);
-                    end;
-                }
-                field(Note; Rec.Note) { ApplicationArea = All; }
-                field(Mark; Rec.Mark) { ApplicationArea = All; }
-                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
-                field(Value; Rec.Value)
-                {
-                    ApplicationArea = All;
-                    TableRelation = "LT TH0 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
-
-                    trigger OnValidate()
-                    var
-                        Stamper: Codeunit "LT TH0 Stamper";
-                        Applier: Codeunit "LT TH0 Applier";
-                    begin
-                        Rec.ApplyValue();
-                        CurrPage.SaveRecord();
-                        Rec.GetBySystemId(Rec.SystemId);
-                        Stamper.Stamp(Rec);
-                        Applier.Apply(Rec);
-                        CurrPage.Usage.Page.ClearUsage();
-                        CurrPage.Update(false);
-                    end;
-                }
-                field(Shown; Rec.Shown) { ApplicationArea = All; }
-                field(Status; Rec.Status) { ApplicationArea = All; }
-                field(Checked; Rec.Checked) { ApplicationArea = All; }
-                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Info; "LT TH0 Info")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-            part(Picture; "LT TH0 Picture")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-            part(Usage; "LT TH0 Usage")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(MarkLine)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    StampMark(Rec);
-                    CurrPage.Update(false);
-                end;
-            }
-            action(ClearNote)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    Rec.Note := '';
-                    CurrPage.Update(true);
-                end;
-            }
-        }
-    }
-
-    trigger OnOpenPage()
-    begin
-        Opened := true;
-    end;
-
-    trigger OnAfterGetRecord()
-    begin
-        Kind := '';
-        if Opened and (Rec.Note <> '') then
-            Kind := 'Noted';
-    end;
-
-    trigger OnDeleteRecord(): Boolean
-    begin
-        exit(true);
-    end;
-
-    local procedure StampMark(Line: Record "LT TH0 Line")
-    var
-        Other: Record "LT TH0 Line";
-    begin
-        Other.Get(Line."Group Code", Line."Entry No.");
-        Other.Mark := 'Stamped';
-        Other.Modify();
-    end;
-
-    var
-        Opened: Boolean;
-        Kind: Text;
-}
-
-codeunit 58707 "LT TH0 Opener"
-{
-    procedure Open(GroupCode: Code[10])
-    var
-        Line: Record "LT TH0 Line";
-    begin
-        Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT TH0 Lines", Line);
-    end;
-}
-
-codeunit 58708 "LT TH0 Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Shown: Text;
-        TypedValue: Text;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkCode_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TH0 Opener";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TH0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TH0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TH0 Opener";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT TH0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkCodeWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT TH0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandler(var Lines: TestPage "LT TH0 Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    local procedure Initialize()
-    var
-        Line: Record "LT TH0 Line";
-        Detail: Record "LT TH0 Detail";
-        Stamp: Record "LT TH0 Stamp";
-        Choice: Record "LT TH0 Choice";
-    begin
-        Line.DeleteAll();
-        Detail.DeleteAll();
-        Stamp.DeleteAll();
-        Choice.DeleteAll();
-        Commit();
-        Shown := '';
-        TypedValue := 'V';
-    end;
-
-    local procedure Rows() Result: Text
-    var
-        Line: Record "LT TH0 Line";
-    begin
-        Line.SetRange("Group Code", 'G1');
-        if Line.FindSet() then
-            repeat
-                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
-            until Line.Next() = 0;
-    end;
-
-    local procedure Details() Result: Text
-    var
-        Detail: Record "LT TH0 Detail";
-    begin
-        if Detail.FindSet() then
-            repeat
-                Result += Detail.Text + ';';
-            until Detail.Next() = 0;
-    end;
-
-    local procedure Stamps() Result: Text
-    var
-        Stamp: Record "LT TH0 Stamp";
-    begin
-        if Stamp.FindSet() then
-            repeat
-                Result += Stamp.Text + ';';
-            until Stamp.Next() = 0;
-    end;
-
-    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
-    // AutoIncrement number is read from a row inserted and deleted in another group first.
-    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
-    var
-        Line: Record "LT TH0 Line";
-        Choice: Record "LT TH0 Choice";
-    begin
-        Line."Group Code" := 'G0';
-        Line.Insert();
-        Choice."Group Code" := 'G1';
-        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
-        Choice.Value := Value;
-        Choice.Active := Active;
-        Choice.Insert();
-        Line.Delete();
-        Commit();
-    end;
-
-    // Whether the choice row's line is the line the page saved: same or other.
-    local procedure ChoiceLine(): Text
-    var
-        Line: Record "LT TH0 Line";
-        Choice: Record "LT TH0 Choice";
-    begin
-        Line.SetRange("Group Code", 'G1');
-        if not (Line.FindFirst() and Choice.FindFirst()) then
-            exit('none');
-        if Choice."Line Entry No." = Line."Entry No." then
-            exit('same');
-        exit('other');
-    end;
-
-    local procedure Check(What: Text; Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
-    end;
-}
-
-// The fixtures of the LT NT9 section of 1901 once more, LT TI0 here, with an OnValidate of its own on Remark.
-table 58709 "LT TI0 Line"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Group Code"; Code[10]) { }
-        field(2; "Entry No."; Integer) { AutoIncrement = true; }
-        field(3; Name; Text[30])
-        {
-            trigger OnValidate()
-            begin
-                if "Entry No." = 0 then
-                    Insert(true);
-                CopyDefaults();
-            end;
-        }
-        field(4; Note; Text[30]) { }
-        field(5; Mark; Text[30]) { }
-        field(6; Value; Text[30])
-        {
-            trigger OnValidate()
-            begin
-                Shown := '';
-                Checked := 'Checked';
-            end;
-        }
-        field(7; Shown; Text[30]) { }
-        field(8; Status; Text[10]) { }
-        // Written only by the OnValidate of Value.
-        field(9; Checked; Text[10]) { }
-        field(10; "Sort No."; Integer) { }
-        field(11; Remark; Text[30])
-        {
-            trigger OnValidate()
-            begin
-                Mark := 'Remarked';
-            end;
-        }
-    }
-
-    keys
-    {
-        key(PK; "Group Code", "Entry No.") { Clustered = true; }
-        key(BySort; "Group Code", "Sort No.") { }
-    }
-
-    // Numbers a new line after the last line of its group.
-    trigger OnInsert()
-    var
-        Last: Record "LT TI0 Line";
-    begin
-        Last.SetCurrentKey("Sort No.");
-        Last.SetRange("Group Code", "Group Code");
-        if Last.FindLast() then
-            "Sort No." := Last."Sort No." + 10;
-    end;
-
-    // Sets the field that shows the value, as the page's Value control asks.
-    procedure ApplyValue()
-    begin
-        Shown := 'Value ' + Value;
-    end;
-
-    // Writes the default detail rows of the line into another table.
-    local procedure CopyDefaults()
-    var
-        Detail: Record "LT TI0 Detail";
-        Index: Integer;
-    begin
-        for Index := 1 to 2 do begin
-            Detail.Init();
-            Detail."Entry No." := 0;
-            Detail."Line Entry No." := "Entry No.";
-            Detail.Text := Name + Format(Index);
-            Detail.Insert();
-        end;
-    end;
-}
-
-table 58710 "LT TI0 Detail"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { AutoIncrement = true; }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Text; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-table 58711 "LT TI0 Stamp"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { AutoIncrement = true; }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Text; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-table 58712 "LT TI0 Choice"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Group Code"; Code[10]) { }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Value; Text[30]) { }
-        field(4; Active; Boolean) { }
-    }
-
-    keys
-    {
-        key(PK; "Group Code", "Line Entry No.", Value) { Clustered = true; }
-    }
-}
-
-codeunit 58713 "LT TI0 Applier"
-{
-    procedure Apply(var Line: Record "LT TI0 Line")
-    begin
-        Line.Status := 'Applied';
-        Line.Modify();
-    end;
-}
-
-codeunit 58714 "LT TI0 Stamper"
-{
-    procedure Stamp(Line: Record "LT TI0 Line")
-    var
-        Stamp: Record "LT TI0 Stamp";
-    begin
-        Stamp.Init();
-        Stamp."Line Entry No." := Line."Entry No.";
-        Stamp.Text := Line.Shown;
-        Stamp.Insert();
-    end;
-}
-
-page 58715 "LT TI0 Info"
-{
-    PageType = CardPart;
-    SourceTable = "LT TI0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Note; Rec.Note) { ApplicationArea = All; }
-            field(Mark; Rec.Mark) { ApplicationArea = All; }
-            field(Info; Info) { ApplicationArea = All; }
-        }
-    }
-
-    trigger OnAfterGetRecord()
-    begin
-        Info := Rec.Name;
-    end;
-
-    var
-        Info: Text;
-}
-
-page 58716 "LT TI0 Picture"
-{
-    PageType = CardPart;
-    SourceTable = "LT TI0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Value; Rec.Value) { ApplicationArea = All; }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(ClearValue)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    Rec.Value := '';
-                    Rec.Modify();
-                end;
-            }
-        }
-    }
-}
-
-page 58717 "LT TI0 Usage"
-{
-    PageType = CardPart;
-    SourceTable = "LT TI0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Usage; Usage) { ApplicationArea = All; }
-        }
-    }
-
-    trigger OnAfterGetCurrRecord()
-    var
-        Parameters: Dictionary of [Text, Text];
-    begin
-        Usage := '';
-        if Rec."Entry No." = 0 then
-            exit;
-        Parameters.Add('Entry', Format(Rec."Entry No."));
-        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT TI0 Usage Task", Parameters);
-    end;
-
-    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
-    begin
-        if CompletedTaskId = TaskId then
-            Usage := Results.Get('Count');
-    end;
-
-    // Clears the count, which the next refresh recomputes.
-    procedure ClearUsage()
-    begin
-        Usage := '';
-    end;
-
-    var
-        TaskId: Integer;
-        Usage: Text;
-}
-
-codeunit 58718 "LT TI0 Usage Task"
-{
-    trigger OnRun()
-    var
-        Detail: Record "LT TI0 Detail";
-        EntryNo: Integer;
-        Results: Dictionary of [Text, Text];
-    begin
-        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
-        Detail.SetRange("Line Entry No.", EntryNo);
-        Results.Add('Count', Format(Detail.Count()));
-        Page.SetBackgroundTaskResult(Results);
-    end;
-}
-
-page 58719 "LT TI0 Lines"
-{
-    PageType = List;
-    SourceTable = "LT TI0 Line";
-    SourceTableView = sorting("Sort No.") order(ascending);
-    AutoSplitKey = true;
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Lines)
-            {
-                field(Name; Rec.Name)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        Rec.Note := 'Resolved';
-                        CurrPage.SaveRecord();
-                        StampMark(Rec);
-                        CurrPage.Update(false);
-                    end;
-                }
-                field(Note; Rec.Note) { ApplicationArea = All; }
-                field(Mark; Rec.Mark) { ApplicationArea = All; }
-                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
-                field(Value; Rec.Value)
-                {
-                    ApplicationArea = All;
-                    TableRelation = "LT TI0 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
-
-                    trigger OnValidate()
-                    var
-                        Stamper: Codeunit "LT TI0 Stamper";
-                        Applier: Codeunit "LT TI0 Applier";
-                    begin
-                        Rec.ApplyValue();
-                        CurrPage.SaveRecord();
-                        Rec.GetBySystemId(Rec.SystemId);
-                        Stamper.Stamp(Rec);
-                        Applier.Apply(Rec);
-                        CurrPage.Usage.Page.ClearUsage();
-                        CurrPage.Update(false);
-                    end;
-                }
-                field(Shown; Rec.Shown) { ApplicationArea = All; }
-                field(Status; Rec.Status) { ApplicationArea = All; }
-                field(Checked; Rec.Checked) { ApplicationArea = All; }
-                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Info; "LT TI0 Info")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-            part(Picture; "LT TI0 Picture")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-            part(Usage; "LT TI0 Usage")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(MarkLine)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    StampMark(Rec);
-                    CurrPage.Update(false);
-                end;
-            }
-            action(ClearNote)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    Rec.Note := '';
-                    CurrPage.Update(true);
-                end;
-            }
-        }
-    }
-
-    trigger OnOpenPage()
-    begin
-        Opened := true;
-    end;
-
-    trigger OnAfterGetRecord()
-    begin
-        Kind := '';
-        if Opened and (Rec.Note <> '') then
-            Kind := 'Noted';
-    end;
-
-    trigger OnDeleteRecord(): Boolean
-    begin
-        exit(true);
-    end;
-
-    local procedure StampMark(Line: Record "LT TI0 Line")
-    var
-        Other: Record "LT TI0 Line";
-    begin
-        Other.Get(Line."Group Code", Line."Entry No.");
-        Other.Mark := 'Stamped';
-        Other.Modify();
-    end;
-
-    var
-        Opened: Boolean;
-        Kind: Text;
-}
-
-codeunit 58720 "LT TI0 Opener"
-{
-    procedure Open(GroupCode: Code[10])
-    var
-        Line: Record "LT TI0 Line";
-    begin
-        Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT TI0 Lines", Line);
-    end;
-}
-
-codeunit 58721 "LT TI0 Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Shown: Text;
-        TypedValue: Text;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkValidated_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TI0 Opener";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TI0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TI0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TI0 Opener";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT TI0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterRemarkValidatedWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT TI0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandler(var Lines: TestPage "LT TI0 Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    local procedure Initialize()
-    var
-        Line: Record "LT TI0 Line";
-        Detail: Record "LT TI0 Detail";
-        Stamp: Record "LT TI0 Stamp";
-        Choice: Record "LT TI0 Choice";
-    begin
-        Line.DeleteAll();
-        Detail.DeleteAll();
-        Stamp.DeleteAll();
-        Choice.DeleteAll();
-        Commit();
-        Shown := '';
-        TypedValue := 'V';
-    end;
-
-    local procedure Rows() Result: Text
-    var
-        Line: Record "LT TI0 Line";
-    begin
-        Line.SetRange("Group Code", 'G1');
-        if Line.FindSet() then
-            repeat
-                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
-            until Line.Next() = 0;
-    end;
-
-    local procedure Details() Result: Text
-    var
-        Detail: Record "LT TI0 Detail";
-    begin
-        if Detail.FindSet() then
-            repeat
-                Result += Detail.Text + ';';
-            until Detail.Next() = 0;
-    end;
-
-    local procedure Stamps() Result: Text
-    var
-        Stamp: Record "LT TI0 Stamp";
-    begin
-        if Stamp.FindSet() then
-            repeat
-                Result += Stamp.Text + ';';
-            until Stamp.Next() = 0;
-    end;
-
-    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
-    // AutoIncrement number is read from a row inserted and deleted in another group first.
-    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
-    var
-        Line: Record "LT TI0 Line";
-        Choice: Record "LT TI0 Choice";
-    begin
-        Line."Group Code" := 'G0';
-        Line.Insert();
-        Choice."Group Code" := 'G1';
-        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
-        Choice.Value := Value;
-        Choice.Active := Active;
-        Choice.Insert();
-        Line.Delete();
-        Commit();
-    end;
-
-    // Whether the choice row's line is the line the page saved: same or other.
-    local procedure ChoiceLine(): Text
-    var
-        Line: Record "LT TI0 Line";
-        Choice: Record "LT TI0 Choice";
-    begin
-        Line.SetRange("Group Code", 'G1');
-        if not (Line.FindFirst() and Choice.FindFirst()) then
-            exit('none');
-        if Choice."Line Entry No." = Line."Entry No." then
-            exit('same');
-        exit('other');
-    end;
-
-    local procedure Check(What: Text; Expected: Text; Actual: Text)
-    begin
-        if Expected <> Actual then
-            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
-    end;
-}
-
-// The fixtures of the LT NT9 section of 1901 once more, LT TJ0 here, with Value a Code[30].
-table 58722 "LT TJ0 Line"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Group Code"; Code[10]) { }
-        field(2; "Entry No."; Integer) { AutoIncrement = true; }
-        field(3; Name; Text[30])
-        {
-            trigger OnValidate()
-            begin
-                if "Entry No." = 0 then
-                    Insert(true);
-                CopyDefaults();
-            end;
-        }
-        field(4; Note; Text[30]) { }
-        field(5; Mark; Text[30]) { }
-        field(6; Value; Code[30])
-        {
-            trigger OnValidate()
-            begin
-                Shown := '';
-                Checked := 'Checked';
-            end;
-        }
-        field(7; Shown; Text[30]) { }
-        field(8; Status; Text[10]) { }
-        // Written only by the OnValidate of Value.
-        field(9; Checked; Text[10]) { }
-        field(10; "Sort No."; Integer) { }
-        field(11; Remark; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Group Code", "Entry No.") { Clustered = true; }
-        key(BySort; "Group Code", "Sort No.") { }
-    }
-
-    // Numbers a new line after the last line of its group.
-    trigger OnInsert()
-    var
-        Last: Record "LT TJ0 Line";
-    begin
-        Last.SetCurrentKey("Sort No.");
-        Last.SetRange("Group Code", "Group Code");
-        if Last.FindLast() then
-            "Sort No." := Last."Sort No." + 10;
-    end;
-
-    // Sets the field that shows the value, as the page's Value control asks.
-    procedure ApplyValue()
-    begin
-        Shown := 'Value ' + Value;
-    end;
-
-    // Writes the default detail rows of the line into another table.
-    local procedure CopyDefaults()
-    var
-        Detail: Record "LT TJ0 Detail";
-        Index: Integer;
-    begin
-        for Index := 1 to 2 do begin
-            Detail.Init();
-            Detail."Entry No." := 0;
-            Detail."Line Entry No." := "Entry No.";
-            Detail.Text := Name + Format(Index);
-            Detail.Insert();
-        end;
-    end;
-}
-
-table 58723 "LT TJ0 Detail"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { AutoIncrement = true; }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Text; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-table 58724 "LT TJ0 Stamp"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Entry No."; Integer) { AutoIncrement = true; }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Text; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-table 58725 "LT TJ0 Choice"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Group Code"; Code[10]) { }
-        field(2; "Line Entry No."; Integer) { }
-        field(3; Value; Text[30]) { }
-        field(4; Active; Boolean) { }
-    }
-
-    keys
-    {
-        key(PK; "Group Code", "Line Entry No.", Value) { Clustered = true; }
-    }
-}
-
-codeunit 58726 "LT TJ0 Applier"
-{
-    procedure Apply(var Line: Record "LT TJ0 Line")
-    begin
-        Line.Status := 'Applied';
-        Line.Modify();
-    end;
-}
-
-codeunit 58727 "LT TJ0 Stamper"
-{
-    procedure Stamp(Line: Record "LT TJ0 Line")
-    var
-        Stamp: Record "LT TJ0 Stamp";
-    begin
-        Stamp.Init();
-        Stamp."Line Entry No." := Line."Entry No.";
-        Stamp.Text := Line.Shown;
-        Stamp.Insert();
-    end;
-}
-
-page 58728 "LT TJ0 Info"
-{
-    PageType = CardPart;
-    SourceTable = "LT TJ0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Note; Rec.Note) { ApplicationArea = All; }
-            field(Mark; Rec.Mark) { ApplicationArea = All; }
-            field(Info; Info) { ApplicationArea = All; }
-        }
-    }
-
-    trigger OnAfterGetRecord()
-    begin
-        Info := Rec.Name;
-    end;
-
-    var
-        Info: Text;
-}
-
-page 58729 "LT TJ0 Picture"
-{
-    PageType = CardPart;
-    SourceTable = "LT TJ0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Value; Rec.Value) { ApplicationArea = All; }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(ClearValue)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    Rec.Value := '';
-                    Rec.Modify();
-                end;
-            }
-        }
-    }
-}
-
-page 58730 "LT TJ0 Usage"
-{
-    PageType = CardPart;
-    SourceTable = "LT TJ0 Line";
-
-    layout
-    {
-        area(Content)
-        {
-            field(Usage; Usage) { ApplicationArea = All; }
-        }
-    }
-
-    trigger OnAfterGetCurrRecord()
-    var
-        Parameters: Dictionary of [Text, Text];
-    begin
-        Usage := '';
-        if Rec."Entry No." = 0 then
-            exit;
-        Parameters.Add('Entry', Format(Rec."Entry No."));
-        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT TJ0 Usage Task", Parameters);
-    end;
-
-    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
-    begin
-        if CompletedTaskId = TaskId then
-            Usage := Results.Get('Count');
-    end;
-
-    // Clears the count, which the next refresh recomputes.
-    procedure ClearUsage()
-    begin
-        Usage := '';
-    end;
-
-    var
-        TaskId: Integer;
-        Usage: Text;
-}
-
-codeunit 58731 "LT TJ0 Usage Task"
-{
-    trigger OnRun()
-    var
-        Detail: Record "LT TJ0 Detail";
-        EntryNo: Integer;
-        Results: Dictionary of [Text, Text];
-    begin
-        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
-        Detail.SetRange("Line Entry No.", EntryNo);
-        Results.Add('Count', Format(Detail.Count()));
-        Page.SetBackgroundTaskResult(Results);
-    end;
-}
-
-page 58732 "LT TJ0 Lines"
-{
-    PageType = List;
-    SourceTable = "LT TJ0 Line";
-    SourceTableView = sorting("Sort No.") order(ascending);
-    AutoSplitKey = true;
-    ApplicationArea = All;
-    UsageCategory = None;
-
-    layout
-    {
-        area(Content)
-        {
-            repeater(Lines)
-            {
-                field(Name; Rec.Name)
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        Rec.Note := 'Resolved';
-                        CurrPage.SaveRecord();
-                        StampMark(Rec);
-                        CurrPage.Update(false);
-                    end;
-                }
-                field(Note; Rec.Note) { ApplicationArea = All; }
-                field(Mark; Rec.Mark) { ApplicationArea = All; }
-                field(Remark; Rec.Remark) { ApplicationArea = All; Editable = true; Style = None; }
-                field(Value; Rec.Value)
-                {
-                    ApplicationArea = All;
-                    TableRelation = "LT TJ0 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true));
-
-                    trigger OnValidate()
-                    var
-                        Stamper: Codeunit "LT TJ0 Stamper";
-                        Applier: Codeunit "LT TJ0 Applier";
-                    begin
-                        Rec.ApplyValue();
-                        CurrPage.SaveRecord();
-                        Rec.GetBySystemId(Rec.SystemId);
-                        Stamper.Stamp(Rec);
-                        Applier.Apply(Rec);
-                        CurrPage.Usage.Page.ClearUsage();
-                        CurrPage.Update(false);
-                    end;
-                }
-                field(Shown; Rec.Shown) { ApplicationArea = All; }
-                field(Status; Rec.Status) { ApplicationArea = All; }
-                field(Checked; Rec.Checked) { ApplicationArea = All; }
-                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
-            }
-        }
-        area(FactBoxes)
-        {
-            part(Info; "LT TJ0 Info")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-            part(Picture; "LT TJ0 Picture")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-            part(Usage; "LT TJ0 Usage")
-            {
-                ApplicationArea = All;
-                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(MarkLine)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    StampMark(Rec);
-                    CurrPage.Update(false);
-                end;
-            }
-            action(ClearNote)
-            {
-                ApplicationArea = All;
-
-                trigger OnAction()
-                begin
-                    Rec.Note := '';
-                    CurrPage.Update(true);
-                end;
-            }
-        }
-    }
-
-    trigger OnOpenPage()
-    begin
-        Opened := true;
-    end;
-
-    trigger OnAfterGetRecord()
-    begin
-        Kind := '';
-        if Opened and (Rec.Note <> '') then
-            Kind := 'Noted';
-    end;
-
-    trigger OnDeleteRecord(): Boolean
-    begin
-        exit(true);
-    end;
-
-    local procedure StampMark(Line: Record "LT TJ0 Line")
-    var
-        Other: Record "LT TJ0 Line";
-    begin
-        Other.Get(Line."Group Code", Line."Entry No.");
-        Other.Mark := 'Stamped';
-        Other.Modify();
-    end;
-
-    var
-        Opened: Boolean;
-        Kind: Text;
-}
-
-codeunit 58733 "LT TJ0 Opener"
-{
-    procedure Open(GroupCode: Code[10])
-    var
-        Line: Record "LT TJ0 Line";
-    begin
-        Line.SetRange("Group Code", GroupCode);
-        Page.RunModal(Page::"LT TJ0 Lines", Line);
-    end;
-}
-
-codeunit 58734 "LT TJ0 Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Shown: Text;
-        TypedValue: Text;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterValueCode_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TJ0 Opener";
-    begin
-        Initialize();
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowOfTheLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TJ0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowInactive_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TJ0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, false, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowOfOtherLine_ShowsAndSavesTheRow()
-    var
-        Opener: Codeunit "LT TJ0 Opener";
-    begin
-        Initialize();
-        AddChoice(1, true, 'V');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'other', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowOfTheLineInOtherCase_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT TJ0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'v');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [Test]
-    [HandlerFunctions('LinesHandler')]
-    procedure NewLine_SortedLiteralRelationLaterValueCodeWithRelatedRowOfTheLineStartsWithTyped_KeepsTypedValue()
-    var
-        Opener: Codeunit "LT TJ0 Opener";
-    begin
-        Initialize();
-        AddChoice(0, true, 'VX');
-        Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Checked/Noted part=Resolved/Stamped/A usage=2 remark= ', Shown);
-        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied/Checked;', Rows());
-        Check('details', 'A1;A2;', Details());
-        Check('stamps', 'Value V;', Stamps());
-        Check('choice', 'same', ChoiceLine());
-    end;
-
-    [ModalPageHandler]
-    procedure LinesHandler(var Lines: TestPage "LT TJ0 Lines")
-    begin
-        Lines.New();
-        Lines.Name.SetValue('A');
-        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
-        Lines.Value.SetValue(TypedValue);
-        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Checked.Value() + '/' + Lines.Kind.Value();
-        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
-        Shown += 'remark=' + Lines.Remark.Value() + ' ';
-        Lines.OK().Invoke();
-    end;
-
-    local procedure Initialize()
-    var
-        Line: Record "LT TJ0 Line";
-        Detail: Record "LT TJ0 Detail";
-        Stamp: Record "LT TJ0 Stamp";
-        Choice: Record "LT TJ0 Choice";
-    begin
-        Line.DeleteAll();
-        Detail.DeleteAll();
-        Stamp.DeleteAll();
-        Choice.DeleteAll();
-        Commit();
-        Shown := '';
-        TypedValue := 'V';
-    end;
-
-    local procedure Rows() Result: Text
-    var
-        Line: Record "LT TJ0 Line";
-    begin
-        Line.SetRange("Group Code", 'G1');
-        if Line.FindSet() then
-            repeat
-                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + '/' + Line.Checked + ';';
-            until Line.Next() = 0;
-    end;
-
-    local procedure Details() Result: Text
-    var
-        Detail: Record "LT TJ0 Detail";
-    begin
-        if Detail.FindSet() then
-            repeat
-                Result += Detail.Text + ';';
-            until Detail.Next() = 0;
-    end;
-
-    local procedure Stamps() Result: Text
-    var
-        Stamp: Record "LT TJ0 Stamp";
-    begin
-        if Stamp.FindSet() then
-            repeat
-                Result += Stamp.Text + ';';
-            until Stamp.Next() = 0;
-    end;
-
-    // Inserts the choice Value for group G1 and the line the next new line becomes plus Offset, active or not: the line's
-    // AutoIncrement number is read from a row inserted and deleted in another group first.
-    local procedure AddChoice(Offset: Integer; Active: Boolean; Value: Text[30])
-    var
-        Line: Record "LT TJ0 Line";
-        Choice: Record "LT TJ0 Choice";
-    begin
-        Line."Group Code" := 'G0';
-        Line.Insert();
-        Choice."Group Code" := 'G1';
-        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
-        Choice.Value := Value;
-        Choice.Active := Active;
-        Choice.Insert();
-        Line.Delete();
-        Commit();
-    end;
-
-    // Whether the choice row's line is the line the page saved: same or other.
-    local procedure ChoiceLine(): Text
-    var
-        Line: Record "LT TJ0 Line";
-        Choice: Record "LT TJ0 Choice";
     begin
         Line.SetRange("Group Code", 'G1');
         if not (Line.FindFirst() and Choice.FindFirst()) then
