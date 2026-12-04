@@ -3,22 +3,24 @@
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task, whose
 //   table field's OnValidate inserts the page's new line, with a sorted SourceTableView, a TableRelation on the landing
 //   control (Name), the page properties of ListNewLineExtraCodeCodedSortedViewPageProperties.al (pull request 1761), and a
-//   field control that carries Editable = true and Style = None as literals, each with one single change of
-//   ListNewLineExtraCodeCodedSortedViewLiteralRelationShapes.al (pull request 1923), are what is under test
+//   field control that carries Editable = true and Style = None as literals, each with one single change (a change of
+//   ListNewLineExtraCodeCodedSortedViewLiteralRelationShapes.al, pull request 1923, or one of the further single changes
+//   named below), are what is under test
 // Fixtures used: own tables, pages and codeunits 57562 to 57858, test codeunits 57783, 57798, 57813, 57828, 57843 and
 //   57858
 // Probe (al-runner issue 10024, review of al-runner pull request 10040): the LT NH7 section of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelation.al (pull request 1901), the landing-relation page with the page
 //   properties of pull request 1761, with its fixtures once more under a prefix of their own (LT UA0 here). Each LT UF0
-//   Lines page below is that page with one single change of 1923: a change of its LT RF0 section (a Caption or a ToolTip
-//   on another control, a Caption on the page of a FactBox or on an action, the actions in a group, a promoted actionref,
-//   a third action, an action without its OnAction or its ApplicationArea, a control in another slot or bound to another
+//   Lines page below is that page with one single change: a change of 1923's LT RF0 section (a Caption or a ToolTip on
+//   another control, a Caption on the page of a FactBox or on an action, the actions in a group, a promoted actionref, a
+//   third action, an action without its OnAction or its ApplicationArea, a control in another slot or bound to another
 //   field, a control without ApplicationArea or Editable or with an OnValidate of its own, a second control of a field,
-//   the variable Kind as Text[10]); a Caption on the page of the first FactBox, Info; the Value control's Editable a
-//   comparison of a field of Rec with <>; the Value control's Editable a page variable alone, set to true in OnOpenPage; a
-//   Caption on the Note control; a Caption on the Mark control; a Caption on the Remark control; a Caption on the Shown
-//   control; a Caption on the Status control; the landing control's StyleExpr on a page variable of type Boolean; the
-//   landing control's StyleExpr on a page variable of type Code. LT UH0, LT UI0, LT UJ0, LT UK0 and LT UL0 are the
+//   the variable Kind as Text[10]); a change 1923 runs on other cells or pages (a Caption on the page of the first
+//   FactBox, Info; the Value control's Editable a comparison of a field of Rec with <>; the Value control's Editable a
+//   page variable alone, set to true in OnOpenPage; a Caption on the Note control); or a further single change the runner
+//   serves, which 1923 does not run (a Caption on the Mark control; a Caption on the Remark control; a Caption on the
+//   Shown control; a Caption on the Status control; the landing control's StyleExpr on a page variable of type Boolean;
+//   the landing control's StyleExpr on a page variable of type Code). LT UH0, LT UI0, LT UJ0, LT UK0 and LT UL0 are the
 //   fixtures once more with a change to a table field (Remark a Code[30], an OnValidate of its own on Remark, Value a
 //   Code[30], an OnValidate of its own on Value, Name a Code[30]), each with its own test codeunit. Each change runs on
 //   all six cells of 1901's section (the first cell, no related row, filtered out, in other case, unfiltered, starts with
