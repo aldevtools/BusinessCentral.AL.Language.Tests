@@ -48,12 +48,14 @@
 //   "if Codeunit.Run", the corpus form of an error that ends the test (CI cannot hold a failing test); codeunit 73484 writes
 //   nothing, so Codeunit.Run is not inside a write transaction. Neighbors in the same codeunit: KeyIndex(1) on an open RecordRef
 //   (control) and after Open(0) in a TryFunction. KeyIndex on a RecordRef never opened is pinned by UhUnopenedRecordRef.al
-//   (Untouched_KeyIndex). Only the error text is asserted here (the error code of these cells was not measured).
-//   Measured on BC 28.4 (Linux, W1, a session with no client) with an invented app of the same shape:
+//   (Untouched_KeyIndex). Each error cell asserts the text and the code. The code RecordNotOpened is the code of every other
+//   not-open cell in this file and of Untouched_KeyIndex; this pull request's CI measures it for these cells on 27.5, 28.5 and 29.0.
+//   Measured on BC 28.4 (Linux, W1, a session with no client) with an invented app of the same shape (texts only):
 //   - Open, KeyIndex(1): a KeyRef with FieldCount 1.
 //   - Open, Close, KeyIndex(1) under asserterror: 'The record is not open.' (caught).
-//   - The same without asserterror: 'The record is not open.' ends the test (here: Codeunit.Run returns false with that text, and
-//     the statement after KeyIndex does not run).
+//   - The same without asserterror, as a plain statement in the test method: 'The record is not open.' ends the test. That local
+//     reading did not use Codeunit.Run; the Codeunit.Run form here (Run returns false with that text, and the statement after
+//     KeyIndex does not run) is measured by this pull request's CI on 27.5, 28.5 and 29.0.
 //   - Open(0) in a TryFunction (no error), then KeyIndex(1) under asserterror: 'The record is not open.'.
 // BC versions: 27, 28, 29 by CI
 table 73480 "LT RUO Row"
@@ -809,7 +811,9 @@ codeunit 73484 "LT RUO Closed KeyIndex Tests"
         R.Close();
         asserterror KR := R.KeyIndex(1);
         Observer.Observe('keyindex|text', GetLastErrorText());
+        Observer.Observe('keyindex|code', GetLastErrorCode());
         Observer.Expect('keyindex|text', 'The record is not open.');
+        Observer.Expect('keyindex|code', 'RecordNotOpened');
         Observer.Verify();
     end;
 
@@ -825,9 +829,11 @@ codeunit 73484 "LT RUO Closed KeyIndex Tests"
         Ok := Runner.Run();
         Observer.Observe('run', Format(Ok));
         Observer.Observe('run|text', GetLastErrorText());
+        Observer.Observe('run|code', GetLastErrorCode());
         Observer.Observe('reached', Runner.ReachedAfter());
         Observer.Expect('run', 'No');
         Observer.Expect('run|text', 'The record is not open.');
+        Observer.Expect('run|code', 'RecordNotOpened');
         Observer.Expect('reached', 'no');
         Observer.Verify();
     end;
@@ -843,8 +849,10 @@ codeunit 73484 "LT RUO Closed KeyIndex Tests"
         Observer.Observe('open0', Format(TryOpenZero(R)));
         asserterror KR := R.KeyIndex(1);
         Observer.Observe('keyindex|text', GetLastErrorText());
+        Observer.Observe('keyindex|code', GetLastErrorCode());
         Observer.Expect('open0', 'Yes');
         Observer.Expect('keyindex|text', 'The record is not open.');
+        Observer.Expect('keyindex|code', 'RecordNotOpened');
         Observer.Verify();
     end;
 }
