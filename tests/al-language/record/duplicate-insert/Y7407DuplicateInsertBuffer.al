@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
 // local object: the insert counts and the keys are what is under test, so the probe needs its own tables
-// Fixtures used: Probe Observer (codeunit 69160); own tables 99671 to 99673, test codeunit 99671
+// Fixtures used: Probe Observer (codeunit 69160); own tables 99671 to 99673, 99675, test codeunit 99671
 // Probe (al-runner issue 7407): when does a statement-form Insert of an existing key raise, and which row can it duplicate? The corpus pins
 //   that a duplicate Insert into a table without a Blob field raises at the next access to the table, at Commit or at the end of the test
 //   (errors/last-error/InsertDuplicateKeyExcludeFlag.al, record/TestRecordRuntimeTextsAndViews.al), for a few inserts in a row. It does not pin
@@ -558,12 +558,12 @@ codeunit 99671 "LT DB Duplicate Buffer"
             Observer.Observe('ignored Commit returned', 'yes');
             Observer.Observe('count read', Format(Row.Count()));
         end;
-        Observer.ObserveError('ignored Commit');
+        Observer.ObserveError('read after ignored Commit');
         Observer.Observe('rows after', Format(Row.Count()));
         Observer.Expect('statement after the duplicate Insert reached', 'yes');
         Observer.Expect('ignored Commit returned', 'yes');
-        Observer.Expect('ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ARB5''');
-        Observer.Expect('ignored Commit|code', 'DB:RecordExists');
+        Observer.Expect('read after ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ARB5''');
+        Observer.Expect('read after ignored Commit|code', 'DB:RecordExists');
         Observer.Expect('rows after', '0');
         Observer.Verify();
     end;
@@ -731,14 +731,14 @@ codeunit 99671 "LT DB Duplicate Buffer"
             Observer.Observe('ignored Commit returned', 'yes');
             Observer.Observe('count read', Format(Row.Count()));
         end;
-        Observer.ObserveError('ignored Commit');
+        Observer.ObserveError('read after ignored Commit');
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
         Observer.Expect('statement after the duplicate Insert reached', 'yes');
         Observer.Expect('ignored Commit returned', 'yes');
-        Observer.Expect('ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ACM3''');
-        Observer.Expect('ignored Commit|code', 'DB:RecordExists');
+        Observer.Expect('read after ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ACM3''');
+        Observer.Expect('read after ignored Commit|code', 'DB:RecordExists');
         Observer.Expect('rows after', '0');
         Observer.Verify();
     end;
@@ -818,14 +818,14 @@ codeunit 99671 "LT DB Duplicate Buffer"
             Observer.Observe('ignored Commit returned', 'yes');
             Observer.Observe('count read', Format(Row.Count()));
         end;
-        Observer.ObserveError('ignored Commit');
+        Observer.ObserveError('read after ignored Commit');
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
         Observer.Expect('statement after the duplicate Insert reached', 'yes');
         Observer.Expect('ignored Commit returned', 'yes');
-        Observer.Expect('ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''DEF1''');
-        Observer.Expect('ignored Commit|code', 'DB:RecordExists');
+        Observer.Expect('read after ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''DEF1''');
+        Observer.Expect('read after ignored Commit|code', 'DB:RecordExists');
         Observer.Expect('rows after', '0');
         Observer.Verify();
     end;

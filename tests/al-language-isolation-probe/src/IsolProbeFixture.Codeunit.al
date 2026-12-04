@@ -161,11 +161,11 @@ codeunit 61302 "Isol Probe Fixture"
 
     // T12-T17 (al-runner issue 10317): the T8/T9 pair under the other TransactionModels and after a Commit that
     // [CommitBehavior(CommitBehavior::Ignore)] ignores. Standalone measurement on BC 27.5, 28.5 and 29.0 under
-    // "Test Runner - Isol. Codeunit": T12 (AutoCommit) and T16 (default, ignored Commit) FAIL with the duplicate's
+    // the app's own runners 61300 (Function) and 61301 (Codeunit): T12 (AutoCommit) and T16 (default, ignored Commit) FAIL with the duplicate's
     // "already exists" text, T14 (AutoRollback) PASSES; T13, T15 and T17 find no row. The main corpus cells are in
     // record/duplicate-insert/Y7407DuplicateInsertBuffer.al (the Tx* tests).
-    [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
+    [Test]
     procedure T12_AutoCommitEndsWithDeferredDuplicateInsert()
     var
         ProbeRow: Record "Isol Probe Row";
@@ -185,8 +185,8 @@ codeunit 61302 "Isol Probe Fixture"
             Error('The row T12 inserted before its duplicate (RXACDUP) is still there in T13: the failed AutoCommit test was not rolled back');
     end;
 
-    [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
+    [Test]
     procedure T14_AutoRollbackEndsWithDeferredDuplicateInsert()
     var
         ProbeRow: Record "Isol Probe Row";
@@ -207,7 +207,7 @@ codeunit 61302 "Isol Probe Fixture"
     end;
 
     [Test]
-    procedure T16_EndsWithDeferredDuplicateInsertAfterIgnoredCommit()
+    procedure T16_EndsWithIgnoredCommitAfterDeferredDuplicateInsert()
     var
         ProbeRow: Record "Isol Probe Row";
     begin
