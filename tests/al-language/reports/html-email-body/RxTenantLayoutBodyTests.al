@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); RX Row, RX Word Alpha and RX Html Body of RxHtmlBodyFixtures.al (80012, 80014, 80016);
 //   RX Word Default (80013); RX Word Rgba, RX Legacy Word, RX Two Items, RX Ext Base, RX Ext Column of RxLayoutSelFixtures.al
-//   (80021, 80025 - 80028); test codeunit 80024
+//   (80021, 80025 - 80028); RX Tree reports of RxTreeFixtures.al (80046 - 80057); test codeunit 80024
 // Probe (al-runner issue 6924): the Html of a report saved through a TEMPORARY layout selection that names a user-defined Tenant Report
 //   Layout row (Word, named by a GUID as the reporter's layouts are, or by a plain name; its docx is the report's own Word layout, read with
 //   Report.WordLayout), as Report Selections.SaveReportAsHTML saves an e-mail body, then passed through Email Message.Create and GetBody
@@ -449,6 +449,920 @@ codeunit 80024 "RX Tenant Layout Body Tests"
         Observer.Expect('html GetBody rgb( count', '0');
         Observer.Expect('plain GetBody = body', 'Yes');
         Observer.Expect('plain length equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    // Data item tree cells (al-runner issue 6924; report fixtures in RxTreeFixtures.al, 80046 - 80057). The cells above measure the rgba
+    //   replace of Email Message.Create on the Html of a Word layout report with one data item or one inside one (DefaultRenderingLayout),
+    //   and with one data item and DefaultLayout = Word. These add the trees of the matrix below, each with DefaultLayout = Word and
+    //   WordLayout (Legacy) and with DefaultRenderingLayout (Render), saved in two forms: the answer used (RX Html Body.Render, as the
+    //   cells above) and the Report Selections form (SetTempLayoutSelectedName(''), then the statement form of the five-argument
+    //   Report.SaveAs with a RecordRef of RX Row filtered to row 1 of 2, as ReportSelectionsForm_EmailBody).
+    //   Trees: PC one inside one; Fan2 one with two items inside it; Chain3 one inside one inside one; Fan7 one with seven items
+    //   inside it; Mid2 one, inside it one with two items inside it; Mid7 one, inside it one with seven items inside it.
+    //   Asked per cell: the save completes, the body is Html and holds the layout's marker, the 'rgba(' and 'rgb(' counts of the body
+    //   and of GetBody, and the counts of the static texts (TextCounts) in the body and in GetBody (Html true and false).
+    //   Expected (predicted from RX Word Rgba above, the same static texts): every tree and declaration renders the static texts once;
+    //   GetBody replaces rgba(1,2,3,1) and rgba(7, 8, 9, 1.0) and keeps rgba(4,5,6,0.5).
+
+    local procedure TreeFacts(var Observer: Codeunit "Probe Observer"; ReportId: Integer; SelectionsForm: Boolean)
+    var
+        Selection: Record "Report Layout Selection";
+        Row: Record "RX Row";
+        TempBlob: Codeunit "Temp Blob";
+        MsgHtml: Codeunit "Email Message";
+        MsgPlain: Codeunit "Email Message";
+        RecRef: RecordRef;
+        InS: InStream;
+        NullGuid: Guid;
+        Body: Text;
+        Got: Text;
+        Completed: Boolean;
+        Ok: Boolean;
+        Eos: Boolean;
+    begin
+        if SelectionsForm then begin
+            Html.Rows(2);
+            Selection.SetTempLayoutSelectedName('', NullGuid);
+            Row.SetRange(Id, 1);
+            RecRef.GetTable(Row);
+            ClearLastError();
+            Completed := TrySaveWithRecRef(ReportId, TempBlob, RecRef);
+            Observer.Observe('completed', Format(Completed));
+            Observer.ObserveError('err');
+            TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+            InS.Read(Body);
+        end else begin
+            Html.Rows(2);
+            Html.Render(ReportId, Body, Completed, Ok, Eos);
+            Observer.Observe('completed', Format(Completed));
+            Observer.Observe('returned', Format(Ok));
+            Observer.ObserveError('err');
+        end;
+        Observer.Observe('starts <html', Format(LowerCase(CopyStr(Body, 1, 5)) = '<html'));
+        Observer.Observe('holds marker', Format(StrPos(Body, 'MARK RXTREE' + Format(ReportId) + ' END') > 0));
+        Observer.Observe('body rgba( count', Format(Html.CountOf(Body, 'rgba(')));
+        Observer.Observe('body rgb( count', Format(Html.CountOf(Body, 'rgb(')));
+        MsgHtml.Create(ToTxt, 'RX subject', Body, true);
+        Got := MsgHtml.GetBody();
+        Observer.Observe('html GetBody = body', Format(Got = Body));
+        Observer.Observe('html GetBody rgba( count', Format(Html.CountOf(Got, 'rgba(')));
+        Observer.Observe('html GetBody rgb( count', Format(Html.CountOf(Got, 'rgb(')));
+        MsgPlain.Create(ToTxt, 'RX subject', Body, false);
+        Observer.Observe('plain GetBody = body', Format(MsgPlain.GetBody() = Body));
+        RgbaTextFacts(Observer, Body);
+    end;
+
+
+    [Test]
+    procedure TreePCLegacy_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree PC Legacy", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreePCLegacy_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree PC Legacy", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreePCRender_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree PC Render", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreePCRender_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree PC Render", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeFan2Legacy_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Fan2 Legacy", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeFan2Legacy_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Fan2 Legacy", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeFan2Render_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Fan2 Render", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeFan2Render_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Fan2 Render", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeChain3Legacy_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Chain3 Legacy", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeChain3Legacy_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Chain3 Legacy", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeChain3Render_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Chain3 Render", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeChain3Render_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Chain3 Render", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeFan7Legacy_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Fan7 Legacy", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeFan7Legacy_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Fan7 Legacy", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeFan7Render_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Fan7 Render", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeFan7Render_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Fan7 Render", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeMid2Legacy_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Mid2 Legacy", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeMid2Legacy_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Mid2 Legacy", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeMid2Render_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Mid2 Render", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeMid2Render_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Mid2 Render", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeMid7Legacy_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Mid7 Legacy", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeMid7Legacy_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Mid7 Legacy", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeMid7Render_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Mid7 Render", false);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TreeMid7Render_SelectionsForm_EmailBody()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TreeFacts(Observer, Report::"RX Tree Mid7 Render", true);
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('starts <html', 'Yes');
+        Observer.Expect('holds marker', 'Yes');
+        Observer.Expect('body rgba( count', '3');
+        Observer.Expect('body rgb( count', '1');
+        Observer.Expect('html GetBody = body', 'No');
+        Observer.Expect('html GetBody rgba( count', '1');
+        Observer.Expect('html GetBody rgb( count', '3');
+        Observer.Expect('plain GetBody = body', 'No');
+        Observer.Expect('body rgba(1,2,3,1)', '1');
+        Observer.Expect('body rgb(1, 2, 3)', '1');
+        Observer.Expect('body rgba(4,5,6,0.5)', '1');
+        Observer.Expect('body rgba(7, 8, 9, 1.0)', '1');
+        Observer.Expect('body rgb(7, 8, 9)', '0');
+        Observer.Expect('html GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('html GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('html GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('html GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('html GetBody rgb(7, 8, 9)', '1');
+        Observer.Expect('plain GetBody rgba(1,2,3,1)', '0');
+        Observer.Expect('plain GetBody rgb(1, 2, 3)', '2');
+        Observer.Expect('plain GetBody rgba(4,5,6,0.5)', '1');
+        Observer.Expect('plain GetBody rgba(7, 8, 9, 1.0)', '0');
+        Observer.Expect('plain GetBody rgb(7, 8, 9)', '1');
         Observer.Verify();
     end;
 }
