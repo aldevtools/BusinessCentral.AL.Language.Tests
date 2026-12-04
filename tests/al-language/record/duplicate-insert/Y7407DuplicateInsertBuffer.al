@@ -465,7 +465,8 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Row.Code := 'ARB1';
         Row.Insert();
         Observer.Observe('second Insert returned', 'yes');
-        Observer.Finish();
+        Observer.Expect('second Insert returned', 'yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -476,7 +477,9 @@ codeunit 99671 "LT DB Duplicate Buffer"
     begin
         Observer.Observe('row ARB1 of the test before found', Format(Row.Get('ARB1')));
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('row ARB1 of the test before found', 'No');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -499,7 +502,11 @@ codeunit 99671 "LT DB Duplicate Buffer"
         end;
         Observer.ObserveError('read');
         Observer.Observe('rows after', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('statement after the duplicate Insert reached', 'yes');
+        Observer.Expect('read|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ARB3''');
+        Observer.Expect('read|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -524,7 +531,11 @@ codeunit 99671 "LT DB Duplicate Buffer"
         end;
         Observer.ObserveError('Commit');
         Observer.Observe('rows after', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('statement after the duplicate Insert reached', 'yes');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -549,7 +560,12 @@ codeunit 99671 "LT DB Duplicate Buffer"
         end;
         Observer.ObserveError('ignored Commit');
         Observer.Observe('rows after', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('statement after the duplicate Insert reached', 'yes');
+        Observer.Expect('ignored Commit returned', 'yes');
+        Observer.Expect('ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ARB5''');
+        Observer.Expect('ignored Commit|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -567,7 +583,8 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Row.Insert();
         CommitIgnored();
         Observer.Observe('ignored Commit returned', 'yes');
-        Observer.Finish();
+        Observer.Expect('ignored Commit returned', 'yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -578,7 +595,9 @@ codeunit 99671 "LT DB Duplicate Buffer"
     begin
         Observer.Observe('row ARB6 of the test before found', Format(Row.Get('ARB6')));
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('row ARB6 of the test before found', 'No');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -600,7 +619,10 @@ codeunit 99671 "LT DB Duplicate Buffer"
         end;
         Observer.ObserveError('duplicate');
         Observer.Observe('rows after', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('duplicate|text', 'The record in table LT DB Blob Row already exists. Identification fields and values: Code=''ARB8''');
+        Observer.Expect('duplicate|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -622,7 +644,10 @@ codeunit 99671 "LT DB Duplicate Buffer"
         end;
         Observer.ObserveError('duplicate');
         Observer.Observe('rows after', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('duplicate|text', 'The record in table LT DB AutoInc Row already exists. Identification fields and values: Code=''ARB9''');
+        Observer.Expect('duplicate|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     // The same reads under an explicit [TransactionModel(TransactionModel::AutoCommit)].
@@ -648,7 +673,11 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
-        Observer.Finish();
+        Observer.Expect('statement after the duplicate Insert reached', 'yes');
+        Observer.Expect('read|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ACM1''');
+        Observer.Expect('read|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -675,7 +704,11 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
-        Observer.Finish();
+        Observer.Expect('statement after the duplicate Insert reached', 'yes');
+        Observer.Expect('Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ACM2''');
+        Observer.Expect('Commit|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -702,7 +735,12 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
-        Observer.Finish();
+        Observer.Expect('statement after the duplicate Insert reached', 'yes');
+        Observer.Expect('ignored Commit returned', 'yes');
+        Observer.Expect('ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''ACM3''');
+        Observer.Expect('ignored Commit|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -726,7 +764,10 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
-        Observer.Finish();
+        Observer.Expect('duplicate|text', 'The record in table LT DB Blob Row already exists. Identification fields and values: Code=''ACM4''');
+        Observer.Expect('duplicate|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -750,7 +791,10 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
-        Observer.Finish();
+        Observer.Expect('duplicate|text', 'The record in table LT DB AutoInc Row already exists. Identification fields and values: Code=''ACM5''');
+        Observer.Expect('duplicate|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     // The default model (no attribute): the read and the Commit are pinned in record/TestRecordRuntimeTextsAndViews.al; these add the
@@ -778,7 +822,12 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
-        Observer.Finish();
+        Observer.Expect('statement after the duplicate Insert reached', 'yes');
+        Observer.Expect('ignored Commit returned', 'yes');
+        Observer.Expect('ignored Commit|text', 'The record in table LT DB Row already exists. Identification fields and values: Code=''DEF1''');
+        Observer.Expect('ignored Commit|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -801,7 +850,10 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Observer.Observe('rows after', Format(Row.Count()));
         Row.DeleteAll();
         Commit();
-        Observer.Finish();
+        Observer.Expect('duplicate|text', 'The record in table LT DB AutoInc Row already exists. Identification fields and values: Code=''DEF2''');
+        Observer.Expect('duplicate|code', 'DB:RecordExists');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
     end;
 
     // TransactionModel::None: no write transaction, so the first Insert already fails and nothing is deferred.
@@ -819,7 +871,12 @@ codeunit 99671 "LT DB Duplicate Buffer"
         asserterror Row.Insert();
         Observer.ObserveError('second Insert');
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('first Insert|text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('first Insert|code', 'DB:BWTMissing');
+        Observer.Expect('second Insert|text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('second Insert|code', 'DB:BWTMissing');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
