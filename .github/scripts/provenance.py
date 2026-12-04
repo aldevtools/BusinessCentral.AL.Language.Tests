@@ -5,6 +5,7 @@
     provenance.py stamp --run ID --attempt N --commit SHA --bc-artifact-url URL --app full|partial FILE
     provenance.py manifest --versions JSON --ci-yml FILE --run ID --attempt N --commit SHA --event NAME --dir DIR --out FILE
     provenance.py check-manifest --manifest FILE --run-json FILE
+    provenance.py tested-by --manifest FILE --run-json FILE --versions JSON
 
 WHY. al-runtime-rs takes the JUnit files of a green master run as its oracle (its ADR-007).
 Until now no file recorded the BC build a run used: for 27.5 and 28.5 every shard resolved the newest build of the
@@ -289,6 +290,29 @@ def check_manifest(manifest, run):
     return why
 
 
+def tested_by(manifest, run, matrix):
+    """[] when run (the GitHub API run object, a green full master run of this commit) already tested what a scheduled
+    run with this resolved matrix would test: its manifest counts (check_manifest: the latest attempt of a green run, so
+    not one made green by "Re-run failed jobs" on the comparison), and every version of matrix is in it as a full run of
+    the same bc_build whose comparison is identical. Else the reasons. ci.yml, job prepare: the scheduled run then
+    cancels itself; a new BC build at an unchanged commit is tested."""
+    why = check_manifest(manifest, run)
+    versions = manifest.get('versions') or {}
+    for entry in matrix.get('include', []):
+        v = entry['bc_version']
+        e = versions.get(v)
+        if e is None:
+            why.append('BC %s is not in the manifest' % v)
+            continue
+        if e.get('bc_build') != entry.get('bc_build'):
+            why.append('BC %s ran build %s, this run resolved %s' % (v, e.get('bc_build'), entry.get('bc_build')))
+        if e.get('mode') != 'full':
+            why.append('BC %s: mode %s, not full' % (v, e.get('mode')))
+        if e.get('comparison') != 'identical':
+            why.append('BC %s: comparison %s, not identical' % (v, e.get('comparison')))
+    return why
+
+
 # ---------- command line ----------
 
 def main(argv=None):
@@ -309,6 +333,10 @@ def main(argv=None):
     c = sub.add_parser('check-manifest')
     c.add_argument('--manifest', required=True, help='results-manifest.json of the run')
     c.add_argument('--run-json', required=True, help='the run: gh api repos/<repo>/actions/runs/<id> > FILE')
+    t = sub.add_parser('tested-by')
+    t.add_argument('--manifest', required=True, help='results-manifest.json of the green run')
+    t.add_argument('--run-json', required=True, help='the green run: gh api repos/<repo>/actions/runs/<id> > FILE')
+    t.add_argument('--versions', required=True, help='the resolved matrix of this run (resolve output)')
     a = ap.parse_args(argv)
 
     if a.cmd == 'resolve':
@@ -324,6 +352,11 @@ def main(argv=None):
         why = check_manifest(json.load(open(a.manifest)), json.load(open(a.run_json)))
         for w in why:
             print('the manifest does not count: %s' % w)
+        return 1 if why else 0
+    elif a.cmd == 'tested-by':
+        why = tested_by(json.load(open(a.manifest)), json.load(open(a.run_json)), json.loads(a.versions))
+        for w in why:
+            print('not tested by that run: %s' % w)
         return 1 if why else 0
     else:
         jobs = _ci_jobs(open(a.ci_yml).read())

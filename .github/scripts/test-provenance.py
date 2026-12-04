@@ -313,6 +313,23 @@ def main():
         check('check-manifest: does not count when %s' % label, pv.check_manifest(man, dict(run, **change)) != [])
     check('check-manifest: another schema does not count', pv.check_manifest(dict(man, schema=2), run) != [])
 
+    # ---- tested-by: a scheduled run cancels itself when a green full master run already tested its commit and builds ----
+    matrix = {'include': [{'bc_version': '27.5', 'bc_build': '27.5.1.0'}, {'bc_version': '29.0', 'bc_build': '29.0.1.0'}]}
+    full = {'bc_build': '27.5.1.0', 'mode': 'full', 'comparison': 'identical'}
+    tman = dict(man, versions={'27.5': full, '29.0': dict(full, bc_build='29.0.1.0')})
+    check('tested-by: a green run of the same commit and builds, every version identical, tested this run',
+          pv.tested_by(tman, run, matrix) == [], pv.tested_by(tman, run, matrix))
+    for label, v29 in (('BC 29.0 ran another build (a new build at the same commit)', dict(full, bc_build='29.0.0.9')),
+                       ('BC 29.0 is not identical', dict(full, bc_build='29.0.1.0', comparison='differs')),
+                       ('BC 29.0 has no comparison', {'bc_build': '29.0.1.0', 'mode': 'full'}),
+                       ('BC 29.0 reused results', dict(full, bc_build='29.0.1.0', mode='subset'))):
+        check('tested-by: not tested when %s' % label,
+              pv.tested_by(dict(tman, versions={'27.5': full, '29.0': v29}), run, matrix) != [])
+    check('tested-by: not tested when the run lacks a version of this run',
+          pv.tested_by(dict(tman, versions={'27.5': full}), run, matrix) != [])
+    check('tested-by: not tested when the manifest does not count (a later attempt: "Re-run failed jobs")',
+          pv.tested_by(tman, dict(run, run_attempt=2), matrix) != [])
+
     # ---- the real workflows ----
     ci = (HERE.parent / 'workflows' / 'ci.yml').read_text()
     leg = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text()
@@ -325,8 +342,8 @@ def main():
     check('real ci.yml: the matrix comes from the list of released minors, no leg or symbol is typed',
           'ci-legs.py matrix --version "$OVERRIDE"' in ci and '"preprocessor_symbols":"' not in ci
           and not re.search(r'^\s+[^#\s].*BC2[0-9]PLUS', ci, re.M))
-    check('real ci.yml: a manifest job on push runs provenance.py manifest and uploads results-manifest',
-          re.search(r'^  manifest:\n(?:    .*\n|\n)*?    if: .*github\.event_name == .push.', ci, re.M) is not None
+    check('real ci.yml: a manifest job on full master runs runs provenance.py manifest and uploads results-manifest',
+          re.search(r'^  manifest:\n(?:    .*\n|\n)*?    if: .*needs\.prepare\.outputs\.full_master', ci, re.M) is not None
           and 'provenance.py manifest' in ci and 'name: results-manifest' in ci)
     real_jobs = cs.parse_ci(ci)
     m = re.search(r'^  manifest:\n((?:    .*\n|\n)*)', ci, re.M)
