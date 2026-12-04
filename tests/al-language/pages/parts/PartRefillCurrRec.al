@@ -1617,4 +1617,118 @@ codeunit 91152 "PG PRC Tests"
             exit(NoRowTok);
         exit(PGPRCLogCard.Lines."Item No.".Value());
     end;
+
+    // Follow-up probe (al-runner issue 10260): when the logging cards set the part's link (group 4) again after a refill from
+    //   the host field's OnValidate cleared it, and whether a move of the card with OnAfterGetCurrRecord sets the part's filters
+    //   outside the link back to the view it opened with when no Update of the host's field kept one. One fact changed per cell
+    //   against the logging cells above: the field set twice on I1 (each card), GoToRecord(I2) without a refill on I1 and then
+    //   the field on I2 (each card), and the card with OnAfterGetCurrRecord opened by OpenEdit.
+
+    [Test]
+    procedure SetTwice_LogPlainCard_RefillOnI1_LogsSecondRefill()
+    var
+        PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogPlainCard(PGPRCLogPlainCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLogPlain(PGPRCLogPlainCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;|set:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card without OnAfterGetCurrRecord: the field set twice on I1');
+    end;
+
+    [Test]
+    procedure SetTwice_LogCard_RefillOnI1_LogsSecondRefill()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(6);
+        Seen += '|set2:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|set2:VAL(I1);RF(I1)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card: the field set twice on I1');
+    end;
+
+    [Test]
+    procedure GoToRecord_LogCard_NoRefillOnI1_ThenSetOnI2_Logs()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogCard(PGPRCLogCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogCard.GoToRecord(Host('I2'));
+        Seen += '|goto:' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|goto:AGR(I1);AGCR(I1);AGR(I2);RF(I2)[g4=I1,g0=];reset[g4=,g0=];n=1;AGCR(I2);|set:VAL(I2);RF(I2)[g4=I2,g0=];reset[g4=,g0=];n=1;|first=I2:', Seen, 'Logging card: GoToRecord(I2) with nothing refilled on I1, then the field on I2');
+    end;
+
+    [Test]
+    procedure GoToRecord_LogPlainCard_NoRefillOnI1_ThenSetOnI2_Logs()
+    var
+        PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenLogPlainCard(PGPRCLogPlainCard);
+        Seen := 'open:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.GoToRecord(Host('I2'));
+        Seen += '|goto:' + PGPRCLog.Take();
+        PGPRCLogPlainCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLogPlain(PGPRCLogPlainCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;|goto:AGR(I1);AGR(I2);RF(I2)[g4=I1,g0=I1];reset[g4=,g0=];n=1;|set:VAL(I2);RF(I2)[g4=I2,g0=I2];reset[g4=,g0=];n=1;|first=I2:', Seen, 'Logging card without OnAfterGetCurrRecord: GoToRecord(I2) with nothing refilled on I1, then the field on I2');
+    end;
+
+    [Test]
+    procedure OpenEdit_LogCard_SetOnI1_Logs()
+    var
+        PGPRCLogCard: TestPage "PG PRC Log Card";
+        PGPRCLog: Codeunit "PG PRC Log";
+        Seen: Text;
+    begin
+        Initialize();
+        PGPRCLogCard.OpenEdit();
+        Seen := 'open:' + PGPRCLogCard."No.".Value() + ':' + PGPRCLog.Take();
+        PGPRCLogCard.RequiredQty.SetValue(5);
+        Seen += '|set:' + PGPRCLog.Take();
+        Seen += '|first=' + FirstOfLog(PGPRCLogCard) + ':' + PGPRCLog.Take();
+        Assert.AreEqual('open:I1:AGR(I1);RF(I1)[g4=,g0=];reset[g4=,g0=];n=1;AGCR(I1);|set:VAL(I1);RF(I1)[g4=I1,g0=];reset[g4=,g0=];n=1;|first=I1:', Seen, 'Logging card opened by OpenEdit: the field on I1');
+    end;
+
+    local procedure OpenLogPlainCard(var PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card")
+    var
+        PGPRCHost: Record "PG PRC Host";
+        CardPage: Page "PG PRC Log Plain Card";
+    begin
+        ViewOnI1(PGPRCHost);
+        CardPage.SetTableView(PGPRCHost);
+        CardPage.SetRecord(PGPRCHost);
+        PGPRCLogPlainCard.Trap();
+        CardPage.Run();
+        Assert.AreEqual('I1', PGPRCLogPlainCard."No.".Value(), 'The card opens on I1');
+    end;
+
+    local procedure FirstOfLogPlain(var PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card"): Text
+    begin
+        if not PGPRCLogPlainCard.Lines.First() then
+            exit(NoRowTok);
+        exit(PGPRCLogPlainCard.Lines."Item No.".Value());
+    end;
 }
