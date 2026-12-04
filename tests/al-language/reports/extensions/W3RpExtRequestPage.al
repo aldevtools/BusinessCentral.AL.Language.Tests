@@ -1575,7 +1575,7 @@ codeunit 97205 "LT OR RpExt Own Record"
         TakeOrt();
         Observer.Expect('log', 'base PreReport base=0;ext init perZone=Yes;ext PreReport opened=No loc=[LOC] perZone=Yes maxLines=0 explicit=No base=0;ext BeforePreDataItem opened=No loc=[LOC] perZone=Yes maxLines=0 explicit=No base=0;base PreDataItem;base Row 1;base Row 2;base PostReport;');
         Observer.Expect('handoff', 'predataitem perZone=Yes maxLines=0;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // 14. Report.Run with UseRequestPage false: as 13.
@@ -1604,7 +1604,7 @@ codeunit 97205 "LT OR RpExt Own Record"
         Observer.Expect('run|code', 'TestField');
         Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;ext validate maxLines=99 loc=[LOC] locPerZone=Yes;ext queryclose action=Cancel;base close base=1;ext close opened=Yes perZone=Yes maxLines=99;');
         Observer.Expect('handoff', 'close perZone=Yes maxLines=99;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [RequestPageHandler]
