@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 // Scope: in-scope
-// local object: the host's row triggers, its field's OnValidate and the part's own refill are what is under test
+// local object: the host's row triggers, its field's OnValidate and the part's own refill are what is under test, and no shared
+//   fixture has a temporary source table keyed on Item No. and Line No. with three Boolean link fields
 // Fixtures used: shared Assert (60021); own tables 91141-91142, pages 91143-91150 and 91153-91158, codeunit 91151, test codeunit 91152
 // Probe (al-runner issue 10255): a Card refills its ListPart over a temporary table (Reset, SetRange on the link field,
 //   DeleteAll, Insert, SetRange on three Boolean fields, the part's CurrPage.Update(false)) from OnAfterGetRecord when its row
@@ -14,6 +15,23 @@
 //   refill that clears its link-field filter, the part over a stored table, and two logging cards, with and without
 //   OnAfterGetCurrRecord (host triggers and the part's filter groups 4 and 0 at each refill). Results are the part's
 //   "Item No." or `no row`.
+// Fact (observed on BC 27.5, 28.5 and 29.0): a part's CurrPage.Update(false) from the host field's OnValidate keeps the part's
+//   filters outside the link as its view; after a move of a host that declares OnAfterGetCurrRecord, the part's filters outside
+//   the link are that view again, under the new row's link. The part's First after the field refilled it on I1 and GoToRecord(I2):
+//     card with OnAfterGetCurrRecord                     no row  (also after Next, GoToKey, OpenEdit, a part read before the
+//                                                                move, an action refill, a stored part, GoToRecord(I2) again
+//                                                                and a third row; the part's Last also no row, its GoToKey
+//                                                                false on I1 and on I2, its Filter.GetFilter("Item No.") I2)
+//     the same without the refill on I1                  I2
+//     card without OnAfterGetCurrRecord                  I2
+//     a refill without CurrPage.Update(false)            I2
+//     a refill that clears its link-field filter         I2
+//     a host field whose OnValidate is empty             I2
+//     host Previous back to I1, a third row then I1      I1
+//     the field again on I2                              I2
+//   The logging cards show the same at the open: after OnAfterGetCurrRecord the part holds the view it opened with (no filter).
+//   Without OnAfterGetCurrRecord the part keeps the last refill's filters. Refills under other shapes: PartRefillTestFilter.al
+//   and PartRefillShapes.al.
 // BC versions: 27, 28, 29
 table 91141 "PG PRC Host"
 {
@@ -857,7 +875,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_PartGoToKeyI2()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_PartGoToKeyI2False()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -869,7 +887,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_PartGoToKeyI1()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_PartGoToKeyI1False()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -881,7 +899,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_PartLast()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_PartLastFindsNoRow()
     var
         PGPRCCard: TestPage "PG PRC Card";
         Found: Text;
@@ -897,7 +915,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_PartFilterText()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_PartFilterIsI2()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -909,7 +927,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenPrevious_PartFinds()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenPrevious_PartFindsI1()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -923,7 +941,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenGoToRecordAgain_PartFinds()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenGoToRecordAgain_PartFindsNoRow()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -936,7 +954,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenRefillOnI2_PartFinds()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenRefillOnI2_PartFindsI2()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -949,7 +967,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure Next_CurrRecCard_RefillOnI1_PartFinds()
+    procedure Next_CurrRecCard_RefillOnI1_PartFindsNoRow()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -962,7 +980,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToKey_CurrRecCard_RefillOnI1_PartFinds()
+    procedure GoToKey_CurrRecCard_RefillOnI1_PartFindsNoRow()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -974,7 +992,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_PartReadBeforeMove_PartFinds()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_PartReadBeforeMove_PartFindsNoRow()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -987,7 +1005,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_OpenEdit_RefillOnI1_PartFinds()
+    procedure GoToRecord_CurrRecCard_OpenEdit_RefillOnI1_PartFindsNoRow()
     var
         PGPRCCard: TestPage "PG PRC Card";
     begin
@@ -1000,7 +1018,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_QuietCard_EmptyValidateOnI1_PartFinds()
+    procedure GoToRecord_QuietCard_EmptyValidateOnI1_PartFindsI2()
     var
         PGPRCQuietCard: TestPage "PG PRC Quiet Card";
     begin
@@ -1012,7 +1030,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_QuietCard_RefillOnI1_PartFinds()
+    procedure GoToRecord_QuietCard_RefillOnI1_PartFindsNoRow()
     var
         PGPRCQuietCard: TestPage "PG PRC Quiet Card";
     begin
@@ -1024,7 +1042,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_QuietLinesCard_RefillOnI1_PartFinds()
+    procedure GoToRecord_QuietLinesCard_RefillOnI1_PartFindsI2()
     var
         PGPRCQuietLinesCard: TestPage "PG PRC Quiet Lines Card";
     begin
@@ -1036,7 +1054,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_QuietLinesCard_NoRefillOnI1_PartFinds()
+    procedure GoToRecord_QuietLinesCard_NoRefillOnI1_PartFindsI2()
     var
         PGPRCQuietLinesCard: TestPage "PG PRC Quiet Lines Card";
     begin
@@ -1047,7 +1065,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_LogCard_RefillOnI1_Log()
+    procedure GoToRecord_LogCard_RefillOnI1_LogsKeptView()
     var
         PGPRCLogCard: TestPage "PG PRC Log Card";
         PGPRCLog: Codeunit "PG PRC Log";
@@ -1065,7 +1083,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_LogCard_NoRefillOnI1_Log()
+    procedure GoToRecord_LogCard_NoRefillOnI1_LogsOpenView()
     var
         PGPRCLogCard: TestPage "PG PRC Log Card";
         PGPRCLog: Codeunit "PG PRC Log";
@@ -1081,7 +1099,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_LogPlainCard_RefillOnI1_Log()
+    procedure GoToRecord_LogPlainCard_RefillOnI1_LogsLastRefill()
     var
         PGPRCLogPlainCard: TestPage "PG PRC Log Plain Card";
         PGPRCHost: Record "PG PRC Host";
@@ -1108,7 +1126,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_ActionCard_RefillOnI1_PartFinds()
+    procedure GoToRecord_ActionCard_RefillOnI1_PartFindsNoRow()
     var
         PGPRCActionCard: TestPage "PG PRC Action Card";
         PGPRCHost: Record "PG PRC Host";
@@ -1130,7 +1148,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenThirdItem_PartFinds()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenThirdItem_PartFindsNoRow()
     var
         PGPRCCard: TestPage "PG PRC Card";
         PGPRCHost: Record "PG PRC Host";
@@ -1151,7 +1169,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenThirdItemThenI1_PartFinds()
+    procedure GoToRecord_CurrRecCard_RefillOnI1_ThenThirdItemThenI1_PartFindsI1()
     var
         PGPRCCard: TestPage "PG PRC Card";
         PGPRCHost: Record "PG PRC Host";
@@ -1172,7 +1190,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_OpenLinesCard_RefillOnI1_PartFinds()
+    procedure GoToRecord_OpenLinesCard_RefillOnI1_PartFindsI2()
     var
         PGPRCOpenLinesCard: TestPage "PG PRC Open Lines Card";
         PGPRCHost: Record "PG PRC Host";
@@ -1194,7 +1212,7 @@ codeunit 91152 "PG PRC Tests"
     end;
 
     [Test]
-    procedure GoToRecord_StoredLinesCard_RefillOnI1_PartFinds()
+    procedure GoToRecord_StoredLinesCard_RefillOnI1_PartFindsNoRow()
     var
         PGPRCStoredLinesCard: TestPage "PG PRC Stored Lines Card";
         PGPRCHost: Record "PG PRC Host";
