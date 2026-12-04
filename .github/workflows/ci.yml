@@ -920,7 +920,7 @@ jobs:
   # The test app tests/al-language-implied-app, in a job of its own: the implied Application dependency probe (al-runner issue 10121,
   # review matrix of al-runner PR 10138). Its fixture apps tests/al-language-implied-a .. -e2b set `platform` and `application` in
   # shapes no other app has (System Application plus corpus apps, no Base Application); they hold no global subscriber, but only this
-  # job publishes them so that the other jobs' app sets stay as they are. Objects in 62750..62829 (fixtures 62750..62819, test app
+  # job publishes them so that the other jobs' app sets stay as they are. Objects in 62750..62854 (fixtures 62750..62819 and 62830..62854, test app
   # 62820..62829).
   #
   # Not a required status check: its checks are named "BC Implied App <ver> / test".
@@ -974,6 +974,9 @@ jobs:
         tests/al-language-implied-e2b
         tests/al-language-implied-h4
         tests/al-language-implied-p4
+        tests/al-language-implied-s
+        tests/al-language-implied-t
+        tests/al-language-implied-u
       test_app_dirs:        "tests/al-language-implied-app"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-implied-app'] || '62820..62829' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}

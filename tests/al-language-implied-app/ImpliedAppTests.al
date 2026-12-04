@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-json-files
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); the fixture apps tests/al-language-implied-a .. -e2b (objects 62750..62819), -h4 and -p4
-//   (objects 62830..62839).
+//   (objects 62830..62839), -s, -t and -u (objects 62840..62854, al-runner issue 10062).
 // Probe: al-runner issue 10121, the review matrix of al-runner PR 10138. An app whose app.json sets `platform` and `application` and
 //   declares System Application and other apps, but not Base Application, compiles against Base Application, Business Foundation and
 //   System Application (the `Application` app and what it depends on). Each fixture flips one fact of corpus fixture Login E
@@ -337,6 +337,50 @@ codeunit 62820 "IA Implied App Tests"
         Observer.Observe('order', Pub.Pong());
         Observer.Expect('order', 'E2a;H4;B;E;');
         Observer.Verify();
+    end;
+
+    // al-runner issue 10062 (readings first taken by SShadowS on BC 28.4): fixture S, application floor, System Application declared. GetModuleInfo from this app,
+    // and GetCurrentModuleInfo inside the fixture (the error text of its codeunit 62840).
+    [Test]
+    procedure Deps_S_ModuleInfoList()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('dependencies', DepsOf('5486410b-0889-560e-a749-c5f3a7de466c'));
+        Observer.Observe('current_module_info', CurrentDepsOf(62840));
+        Observer.Finish();
+    end;
+
+    // al-runner issue 10062 (readings first taken by SShadowS on BC 28.4): fixture T, application floor, Base Application declared only. GetModuleInfo from this app,
+    // and GetCurrentModuleInfo inside the fixture (the error text of its codeunit 62845).
+    [Test]
+    procedure Deps_T_ModuleInfoList()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('dependencies', DepsOf('d28dc875-e2fa-5a68-a394-09fd1043c93a'));
+        Observer.Observe('current_module_info', CurrentDepsOf(62845));
+        Observer.Finish();
+    end;
+
+    // al-runner issue 10062 (readings first taken by SShadowS on BC 28.4): fixture U, platform floor only, no dependencies. GetModuleInfo from this app,
+    // and GetCurrentModuleInfo inside the fixture (the error text of its codeunit 62850).
+    [Test]
+    procedure Deps_U_ModuleInfoList()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('dependencies', DepsOf('95e0e187-5ec7-5305-9e6d-c367d3ce8990'));
+        Observer.Observe('current_module_info', CurrentDepsOf(62850));
+        Observer.Finish();
+    end;
+
+    local procedure CurrentDepsOf(CodeunitId: Integer): Text
+    begin
+        ClearLastError();
+        if Codeunit.Run(CodeunitId) then
+            exit('no error');
+        exit(GetLastErrorText());
     end;
 
     local procedure DepsOf(AppId: Guid): Text
