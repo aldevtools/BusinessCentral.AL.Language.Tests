@@ -32,7 +32,10 @@
 //     AmountType): Editable = false on the page, Editable = a page variable that OnOpenPage sets to false, Editable = false and
 //     Editable = an expression from the extension's modify(), Visible = false on the page, Visible = a variable of the
 //     extension from its modify() (ListPlus page 77672 and extension 77673, OpenEdit); and Editable() of the control that is
-//     set, which the extension's modify() makes not editable (page 77674 and extension 77675).
+//     set, which the extension's modify() makes not editable (page 77674 and extension 77675). Each such read answers false
+//     and runs no trigger, except Visible() of the control the page declares Visible = false: that control is not on the
+//     TestPage, and the read raises TestFieldNotFound. The SetValue after it runs the same triggers in every cell, the one on
+//     the control that is not editable included.
 //   Every cell gives the same answer: the extensions' OnBeforeValidate in extension order, the control's own OnValidate (and
 //   what it calls), the extensions' OnAfterValidate in extension order; every trigger reads the new value; OnAfterGetRecord
 //   does not run again; the control shows the new value; OpenView lets the variable control be set.
@@ -1759,30 +1762,19 @@ codeunit 77669 "PAG ModVarPT Tests"
     var
         Row: Record "XA ModVarPT Row";
         PP: TestPage "PAG ModVarPT Props";
-        Answer: Boolean;
-        Obs: Text;
     begin
         Initialize();
         InsertRow(Row);
         PP.OpenEdit();
-        Obs := 'open=' + Log.Take();
-        asserterror begin
-            Answer := PP.LockedNote.Editable();
-            Error('read ok');
-        end;
-        if GetLastErrorText() = 'read ok' then
-            Obs += ' read=' + ReadAnswer(Answer)
-        else
-            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
-        Obs += ' after=' + Log.Take();
-        asserterror begin
-            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-            Error('set ok');
-        end;
-        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.LockedNote.Editable()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
         PP.Close();
-        Obs += ' close=' + Log.Take();
-        Error('OBS %1', Obs);
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
     end;
 
     // Editable = a page variable that OnOpenPage sets to false.
@@ -1791,30 +1783,19 @@ codeunit 77669 "PAG ModVarPT Tests"
     var
         Row: Record "XA ModVarPT Row";
         PP: TestPage "PAG ModVarPT Props";
-        Answer: Boolean;
-        Obs: Text;
     begin
         Initialize();
         InsertRow(Row);
         PP.OpenEdit();
-        Obs := 'open=' + Log.Take();
-        asserterror begin
-            Answer := PP.GatedNote.Editable();
-            Error('read ok');
-        end;
-        if GetLastErrorText() = 'read ok' then
-            Obs += ' read=' + ReadAnswer(Answer)
-        else
-            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
-        Obs += ' after=' + Log.Take();
-        asserterror begin
-            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-            Error('set ok');
-        end;
-        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.GatedNote.Editable()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
         PP.Close();
-        Obs += ' close=' + Log.Take();
-        Error('OBS %1', Obs);
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
     end;
 
     // Editable = false from the extension's modify().
@@ -1823,30 +1804,19 @@ codeunit 77669 "PAG ModVarPT Tests"
     var
         Row: Record "XA ModVarPT Row";
         PP: TestPage "PAG ModVarPT Props";
-        Answer: Boolean;
-        Obs: Text;
     begin
         Initialize();
         InsertRow(Row);
         PP.OpenEdit();
-        Obs := 'open=' + Log.Take();
-        asserterror begin
-            Answer := PP.ExtLockedNote.Editable();
-            Error('read ok');
-        end;
-        if GetLastErrorText() = 'read ok' then
-            Obs += ' read=' + ReadAnswer(Answer)
-        else
-            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
-        Obs += ' after=' + Log.Take();
-        asserterror begin
-            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-            Error('set ok');
-        end;
-        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.ExtLockedNote.Editable()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
         PP.Close();
-        Obs += ' close=' + Log.Take();
-        Error('OBS %1', Obs);
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
     end;
 
     // Editable = ViewBy = ViewBy::Week from the extension's modify(); ViewBy holds Day.
@@ -1855,62 +1825,50 @@ codeunit 77669 "PAG ModVarPT Tests"
     var
         Row: Record "XA ModVarPT Row";
         PP: TestPage "PAG ModVarPT Props";
-        Answer: Boolean;
-        Obs: Text;
     begin
         Initialize();
         InsertRow(Row);
         PP.OpenEdit();
-        Obs := 'open=' + Log.Take();
-        asserterror begin
-            Answer := PP.ExtExprNote.Editable();
-            Error('read ok');
-        end;
-        if GetLastErrorText() = 'read ok' then
-            Obs += ' read=' + ReadAnswer(Answer)
-        else
-            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
-        Obs += ' after=' + Log.Take();
-        asserterror begin
-            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-            Error('set ok');
-        end;
-        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.ExtExprNote.Editable()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
         PP.Close();
-        Obs += ' close=' + Log.Take();
-        Error('OBS %1', Obs);
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
     end;
 
-    // Visible = false on the page.
+    // Visible = false on the page: the control is not on the TestPage, so Visible() raises TestFieldNotFound; the SetValue after it
+    // still runs the triggers it runs without the read.
     [Test]
     procedure ModifyVariableControl_AfterReads_Props_VisibleFalseOnPage()
     var
         Row: Record "XA ModVarPT Row";
         PP: TestPage "PAG ModVarPT Props";
         Answer: Boolean;
-        Obs: Text;
     begin
         Initialize();
         InsertRow(Row);
         PP.OpenEdit();
-        Obs := 'open=' + Log.Take();
-        asserterror begin
-            Answer := PP.HiddenNote.Visible();
-            Error('read ok');
-        end;
-        if GetLastErrorText() = 'read ok' then
-            Obs += ' read=' + ReadAnswer(Answer)
-        else
-            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
-        Obs += ' after=' + Log.Take();
-        asserterror begin
-            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-            Error('set ok');
-        end;
-        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        Observer.Observe('open', Log.Take());
+        asserterror Answer := PP.HiddenNote.Visible();
+        Observer.ObserveError('read');
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
         PP.Close();
-        Obs += ' close=' + Log.Take();
-        Error('OBS %1', Obs);
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnOpenPage;');
+        Observer.Expect('read|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('read|code', 'TestFieldNotFound');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'ext.before.ViewBy(Month);page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // Visible = a variable of the extension, false, from the extension's modify().
@@ -1919,34 +1877,23 @@ codeunit 77669 "PAG ModVarPT Tests"
     var
         Row: Record "XA ModVarPT Row";
         PP: TestPage "PAG ModVarPT Props";
-        Answer: Boolean;
-        Obs: Text;
     begin
         Initialize();
         InsertRow(Row);
         PP.OpenEdit();
-        Obs := 'open=' + Log.Take();
-        asserterror begin
-            Answer := PP.ExtHiddenNote.Visible();
-            Error('read ok');
-        end;
-        if GetLastErrorText() = 'read ok' then
-            Obs += ' read=' + ReadAnswer(Answer)
-        else
-            Obs += ' readerr=' + GetLastErrorText() + '/' + GetLastErrorCode();
-        Obs += ' after=' + Log.Take();
-        asserterror begin
-            PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-            Error('set ok');
-        end;
-        Obs += ' set=' + GetLastErrorText() + '/' + Log.Take() + ' value=' + PP.ViewBy.Value();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.ExtHiddenNote.Visible()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
         PP.Close();
-        Obs += ' close=' + Log.Take();
-        Error('OBS %1', Obs);
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
     end;
 
-    // What every cell of page 77672 observes: the read answers false and runs no trigger; the SetValue runs the triggers it runs
-    // without the read.
+    // What the other cells of page 77672 observe: the read answers false and runs no trigger; the SetValue runs the triggers it
+    // runs without the read.
     local procedure ExpectAfterPropertyRead()
     begin
         Observer.Expect('open', 'page.OnOpenPage;');
@@ -1958,27 +1905,32 @@ codeunit 77669 "PAG ModVarPT Tests"
         Observer.Verify();
     end;
 
-    // The control that is set has Editable = false from the extension's modify() (page 77674, its extension 77675, OpenEdit).
+    // The control that is set has Editable = false from the extension's modify() (page 77674, its extension 77675, OpenEdit):
+    // Editable() answers false, and the SetValue still runs the triggers and sets the value.
     [Test]
     procedure ModifyVariableControl_AfterReads_EditableFalseFromModifyOnTheControlSet()
     var
         Row: Record "XA ModVarPT Row";
         LP: TestPage "PAG ModVarPT Locked";
-        Obs: Text;
     begin
         Initialize();
         InsertRow(Row);
         LP.OpenEdit();
-        Obs := 'open=' + Log.Take();
-        Obs += ' read=' + ReadAnswer(LP.ViewBy.Editable()) + ' after=' + Log.Take();
-        asserterror begin
-            LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
-            Error('set ok');
-        end;
-        Obs += ' set=' + GetLastErrorText() + '/' + GetLastErrorCode() + '/' + Log.Take() + ' value=' + LP.ViewBy.Value();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(LP.ViewBy.Editable()));
+        Observer.Observe('after read', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
         LP.Close();
-        Obs += ' close=' + Log.Take();
-        Error('OBS %1', Obs);
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'ext.before.ViewBy(Month);page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // What the cells of the other page types and the Card observe.
