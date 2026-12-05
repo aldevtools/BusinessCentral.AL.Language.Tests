@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160), ALT Parent (60004), ALT Child (60005), ALT Universal (60000); pages 62510..62519 and 62523..62530,
 //   codeunits 62520, 62521, page extensions 62531, 62532 (FirstStayPartsPages.al)
 // Probe: written with the Probe Observer against a local BC 29.1.57326.57497 service tier; every literal asserted below is what that
-//   tier produced. BC 27.5, 28.5 and 29.0 are checked by the corpus CI matrix.
+//   tier produced, and BC 28.5 and 29.0 gave the same on a local service tier of each.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; FSP in object names is First Stay Parts.
 //
 // TestPage First on the row the page already stands on, on a host with parts (from an al-runner issue, #10369). Every host and
@@ -39,7 +39,11 @@
 //   host and Filter.SetFilter run only the linked parts (cells 11-13); after a move a part linked by a const term only runs nothing
 //   (cells 28-29); First on a List host whose field a SetValue changed leaves the stored row unchanged, on a Card host it saves it
 //   (cells 22-23).
-// BC versions: 29.1 (27.5, 28.5 and 29.0 by CI)
+// Not measured: a part moved other than with Next (First, Last, Previous, GoToKey, GoToRecord on the part) before the host's
+//   First; a host opened with OpenEdit other than the List and Card host of cells 6-7; a SetValue on a key field or on a field
+//   a link reads before First; a host whose part waits for a refresh, or with a part on a new line; a part linked by a Provider;
+//   a part hidden other than by Visible; a TestPage the test traps instead of opens.
+// BC versions: 28.5, 29.0, 29.1
 
 codeunit 62522 "TP FSP First Stay Tests"
 {
