@@ -3,23 +3,23 @@
   "tests/al-language": {
    "27": [
     50000,
-    68392,
-    70759,
-    87141
+    69519,
+    80264,
+    87603
    ],
    "28": [
     50000,
-    69519,
-    84650
+    75960,
+    80351
    ],
    "29": [
     50000,
-    68406,
-    81257
+    75960,
+    80291
    ]
   }
  },
  "source": {
-  "tests/al-language": "run 41290024388 (2026-11-01, sharded 3/3/3): 27.5 in 4 shards, 28.5 and 29.0 in 3"
+  "tests/al-language": "runs 47311509807 (2026-12-04) and 47145811156 (2026-12-03), both sharded 3/3/3 with 4 shards on 27.5; per-codeunit wall time averaged over both runs, cut by ci-shards.py cut()"
  }
 }
