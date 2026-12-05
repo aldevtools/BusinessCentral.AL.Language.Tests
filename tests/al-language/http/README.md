@@ -5,7 +5,7 @@ HttpClient, HttpRequestMessage, HttpResponseMessage, HttpContent and HttpHeaders
 ## Topics
 
 - (area folder itself): 13 AL files that are about the area as a whole or were not given a topic yet.
-- `client/`: HttpClient and requests (10 AL files).
+- `client/`: HttpClient and requests (11 AL files).
 - `content/`: HttpContent (2 AL files).
 - `headers/`: HttpHeaders and cookies (20 AL files).
 - `test-messages/`: test HTTP request and response messages (1 AL file).
