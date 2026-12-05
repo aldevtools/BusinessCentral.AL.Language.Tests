@@ -2889,9 +2889,11 @@ codeunit 73874 "LT PnF Find List Moves"
     // stays on day 10, but the client steps up as First does from that row: OnNextRecord(-1) and the read of each row until it
     // answers 0 (after a read-on, when the page last read another row, it reads day 10 first). It then holds days 1 to 49:
     // Previous, Next and First over them read nothing, and Previous on day 1 answers No and reads nothing. Close then reads the row
-    // the cursor stands on, unless it stands on day 1. With 1 row above the top row held (opened on day 22) the step-up reads it;
-    // with none (day 21) it asks OnNextRecord(-1) once. After an open whose step back reached day 1 (day 15), Previous on day 1
-    // answers No and reads nothing. The list opened by OpenEdit, a descending view, the part of the host behind TestPage.Trap and by
+    // the cursor stands on (days 9, 10 and 11 here). With the cursor on day 1 after this step-up, after Previous down to day 1, or
+    // after First from the top row held, it reads nothing. (First from day 21, WD_DayList_OpensOnDayTwentyOne_First_NoRowAboveTheTopRowHeld,
+    // also leaves the cursor on day 1, and Close then reads `R1;`.) With 1 row above the top row held (opened on day 22) the step-up
+    // reads it; with none (day 21) it asks OnNextRecord(-1) once, and Close then reads nothing. After an open whose step back
+    // reached day 1 (day 15), Previous on day 1 answers No and reads nothing, and so does Close. The list opened by OpenEdit, a descending view, the part of the host behind TestPage.Trap and by
     // Page.RunModal, and a list of a table's rows (codeunit 78862) read the same. First on the top row held after a read-on reads
     // day 10 first, as Previous does. A step of a walk is <move><answer>:<day>[<log>].
 
