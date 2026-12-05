@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62487,
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al)
-// Probe: the Expect lines hold the values BC produced: cells 1-27 on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC 28.5 tier,
-//   cell 32 on a BC 27.5 tier.
+// Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
+//   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
 //
 // A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
@@ -56,8 +56,8 @@
 //   OnAfterGetCurrRecord from a page extension runs as the part's own does (cell 27).
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
-// BC versions: 29.0 (observed; green for cells 1-27), 28.5 (green for every cell but 32), 27.5 (green for every cell but 32;
-//   cell 32 observed there)
+// BC versions: 27, 28, 29 by CI (every cell green on each); observed on 29.0 (cells 1-27), 28.5 (24b, 28-31, 33) and 27.5
+//   (cell 32)
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
