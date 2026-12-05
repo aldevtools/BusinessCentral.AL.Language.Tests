@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
 // local object: the insert counts and the keys are what is under test, so the probe needs its own tables
-// Fixtures used: Probe Observer (codeunit 69160); own tables 99671 to 99673, 99675, test codeunit 99671
+// Fixtures used: Probe Observer (codeunit 69160); own tables 99671 to 99673, 99675, test codeunit 99671, codeunit 99675
 // Probe (al-runner issue 7407): when does a statement-form Insert of an existing key raise, and which row can it duplicate? The corpus pins
 //   that a duplicate Insert into a table without a Blob field raises at the next access to the table, at Commit or at the end of the test
 //   (errors/last-error/InsertDuplicateKeyExcludeFlag.al, record/TestRecordRuntimeTextsAndViews.al), for a few inserts in a row. It does not pin
@@ -17,7 +17,8 @@
 //   AutoIncrement table as controls. Facts in plain words: an AutoRollback test that ends with the error still deferred passes, and the
 //   next test finds no row; a read raises the deferred error under every model that can write; a Commit under AutoRollback raises
 //   "Tests cannot call the Commit function ..." with code TestExplicitCommitNotAllowed and not the duplicate error, the same text and code
-//   with nothing written, after a plain Insert, from a callee and from a [CommitBehavior(CommitBehavior::Error)] callee; an ignored Commit returns and the next read raises the
+//   with nothing written, after a plain Insert, from a callee, from a [CommitBehavior(CommitBehavior::Error)] callee and with the error of a
+//   year-1700 Date (outside the SQL datetime range) still deferred, in a TryFunction and in Codeunit.Run (both return false); an ignored Commit returns and the next read raises the
 //   duplicate error; under None the first Insert already fails with "A transaction must be started ...". The default and AutoCommit
 //   tests that END with the error still deferred fail, so they live in the isolation probe app (tests/al-language-isolation-probe,
 //   "Isol Probe Fixture" T8, T10, T12-T17), run by the Windows nightly.
@@ -40,6 +41,7 @@ table 99671 "LT DB Row"
     {
         field(1; Code; Code[10]) { }
         field(2; Note; Text[30]) { }
+        field(3; Day; Date) { }
     }
 
     keys { key(PK; Code) { Clustered = true; } }
@@ -618,6 +620,59 @@ codeunit 99671 "LT DB Duplicate Buffer"
             CommitUnderErrorBehavior();
             Observer.Observe('Commit returned', 'yes');
         end;
+
+    // A date the SQL column cannot hold, its error still deferred, then Commit.
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxAutoRollback_SqlRangeDateThenCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT DB Row";
+    begin
+        asserterror
+        begin
+            Row.Init();
+            Row.Code := 'ARC4';
+            Row.Day := DMY2Date(1, 1, 1700);
+            Row.Insert();
+            Observer.Observe('statement after the Insert reached', 'yes');
+            Commit();
+            Observer.Observe('Commit returned', 'yes');
+        end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxAutoRollback_CommitInTryFunction()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('TryFunction result', Format(TryCommit()));
+        Observer.ObserveError('Commit');
+        Observer.Expect('TryFunction result', 'false');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxAutoRollback_CommitInCodeunitRun()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Codeunit.Run result', Format(Codeunit.Run(Codeunit::"LT DB Committer")));
+        Observer.ObserveError('Commit');
+        Observer.Expect('Codeunit.Run result', 'false');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Verify();
+    end;
+        Observer.ObserveError('Commit');
+        Observer.Expect('statement after the Insert reached', 'yes');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Verify();
+    end;
         Observer.ObserveError('Commit');
         Observer.Observe('rows after', Format(Row.Count()));
         Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
@@ -980,6 +1035,20 @@ codeunit 99671 "LT DB Duplicate Buffer"
 
     [CommitBehavior(CommitBehavior::Error)]
     local procedure CommitUnderErrorBehavior()
+    begin
+        Commit();
+    end;
+
+    [TryFunction]
+    local procedure TryCommit()
+    begin
+        Commit();
+    end;
+}
+
+codeunit 99675 "LT DB Committer"
+{
+    trigger OnRun()
     begin
         Commit();
     end;
