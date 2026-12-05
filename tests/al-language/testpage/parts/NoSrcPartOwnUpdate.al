@@ -1,12 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483,
-//   page extensions 62473 and 62482, and codeunits 62468, 62469 (TestPageNoSrcPartOwnUpdate_Pages.al)
-// Probe: observed on a BC 29.0 tier; the Expect lines hold the values it produced.
+// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62485,
+//   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al)
+// Probe: observed on a BC 29.0 tier; the Expect lines hold the values it produced. Cells 24b, 28 and 29 were added after that
+//   run with the values a runner gives, and only the green BC runs listed under "BC versions" confirm them.
+// Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord.
 //
 // A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
-// it through CurrPage.<part>.Page.<procedure> (from an al-runner issue, #10340). TestPageNoSrcPart_Tests.al (codeunit 60803)
-// pins the host calling Update; this codeunit measures the part calling Update on itself, and its neighbors:
+// it through CurrPage.<part>.Page.<procedure> (from an al-runner issue, #10340). TestPageNoSrcPart_Tests.al (codeunit 60803, an
+// Assert codeunit in the area folder) pins the host calling Update; this probe codeunit, with its own Observer readings and local
+// pages, measures the part calling Update on itself, and its neighbors:
 //   cells 1-3   Update(false), Update(true), Update() from a host action on a List host opened with OpenView
 //   cell 4      the same procedure without Update (control)
 //   cell 5      OpenEdit
@@ -30,6 +33,7 @@
 //   cell 25     a subscriber to the host's OnAfterGetCurrRecordEvent (logged)
 //   cell 26     a List host without a SourceTable
 //   cell 27     the part's OnAfterGetCurrRecord declared by a page extension (logged)
+//   cells 28-29 a host without a PageType property, with a SourceTable (28) and without one (29)
 // Facts: in every cell the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
@@ -39,20 +43,21 @@
 //   OnAfterGetRecord before the action and OnAfterGetRecord twice, OnAfterGetCurrRecord and the linked part's OnAfterGetRecord
 //   after it (cell 11); a host move does not reset the sourceless part's text (cells 7a, 11). The part shows the text, and the
 //   Update logs nothing, on a Document, a ListPlus and a Worksheet host (cells 21-23), on a host Page.Run ran and the test
-//   trapped, without a record and with one (cells 24, 24b; the part shows the record's row), and on a List host without a SourceTable (cell 26). A subscriber to the host's OnAfterGetCurrRecordEvent
-//   runs once at the open and once after the action (cell 25); a part OnAfterGetCurrRecord from a page extension runs as the
-//   part's own does (cell 27).
+//   trapped, without a record and with one (cells 24, 24b; the part shows the record's row), on a List host without a SourceTable
+//   (cell 26), and on a host without a PageType property, with a SourceTable and without one (cells 28, 29). A subscriber to
+//   the host's OnAfterGetCurrRecordEvent runs once at the open and once after the action (cell 25); a part
+//   OnAfterGetCurrRecord from a page extension runs as the part's own does (cell 27).
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
-// BC versions: 29.0 (observed and green)
+// BC versions: 29.0 (observed; green for cells 1-27 and 24b, cells 28-29 not yet run)
 
-codeunit 62470 "NSU Own Update Tests"
+codeunit 62470 "TP NSU Own Update Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 
     local procedure Initialize()
     var
@@ -77,13 +82,13 @@ codeunit 62470 "NSU Own Update Tests"
     end;
 
     [TryFunction]
-    local procedure TryInvokeHidden(var Host: TestPage "NSU Hidden List")
+    local procedure TryInvokeHidden(var Host: TestPage "TP NSU Hidden List")
     begin
         Host.ShowMsg.Invoke();
     end;
 
     [TryFunction]
-    local procedure TryReadHidden(var Host: TestPage "NSU Hidden List"; var PartText: Text)
+    local procedure TryReadHidden(var Host: TestPage "TP NSU Hidden List"; var PartText: Text)
     begin
         PartText := Host.MessagePart.MsgText.Value();
     end;
@@ -93,7 +98,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -115,7 +120,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_ActionPartUpdateTrue_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -137,7 +142,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_ActionPartUpdateNoArg_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -159,7 +164,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_ActionPartNoUpdate_PartShowsTextAnyway()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -181,7 +186,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHostOpenEdit_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -203,7 +208,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_FieldValidatePartUpdateFalse_PartShowsTypedNote()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -227,7 +232,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_ActionPartUpdateFalse_NextKeepsTextUntilNextAction()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -258,7 +263,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_ActionPartUpdateFalseTwice_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -284,7 +289,7 @@ codeunit 62470 "NSU Own Update Tests"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -319,7 +324,7 @@ codeunit 62470 "NSU Own Update Tests"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -354,7 +359,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_ActionPartUpdateThenError_PartKeepsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -376,7 +381,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure CardHostNoTrigger_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Plain Card";
+        Host: TestPage "TP NSU Plain Card";
     begin
         Initialize();
         SeedRows();
@@ -398,7 +403,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure CardHostLogged_ActionPartUpdateFalse_HostRowTriggersOnlyAroundAction()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Logged Card";
+        Host: TestPage "TP NSU Logged Card";
     begin
         Initialize();
         SeedRows();
@@ -440,7 +445,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHostContentPart_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Content List";
+        Host: TestPage "TP NSU Content List";
     begin
         Initialize();
         SeedRows();
@@ -462,7 +467,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHostHiddenPart_ActionPartUpdateFalse_InvokeRunsReadNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Hidden List";
+        Host: TestPage "TP NSU Hidden List";
         PartText: Text;
     begin
         Initialize();
@@ -494,7 +499,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHostSourcelessListPart_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU ListPart Host";
+        Host: TestPage "TP NSU ListPart Host";
     begin
         Initialize();
         SeedRows();
@@ -516,7 +521,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure PartWithAGCR_ActionPartUpdateFalse_AGCROnceAfterAction()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU AGCR Host";
+        Host: TestPage "TP NSU AGCR Host";
     begin
         Initialize();
         SeedRows();
@@ -542,7 +547,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure PartWithAGR_ActionPartUpdateFalse_AGRNeverRuns()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU AGR Host";
+        Host: TestPage "TP NSU AGR Host";
     begin
         Initialize();
         SeedRows();
@@ -568,7 +573,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure PartWithAGCRSubscriber_ActionPartUpdateFalse_EventOnceAfterAction()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Sub Host";
+        Host: TestPage "TP NSU Sub Host";
     begin
         Initialize();
         SeedRows();
@@ -594,7 +599,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure PartWithAGCRAndSubscriber_ActionPartUpdateFalse_BothOnceAfterAction()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Both Host";
+        Host: TestPage "TP NSU Both Host";
     begin
         Initialize();
         SeedRows();
@@ -620,7 +625,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure NoSrcCardHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU NoSrc Card";
+        Host: TestPage "TP NSU NoSrc Card";
     begin
         Initialize();
         Host.OpenView();
@@ -638,7 +643,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ListHost_ActionPartThenHostUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
@@ -660,7 +665,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure PropagateBothListHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Propagate List";
+        Host: TestPage "TP NSU Propagate List";
     begin
         Initialize();
         SeedRows();
@@ -682,7 +687,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure ExtAGCRListHost_ActionPartUpdateFalse_ExtAGCROnceAfterAction()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Ext Host";
+        Host: TestPage "TP NSU Ext Host";
     begin
         Initialize();
         SeedRows();
@@ -708,7 +713,7 @@ codeunit 62470 "NSU Own Update Tests"
     procedure EditablePartListHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Editable Host";
+        Host: TestPage "TP NSU Editable Host";
     begin
         Initialize();
         SeedRows();
@@ -727,10 +732,10 @@ codeunit 62470 "NSU Own Update Tests"
 
     // Cell 21: a Document host with a SourceTable.
     [Test]
-    procedure DocHost_ActionPartUpdateFalse_PartText()
+    procedure DocHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Doc Host";
+        Host: TestPage "TP NSU Doc Host";
     begin
         Initialize();
         SeedRows();
@@ -749,10 +754,10 @@ codeunit 62470 "NSU Own Update Tests"
 
     // Cell 22: a ListPlus host with a SourceTable.
     [Test]
-    procedure ListPlusHost_ActionPartUpdateFalse_PartText()
+    procedure ListPlusHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU ListPlus Host";
+        Host: TestPage "TP NSU ListPlus Host";
     begin
         Initialize();
         SeedRows();
@@ -771,10 +776,10 @@ codeunit 62470 "NSU Own Update Tests"
 
     // Cell 23: a Worksheet host with a SourceTable.
     [Test]
-    procedure WorksheetHost_ActionPartUpdateFalse_PartText()
+    procedure WorksheetHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Worksheet Host";
+        Host: TestPage "TP NSU Worksheet Host";
     begin
         Initialize();
         SeedRows();
@@ -793,15 +798,15 @@ codeunit 62470 "NSU Own Update Tests"
 
     // Cell 24: the base host run by Page.Run and trapped, not opened by the test page itself.
     [Test]
-    procedure TrappedListHost_ActionPartUpdateFalse_PartText()
+    procedure TrappedListHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
         Host.Trap();
-        Page.Run(Page::"NSU Row List");
+        Page.Run(Page::"TP NSU Row List");
         Observer.Observe('log open', Log.Take());
         Host.ShowMsg.Invoke();
         Observer.Observe('part', Host.MessagePart.MsgText.Value());
@@ -817,17 +822,17 @@ codeunit 62470 "NSU Own Update Tests"
 
     // Cell 24b: the base host run by Page.Run with a record (the second row) and trapped.
     [Test]
-    procedure TrappedRecordListHost_ActionPartUpdateFalse_PartText()
+    procedure TrappedRecordListHost_ActionPartUpdateFalse_PartShowsRecordText()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
-        Host: TestPage "NSU Row List";
+        Host: TestPage "TP NSU Row List";
     begin
         Initialize();
         SeedRows();
         Row.Get(2);
         Host.Trap();
-        Page.Run(Page::"NSU Row List", Row);
+        Page.Run(Page::"TP NSU Row List", Row);
         Observer.Observe('log open', Log.Take());
         Host.ShowMsg.Invoke();
         Observer.Observe('part', Host.MessagePart.MsgText.Value());
@@ -843,10 +848,10 @@ codeunit 62470 "NSU Own Update Tests"
 
     // Cell 25: a List host whose OnAfterGetCurrRecordEvent has a subscriber (logged).
     [Test]
-    procedure HostSubscriberListHost_ActionPartUpdateFalse_TriggerLog()
+    procedure HostSubscriberListHost_ActionPartUpdateFalse_HostEventOnceAfterAction()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Host Sub List";
+        Host: TestPage "TP NSU Host Sub List";
     begin
         Initialize();
         SeedRows();
@@ -868,10 +873,10 @@ codeunit 62470 "NSU Own Update Tests"
 
     // Cell 26: a List host without a SourceTable.
     [Test]
-    procedure NoSrcListHost_ActionPartUpdateFalse_PartText()
+    procedure NoSrcListHost_ActionPartUpdateFalse_PartShowsText()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU NoSrc List";
+        Host: TestPage "TP NSU NoSrc List";
     begin
         Initialize();
         Host.OpenView();
@@ -886,10 +891,10 @@ codeunit 62470 "NSU Own Update Tests"
 
     // Cell 27: a part whose OnAfterGetCurrRecord comes from a page extension (logged).
     [Test]
-    procedure ExtAGCRPart_ActionPartUpdateFalse_TriggerLog()
+    procedure ExtAGCRPart_ActionPartUpdateFalse_ExtPartAGCROnceAfterAction()
     var
         Observer: Codeunit "Probe Observer";
-        Host: TestPage "NSU Ext Part Host";
+        Host: TestPage "TP NSU Ext Part Host";
     begin
         Initialize();
         SeedRows();
@@ -906,6 +911,46 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Expect('part', 'Hello from R1');
         Observer.Expect('host row', '1');
         Observer.Expect('log read', '');
+        Observer.Verify();
+    end;
+
+    // Cell 28: a host with a SourceTable and no PageType property.
+    [Test]
+    procedure NoPageTypeHost_ActionPartUpdateFalse_PartShowsText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Blank Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // Cell 29: a host without a SourceTable and without a PageType property.
+    [Test]
+    procedure NoSrcNoPageTypeHost_ActionPartUpdateFalse_PartShowsText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU NoSrc Blank Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Expect('part', 'Hello from the host');
+        Observer.Expect('log', '');
         Observer.Verify();
     end;
 }

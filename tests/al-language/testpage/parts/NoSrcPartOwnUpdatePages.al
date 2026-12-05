@@ -12,7 +12,7 @@
 // 62470 only; every page that declares it sits above the first codeunit of this file.
 
 // local object: the part's own procedure with its own CurrPage.Update on a page without a SourceTable is the shape under test.
-page 62450 "NSU Msg Part"
+page 62450 "TP NSU Msg Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -59,7 +59,7 @@ page 62450 "NSU Msg Part"
 }
 
 // local object: the base host (List with a SourceTable, the part in FactBoxes); its actions and its Note control are the routes under test.
-page 62451 "NSU Row List"
+page 62451 "TP NSU Row List"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -87,7 +87,7 @@ page 62451 "NSU Row List"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -159,7 +159,7 @@ page 62451 "NSU Row List"
 }
 
 // local object: the same part placed in the Content area of a List host (not in FactBoxes).
-page 62452 "NSU Content List"
+page 62452 "TP NSU Content List"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -175,7 +175,7 @@ page 62452 "NSU Content List"
                 field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
                 field(HostMessage; Rec."Text Field") { ApplicationArea = All; }
             }
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -197,7 +197,7 @@ page 62452 "NSU Content List"
 }
 
 // local object: the same part with Visible = false on its part control.
-page 62453 "NSU Hidden List"
+page 62453 "TP NSU Hidden List"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -216,7 +216,7 @@ page 62453 "NSU Hidden List"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part")
+            part(MessagePart; "TP NSU Msg Part")
             {
                 ApplicationArea = All;
                 Visible = false;
@@ -242,7 +242,7 @@ page 62453 "NSU Hidden List"
 }
 
 // local object: a ListPart without a SourceTable (field outside any repeater) as the part type under test.
-page 62454 "NSU Msg ListPart"
+page 62454 "TP NSU Msg ListPart"
 {
     PageType = ListPart;
     Editable = false;
@@ -272,7 +272,7 @@ page 62454 "NSU Msg ListPart"
 }
 
 // local object: the List host of the sourceless ListPart.
-page 62455 "NSU ListPart Host"
+page 62455 "TP NSU ListPart Host"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -291,7 +291,7 @@ page 62455 "NSU ListPart Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg ListPart") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg ListPart") { ApplicationArea = All; }
         }
     }
 
@@ -313,7 +313,7 @@ page 62455 "NSU ListPart Host"
 }
 
 // local object: a Card host with a SourceTable and no page trigger at all.
-page 62456 "NSU Plain Card"
+page 62456 "TP NSU Plain Card"
 {
     PageType = Card;
     SourceTable = "ALT Universal";
@@ -332,7 +332,7 @@ page 62456 "NSU Plain Card"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -354,7 +354,7 @@ page 62456 "NSU Plain Card"
 }
 
 // local object: a part linked to the host by SubPageLink whose OnAfterGetRecord is logged (cell 11).
-page 62457 "NSU Linked Part"
+page 62457 "TP NSU Linked Part"
 {
     PageType = ListPart;
     SourceTable = "ALT Universal";
@@ -380,11 +380,11 @@ page 62457 "NSU Linked Part"
     end;
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: part with an OnAfterGetCurrRecord trigger (cell 15a).
-page 62458 "NSU AGCR Part"
+page 62458 "TP NSU AGCR Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -413,12 +413,12 @@ page 62458 "NSU AGCR Part"
     end;
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
         MessageText: Text;
 }
 
 // local object: part with an OnAfterGetRecord trigger (cell 15b).
-page 62459 "NSU AGR Part"
+page 62459 "TP NSU AGR Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -447,12 +447,12 @@ page 62459 "NSU AGR Part"
     end;
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
         MessageText: Text;
 }
 
 // local object: part with no trigger whose OnAfterGetCurrRecordEvent has a subscriber in codeunit 62469 (cell 15c).
-page 62460 "NSU Sub Part"
+page 62460 "TP NSU Sub Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -476,12 +476,12 @@ page 62460 "NSU Sub Part"
     end;
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
         MessageText: Text;
 }
 
 // local object: part with an OnAfterGetCurrRecord trigger AND a subscriber to its OnAfterGetCurrRecordEvent (cell 15d).
-page 62461 "NSU Both Part"
+page 62461 "TP NSU Both Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -510,12 +510,12 @@ page 62461 "NSU Both Part"
     end;
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
         MessageText: Text;
 }
 
 // local object: List host of the cell 15a part; its action logs "Action" and "ActionEnd" around the call.
-page 62462 "NSU AGCR Host"
+page 62462 "TP NSU AGCR Host"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -533,7 +533,7 @@ page 62462 "NSU AGCR Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU AGCR Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU AGCR Part") { ApplicationArea = All; }
         }
     }
 
@@ -556,11 +556,11 @@ page 62462 "NSU AGCR Host"
     }
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: List host of the cell 15b part.
-page 62463 "NSU AGR Host"
+page 62463 "TP NSU AGR Host"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -578,7 +578,7 @@ page 62463 "NSU AGR Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU AGR Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU AGR Part") { ApplicationArea = All; }
         }
     }
 
@@ -601,11 +601,11 @@ page 62463 "NSU AGR Host"
     }
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: List host of the cell 15c part.
-page 62464 "NSU Sub Host"
+page 62464 "TP NSU Sub Host"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -623,7 +623,7 @@ page 62464 "NSU Sub Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Sub Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Sub Part") { ApplicationArea = All; }
         }
     }
 
@@ -646,11 +646,11 @@ page 62464 "NSU Sub Host"
     }
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: List host of the cell 15d part.
-page 62465 "NSU Both Host"
+page 62465 "TP NSU Both Host"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -668,7 +668,7 @@ page 62465 "NSU Both Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Both Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Both Part") { ApplicationArea = All; }
         }
     }
 
@@ -691,12 +691,12 @@ page 62465 "NSU Both Host"
     }
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: a Card host with a SourceTable, OnAfterGetCurrRecord and OnAfterGetRecord (logged), a SubPageLink part and the
 // sourceless FactBox (cell 11); its action logs "Action" and "ActionEnd" around the call.
-page 62466 "NSU Logged Card"
+page 62466 "TP NSU Logged Card"
 {
     PageType = Card;
     SourceTable = "ALT Universal";
@@ -712,7 +712,7 @@ page 62466 "NSU Logged Card"
                 field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
                 field(HostMessage; Rec."Text Field") { ApplicationArea = All; }
             }
-            part(Linked; "NSU Linked Part")
+            part(Linked; "TP NSU Linked Part")
             {
                 ApplicationArea = All;
                 SubPageLink = "Entry No." = field("Entry No.");
@@ -720,7 +720,7 @@ page 62466 "NSU Logged Card"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -753,11 +753,11 @@ page 62466 "NSU Logged Card"
     end;
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: a Card host WITHOUT a SourceTable with the sourceless FactBox (cell 16).
-page 62467 "NSU NoSrc Card"
+page 62467 "TP NSU NoSrc Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -774,7 +774,7 @@ page 62467 "NSU NoSrc Card"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -799,7 +799,7 @@ page 62467 "NSU NoSrc Card"
 }
 
 // local object: the base host's shape with UpdatePropagation = Both on the part control (cell 18).
-page 62471 "NSU Propagate List"
+page 62471 "TP NSU Propagate List"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -817,7 +817,7 @@ page 62471 "NSU Propagate List"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part")
+            part(MessagePart; "TP NSU Msg Part")
             {
                 ApplicationArea = All;
                 UpdatePropagation = Both;
@@ -843,7 +843,7 @@ page 62471 "NSU Propagate List"
 }
 
 // local object: the base host's shape whose page extension (62473) adds a logged OnAfterGetCurrRecord (cell 19).
-page 62472 "NSU Ext Host"
+page 62472 "TP NSU Ext Host"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -861,7 +861,7 @@ page 62472 "NSU Ext Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -884,22 +884,22 @@ page 62472 "NSU Ext Host"
     }
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: the page extension of cell 19, a host trigger declared outside the host page.
-pageextension 62473 "NSU Ext Host AGCR" extends "NSU Ext Host"
+pageextension 62473 "TP NSU Ext Host AGCR" extends "TP NSU Ext Host"
 {
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
     begin
         Log.Add('ExtAGCR');
     end;
 }
 
 // local object: the plain part without Editable = false (cell 20).
-page 62474 "NSU Editable Part"
+page 62474 "TP NSU Editable Part"
 {
     PageType = CardPart;
     ApplicationArea = All;
@@ -928,7 +928,7 @@ page 62474 "NSU Editable Part"
 }
 
 // local object: the base host's shape with the editable part (cell 20).
-page 62475 "NSU Editable Host"
+page 62475 "TP NSU Editable Host"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -946,7 +946,7 @@ page 62475 "NSU Editable Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Editable Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Editable Part") { ApplicationArea = All; }
         }
     }
 
@@ -968,7 +968,7 @@ page 62475 "NSU Editable Host"
 }
 
 // local object: a Document host with a SourceTable and the sourceless FactBox (cell 21).
-page 62476 "NSU Doc Host"
+page 62476 "TP NSU Doc Host"
 {
     PageType = Document;
     SourceTable = "ALT Universal";
@@ -986,7 +986,7 @@ page 62476 "NSU Doc Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -1008,7 +1008,7 @@ page 62476 "NSU Doc Host"
 }
 
 // local object: a ListPlus host with a SourceTable and the sourceless FactBox (cell 22).
-page 62477 "NSU ListPlus Host"
+page 62477 "TP NSU ListPlus Host"
 {
     PageType = ListPlus;
     SourceTable = "ALT Universal";
@@ -1026,7 +1026,7 @@ page 62477 "NSU ListPlus Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -1048,7 +1048,7 @@ page 62477 "NSU ListPlus Host"
 }
 
 // local object: a Worksheet host with a SourceTable and the sourceless FactBox (cell 23).
-page 62478 "NSU Worksheet Host"
+page 62478 "TP NSU Worksheet Host"
 {
     PageType = Worksheet;
     SourceTable = "ALT Universal";
@@ -1066,7 +1066,7 @@ page 62478 "NSU Worksheet Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -1088,7 +1088,7 @@ page 62478 "NSU Worksheet Host"
 }
 
 // local object: a List host whose OnAfterGetCurrRecordEvent has a logged subscriber in codeunit 62469 (cell 25).
-page 62479 "NSU Host Sub List"
+page 62479 "TP NSU Host Sub List"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -1106,7 +1106,7 @@ page 62479 "NSU Host Sub List"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -1129,11 +1129,11 @@ page 62479 "NSU Host Sub List"
     }
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: a List host WITHOUT a SourceTable with the sourceless FactBox (cell 26).
-page 62480 "NSU NoSrc List"
+page 62480 "TP NSU NoSrc List"
 {
     PageType = List;
     ApplicationArea = All;
@@ -1150,7 +1150,7 @@ page 62480 "NSU NoSrc List"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
         }
     }
 
@@ -1176,7 +1176,7 @@ page 62480 "NSU NoSrc List"
 
 // local object: the plain part's shape whose page extension (62482) adds a logged OnAfterGetCurrRecord (cell 27); SetMessage
 // logs "PartSet" and "PartUpdated" around the Update.
-page 62481 "NSU Ext Part"
+page 62481 "TP NSU Ext Part"
 {
     PageType = CardPart;
     Editable = false;
@@ -1204,23 +1204,23 @@ page 62481 "NSU Ext Part"
     end;
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
         MessageText: Text;
 }
 
 // local object: the page extension of cell 27, a part trigger declared outside the part page.
-pageextension 62482 "NSU Ext Part AGCR" extends "NSU Ext Part"
+pageextension 62482 "TP NSU Ext Part AGCR" extends "TP NSU Ext Part"
 {
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
     begin
         Log.Add('ExtPartAGCR');
     end;
 }
 
 // local object: List host of the cell 27 part; its action logs "Action" and "ActionEnd" around the call.
-page 62483 "NSU Ext Part Host"
+page 62483 "TP NSU Ext Part Host"
 {
     PageType = List;
     SourceTable = "ALT Universal";
@@ -1238,7 +1238,7 @@ page 62483 "NSU Ext Part Host"
         }
         area(FactBoxes)
         {
-            part(MessagePart; "NSU Ext Part") { ApplicationArea = All; }
+            part(MessagePart; "TP NSU Ext Part") { ApplicationArea = All; }
         }
     }
 
@@ -1261,11 +1261,11 @@ page 62483 "NSU Ext Part Host"
     }
 
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
 }
 
 // local object: the trigger log of codeunit 62470 (SingleInstance; no other test codeunit uses it).
-codeunit 62468 "NSU Log"
+codeunit 62468 "TP NSU Log"
 {
     SingleInstance = true;
 
@@ -1293,29 +1293,109 @@ codeunit 62468 "NSU Log"
 }
 
 // local object: the subscribers of cells 15c and 15d (the part page's OnAfterGetCurrRecordEvent) and of cell 25 (the host's).
-codeunit 62469 "NSU Part Subs"
+codeunit 62469 "TP NSU Part Subs"
 {
-    [EventSubscriber(ObjectType::Page, Page::"NSU Sub Part", 'OnAfterGetCurrRecordEvent', '', false, false)]
+    [EventSubscriber(ObjectType::Page, Page::"TP NSU Sub Part", 'OnAfterGetCurrRecordEvent', '', false, false)]
     local procedure SubPartOnAfterGetCurrRecord()
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
     begin
         Log.Add('SubAGCR');
     end;
 
-    [EventSubscriber(ObjectType::Page, Page::"NSU Both Part", 'OnAfterGetCurrRecordEvent', '', false, false)]
+    [EventSubscriber(ObjectType::Page, Page::"TP NSU Both Part", 'OnAfterGetCurrRecordEvent', '', false, false)]
     local procedure BothPartOnAfterGetCurrRecord()
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
     begin
         Log.Add('SubAGCR');
     end;
 
-    [EventSubscriber(ObjectType::Page, Page::"NSU Host Sub List", 'OnAfterGetCurrRecordEvent', '', false, false)]
+    [EventSubscriber(ObjectType::Page, Page::"TP NSU Host Sub List", 'OnAfterGetCurrRecordEvent', '', false, false)]
     local procedure HostSubListOnAfterGetCurrRecord()
     var
-        Log: Codeunit "NSU Log";
+        Log: Codeunit "TP NSU Log";
     begin
         Log.Add('HostSubAGCR');
     end;
+}
+
+// local object: a host with a SourceTable and no PageType property, with the sourceless FactBox (cell 28).
+page 62484 "TP NSU Blank Host"
+{
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+        }
+    }
+}
+
+// local object: a host without a SourceTable and without a PageType property, with the sourceless FactBox (cell 29).
+page 62485 "TP NSU NoSrc Blank Host"
+{
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNote; HostNote) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage('Hello from the host');
+                end;
+            }
+        }
+    }
+
+    var
+        HostNote: Text;
 }
