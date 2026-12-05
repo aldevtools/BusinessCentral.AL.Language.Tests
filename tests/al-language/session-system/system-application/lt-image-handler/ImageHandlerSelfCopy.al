@@ -93,6 +93,9 @@ codeunit 72997 "LT IH Self Copy"
         Name := KindName(Kind);
         TempRow.Code := 'SELF' + Format(Kind);
         TempRow.Insert();
+        if DbRow.Get('SELF' + Format(Kind)) then
+            DbRow.Delete();
+        DbRow.Init();
         DbRow.Code := 'SELF' + Format(Kind);
         DbRow.Insert();
         CreateOut(Kind, TempBlob, TempRow, DbRow, OutStr);
