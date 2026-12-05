@@ -9,7 +9,7 @@ Error, asserterror, ErrorInfo, collected errors, GetLastError*, TryFunction and 
 - `errorinfo/`: ErrorInfo and error notifications (13 AL files).
 - `last-error/`: GetLastError* and call stacks (19 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

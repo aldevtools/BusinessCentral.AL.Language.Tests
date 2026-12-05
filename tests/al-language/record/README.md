@@ -26,7 +26,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `views/`: SetView and GetView (5 AL files).
 - `xrec-whole/`: the xRec a table procedure, a trigger or a subscriber reads, per operation, layout and record state (2 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

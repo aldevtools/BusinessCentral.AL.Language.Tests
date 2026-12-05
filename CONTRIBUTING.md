@@ -130,13 +130,22 @@ batch, and the old rules "one claim per codeunit" and "never define an object in
    the old asserted fact is gone too: add a line to `tests/facts-changes.tsv` (test key, old fact, new fact, reason; the check's
    report prints the start of the line). Both files are append-only, and the owner reviews their new lines in each pull request.
    Git merges `tests/rename-map.tsv` as the union of both sides (`.gitattributes`), so parallel pull requests do not conflict on it.
-7. **Names.** A new object is named `<area code> <topic> <role>` (for example `REC SetFilter Row`), and the name is unique.
+7. **A restructure keeps every result.** A pull request that moves, renames, renumbers, splits or merges existing tests
+   (a restructure pull request) changes no outcome. For every BC version, each test key of the touched codeunits in
+   master's newest full run has a key in the pull request's run with the same outcome: the same key, or the keys
+   `tests/rename-map.tsv` maps it to. A removed key needs its rename-map line and a green facts check, as rule 6 says.
+   CI compares every touched key; put `restructure` in the title so reviewers know what to expect.
+   A restructure pull request adds no new test and changes no asserted value: do those in their own pull request.
+   The required `Restructure keeps every result` check (`.github/scripts/restructure-check.py`) runs on every pull request.
+   It compares when the diff deletes, moves or renames a test file, or changes a codeunit id or a `[Test]` procedure name
+   in an existing one, and prints the comparison in the job summary.
+8. **Names.** A new object is named `<area code> <topic> <role>` (for example `REC SetFilter Row`), and the name is unique.
    An existing codeunit name changes only with a rename-map line (standing rule 6). Id blocks stay per writer: they are only a way to hand out ids.
-8. **README.** A pull request that adds a topic, a shared fixture or a must-not-compile case updates the area README. A new
+9. **README.** A pull request that adds a topic, a shared fixture or a must-not-compile case updates the area README. A new
    must-not-compile case also adds its line `<file stem><TAB><area>` to `tests/must-not-compile/areas.tsv`.
-9. **No build outputs.** Do not commit build outputs or generated layouts (`.app` files, `bc-full-results.json`). Microsoft's symbol packages are not committed either; `.alpackages/` folders are git-ignored.
+10. **No build outputs.** Do not commit build outputs or generated layouts (`.app` files, `bc-full-results.json`). Microsoft's symbol packages are not committed either; `.alpackages/` folders are git-ignored.
    One claim per test procedure; many test procedures per codeunit of a topic.
-10. **Name the objects you assert on.** A test must not assert over an object id range that other files can add to. CI runs a
+11. **Name the objects you assert on.** A test must not assert over an object id range that other files can add to. CI runs a
     test again only when it names a changed object, and results of tests that did not run are reused. So a test that counts
     the rows of `AllObj`, `Table Metadata`, `CodeUnit Metadata` or a similar table over an id range keeps an old result when
     another pull request adds an object in that range. Filter single ids, or add a filter on the name field with a fixed list
@@ -527,9 +536,10 @@ Before opening a PR, verify:
 - [ ] `Initialize()` calls `DeleteAll()` on every table used in the codeunit
 - [ ] The file is in `<area>/<topic>/` (no writer id, issue number or batch name in a folder name), and a new topic is in the area README
 - [ ] Shared fixtures used; each local object has a `// local object: <reason>` line
-- [ ] No test asserts over an object id range that other files can add to (standing rule 10)
+- [ ] No test asserts over an object id range that other files can add to (standing rule 11)
 - [ ] New tests are at the end of the topic's existing codeunit
 - [ ] A renamed, renumbered, removed or merged test or must-not-compile case, and a renamed codeunit, has a line in `tests/rename-map.tsv`
+- [ ] A restructure pull request: every touched key keeps its outcome on every BC version (standing rule 7)
 - [ ] Test name uniquely identifies the claim without opening the body
 - [ ] Doc-link comment block is present at the top of the file
 - [ ] Out-of-scope tests are in the area of the feature and confirm the error only

@@ -8,7 +8,7 @@ List, Dictionary and the array functions (CopyArray, ArrayLen, CompressArray).
 - `copyarray-procedure-result/`: CopyArray with a procedure result as source or target (1 AL file).
 - `multi-dimension-array-rows/`: rows of multi-dimensional arrays: clear, pass by value and var, CopyArray (1 AL file).
 
-A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

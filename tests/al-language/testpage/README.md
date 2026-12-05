@@ -12,7 +12,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `parts/`: page parts and subpages (47 AL files).
 - `no-source-controls/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
 
-A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

@@ -10,7 +10,7 @@ HttpClient, HttpRequestMessage, HttpResponseMessage, HttpContent and HttpHeaders
 - `headers/`: HttpHeaders and cookies (20 AL files).
 - `test-messages/`: test HTTP request and response messages (1 AL file).
 
-A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

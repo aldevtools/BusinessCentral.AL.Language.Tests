@@ -9,7 +9,7 @@ Statements, operators, preprocessor directives, identifiers, scope, `with`, proc
 - `namespaces/`: namespaces and using directives (4 AL files).
 - `obsolete-pending/`: objects and members with ObsoleteState Pending (3 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

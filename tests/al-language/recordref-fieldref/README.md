@@ -8,7 +8,7 @@ RecordRef, FieldRef and KeyRef.
 - `fieldref/`: FieldRef (54 AL files).
 - `recordref/`: RecordRef and KeyRef (59 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 
