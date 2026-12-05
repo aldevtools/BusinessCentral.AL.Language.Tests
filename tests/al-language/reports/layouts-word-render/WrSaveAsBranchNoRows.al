@@ -830,7 +830,13 @@ codeunit 92071 "RPT SaveBr Rows Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr Rows", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -840,7 +846,12 @@ codeunit 92071 "RPT SaveBr Rows Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr Rows", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -858,7 +869,13 @@ codeunit 92072 "RPT SaveBr ParentBreaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ParentBreaks", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -868,7 +885,12 @@ codeunit 92072 "RPT SaveBr ParentBreaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ParentBreaks", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'raised');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -879,7 +901,13 @@ codeunit 92072 "RPT SaveBr ParentBreaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ParentBreaks", ReportFormat::Word, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -889,7 +917,12 @@ codeunit 92072 "RPT SaveBr ParentBreaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ParentBreaks", ReportFormat::Word);
-        Observer.Finish();
+        Observer.Expect('stmt', 'raised');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -900,7 +933,13 @@ codeunit 92072 "RPT SaveBr ParentBreaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ParentBreaks", ReportFormat::Html, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -910,7 +949,12 @@ codeunit 92072 "RPT SaveBr ParentBreaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ParentBreaks", ReportFormat::Html);
-        Observer.Finish();
+        Observer.Expect('stmt', 'raised');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -921,7 +965,13 @@ codeunit 92072 "RPT SaveBr ParentBreaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ParentBreaks", ReportFormat::Xml, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '239,187,191,60,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -931,7 +981,12 @@ codeunit 92072 "RPT SaveBr ParentBreaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ParentBreaks", ReportFormat::Xml);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '239,187,191,60,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -949,7 +1004,13 @@ codeunit 92073 "RPT SaveBr KidsBreak Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr KidsBreak", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -959,7 +1020,12 @@ codeunit 92073 "RPT SaveBr KidsBreak Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr KidsBreak", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -977,7 +1043,13 @@ codeunit 92074 "RPT SaveBr ABreaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ABreaks", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -987,7 +1059,12 @@ codeunit 92074 "RPT SaveBr ABreaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ABreaks", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1005,7 +1082,13 @@ codeunit 92075 "RPT SaveBr BBreaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr BBreaks", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1015,7 +1098,12 @@ codeunit 92075 "RPT SaveBr BBreaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr BBreaks", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1033,7 +1121,13 @@ codeunit 92076 "RPT SaveBr NestParent Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr NestParent", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1043,7 +1137,12 @@ codeunit 92076 "RPT SaveBr NestParent Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr NestParent", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'raised');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 }
 
@@ -1061,7 +1160,13 @@ codeunit 92077 "RPT SaveBr NestKidsBreak Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr NestKidsBreak", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1071,7 +1176,12 @@ codeunit 92077 "RPT SaveBr NestKidsBreak Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr NestKidsBreak", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1089,7 +1199,13 @@ codeunit 92078 "RPT SaveBr DeepParent Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr DeepParent", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1099,7 +1215,12 @@ codeunit 92078 "RPT SaveBr DeepParent Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr DeepParent", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'raised');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 }
 
@@ -1117,7 +1238,13 @@ codeunit 92079 "RPT SaveBr DeepABreaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr DeepABreaks", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1127,7 +1254,12 @@ codeunit 92079 "RPT SaveBr DeepABreaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr DeepABreaks", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1145,7 +1277,13 @@ codeunit 92080 "RPT SaveBr DeepLeaves Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr DeepLeaves", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1155,7 +1293,12 @@ codeunit 92080 "RPT SaveBr DeepLeaves Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr DeepLeaves", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1173,7 +1316,13 @@ codeunit 92081 "RPT SaveBr TopsBreak Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr TopsBreak", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1183,7 +1332,12 @@ codeunit 92081 "RPT SaveBr TopsBreak Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr TopsBreak", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'raised');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 }
 
@@ -1201,7 +1355,13 @@ codeunit 92082 "RPT SaveBr T1Breaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr T1Breaks", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1211,7 +1371,12 @@ codeunit 92082 "RPT SaveBr T1Breaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr T1Breaks", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1229,7 +1394,13 @@ codeunit 92083 "RPT SaveBr T2Breaks Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr T2Breaks", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1239,7 +1410,12 @@ codeunit 92083 "RPT SaveBr T2Breaks Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr T2Breaks", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1257,7 +1433,13 @@ codeunit 92084 "RPT SaveBr TopsRows Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr TopsRows", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1267,7 +1449,12 @@ codeunit 92084 "RPT SaveBr TopsRows Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr TopsRows", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1285,7 +1472,13 @@ codeunit 92085 "RPT SaveBr ThreeParent Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ThreeParent", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'No');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1295,7 +1488,12 @@ codeunit 92085 "RPT SaveBr ThreeParent Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ThreeParent", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'raised');
+        Observer.Expect('err|text', 'The report couldn’t be generated, because it was empty. Adjust your filters and try again.');
+        Observer.Expect('err|code', 'ReportResultEmpty');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 }
 
@@ -1313,7 +1511,13 @@ codeunit 92086 "RPT SaveBr ThreeKids Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ThreeKids", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1323,7 +1527,12 @@ codeunit 92086 "RPT SaveBr ThreeKids Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ThreeKids", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', '37,80,68,70,');
+        Observer.Expect('length > 0', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -1340,7 +1549,13 @@ codeunit 92087 "RPT SaveBr Rdlc Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ParentBreaks Rdlc", ReportFormat::Pdf, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1350,7 +1565,12 @@ codeunit 92087 "RPT SaveBr Rdlc Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ParentBreaks Rdlc", ReportFormat::Pdf);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1361,7 +1581,13 @@ codeunit 92087 "RPT SaveBr Rdlc Tests"
         TempBlob: Codeunit "Temp Blob";
     begin
         Helper.Save(Observer, Report::"RPT SaveBr ParentBreaks Rdlc", ReportFormat::Word, TempBlob);
-        Observer.Finish();
+        Observer.Expect('completed', 'Yes');
+        Observer.Expect('returned', 'Yes');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1371,6 +1597,11 @@ codeunit 92087 "RPT SaveBr Rdlc Tests"
         BrHelper: Codeunit "RPT SaveBr Helper";
     begin
         BrHelper.StatementForm(Observer, Report::"RPT SaveBr ParentBreaks Rdlc", ReportFormat::Word);
-        Observer.Finish();
+        Observer.Expect('stmt', 'returned');
+        Observer.Expect('err|text', '');
+        Observer.Expect('err|code', '');
+        Observer.Expect('head', 'empty');
+        Observer.Expect('length > 0', 'No');
+        Observer.Verify();
     end;
 }
