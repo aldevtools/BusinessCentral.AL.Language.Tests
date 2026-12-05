@@ -22,6 +22,7 @@ def load(name, file):
 
 pv = load('provenance', 'provenance.py')
 cs = load('ci_shards', 'ci-shards.py')
+cl = load('ci_legs', 'ci-legs.py')
 
 FAILED = []
 
@@ -88,21 +89,22 @@ def main():
         [{'Version': '27.5.9.9\n'}, {'Version': '27.5.1_0.0'}, {'Version': '27.5.٣.0'}, {'Version': '27.5.1'},
          {'Version': 27.5}, {'Version': '27.5.2.0'}], '27.5') == '27.5.2.0')
 
-    f = fake({REL: idx})
-    url, build = pv.resolve_one('27.5', fetch=f, pause=0)
-    check('resolve: released index', (url, build) == (pv.RELEASED + '/sandbox/27.5.10.0/w1', '27.5.10.0'), (url, build))
+    idx4 = [{'Version': '27.4.9.1'}, {'Version': '27.4.10.0'}, {'Version': '28.5.1.0'}]
+    f = fake({REL: idx4})
+    url, build = pv.resolve_one('27.4', fetch=f, pause=0)
+    check('resolve: released index', (url, build) == (pv.RELEASED + '/sandbox/27.4.10.0/w1', '27.4.10.0'), (url, build))
     check('resolve: one index read', f.calls == [REL], f.calls)
 
     f = fake({REL: [{'Version': '28.5.1.0'}], INS: [{'Version': '30.0.1.0'}, {'Version': '30.0.2.0'}]})
     check('resolve: insider storage when the released index lacks the minor',
           pv.resolve_one('30.0', fetch=f, pause=0) == (pv.INSIDER + '/sandbox/30.0.2.0/w1', '30.0.2.0'))
 
-    f = fake({REL: OSError('timeout'), INS: [{'Version': '27.5.3.0'}]})
-    err = raises(lambda: pv.resolve_one('27.5', fetch=f, pause=0))
+    f = fake({REL: OSError('timeout'), INS: [{'Version': '27.4.3.0'}]})
+    err = raises(lambda: pv.resolve_one('27.4', fetch=f, pause=0))
     check('resolve: a released index error is retried, never answered from the insider storage',
-          err and '27.5.x' in err and f.calls == [REL, REL, REL], (err, f.calls))
+          err and '27.4.x' in err and f.calls == [REL, REL, REL], (err, f.calls))
 
-    answers = [OSError('timeout'), [{'Version': '27.5.4.0'}]]
+    answers = [OSError('timeout'), [{'Version': '27.4.4.0'}]]
 
     def flaky(url):
         flaky.calls.append(url)
@@ -112,36 +114,45 @@ def main():
         return a
     flaky.calls = []
     check('resolve: a released index error, then the released index on the next attempt',
-          pv.resolve_one('27.5', fetch=flaky, pause=0) == (pv.RELEASED + '/sandbox/27.5.4.0/w1', '27.5.4.0')
+          pv.resolve_one('27.4', fetch=flaky, pause=0) == (pv.RELEASED + '/sandbox/27.4.4.0/w1', '27.4.4.0')
           and flaky.calls == [REL, REL], flaky.calls)
 
     f = fake({REL: [{'Version': '28.5.1.0'}], INS: OSError('timeout')})
-    err = raises(lambda: pv.resolve_one('27.5', fetch=f, pause=0))
+    err = raises(lambda: pv.resolve_one('27.4', fetch=f, pause=0))
     check('resolve: an insider index error is retried', err and f.calls == [REL, INS] * 3, f.calls)
 
     f = fake({REL: [{'Version': '28.5.1.0'}], INS: []})
-    err = raises(lambda: pv.resolve_one('27.5', fetch=f, pause=0))
-    check('resolve: no build anywhere is an error', err and '::error' in err and '27.5.x' in err, err)
+    err = raises(lambda: pv.resolve_one('27.4', fetch=f, pause=0))
+    check('resolve: no build anywhere is an error', err and '::error' in err and '27.4.x' in err, err)
     check('resolve: both indexes read without the minor: no second attempt', f.calls == [REL, INS], f.calls)
     check('resolve: an artifact URL without a full build is an error',
           raises(lambda: pv.build_of(pv.RELEASED + '/sandbox/29.0/w1')) and raises(lambda: pv.build_of('')))
 
-    for v in ('29.0', '29.1'):
+    for v in sorted(pv.PINNED):
         f = fake({})
         check('resolve: %s takes the pinned URL without reading an index' % v,
-              pv.resolve_one(v, fetch=f, pause=0) == (pv.PINNED['29.'], '29.0.54011.55816') and not f.calls)
+              pv.resolve_one(v, fetch=f, pause=0) == (pv.PINNED[v], pv.build_of(pv.PINNED[v]))
+              and pv.build_of(pv.PINNED[v]).startswith(v + '.') and not f.calls)
+    check('resolve: 29.0 keeps the build before debugger protocol 9.0', pv.PINNED['29.0'].endswith('/29.0.54011.55816/w1'))
+    legs = [e['bc_version'] for e in cl.matrix(cl.released())['include']]
+    check('resolve: every default leg of ci-legs.py has a pinned build', legs and all(v in pv.PINNED for v in legs),
+          [v for v in legs if v not in pv.PINNED])
+    check('resolve: a pin matches the minor, not a prefix',
+          pv.resolve_one('29.10', fetch=fake({REL: [{'Version': '29.10.1.0'}]}), pause=0)[1] == '29.10.1.0')
+    check('resolve: a full build of a pinned minor is taken as it is',
+          pv.resolve_one('29.0.54011.55892', fetch=fake({}), pause=0)[1] == '29.0.54011.55892')
 
     check('resolve: a full build is taken as it is',
           pv.resolve_one('28.5.54151.58194', fetch=fake({}), pause=0)
           == (pv.RELEASED + '/sandbox/28.5.54151.58194/w1', '28.5.54151.58194'))
 
-    m = pv.resolve({'include': [{'bc_version': '27.5', 'runtime': '16.1', 'preprocessor_symbols': 'BC27PLUS'},
-                                {'bc_version': '29.0', 'runtime': '18.0'}]}, fetch=fake({REL: idx}), pause=0)
+    m = pv.resolve({'include': [{'bc_version': '27.4', 'runtime': '16.1', 'preprocessor_symbols': 'BC27PLUS'},
+                                {'bc_version': '29.0', 'runtime': '18.0'}]}, fetch=fake({REL: idx4}), pause=0)
     check('resolve: the matrix keeps its keys and gains bc_artifact_url and bc_build',
-          m['include'][0] == {'bc_version': '27.5', 'runtime': '16.1', 'preprocessor_symbols': 'BC27PLUS',
-                              'bc_artifact_url': pv.RELEASED + '/sandbox/27.5.10.0/w1', 'bc_build': '27.5.10.0'}
+          m['include'][0] == {'bc_version': '27.4', 'runtime': '16.1', 'preprocessor_symbols': 'BC27PLUS',
+                              'bc_artifact_url': pv.RELEASED + '/sandbox/27.4.10.0/w1', 'bc_build': '27.4.10.0'}
           and m['include'][1]['bc_build'] == '29.0.54011.55816', m)
-    check('resolve: summary names each build', '| 27.5 | 27.5.10.0 |' in pv.resolve_summary(m))
+    check('resolve: summary names each build', '| 27.4 | 27.4.10.0 |' in pv.resolve_summary(m))
 
     # ---- stamp ----
     with tempfile.TemporaryDirectory() as d:
@@ -213,8 +224,10 @@ def main():
 
     # ---- manifest ----
     jobs = [{'test_app_dirs': ['tests/al-language']}, {'test_app_dirs': ['tests/al-language-onprem']}]
-    versions = {'include': [{'bc_version': '27.5', 'bc_build': '27.5.10.0', 'bc_artifact_url': 'u27'},
-                            {'bc_version': '29.0', 'bc_build': '29.0.1.0', 'bc_artifact_url': 'u29'}]}
+    versions = {'include': [{'bc_version': '27.5', 'bc_build': '27.5.10.0', 'bc_artifact_url': 'u27',
+                             'preprocessor_symbols': 'BC27PLUS,BC27_5PLUS'},
+                            {'bc_version': '29.0', 'bc_build': '29.0.1.0', 'bc_artifact_url': 'u29',
+                             'preprocessor_symbols': 'BC27PLUS,BC28PLUS,BC29PLUS'}]}
 
     def tree(d, broken=None):
         for v, build in (('27.5', '27.5.10.0'), ('29.0', '29.0.1.0')):
@@ -239,6 +252,17 @@ def main():
             'test_app_dir': 'tests/al-language', 'fresh': 2, 'reused': 0, 'dropped': 0, 'oldest_source_run': 300},
             v27['legs'])
         check('manifest: is JSON', json.loads(json.dumps(out)) == out)
+        check('manifest: each version records the symbols of its matrix entry, as a list',
+              (v27['preprocessor_symbols'], out['versions']['29.0']['preprocessor_symbols'])
+              == (['BC27PLUS', 'BC27_5PLUS'], ['BC27PLUS', 'BC28PLUS', 'BC29PLUS']), v27)
+        check('manifest: records the list of released minors of released-minors.txt',
+              out['released_minors'] == pv.released_minors() and '27.0' in out['released_minors'], out['released_minors'])
+        out, _ = pv.manifest(versions, jobs, '300', '1', 'sha', 'push', d, released=['27.5', '29.0'])
+        check('manifest: a given list of released minors is recorded as given', out['released_minors'] == ['27.5', '29.0'])
+        bare = {'include': [dict(e, preprocessor_symbols='') for e in versions['include']]}
+        _, errors = pv.manifest(bare, jobs, '300', '1', 'sha', 'push', d)
+        check('manifest: a matrix entry without symbols is an error',
+              any('BC 27.5: the matrix entry has no preprocessor_symbols' in e for e in errors), errors)
 
         # a later artifact folder (a leftover shard artifact would sort earlier) replaces an earlier one
         later = os.path.join(d, '27.5', '2026-11-18T02:00:00Z-9')
@@ -315,6 +339,9 @@ def main():
           len(re.findall(r'^\s+bc_artifact_url:\s+\$\{\{ matrix\.bc_artifact_url \}\}$', ci, re.M)) == calls, calls)
     check('real ci.yml: no leg passes the build apart from its URL', 'bc_build:' not in ci)
     check('real ci.yml: the prepare job resolves the builds', 'provenance.py resolve' in ci)
+    check('real ci.yml: the matrix comes from the list of released minors, no leg or symbol is typed',
+          'ci-legs.py matrix --version "$OVERRIDE"' in ci and '"preprocessor_symbols":"' not in ci
+          and not re.search(r'^\s+[^#\s].*BC2[0-9]PLUS', ci, re.M))
     check('real ci.yml: a manifest job on full master runs runs provenance.py manifest and uploads results-manifest',
           re.search(r'^  manifest:\n(?:    .*\n|\n)*?    if: .*needs\.prepare\.outputs\.full_master', ci, re.M) is not None
           and 'provenance.py manifest' in ci and 'name: results-manifest' in ci)

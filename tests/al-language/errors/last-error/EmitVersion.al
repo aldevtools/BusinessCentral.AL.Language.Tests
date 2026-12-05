@@ -83,7 +83,7 @@ codeunit 71927 "LT P160 Emit Version"
         Observer.Expect('codeunit|code', 'AL:MetadataNotFound');
         ExpectMajor('codeunit');
 #if BC29PLUS
-        // The CI's 29.0 build is 29.0.54011.55816.
+        // The CI's 29.0 build 29.0.54011.55816 and 29.1 build 29.1.57326.59053 both give 29022 (corpus CI, 2026-11-28).
         Observer.Expect('codeunit number', '29022');
 #endif
         Observer.Verify();
