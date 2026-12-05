@@ -16,7 +16,8 @@
 //   [CommitBehavior(CommitBehavior::Ignore)]); the same reads under an explicit AutoCommit and under None; the Blob table and an
 //   AutoIncrement table as controls. Facts in plain words: an AutoRollback test that ends with the error still deferred passes, and the
 //   next test finds no row; a read raises the deferred error under every model that can write; a Commit under AutoRollback raises
-//   "Tests cannot call the Commit function ..." and not the duplicate error; an ignored Commit returns and the next read raises the
+//   "Tests cannot call the Commit function ..." with code TestExplicitCommitNotAllowed and not the duplicate error, the same text and code
+//   with nothing written, after a plain Insert, from a callee and from a [CommitBehavior(CommitBehavior::Error)] callee; an ignored Commit returns and the next read raises the
 //   duplicate error; under None the first Insert already fails with "A transaction must be started ...". The default and AutoCommit
 //   tests that END with the error still deferred fail, so they live in the isolation probe app (tests/al-language-isolation-probe,
 //   "Isol Probe Fixture" T8, T10, T12-T17), run by the Windows nightly.
@@ -538,6 +539,93 @@ codeunit 99671 "LT DB Duplicate Buffer"
         Observer.Verify();
     end;
 
+    // The same Commit without a deferred duplicate: the code of the AutoRollback refusal in the other states.
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxAutoRollback_NothingWrittenThenCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        asserterror
+        begin
+            Commit();
+            Observer.Observe('Commit returned', 'yes');
+        end;
+        Observer.ObserveError('Commit');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxAutoRollback_PlainInsertThenCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT DB Row";
+    begin
+        asserterror
+        begin
+            Row.Init();
+            Row.Code := 'ARC1';
+            Row.Insert();
+            Commit();
+            Observer.Observe('Commit returned', 'yes');
+        end;
+        Observer.ObserveError('Commit');
+        Observer.Observe('rows after', Format(Row.Count()));
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxAutoRollback_PlainInsertThenCommitInCallee()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT DB Row";
+    begin
+        asserterror
+        begin
+            Row.Init();
+            Row.Code := 'ARC2';
+            Row.Insert();
+            CommitInCallee();
+            Observer.Observe('Commit returned', 'yes');
+        end;
+        Observer.ObserveError('Commit');
+        Observer.Observe('rows after', Format(Row.Count()));
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TxAutoRollback_PlainInsertThenCommitUnderErrorBehavior()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT DB Row";
+    begin
+        asserterror
+        begin
+            Row.Init();
+            Row.Code := 'ARC3';
+            Row.Insert();
+            CommitUnderErrorBehavior();
+            Observer.Observe('Commit returned', 'yes');
+        end;
+        Observer.ObserveError('Commit');
+        Observer.Observe('rows after', Format(Row.Count()));
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
+    end;
+
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure TxAutoRollback_DupThenIgnoredCommit()
@@ -881,6 +969,17 @@ codeunit 99671 "LT DB Duplicate Buffer"
 
     [CommitBehavior(CommitBehavior::Ignore)]
     local procedure CommitIgnored()
+    begin
+        Commit();
+    end;
+
+    local procedure CommitInCallee()
+    begin
+        Commit();
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure CommitUnderErrorBehavior()
     begin
         Commit();
     end;
