@@ -1,0 +1,45 @@
+{
+  "id": "a208cf1e-1b90-45ac-be85-129a4f96fe00",
+  "name": "AL Language XApp U",
+  "publisher": "Uniform Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture U: a Moved table stub in an app that propagates its dependencies.",
+  "description": "Holds the Moved stub of XApp A's table 95845 and sets propagateDependencies, so an app that depends on U sees XApp A's symbols too (al-runner PR 10276, compile cases 4140 to 4143 of tests/must-not-compile). No app depends on it.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "propagateDependencies": true,
+  "dependencies": [
+    {
+      "id": "cd6a4292-f27b-4af9-89bc-15a5956f5c71",
+      "name": "AL Language XApp A",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 95845,
+      "to": 95845
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
