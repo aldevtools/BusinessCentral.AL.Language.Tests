@@ -1525,7 +1525,7 @@ codeunit 78862 "LT AI List Paging Order"
         Page.Run(Page::"LT AI List", Row);
         Observer.Observe('after', Log.Dump());
         Observer.Expect('walk', TwentyPreviousThenPreviousLog());
-        Observer.Expect('after', '');
+        Observer.Expect('after', 'R:R1009');
         Observer.Verify();
     end;
 
@@ -1548,7 +1548,34 @@ codeunit 78862 "LT AI List Paging Order"
         P.Close();
         Observer.Observe('close', Log.Dump());
         Observer.Expect('walk', TwentyPreviousThenPreviousLog());
-        Observer.Expect('close', '');
+        Observer.Expect('close', 'R:R1009');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageVarTrap_RecordOnThirtiethOfSixty_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        ListPage: Page "LT AI List";
+        P: TestPage "LT AI List";
+        No: Integer;
+        Walk: Text;
+    begin
+        Initialize();
+        Log.Seed(60);
+        Log.Clear();
+        Row.Get('R1030');
+        ListPage.SetRecord(Row);
+        P.Trap();
+        ListPage.Run();
+        Observer.Observe('walk', StepByStep(P, PadStr('', 20, 'P') + 'P'));
+        P.Close();
+        Observer.Observe('close', Log.Dump());
+        for No := 1029 downto 1010 do
+            Walk += 'PYes:R' + Format(No, 0, 9) + '[],';
+        Observer.Expect('walk', Walk + 'PNo:R1010[' + StepUpFromR1010Log() + '],');
+        Observer.Expect('close', 'R:R1010');
         Observer.Verify();
     end;
 
@@ -1577,6 +1604,18 @@ codeunit 78862 "LT AI List Paging Order"
     begin
         for No := 1029 downto 1010 do
             Result += 'PYes:R' + Format(No, 0, 9) + '[],';
-        exit(Result + 'PNo:R1010[],PNo:R1010[],NYes:R1011[],PYes:R1010[],');
+        exit(Result + 'PNo:R1010[' + StepUpFromR1010Log() + '],PYes:R1009[],NYes:R1010[],PYes:R1009[],');
+    end;
+
+    // The step-up of Previous on R1010, the top row held: OnNextRecord(-1) and the read of each row up to R1001, then the
+    // OnNextRecord(-1) that answers 0.
+    local procedure StepUpFromR1010Log(): Text
+    var
+        No: Integer;
+        Result: Text;
+    begin
+        for No := 1009 downto 1001 do
+            Result += 'N:-1=-1;R:R' + Format(No, 0, 9) + ';';
+        exit(Result + 'N:-1=0');
     end;
 }

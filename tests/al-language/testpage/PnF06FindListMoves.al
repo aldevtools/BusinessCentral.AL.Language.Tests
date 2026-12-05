@@ -2900,7 +2900,27 @@ codeunit 73874 "LT PnF Find List Moves"
         Initialize();
         Walker.SetDays(60, 30);
         List.OpenView();
-        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PPNP', WD_Answers(20) + '|10|', 'PNo:10[],PNo:10[],NYes:11[],PYes:10[],', '');
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PPNP', WD_Answers(20) + '|10|',
+            'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],', 'R9;');
+    end;
+
+    [Test]
+    procedure WD_DayList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'P', WD_Answers(20) + '|10|', 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;');
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    begin
+        Initialize();
+        WD_PartWalk(60, WD_Repeat('P', 20) + 'P', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;');
     end;
 
     [Test]
@@ -2912,7 +2932,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Initialize();
         Walker.SetDays(60, 30);
         List.OpenView();
-        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PF', WD_Answers(20) + '|10|', 'PNo:10[],FYes:1[' + WD_StepUpFromTopLog(10) + '],', '');
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PF', WD_Answers(20) + '|10|', 'PNo:10[' + WD_StepUpFromTopLog(10) + '],FYes:1[],', '');
     end;
 
     [Test]
@@ -2924,7 +2944,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Initialize();
         Walker.SetDays(60, 22);
         List.OpenView();
-        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|2|', 'PNo:2[],PNo:2[],', '');
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|2|', 'PNo:2[' + WD_StepUpFromTopLog(2) + '],PYes:1[],', '');
     end;
 
     [Test]
@@ -2936,7 +2956,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Initialize();
         Walker.SetDays(60, 21);
         List.OpenView();
-        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|1|', 'PNo:1[],PNo:1[],', '');
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],PNo:1[],', 'R1;');
     end;
 
     [Test]
@@ -2961,7 +2981,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Walker.SetDays(60, 30);
         List.OpenView();
         WD_MovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 39), 'PN', WD_Answers(58) + '|10|' + WD_ReadOnLog(49, 60),
-            'PNo:10[],NYes:11[],', '');
+            'PNo:10[R10;' + WD_StepUpFromTopLog(10) + '],NYes:11[],', 'R11;');
     end;
 
     [Test]
@@ -2973,7 +2993,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Initialize();
         Walker.SetDays(60, 30);
         List.OpenEdit();
-        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PN', WD_Answers(20) + '|10|', 'PNo:10[],NYes:11[],', '');
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PN', WD_Answers(20) + '|10|', 'PNo:10[' + WD_StepUpFromTopLog(10) + '],NYes:11[],', 'R11;');
     end;
 
     [Test]
@@ -3007,8 +3027,8 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Observe('close', Log.Take());
         Walker.SetDays(0, 0);
         Observer.Expect('moves', WD_Answers(20) + '|10|');
-        Observer.Expect('walk', 'No:10[],Yes:11[],');
-        Observer.Expect('close', '');
+        Observer.Expect('walk', 'No:10[' + WD_StepUpFromTopLog(10) + '],Yes:11[],');
+        Observer.Expect('close', 'R11;');
         Observer.Verify();
     end;
 
@@ -3016,7 +3036,8 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld()
     begin
         Initialize();
-        WD_PartWalk(60, WD_Repeat('P', 20) + 'PPNP', WD_Steps('PYes', 29, 10) + 'PNo:10[],PNo:10[],NYes:11[],PYes:10[],', '');
+        WD_PartWalk(60, WD_Repeat('P', 20) + 'PPNP',
+            WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],', 'R9;');
     end;
 
     [Test]
@@ -3028,8 +3049,8 @@ codeunit 73874 "LT PnF Find List Moves"
         Initialize();
         Observer.Observe('after', WD_RunDayHostModal());
         Observer.Observe('walk', WdPartSeen);
-        Observer.Expect('after', '');
-        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[],PNo:10[],NYes:11[],PYes:10[],');
+        Observer.Expect('after', 'R9;');
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],PYes:9[],NYes:10[],PYes:9[],');
         Observer.Verify();
     end;
 
