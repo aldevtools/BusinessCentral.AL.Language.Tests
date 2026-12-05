@@ -26,7 +26,7 @@
 //   cell 19     the host's OnAfterGetCurrRecord declared by a page extension (logged)
 //   cell 20     a part without Editable = false
 //   cells 21-23 a Document, a ListPlus and a Worksheet host with a SourceTable
-//   cell 24     the base host run by Page.Run and trapped
+//   cell 24     the base host run by Page.Run and trapped, without a record (24) and with one (24b)
 //   cell 25     a subscriber to the host's OnAfterGetCurrRecordEvent (logged)
 //   cell 26     a List host without a SourceTable
 //   cell 27     the part's OnAfterGetCurrRecord declared by a page extension (logged)
@@ -789,6 +789,28 @@ codeunit 62470 "NSU Own Update Tests"
         SeedRows();
         Host.Trap();
         Page.Run(Page::"NSU Row List");
+        Observer.Observe('log open', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 24b: the base host run by Page.Run with a record (the second row) and trapped.
+    [Test]
+    procedure TrappedRecordListHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Row.Get(2);
+        Host.Trap();
+        Page.Run(Page::"NSU Row List", Row);
         Observer.Observe('log open', Log.Take());
         Host.ShowMsg.Invoke();
         Observer.Observe('part', Host.MessagePart.MsgText.Value());
