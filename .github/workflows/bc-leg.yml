@@ -5,7 +5,7 @@ name: BC leg (shards of one test app on one BC version)
 # bc-test-from-source.yml, and then the job `test`, which merges the shards' JUnit into the one artifact the leg has
 # always had and reports the leg's result.
 #
-# CHECK NAMES. A caller job named "BC 29.0" gets the checks "BC 29.0 / shard 1 of 3 / test" (one per shard) and
+# CHECK NAMES. A caller job named "BC 29.0" gets the checks "BC 29.0 / shard 1 of 2 / test" or "BC 29.0 / shard company 1 of 2 / test" (one per shard) and
 # "BC 29.0 / test" (the job `test` below). The second is the name the master ruleset requires, so the required checks
 # and the names the CI batcher and corpus_bump.sh read did not change when the legs were split into shards.
 #

@@ -365,7 +365,8 @@ jobs:
           echo "::error::the cancel was accepted, but the run was not cancelled within 10 minutes"
           exit 1
 
-      # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in three or four containers.
+      # Shards (CONTRIBUTING.md, "Shards in CI"): the al-language legs run their codeunits in two shards plus two company
+      # shards, each a container of its own; the company shards hold the codeunits that copy, delete or lock a company (issue 1919).
       # The selection file is missing when select-tests.py failed: then a full run, as above.
       - id: shards
         name: Plan the shards of each leg
