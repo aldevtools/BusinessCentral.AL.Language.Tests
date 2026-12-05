@@ -10,7 +10,15 @@
 //   uses its own RecordRef and FieldRef variables.
 //   Readings per cell <x><value>_<call> (x: int for a typed Integer, var for a Variant; call: value for FR.Value(X), assign for
 //   FR.Value := X): ObserveError (<cell>|text, <cell>|code) and <cell>_after, the field as Format(FR.Value, 0, 9) after the write.
-//   Observe round: every test ends with Observer.Finish(), so the CI run reports the readings (OBSERVE messages); the assertions follow.
+//   Measured by this pull request's CI (run 47540417028: the observe round read every cell on 27.5, 28.5 and 29.0); the readings are
+//   asserted verbatim.
+//   Facts: every one of the 12 writes raises, on every version:
+//     BC 28.5 and 29.0: 'The format of the Date '<n>' does not match your device's date settings.\\Make sure that the day, month, and
+//       year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format
+//       'yyyy-mm-dd'.' (Evaluate:Conversion), n the value written (0, 1 or 31), typed or in a Variant, by Value(X) and Value := X.
+//     BC 27.5 (#else): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.' (Conversion).
+//   The field stays blank after the failed write on every version. These are the same readings as the TryFunction cells of codeunit
+//   73493.
 // BC versions: 27, 28, 29 by CI
 codeunit 73485 "LT FVR Date AsErr Tests"
 {
@@ -57,7 +65,31 @@ codeunit 73485 "LT FVR Date AsErr Tests"
         Observer.ObserveError('int31_value');
         Observer.Observe('int31_value_after', Format(FR31.Value, 0, 9));
 
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('int0_value|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('int0_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('int0_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('int0_value|code', 'Conversion');
+#endif
+        Observer.Expect('int0_value_after', '');
+#if BC28PLUS
+        Observer.Expect('int1_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('int1_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('int1_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('int1_value|code', 'Conversion');
+#endif
+        Observer.Expect('int1_value_after', '');
+#if BC28PLUS
+        Observer.Expect('int31_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('int31_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('int31_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('int31_value|code', 'Conversion');
+#endif
+        Observer.Expect('int31_value_after', '');
+        Observer.Verify();
     end;
 
     // FR.Value := X on the Date field, X a typed Integer of 0, 1 and 31.
@@ -100,7 +132,31 @@ codeunit 73485 "LT FVR Date AsErr Tests"
         Observer.ObserveError('int31_assign');
         Observer.Observe('int31_assign_after', Format(FR31.Value, 0, 9));
 
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('int0_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('int0_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('int0_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('int0_assign|code', 'Conversion');
+#endif
+        Observer.Expect('int0_assign_after', '');
+#if BC28PLUS
+        Observer.Expect('int1_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('int1_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('int1_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('int1_assign|code', 'Conversion');
+#endif
+        Observer.Expect('int1_assign_after', '');
+#if BC28PLUS
+        Observer.Expect('int31_assign|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('int31_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('int31_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('int31_assign|code', 'Conversion');
+#endif
+        Observer.Expect('int31_assign_after', '');
+        Observer.Verify();
     end;
 
     // FR.Value(X) on the Date field, X a Variant holding an Integer of 0, 1 and 31.
@@ -143,7 +199,31 @@ codeunit 73485 "LT FVR Date AsErr Tests"
         Observer.ObserveError('var31_value');
         Observer.Observe('var31_value_after', Format(FR31.Value, 0, 9));
 
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('var0_value|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('var0_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('var0_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('var0_value|code', 'Conversion');
+#endif
+        Observer.Expect('var0_value_after', '');
+#if BC28PLUS
+        Observer.Expect('var1_value|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('var1_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('var1_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('var1_value|code', 'Conversion');
+#endif
+        Observer.Expect('var1_value_after', '');
+#if BC28PLUS
+        Observer.Expect('var31_value|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('var31_value|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('var31_value|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('var31_value|code', 'Conversion');
+#endif
+        Observer.Expect('var31_value_after', '');
+        Observer.Verify();
     end;
 
     // FR.Value := X on the Date field, X a Variant holding an Integer of 0, 1 and 31.
@@ -186,6 +266,30 @@ codeunit 73485 "LT FVR Date AsErr Tests"
         Observer.ObserveError('var31_assign');
         Observer.Observe('var31_assign_after', Format(FR31.Value, 0, 9));
 
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('var0_assign|text', 'The format of the Date ''0'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('var0_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('var0_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('var0_assign|code', 'Conversion');
+#endif
+        Observer.Expect('var0_assign_after', '');
+#if BC28PLUS
+        Observer.Expect('var1_assign|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('var1_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('var1_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('var1_assign|code', 'Conversion');
+#endif
+        Observer.Expect('var1_assign_after', '');
+#if BC28PLUS
+        Observer.Expect('var31_assign|text', 'The format of the Date ''31'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('var31_assign|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 47540417028 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('var31_assign|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('var31_assign|code', 'Conversion');
+#endif
+        Observer.Expect('var31_assign_after', '');
+        Observer.Verify();
     end;
 }
