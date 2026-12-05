@@ -34,7 +34,7 @@
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
 //   OnAfterGetRecord never runs (15b). The invoke of an action stores the host row a SetValue made dirty, whatever the part's
-//   Update says (cell 8). After an error in the action the part keeps the text and the host row reads blank (cell 9). A hidden
+//   Update says (cell 8). After an error in the action the part keeps the text (cell 9). A hidden
 //   part's action call runs, but reading its control fails with TestPartNotFound (cell 13). A Card host with triggers runs
 //   OnAfterGetRecord before the action and OnAfterGetRecord twice, OnAfterGetCurrRecord and the linked part's OnAfterGetRecord
 //   after it (cell 11); a host move does not reset the sourceless part's text (cells 7a, 11).
@@ -343,8 +343,9 @@ codeunit 62470 "NSU Own Update Tests"
     end;
 
     // Cell 9: the action errors after the part's Update; the page is not closed explicitly (it closes at the end of the test).
+    // The host row after the rolled-back error is not stable on BC 29.0 (blank in one run, 1 in the next), so it is ignored.
     [Test]
-    procedure ListHost_ActionPartUpdateThenError_PartKeepsTextHostRowBlank()
+    procedure ListHost_ActionPartUpdateThenError_PartKeepsText()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "NSU Row List";
@@ -361,7 +362,7 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Expect('invoke|text', 'NSU stopped after the part update');
         Observer.Expect('invoke|code', 'TestWrapped:Dialog');
         Observer.Expect('part', 'Hello from R1');
-        Observer.Expect('host row', '');
+        Observer.Ignore('host row');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
