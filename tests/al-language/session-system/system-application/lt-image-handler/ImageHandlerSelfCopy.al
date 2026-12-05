@@ -91,6 +91,7 @@ codeunit 72997 "LT IH Self Copy"
         Other: Codeunit "Temp Blob";
         OtherOut: OutStream;
         Json: JsonObject;
+        Xml: XmlDocument;
     begin
         Name := KindName(Kind);
         TempRow.Code := 'SELF' + Format(Kind);
@@ -171,6 +172,23 @@ codeunit 72997 "LT IH Self Copy"
                     Json.Add('a', 1);
                     Json.WriteTo(OutStr);
                     CopyStream(OutStr, InStr);
+                end;
+            16:
+                begin
+                    CopyStream(OutStr, InStr);
+                    CopyStream(OutStr, InStr);
+                end;
+            17:
+                begin
+                    XmlDocument.ReadFrom('<a/>', Xml);
+                    Xml.WriteTo(OutStr);
+                    CopyStream(OutStr, InStr);
+                end;
+            18:
+                begin
+                    OutStr.WriteText('X');
+                    asserterror CopyStream(OutStr, InStr, 40);
+                    Observer.Observe(Name + ' error', GetLastErrorText());
                 end;
         end;
         Observer.Observe(Name + ' length', Format(Len(Kind, TempBlob, TempRow, DbRow)));
@@ -377,5 +395,32 @@ codeunit 72997 "LT IH Self Copy"
     begin
         RunAll(Observer, 15, false);
         ExpectAll(Observer, '', '', '66', 'eyJhIjoxfQoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+mseyJhIjoxfQoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+ms');
+    end;
+
+    [Test]
+    procedure OutCreated_CopyTwice()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 16, false);
+        ExpectAll(Observer, '', '', 'TBD', 'TBD');
+    end;
+
+    [Test]
+    procedure OutXmlWriteTo_ThenCopy()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 17, false);
+        ExpectAll(Observer, '', '', 'TBD', 'TBD');
+    end;
+
+    [Test]
+    procedure OutWritten_CopyCount40_MoreThanHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 18, false);
+        ExpectAll(Observer, 'error', 'TBD', 'TBD', 'TBD');
     end;
 }
