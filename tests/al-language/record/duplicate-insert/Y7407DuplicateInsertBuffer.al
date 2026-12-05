@@ -17,7 +17,7 @@
 //   AutoIncrement table as controls. Facts in plain words: an AutoRollback test that ends with the error still deferred passes, and the
 //   next test finds no row; a read raises the deferred error under every model that can write; a Commit under AutoRollback raises
 //   "Tests cannot call the Commit function ..." with code TestExplicitCommitNotAllowed and not the duplicate error, the same text and code
-//   with nothing written, after a plain Insert, from a callee, from a [CommitBehavior(CommitBehavior::Error)] callee and with the error of a
+//   with nothing written, after a plain Insert, from a callee, from a [CommitBehavior(CommitBehavior::Error)] callee, with the error of a
 //   year-1700 Date (outside the SQL datetime range) still deferred, in a TryFunction and in Codeunit.Run (both return false); an ignored Commit returns and the next read raises the
 //   duplicate error; under None the first Insert already fails with "A transaction must be started ...". The default and AutoCommit
 //   tests that END with the error still deferred fail, so they live in the isolation probe app (tests/al-language-isolation-probe,
@@ -620,6 +620,13 @@ codeunit 99671 "LT DB Duplicate Buffer"
             CommitUnderErrorBehavior();
             Observer.Observe('Commit returned', 'yes');
         end;
+        Observer.ObserveError('Commit');
+        Observer.Observe('rows after', Format(Row.Count()));
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Expect('rows after', '0');
+        Observer.Verify();
+    end;
 
     // A date the SQL column cannot hold, its error still deferred, then Commit.
     [Test]
@@ -639,6 +646,12 @@ codeunit 99671 "LT DB Duplicate Buffer"
             Commit();
             Observer.Observe('Commit returned', 'yes');
         end;
+        Observer.ObserveError('Commit');
+        Observer.Expect('statement after the Insert reached', 'yes');
+        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
+        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
+        Observer.Verify();
+    end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -648,7 +661,7 @@ codeunit 99671 "LT DB Duplicate Buffer"
     begin
         Observer.Observe('TryFunction result', Format(TryCommit()));
         Observer.ObserveError('Commit');
-        Observer.Expect('TryFunction result', 'false');
+        Observer.Expect('TryFunction result', 'No');
         Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
         Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
         Observer.Verify();
@@ -662,22 +675,9 @@ codeunit 99671 "LT DB Duplicate Buffer"
     begin
         Observer.Observe('Codeunit.Run result', Format(Codeunit.Run(Codeunit::"LT DB Committer")));
         Observer.ObserveError('Commit');
-        Observer.Expect('Codeunit.Run result', 'false');
+        Observer.Expect('Codeunit.Run result', 'No');
         Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
         Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
-        Observer.Verify();
-    end;
-        Observer.ObserveError('Commit');
-        Observer.Expect('statement after the Insert reached', 'yes');
-        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
-        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
-        Observer.Verify();
-    end;
-        Observer.ObserveError('Commit');
-        Observer.Observe('rows after', Format(Row.Count()));
-        Observer.Expect('Commit|text', 'Tests cannot call the Commit function if TransactionModel property is set to AutoRollback.');
-        Observer.Expect('Commit|code', 'TestExplicitCommitNotAllowed');
-        Observer.Expect('rows after', '0');
         Observer.Verify();
     end;
 
