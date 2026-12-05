@@ -403,7 +403,7 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 16, false);
-        ExpectAll(Observer, '', '', 'TBD', 'TBD');
+        ExpectAll(Observer, '', '', '66', Doubled);
     end;
 
     [Test]
@@ -412,7 +412,7 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 17, false);
-        ExpectAll(Observer, '', '', 'TBD', 'TBD');
+        ExpectAll(Observer, '', '', '96', '77u/PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjxhIC8+77u/PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjxhIC8+');
     end;
 
     [Test]
@@ -421,6 +421,6 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 18, false);
-        ExpectAll(Observer, 'error', 'TBD', 'TBD', 'TBD');
+        ExpectAll(Observer, 'error', 'An invalid length 40 was specified in stream function. 32 was expected.', '65', 'WFBORw0KGgoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+msUE5HDQoaCgAAAA1JSERSAAAABgAAAAMIAgAAAD9j6aw=');
     end;
 }
