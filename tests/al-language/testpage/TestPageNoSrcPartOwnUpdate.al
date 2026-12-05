@@ -530,4 +530,63 @@ codeunit 62470 "NSU Own Update Tests"
         Host.Close();
         Observer.Finish();
     end;
+
+    // Cell 18: the base shape with UpdatePropagation = Both on the part control.
+    [Test]
+    procedure PropagateBothListHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Propagate List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 19: the base shape whose host gets OnAfterGetCurrRecord from a page extension.
+    [Test]
+    procedure ExtAGCRListHost_ActionPartUpdateFalse_TriggerLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Ext Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Observer.Observe('log open', Log.Take());
+        Host.First();
+        Observer.Observe('log first', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('log read', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 20: the base shape with a part that is not Editable = false.
+    [Test]
+    procedure EditablePartListHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Editable Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
 }

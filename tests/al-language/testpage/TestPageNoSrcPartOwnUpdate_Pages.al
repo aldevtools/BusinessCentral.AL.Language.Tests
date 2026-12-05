@@ -798,6 +798,175 @@ page 62467 "NSU NoSrc Card"
         HostNote: Text;
 }
 
+// local object: the base host's shape with UpdatePropagation = Both on the part control (cell 18).
+page 62471 "NSU Propagate List"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Msg Part")
+            {
+                ApplicationArea = All;
+                UpdatePropagation = Both;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+        }
+    }
+}
+
+// local object: the base host's shape whose page extension (62473) adds a logged OnAfterGetCurrRecord (cell 19).
+page 62472 "NSU Ext Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "NSU Log";
+}
+
+// local object: the page extension of cell 19, a host trigger declared outside the host page.
+pageextension 62473 "NSU Ext Host AGCR" extends "NSU Ext Host"
+{
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "NSU Log";
+    begin
+        Log.Add('ExtAGCR');
+    end;
+}
+
+// local object: the plain part without Editable = false (cell 20).
+page 62474 "NSU Editable Part"
+{
+    PageType = CardPart;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText)
+            {
+                ApplicationArea = All;
+                Caption = 'Message Text';
+            }
+        }
+    }
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        CurrPage.Update(false);
+    end;
+
+    var
+        MessageText: Text;
+}
+
+// local object: the base host's shape with the editable part (cell 20).
+page 62475 "NSU Editable Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Editable Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+        }
+    }
+}
+
 // local object: the trigger log of codeunit 62470 (SingleInstance; no other test codeunit uses it).
 codeunit 62468 "NSU Log"
 {
