@@ -622,6 +622,78 @@ page 62534 "TP FSP Wks ReadOnly Host"
         Log: Codeunit "TP FSP Log";
 }
 
+// local object: a host without a PageType (BC opens it as a Card page), laid out and logged as the Card host.
+page 62535 "TP FSP NoType Host"
+{
+    SourceTable = "ALT Parent";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(ParentNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                }
+                field(ParentCode; Rec."Code")
+                {
+                    ApplicationArea = All;
+                }
+            }
+            part(Linked; "TP FSP Linked Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Parent Entry No." = field("Entry No.");
+            }
+            part(Free; "TP FSP Free Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "TP FSP Info Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Upd)
+            {
+                ApplicationArea = All;
+                Caption = 'Update';
+
+                trigger OnAction()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('H.AGR' + Format(Rec."Entry No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('H.AGCR' + Format(Rec."Entry No."));
+    end;
+
+    var
+        Log: Codeunit "TP FSP Log";
+}
+
 // local object: the trigger log the pages above write and test codeunit 62522 alone reads and resets.
 codeunit 62520 "TP FSP Log"
 {
