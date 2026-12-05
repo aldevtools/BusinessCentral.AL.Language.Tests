@@ -6,9 +6,9 @@
 // TestPage First, Last, Next, Previous, GoToKey, Filter.SetFilter or action shows which host and part triggers BC runs (from an
 // al-runner issue, #10369). The parts: a FactBox without a SourceTable (62510, with a subscriber to its
 // OnAfterGetCurrRecordEvent in codeunit 62521), a ListPart on ALT Child linked to the host row by SubPageLink (62511) and a
-// ListPart on ALT Universal without a link (62512). Hosts 62513..62517 carry all three parts; hosts 62518 and 62519 carry one
-// part each. The log codeunit (62520) is used by test codeunit 62522 only; every page that declares it sits above the first
-// codeunit of this file.
+// ListPart on ALT Universal without a link (62512). Hosts 62513..62517 carry all three parts, and so do 62533 and 62534, the
+// Worksheet host with InsertAllowed = false and with Editable = false; hosts 62518 and 62519 carry one part each. The log
+// codeunit (62520) is used by test codeunit 62522 only; every page that declares it sits above the first codeunit of this file.
 
 // local object: a part without a SourceTable whose triggers are logged is the shape under test.
 page 62510 "TP FSP Info Part"
@@ -508,6 +508,120 @@ page 62519 "TP FSP Card Linked Host"
         Log: Codeunit "TP FSP Log";
 }
 
+// local object: the Worksheet host of 62517 with InsertAllowed = false.
+page 62533 "TP FSP Wks NoInsert Host"
+{
+    PageType = Worksheet;
+    InsertAllowed = false;
+    SourceTable = "ALT Parent";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(ParentNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                }
+                field(ParentCode; Rec."Code")
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "TP FSP Info Part")
+            {
+                ApplicationArea = All;
+            }
+            part(Linked; "TP FSP Linked Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Parent Entry No." = field("Entry No.");
+            }
+            part(Free; "TP FSP Free Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('H.AGR' + Format(Rec."Entry No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('H.AGCR' + Format(Rec."Entry No."));
+    end;
+
+    var
+        Log: Codeunit "TP FSP Log";
+}
+
+// local object: the Worksheet host of 62517 with Editable = false.
+page 62534 "TP FSP Wks ReadOnly Host"
+{
+    PageType = Worksheet;
+    Editable = false;
+    SourceTable = "ALT Parent";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(ParentNo; Rec."Entry No.")
+                {
+                    ApplicationArea = All;
+                }
+                field(ParentCode; Rec."Code")
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "TP FSP Info Part")
+            {
+                ApplicationArea = All;
+            }
+            part(Linked; "TP FSP Linked Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Parent Entry No." = field("Entry No.");
+            }
+            part(Free; "TP FSP Free Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('H.AGR' + Format(Rec."Entry No."));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('H.AGCR' + Format(Rec."Entry No."));
+    end;
+
+    var
+        Log: Codeunit "TP FSP Log";
+}
+
 // local object: the trigger log the pages above write and test codeunit 62522 alone reads and resets.
 codeunit 62520 "TP FSP Log"
 {
@@ -547,6 +661,7 @@ codeunit 62521 "TP FSP Info Sub"
         Log.Add('S.Sub');
     end;
 }
+
 
 // local object: a ListPart on ALT Child the hosts show with a SubPageView and no SubPageLink; its triggers log V. and the row they ran on.
 page 62523 "TP FSP View Part"
