@@ -7,7 +7,9 @@
 // bytes as Base64. Shapes: the InStream created before or after the OutStream, an Image Handler Management call on the InStream (it
 // constructs the ImageHandler server class) after or before the CreateOutStream, ScaleDown within its limit as the copy, 2 characters
 // read from the InStream before the CreateOutStream, one or two writes to the OutStream before the copy, and the byte-count form (3 bytes
-// from the start, after a write and after a read, and more bytes than the Blob holds).
+// from the start, after a write and after a read, and more bytes than the Blob holds: the copy writes what the Blob holds, then errors).
+// After the CreateOutStream: 2 characters read from the InStream, its EOS, a copy of it into another Temp Blob, then the copy; an
+// InStream created after a write to the OutStream; a JSON WriteTo into the OutStream before the copy.
 
 using System.Utilities;
 using System.Text;
@@ -329,7 +331,7 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 10, false);
-        ExpectAll(Observer, 'error', '?', '?', '?');
+        ExpectAll(Observer, 'error', 'An invalid length 40 was specified in stream function. 33 was expected.', '66', Doubled);
     end;
 
     [Test]
@@ -338,7 +340,7 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 11, false);
-        ExpectAll(Observer, 'part', '?', '?', '?');
+        ExpectAll(Observer, 'part', 'ëP', '66', Doubled);
     end;
 
     [Test]
@@ -347,7 +349,7 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 12, false);
-        ExpectAll(Observer, 'eos', '?', '?', '?');
+        ExpectAll(Observer, 'eos', 'No', '66', Doubled);
     end;
 
     [Test]
@@ -356,7 +358,7 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 13, false);
-        ExpectAll(Observer, 'other', '?', '?', '?');
+        ExpectAll(Observer, 'other', '33', '66', Doubled);
     end;
 
     [Test]
@@ -365,7 +367,7 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 14, false);
-        ExpectAll(Observer, '', '', '?', '?');
+        ExpectAll(Observer, '', '', '65', 'WFBORw0KGgoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+msUE5HDQoaCgAAAA1JSERSAAAABgAAAAMIAgAAAD9j6aw=');
     end;
 
     [Test]
@@ -374,6 +376,6 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 15, false);
-        ExpectAll(Observer, '', '', '?', '?');
+        ExpectAll(Observer, '', '', '66', 'eyJhIjoxfQoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+mseyJhIjoxfQoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+ms');
     end;
 }
