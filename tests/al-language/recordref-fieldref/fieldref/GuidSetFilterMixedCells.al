@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); table "GSL Row" (94000) and codeunit "GSL Helper" (94001) of GuidSetFilterTextCells.al;
 //   own helper codeunit 94004, test codeunits 94005 (Record) and 94006 (FieldRef)
 // local object: the two rows of "GSL Helper".Seed (Id 1 holds the null Guid, Id 2 holds {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}).
-// Probe (al-runner issue 6924, review of the runner change for GuidSetFilterTextCells.al): observation form, the values are read from the corpus CI matrix.
+// Probe (al-runner issue 6924, review of the runner change for GuidSetFilterTextCells.al): measured on BC 27.5, 28.5 and 29.0 (same on all).
 // Area 1 (mixed sources in one call): Record.SetFilter(G, '%1|%2', X1, X2) and FieldRef.SetFilter('%1|%2', X1, X2) on a Guid field, where X1 and X2
 //   come from different sources: a Guid variable, a Text variable, a Code[50] variable, a Text literal holding a Guid with braces, and the
 //   Text literal 'XY'. X1 holds the null Guid and X2 holds {1F2E3D4C-...} where the source has a Guid value. Every ordered pair of sources, except
@@ -11,6 +11,12 @@
 // Area 2 (blanks): '%1' and '<>%1' with {1F2E3D4C-...} padded with two blanks at both ends, one blank at the start only, one at the end only, two at the
 //   start only, two at the end only. Sources: Text variable, Code[50] variable, text literal.
 // Area 3 (no hyphens): '%1' and '<>%1' with the 32 hex digits of the Guid without hyphens and braces, and with 32 hex letters A to F only. Sources as in area 2.
+// Facts (measured; the same for Record.SetFilter and FieldRef.SetFilter): in '%1|%2' every pair of sources that holds valid Guid text or a Guid is
+//   accepted, with a Guid variable, Text variable, Code[50] variable or text literal in either position; GetFilter shows {null Guid}|{Guid} and both rows
+//   are counted. As soon as one value is the Text 'XY', whatever the other source and position, the call raises InvalidGuidFormat. Blanks: any number
+//   of blanks, at either end or both, are dropped; the filter selects the same row as the unpadded Guid. 32 hex digits without hyphens or braces
+//   are read as a Guid (digits or letters A to F only): '%1' selects the matching row, '<>%1' the other rows, GetFilter shows the Guid with hyphens
+//   and braces in upper case.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 94004 "GSL Mixed Helper"
@@ -1043,7 +1049,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_GuidVar_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1055,7 +1062,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_GuidVar_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1067,7 +1075,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_GuidVar_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1079,7 +1088,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_GuidVar_TextLit());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1091,7 +1101,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_GuidVar_XyLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1103,7 +1114,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextVar_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1115,7 +1127,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextVar_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1127,7 +1140,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextVar_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1139,7 +1153,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextVar_TextLit());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1151,7 +1166,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextVar_XyLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1163,7 +1179,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_CodeVar_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1175,7 +1192,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_CodeVar_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1187,7 +1205,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_CodeVar_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1199,7 +1218,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_CodeVar_TextLit());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1211,7 +1231,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_CodeVar_XyLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1223,7 +1244,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextLit_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1235,7 +1257,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextLit_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1247,7 +1270,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextLit_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1259,7 +1283,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_TextLit_XyLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1271,7 +1296,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_XyLit_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1283,7 +1309,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_XyLit_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1295,7 +1322,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_XyLit_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1307,7 +1335,8 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_XyLit_TextLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1320,7 +1349,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1333,7 +1364,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1346,7 +1379,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1359,7 +1394,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1372,7 +1409,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1385,7 +1424,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1398,7 +1439,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', 'ABCDEFABCDEFABCDEFABCDEFABCDEFAB'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', 'ABCDEFABCDEFABCDEFABCDEFABCDEFAB'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=0');
+        Probe.Expect('ne', 'ok: <>{ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1411,7 +1454,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
         Probe.Observe('ne', Helper.RecCode('<>%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1424,7 +1469,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.RecCode('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1437,7 +1484,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.RecCode('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1450,7 +1499,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.RecCode('<>%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1463,7 +1514,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
         Probe.Observe('ne', Helper.RecCode('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1476,7 +1529,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
         Probe.Observe('ne', Helper.RecCode('<>%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1489,7 +1544,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', 'ABCDEFABCDEFABCDEFABCDEFABCDEFAB'));
         Probe.Observe('ne', Helper.RecCode('<>%1', 'ABCDEFABCDEFABCDEFABCDEFABCDEFAB'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=0');
+        Probe.Expect('ne', 'ok: <>{ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1502,7 +1559,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.RecLit(1));
         Probe.Observe('ne', Mixed.RecLit(2));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1515,7 +1574,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.RecLit(3));
         Probe.Observe('ne', Mixed.RecLit(4));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1528,7 +1589,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.RecLit(5));
         Probe.Observe('ne', Mixed.RecLit(6));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1541,7 +1604,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.RecLit(7));
         Probe.Observe('ne', Mixed.RecLit(8));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1554,7 +1619,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.RecLit(9));
         Probe.Observe('ne', Mixed.RecLit(10));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1567,7 +1634,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.RecLit(11));
         Probe.Observe('ne', Mixed.RecLit(12));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1580,7 +1649,9 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.RecLit(13));
         Probe.Observe('ne', Mixed.RecLit(14));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=0');
+        Probe.Expect('ne', 'ok: <>{ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=2');
+        Probe.Verify();
     end;
 }
 
@@ -1597,7 +1668,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_GuidVar_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1609,7 +1681,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_GuidVar_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1621,7 +1694,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_GuidVar_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1633,7 +1707,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_GuidVar_TextLit());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1645,7 +1720,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_GuidVar_XyLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1657,7 +1733,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextVar_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1669,7 +1746,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextVar_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1681,7 +1759,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextVar_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1693,7 +1772,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextVar_TextLit());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1705,7 +1785,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextVar_XyLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1717,7 +1798,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_CodeVar_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1729,7 +1811,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_CodeVar_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1741,7 +1824,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_CodeVar_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1753,7 +1837,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_CodeVar_TextLit());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1765,7 +1850,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_CodeVar_XyLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1777,7 +1863,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextLit_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1789,7 +1876,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextLit_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1801,7 +1889,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextLit_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1813,7 +1902,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_TextLit_XyLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1825,7 +1915,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_XyLit_GuidVar());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1837,7 +1928,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_XyLit_TextVar());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1849,7 +1941,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_XyLit_CodeVar());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1861,7 +1954,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_XyLit_TextLit());
-        Probe.Finish();
+        Probe.Expect('or', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1874,7 +1968,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1887,7 +1983,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1900,7 +1998,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1913,7 +2013,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1926,7 +2028,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1939,7 +2043,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1952,7 +2058,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', 'ABCDEFABCDEFABCDEFABCDEFABCDEFAB'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', 'ABCDEFABCDEFABCDEFABCDEFABCDEFAB'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=0');
+        Probe.Expect('ne', 'ok: <>{ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1965,7 +2073,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
         Probe.Observe('ne', Helper.FrCode('<>%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1978,7 +2088,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.FrCode('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -1991,7 +2103,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.FrCode('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2004,7 +2118,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.FrCode('<>%1', '  {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2017,7 +2133,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
         Probe.Observe('ne', Helper.FrCode('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}  '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2030,7 +2148,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
         Probe.Observe('ne', Helper.FrCode('<>%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2043,7 +2163,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', 'ABCDEFABCDEFABCDEFABCDEFABCDEFAB'));
         Probe.Observe('ne', Helper.FrCode('<>%1', 'ABCDEFABCDEFABCDEFABCDEFABCDEFAB'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=0');
+        Probe.Expect('ne', 'ok: <>{ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2056,7 +2178,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.FrLit(1));
         Probe.Observe('ne', Mixed.FrLit(2));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2069,7 +2193,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.FrLit(3));
         Probe.Observe('ne', Mixed.FrLit(4));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2082,7 +2208,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.FrLit(5));
         Probe.Observe('ne', Mixed.FrLit(6));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2095,7 +2223,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.FrLit(7));
         Probe.Observe('ne', Mixed.FrLit(8));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2108,7 +2238,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.FrLit(9));
         Probe.Observe('ne', Mixed.FrLit(10));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2121,7 +2253,9 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.FrLit(11));
         Probe.Observe('ne', Mixed.FrLit(12));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -2134,6 +2268,8 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.FrLit(13));
         Probe.Observe('ne', Mixed.FrLit(14));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=0');
+        Probe.Expect('ne', 'ok: <>{ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB} n=2');
+        Probe.Verify();
     end;
 }
