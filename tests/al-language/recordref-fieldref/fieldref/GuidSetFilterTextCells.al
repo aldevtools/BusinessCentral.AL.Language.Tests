@@ -12,6 +12,10 @@
 // Existing pins: corpus pull request 1977 (open at the time of writing) measures the Text and Code[50] variable cells with braces, the no-braces
 //   Text cells, and the letters and the empty text. This file repeats them so that the literal, no-braces Code, blank and lower-case cells sit
 //   next to their variable twins.
+// Facts (measured; the same for Record.SetFilter and FieldRef.SetFilter, for a Text variable, a Code[50] variable and a text literal): the
+//   null Guid, a Guid with braces, without braces, in lower case, and with a blank at each end are all taken as the Guid: GetFilter shows the
+//   Guid in upper case with braces and no blank, '<>%1' shows it as <>{Guid}, and the filter selects the same rows. The letters XY and the empty text
+//   raise InvalidGuidFormat in '%1' and in '<>%1' alike. '%1|%2' with the null Guid and the Guid gives {null}|{Guid} and both rows.
 // BC versions: 27, 28, 29 by CI
 
 table 94000 "GSL Row"
@@ -303,7 +307,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '{00000000-0000-0000-0000-000000000000}'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -315,7 +321,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -327,7 +335,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -339,7 +349,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -351,7 +363,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.RecTxt('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -363,7 +377,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', 'XY'));
         Probe.Observe('ne', Helper.RecTxt('<>%1', 'XY'));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -375,7 +391,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', ''));
         Probe.Observe('ne', Helper.RecTxt('<>%1', ''));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -387,7 +405,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '{00000000-0000-0000-0000-000000000000}'));
         Probe.Observe('ne', Helper.RecCode('<>%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -399,7 +419,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.RecCode('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -411,7 +433,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
         Probe.Observe('ne', Helper.RecCode('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -423,7 +447,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
         Probe.Observe('ne', Helper.RecCode('<>%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -435,7 +461,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.RecCode('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -447,7 +475,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', 'XY'));
         Probe.Observe('ne', Helper.RecCode('<>%1', 'XY'));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -459,7 +489,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecCode('%1', ''));
         Probe.Observe('ne', Helper.RecCode('<>%1', ''));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -471,7 +503,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecLit(1));
         Probe.Observe('ne', Helper.RecLit(2));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -483,7 +517,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecLit(3));
         Probe.Observe('ne', Helper.RecLit(4));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -495,7 +531,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecLit(5));
         Probe.Observe('ne', Helper.RecLit(6));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -507,7 +545,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecLit(7));
         Probe.Observe('ne', Helper.RecLit(8));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -519,7 +559,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecLit(9));
         Probe.Observe('ne', Helper.RecLit(10));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -531,7 +573,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecLit(11));
         Probe.Observe('ne', Helper.RecLit(12));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -543,7 +587,9 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecLit(13));
         Probe.Observe('ne', Helper.RecLit(14));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -554,7 +600,8 @@ codeunit 94002 "GSL Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Helper.RecTwoTxt('{00000000-0000-0000-0000-000000000000}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -565,7 +612,8 @@ codeunit 94002 "GSL Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Helper.RecTwoCode('{00000000-0000-0000-0000-000000000000}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -576,7 +624,8 @@ codeunit 94002 "GSL Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Helper.RecLit(15));
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 }
 
@@ -592,7 +641,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '{00000000-0000-0000-0000-000000000000}'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -604,7 +655,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -616,7 +669,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -628,7 +683,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -640,7 +697,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.FrTxt('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -652,7 +711,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', 'XY'));
         Probe.Observe('ne', Helper.FrTxt('<>%1', 'XY'));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -664,7 +725,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrTxt('%1', ''));
         Probe.Observe('ne', Helper.FrTxt('<>%1', ''));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -676,7 +739,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '{00000000-0000-0000-0000-000000000000}'));
         Probe.Observe('ne', Helper.FrCode('<>%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -688,7 +753,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
         Probe.Observe('ne', Helper.FrCode('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -700,7 +767,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
         Probe.Observe('ne', Helper.FrCode('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -712,7 +781,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
         Probe.Observe('ne', Helper.FrCode('<>%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -724,7 +795,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.FrCode('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -736,7 +809,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', 'XY'));
         Probe.Observe('ne', Helper.FrCode('<>%1', 'XY'));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -748,7 +823,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrCode('%1', ''));
         Probe.Observe('ne', Helper.FrCode('<>%1', ''));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -760,7 +837,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrLit(1));
         Probe.Observe('ne', Helper.FrLit(2));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -772,7 +851,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrLit(3));
         Probe.Observe('ne', Helper.FrLit(4));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -784,7 +865,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrLit(5));
         Probe.Observe('ne', Helper.FrLit(6));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -796,7 +879,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrLit(7));
         Probe.Observe('ne', Helper.FrLit(8));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -808,7 +893,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrLit(9));
         Probe.Observe('ne', Helper.FrLit(10));
-        Probe.Finish();
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
     end;
 
     [Test]
@@ -820,7 +907,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrLit(11));
         Probe.Observe('ne', Helper.FrLit(12));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -832,7 +921,9 @@ codeunit 94003 "GSL FieldRef Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.FrLit(13));
         Probe.Observe('ne', Helper.FrLit(14));
-        Probe.Finish();
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
     end;
 
     [Test]
@@ -843,7 +934,8 @@ codeunit 94003 "GSL FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Helper.FrTwoTxt('{00000000-0000-0000-0000-000000000000}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -854,7 +946,8 @@ codeunit 94003 "GSL FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Helper.FrTwoCode('{00000000-0000-0000-0000-000000000000}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 
     [Test]
@@ -865,6 +958,7 @@ codeunit 94003 "GSL FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Helper.FrLit(15));
-        Probe.Finish();
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
     end;
 }
