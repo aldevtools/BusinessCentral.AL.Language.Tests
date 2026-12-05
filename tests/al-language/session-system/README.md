@@ -11,7 +11,7 @@ Session, Company, User, NavApp, IsolatedStorage, TaskScheduler, StartSession and
 - `session/`: Session, User and system functions (11 AL files).
 - `system-application/`: System Application codeunits used from tests (2 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

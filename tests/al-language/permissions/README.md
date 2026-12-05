@@ -11,7 +11,7 @@ Permission sets, entitlements, access control, inherent permissions and TestPerm
 - `testpermissions/`: TestPermissions and the runner permission sets (13 AL files).
 - `wildcard-scope/`: wildcard object scope in permission sets (3 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

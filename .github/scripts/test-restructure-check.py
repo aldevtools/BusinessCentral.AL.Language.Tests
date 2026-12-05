@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for restructure-check.py, the restructure check (CONTRIBUTING.md, standing rule 7): which codeunits a diff
+"""Self-test for restructure-check.py, the restructure check (CONTRIBUTING.md, standing rule 11): which codeunits a diff
 touches, the key-by-key comparison with master's newest full run (rename map, moves to another leg, changed outcomes,
 another BC build), the command with fake downloads, and the job in ci.yml."""
 import importlib.util
@@ -87,6 +87,7 @@ BASE_FILES = {
     'tests/al-language/a/ValueOnly.al': cu(50005, 'A Value Only', ['Same']),
     'tests/al-language/a/Helper.al': cu(50006, 'A Helper', [], subtype='Normal'),
     'tests/al-language/a/Untouched.al': cu(50007, 'A Untouched', ['Stay']),
+    'tests/al-language/a/NameChange.al': cu(50010, 'A Name Old', ['N']),
     'tests/must-not-compile/Case.al': cu(50008, 'Mnc', ['M']),
 }
 HEAD_FILES = {
@@ -98,6 +99,7 @@ HEAD_FILES = {
     'tests/al-language/a/ValueOnly.al': cu(50005, 'A Value Only', ['Same']).replace('true', 'false'),
     'tests/al-language/a/Helper.al': None,
     'tests/al-language/a/Added.al': cu(50009, 'A Added', ['Fresh']),
+    'tests/al-language/a/NameChange.al': cu(50010, 'A Name New', ['N']),
     'tests/must-not-compile/Case.al': None,
 }
 
@@ -119,18 +121,24 @@ def test_touched():
         base, head = repo(d, BASE_FILES, HEAD_FILES)
         ids, why = rc.touched(base, head, d)
         check('touched: a moved, a renamed-test, a renumbered and a deleted test file; not a value change, a non-test '
-              'codeunit, an added file or a must-not-compile case', ids == [50001, 50002, 50003, 50004], ids)
+              'codeunit, an added file or a must-not-compile case', ids == [50001, 50002, 50003, 50004, 50010], ids)
         gone = {p: g for _, p, g in why}
         check('touched: a renamed test is gone alone, the kept test of the file is not',
               gone.get('tests/al-language/a/Renamed.al') == ['50002/Old'], gone)
         check('touched: every key of a moved file counts (a move to another app changes the leg)',
               gone.get('tests/al-language/a/Moved.al') == ['50001/One', '50001/Two'], gone)
+        check('touched: a renamed test codeunit counts with every key',
+              gone.get('tests/al-language/a/NameChange.al') == ['50010/N'], gone)
+        check('touched: a content edit that keeps every key and name (a probe fix round) touches nothing',
+              'tests/al-language/a/ValueOnly.al' not in gone, gone)
         check('touched: a renumbered codeunit is gone under its base id',
               gone.get('tests/al-language/a/Renumbered.al') == ['50003/X'], gone)
     with tempfile.TemporaryDirectory() as d:
         base, head = repo(d, BASE_FILES, {'tests/al-language/a/Untouched.al': cu(50007, 'A Untouched', ['Stay', 'Next']),
+                                          'tests/al-language/a/ValueOnly.al':
+                                              cu(50005, 'A VALUE ONLY', ['Same']).replace('true', 'false'),
                                           'README.md': 'x\n'})
-        check('touched: a pull request that only adds a test touches nothing', rc.touched(base, head, d) == ([], []),
+        check('touched: adding a test, a content edit and a codeunit name in other case touch nothing', rc.touched(base, head, d) == ([], []),
               rc.touched(base, head, d))
 
 
@@ -184,7 +192,8 @@ def test_command():
         head_files = dict(HEAD_FILES, **{'tests/rename-map.tsv': 'old_key\tnew_key\n'
                                          'al-language/50002/Old\tal-language/50002/New\n'
                                          'al-language/50003/X\tal-language/50013/X\n'
-                                         'al-language/50004/Gone\tal-language/50007/Stay\n'})
+                                         'al-language/50004/Gone\tal-language/50007/Stay\n'
+                                         'codeunit-name/50010/A Name Old\tcodeunit-name/50010/A Name New\n'})
         base, head = repo(src, BASE_FILES, head_files)
         master_run = {'id': 300, 'head_sha': base, 'created_at': '2026-12-05T01:00:00Z', 'status': 'completed',
                       'conclusion': 'success', 'run_attempt': 1}
@@ -193,9 +202,10 @@ def test_command():
                     'versions': {'27.5': {'bc_build': '27.5.10.0', 'mode': 'full', 'chain': 0, 'app': 'full',
                                           'legs': {'junit-al-language.xml': {'test_app_dir': 'tests/al-language'}}}}}
         base_suites = {50001: {'One': 'passed', 'Two': 'passed'}, 50002: {'Old': 'passed', 'Kept': 'passed'},
-                       50003: {'X': 'passed'}, 50004: {'Gone': 'passed'}, 50007: {'Stay': 'passed'}}
+                       50003: {'X': 'passed'}, 50004: {'Gone': 'passed'}, 50007: {'Stay': 'passed'},
+                       50010: {'N': 'passed'}}
         pr = {'junit-al-language.xml': {50002: {'New': 'passed', 'Kept': 'passed'}, 50013: {'X': 'passed'},
-                                        50007: {'Stay': 'passed'}},
+                                        50007: {'Stay': 'passed'}, 50010: {'N': 'passed'}},
               'junit-al-language-onprem.xml': {50001: {'One': 'passed', 'Two': 'passed'}}}
         calls = []
 

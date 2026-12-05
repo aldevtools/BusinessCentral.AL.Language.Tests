@@ -9,7 +9,7 @@ The xmlport object: import, export, element and attribute properties.
 - `shapes-properties/`: xmlport shapes, elements and properties (48 AL files).
 - `set-table-view/`: XmlPort.SetTableView and which table element the view goes to (1 AL file).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

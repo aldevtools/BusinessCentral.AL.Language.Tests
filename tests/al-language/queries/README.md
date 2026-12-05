@@ -9,7 +9,7 @@ The query object: joins and links, filters and FlowFields, reading.
 - `joins-links/`: query joins and links (23 AL files).
 - `read-lifecycle/`: Open, Read, Close and SaveAs (7 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

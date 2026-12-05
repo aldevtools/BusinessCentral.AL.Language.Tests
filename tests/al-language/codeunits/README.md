@@ -11,7 +11,7 @@ Codeunit.Run, OnRun, SingleInstance, TableNo, interfaces, procedures and overloa
 - `procedures/`: procedures, overloads, var parameters (5 AL files).
 - `run-onrun/`: Codeunit.Run, OnRun and commit behavior (9 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The restructure check (CONTRIBUTING.md, standing rule 7): a pull request that moves, renames, renumbers, splits or
+"""The restructure check (CONTRIBUTING.md, standing rule 11): a pull request that moves, renames, renumbers, splits or
 merges existing tests keeps the outcome of every test key on every BC version.
 
     restructure-check.py --repo REPO --base SHA --head SHA --run ID --matrix JSON --work DIR [--github]
@@ -11,7 +11,8 @@ Which pull requests: the check runs on every pull request and compares only when
 to the merge commit (HEAD) touches an existing test (touched): a test file (a .al file under tests/, outside
 tests/must-not-compile/, that declares a codeunit with Subtype = Test) that is deleted, moved or renamed, or a modified
 test file where a test key of the base (codeunit id and [Test] procedure name, facts.py test_rows) is gone at head (a
-changed codeunit id or a renamed or removed test). Touched codeunits: the codeunits of those keys at the base (all of a
+changed codeunit id or a renamed or removed test), or whose test codeunit has another name at head (all its keys). A
+content edit that keeps every key and codeunit name (a fix round of a probe pull request) touches nothing. Touched codeunits: the codeunits of those keys at the base (all of a
 deleted or moved file). No touched codeunit: the check passes without comparing.
 
 What is compared, per BC version of the run's matrix: the base is master's newest full run (compare-results.py
@@ -59,6 +60,13 @@ def test_keys(path, raw):
     return {facts.case_key(r[0]) for r in facts.test_rows(path.split('/')[1], path, raw) if r[2] != 'name'}
 
 
+def codeunit_names(path, raw):
+    """{codeunit id: name in lower case} of the codeunits a file declares (facts.py test_rows; AL compares names
+    without case)."""
+    return {r[0][len(facts.NAME):]: r[3].lower() for r in facts.test_rows(path.split('/')[1], path, raw)
+            if r[2] == 'name'}
+
+
 def _git(args, cwd):
     p = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True)
     if p.returncode != 0:
@@ -74,8 +82,16 @@ def touched(base, head, cwd=None):
         status, path = f[0][0], f[1]
         if status not in 'DRM' or not path.endswith('.al') or path.startswith(MNC):
             continue
-        before = test_keys(path, _git(['show', '%s:%s' % (base, path)], cwd))
-        gone = before if status in 'DR' else before - test_keys(path, _git(['show', '%s:%s' % (head, path)], cwd))
+        raw = _git(['show', '%s:%s' % (base, path)], cwd)
+        before = test_keys(path, raw)
+        if status in 'DR':
+            gone = before
+        else:
+            now = _git(['show', '%s:%s' % (head, path)], cwd)
+            names, after = codeunit_names(path, raw), codeunit_names(path, now)
+            renamed = {cid for cid, n in names.items() if cid in after and after[cid] != n}
+            # a renamed test codeunit: every key of it counts; a content edit that keeps every key and name is no restructure
+            gone = (before - test_keys(path, now)) | {k for k in before if k.split('/', 1)[0] in renamed}
         if gone:
             ids |= {int(k.split('/', 1)[0]) for k in gone}
             why.append((f[0], path, sorted(gone)))
@@ -158,7 +174,7 @@ def compare_version(build, now_files, base_ver, base_files, base_build_note, run
 
 
 def summary(ids, why, base_run, results):
-    lines = ['## Restructure check (CONTRIBUTING.md, standing rule 7)\n']
+    lines = ['## Restructure check (CONTRIBUTING.md, standing rule 11)\n']
     if not ids:
         return '\n'.join(lines + ['No existing test is moved, renamed, renumbered or removed: nothing to compare.']) + '\n'
     lines += ['Touched codeunits: %s. Base: master run %s.\n' % (', '.join(map(str, ids)), base_run or '-'),

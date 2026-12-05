@@ -8,7 +8,7 @@ XmlDocument, XmlElement, XmlNode, XmlAttribute, namespaces and XPath.
 - `xml/`: the XML types (80 AL files).
 - `xml-buffer/`: the Base Application XML Buffer table loaded from text and stream (1 AL file).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

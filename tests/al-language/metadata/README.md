@@ -9,7 +9,7 @@ Virtual and system tables (AllObj, Field, page metadata) and other platform tabl
 - `platform-tables/`: platform and system tables (87 AL files).
 - `session-system/`: platform objects about the session (REVIEW) (20 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

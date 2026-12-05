@@ -233,21 +233,21 @@ The full text is in CONTRIBUTING.md, "Standing rules for new tests". In short:
    expected value (real BC does something else) needs a
    `tests/facts-changes.tsv` line (key, old fact, new fact, reason). Both
    files are append-only; the owner reviews them per pull request.
-7. **A restructure keeps every result.** Moving, renaming, renumbering,
-   splitting or merging existing tests changes no outcome: every touched key
-   of master's newest full run keeps its outcome on every BC version, under
-   its own key or its rename-map keys. CI compares every touched key (the
-   required `Restructure keeps every result` check); put `restructure` in
-   the title so reviewers know what to expect. No new test and no changed
-   asserted value in the same pull request.
-8. **Names.** New objects: `<area code> <topic> <role>` (for example
+7. **Names.** New objects: `<area code> <topic> <role>` (for example
    `REC SetFilter Row`), unique. A codeunit name changes only with a
    rename-map line (rule 6). Id blocks stay per writer.
-9. **README.** A new topic, shared fixture or must-not-compile case updates
+8. **README.** A new topic, shared fixture or must-not-compile case updates
    the area README; a new must-not-compile case also adds its line to
    `tests/must-not-compile/areas.tsv`.
-10. **No build outputs** in commits. One claim per test procedure; many test
+9. **No build outputs** in commits. One claim per test procedure; many test
    procedures per codeunit of a topic.
+
+Standing rule 11 of CONTRIBUTING.md, **a restructure keeps every result**: moving,
+renaming, renumbering, splitting or merging existing tests changes no outcome. Every
+touched key of master's newest full run keeps its outcome on every BC version, under
+its own key or its rename-map keys. CI compares every touched key (the required
+`Restructure keeps every result` check); put `restructure` in the title so reviewers
+know what to expect. No new test and no changed asserted value in the same pull request.
 
 ---
 

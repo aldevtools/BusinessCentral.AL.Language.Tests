@@ -15,7 +15,7 @@ Format and Evaluate of every type, format strings and AutoFormat.
 - `EvalNamedBlankCaption.al` (in the area folder itself): Format and Evaluate of a first enum or option member that is named (None) and has a blank or empty caption, under GlobalLanguage 1034, 2067 and 1033, including a JSON text round trip of the Format text (al-runner issue 6924).
 - `EvalOptionBlankCaptions.al` (in the area folder itself): Evaluate of a blank text into Option fields whose OptionCaption has blank or empty entries (members "", " " or named), of ordinals past the members and negative ones into an Option field with an OptionCaption, and of a blank text into enums with a named member whose Caption is blank or empty (al-runner issues 8354, 8355, 8356).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

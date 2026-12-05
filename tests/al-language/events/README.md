@@ -13,7 +13,7 @@ Event publishers and subscribers, BindSubscription, platform trigger events, sub
 - `subscriber-order/`: the order subscribers run in (8 AL files).
 - `table-events/`: table events (2 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

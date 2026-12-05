@@ -10,7 +10,7 @@ The table object: table and field properties, table and field triggers, table ex
 - `field-names/`: table field names that are words of the AL language (1 AL file).
 - `moved-tables/`: a table declared again as an ObsoleteState = Moved stub in a dependent app (1 AL file).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

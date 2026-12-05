@@ -755,7 +755,7 @@ def write_readmes(root, out, files, part=None):
         for t in sorted(k for k in topics if k):
             scope = TOPIC_SCOPE.get(t, 'named after its old folder; scope to be written (REVIEW)')
             L.append(f'- `{t}/`: {scope} ({topics[t]} AL {"file" if topics[t] == 1 else "files"}).')
-        L += ['', 'A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).', '']
+        L += ['', 'A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).', '']
         if area == '_fixtures':
             L += ['## Objects', '']
             for name in sorted(fx, key=lambda k: (fx[k].split()[0], int(fx[k].split()[1]))):

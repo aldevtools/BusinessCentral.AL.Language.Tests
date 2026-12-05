@@ -14,7 +14,7 @@ Shared objects only: tables, pages, reports, xmlports, queries, codeunits, event
 - `tables/`: shared table fixtures (36 AL files; `ALTShapeTables.al` holds the 30 shape tables).
 - `xmlports/`: shared xmlport fixtures (10 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Objects
 

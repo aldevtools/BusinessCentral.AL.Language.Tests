@@ -8,7 +8,7 @@ Install and upgrade codeunits, upgrade tags, DataTransfer.
 - `install-order/`: the order install and upgrade code runs in (7 AL files).
 - `install-triggers/`: install and upgrade triggers (8 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

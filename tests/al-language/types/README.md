@@ -18,7 +18,7 @@ The simple data types: Date, Time, DateTime, Duration, Decimal, Integer, BigInte
 - `text-code-char/`: Text, Code, Char, Byte, Label and SecretText as values (16 AL files).
 - `variant/`: Variant and its Is* tests (40 AL files).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 

@@ -65,7 +65,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `view-filters/`: filters in the page view (2 AL files).
 - `xrec-in-table-procedure/`: xRec used from a table procedure (1 AL file).
 
-A new topic gets a line here in the same pull request (standing rule 9 in CONTRIBUTING.md).
+A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 
