@@ -86,6 +86,9 @@ codeunit 72997 "LT IH Self Copy"
         W: Integer;
         H: Integer;
         Name: Text;
+        Other: Codeunit "Temp Blob";
+        OtherOut: OutStream;
+        Json: JsonObject;
     begin
         Name := KindName(Kind);
         TempRow.Code := 'SELF';
@@ -94,8 +97,10 @@ codeunit 72997 "LT IH Self Copy"
         DbRow.Insert();
         CreateOut(Kind, TempBlob, TempRow, DbRow, OutStr);
         Base64.FromBase64(Png, OutStr);
-        if Shape = 5 then begin
+        if Shape in [5, 14] then begin
             CreateOut(Kind, TempBlob, TempRow, DbRow, OutStr);
+            if Shape = 14 then
+                OutStr.WriteText('X');
             CreateIn(Kind, TempBlob, TempRow, DbRow, InStr);
         end else begin
             CreateIn(Kind, TempBlob, TempRow, DbRow, InStr);
@@ -106,7 +111,7 @@ codeunit 72997 "LT IH Self Copy"
             CreateOut(Kind, TempBlob, TempRow, DbRow, OutStr);
         end;
         case Shape of
-            1, 3, 5:
+            1, 3, 5, 14:
                 CopyStream(OutStr, InStr);
             2:
                 begin
@@ -135,6 +140,30 @@ codeunit 72997 "LT IH Self Copy"
                 end;
             10:
                 CopyStream(OutStr, InStr, 40);
+            11:
+                begin
+                    InStr.ReadText(Part, 2);
+                    Observer.Observe(Name + ' part', Part);
+                    CopyStream(OutStr, InStr);
+                end;
+            12:
+                begin
+                    Observer.Observe(Name + ' eos', Format(InStr.EOS()));
+                    CopyStream(OutStr, InStr);
+                end;
+            13:
+                begin
+                    Other.CreateOutStream(OtherOut);
+                    CopyStream(OtherOut, InStr);
+                    Observer.Observe(Name + ' other', Format(Other.Length()));
+                    CopyStream(OutStr, InStr);
+                end;
+            15:
+                begin
+                    Json.Add('a', 1);
+                    Json.WriteTo(OutStr);
+                    CopyStream(OutStr, InStr);
+                end;
         end;
         Observer.Observe(Name + ' length', Format(Len(Kind, TempBlob, TempRow, DbRow)));
         CreateIn(Kind, TempBlob, TempRow, DbRow, InStr);
@@ -295,5 +324,50 @@ codeunit 72997 "LT IH Self Copy"
     begin
         RunAll(Observer, 10, false);
         ExpectAll(Observer, '', '', '66', Doubled);
+    end;
+
+    [Test]
+    procedure OutCreated_InRead_ThenCopy()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 11, false);
+        ExpectAll(Observer, 'part', '?', '?', '?');
+    end;
+
+    [Test]
+    procedure OutCreated_InEos_ThenCopy()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 12, false);
+        ExpectAll(Observer, 'eos', '?', '?', '?');
+    end;
+
+    [Test]
+    procedure OutCreated_InCopiedElsewhere_ThenCopy()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 13, false);
+        ExpectAll(Observer, 'other', '?', '?', '?');
+    end;
+
+    [Test]
+    procedure OutWritten_ThenInCreated_Copy()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 14, false);
+        ExpectAll(Observer, '', '', '?', '?');
+    end;
+
+    [Test]
+    procedure OutJsonWriteTo_ThenCopy()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 15, false);
+        ExpectAll(Observer, '', '', '?', '?');
     end;
 }
