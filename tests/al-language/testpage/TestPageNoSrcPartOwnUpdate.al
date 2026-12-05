@@ -1,0 +1,533 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467 and codeunits 62468, 62469
+//   (TestPageNoSrcPartOwnUpdate_Pages.al)
+// Probe: OBSERVE-ONLY DRAFT, not yet run on any BC tier. Every test ends with Observer.Finish(); the corpus writer pipeline
+//   turns the values a BC tier produces into Observer.Expect lines. Do not hand-edit expected values in.
+//
+// A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
+// it through CurrPage.<part>.Page.<procedure> (from an al-runner issue, #10340). TestPageNoSrcPart_Tests.al (codeunit 60803)
+// pins the host calling Update; this codeunit measures the part calling Update on itself, and its neighbors:
+//   cells 1-3   Update(false), Update(true), Update() from a host action on a List host opened with OpenView
+//   cell 4      the same procedure without Update (control)
+//   cell 5      OpenEdit
+//   cell 6      a host control over a page variable whose OnValidate calls the part
+//   cell 7      repeated calls: R1, Next, R2; twice on one row
+//   cell 8      host row made dirty, then the part's Update(true) (and Update(false)): is the host row stored by the part's Update
+//   cell 9      an error after the part's Update in the same action
+//   cell 10     Card host with a SourceTable and no trigger
+//   cell 11     Card host with logged OnAfterGetCurrRecord / OnAfterGetRecord and a SubPageLink part with logged OnAfterGetRecord
+//   cell 12     the part in the Content area of a List host
+//   cell 13     the part control Visible = false
+//   cell 14     a sourceless ListPart (field outside any repeater)
+//   cell 15     part triggers: OnAfterGetCurrRecord, OnAfterGetRecord, a subscriber to OnAfterGetCurrRecordEvent, trigger plus subscriber
+//   cell 16     a Card host without a SourceTable
+//   cell 17     the host action calls the part and then the host's own CurrPage.Update(false)
+// Facts: <filled in from the observed run>
+// BC versions: <filled in from the observed runs>
+
+codeunit 62470 "NSU Own Update Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Log: Codeunit "NSU Log";
+
+    local procedure Initialize()
+    var
+        Row: Record "ALT Universal";
+    begin
+        Row.DeleteAll();
+        Log.Reset();
+    end;
+
+    local procedure SeedRows()
+    var
+        Row: Record "ALT Universal";
+    begin
+        Row.Init();
+        Row."Entry No." := 1;
+        Row."Text Field" := 'Hello from R1';
+        Row.Insert();
+        Row.Init();
+        Row."Entry No." := 2;
+        Row."Text Field" := 'Hello from R2';
+        Row.Insert();
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeHidden(var Host: TestPage "NSU Hidden List")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadHidden(var Host: TestPage "NSU Hidden List"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    // Cell 1: the reporter's shape.
+    [Test]
+    procedure ListHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 2.
+    [Test]
+    procedure ListHost_ActionPartUpdateTrue_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsgSaved.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 3.
+    [Test]
+    procedure ListHost_ActionPartUpdateNoArg_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsgBare.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 4: control, the procedure sets the global and does not call Update.
+    [Test]
+    procedure ListHost_ActionPartNoUpdate_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsgQuiet.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 5.
+    [Test]
+    procedure ListHostOpenEdit_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenEdit();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 6: a host control over a page variable; its OnValidate calls the part.
+    [Test]
+    procedure ListHost_FieldValidatePartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenEdit();
+        Host.First();
+        Host.Note.SetValue('Typed note');
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('note', Host.Note.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 7a: R1, Next, R2.
+    [Test]
+    procedure ListHost_ActionPartUpdateFalse_NextRowThenAgain()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part on R1', Host.MessagePart.MsgText.Value());
+        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('host row after next', Host.RowNo.Value());
+        Observer.Observe('part after next', Host.MessagePart.MsgText.Value());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part on R2', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 7b: twice on the same row.
+    [Test]
+    procedure ListHost_ActionPartUpdateFalse_TwiceSameRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part first', Host.MessagePart.MsgText.Value());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part second', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 8: host row dirty, then the part's Update(true): is the host's row stored right after the invoke?
+    [Test]
+    procedure ListHostDirtyRow_ActionPartUpdateTrue_StoredRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenEdit();
+        Host.First();
+        Host.HostMessage.SetValue('Edited R1');
+        Row.Get(1);
+        Observer.Observe('stored before invoke', Row."Text Field");
+        Host.ShowMsgSaved.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Row.Get(1);
+        Observer.Observe('stored after invoke', Row."Text Field");
+        Observer.Observe('host field', Host.HostMessage.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Row.Get(1);
+        Observer.Observe('stored after close', Row."Text Field");
+        Observer.Finish();
+    end;
+
+    // Cell 8, the Update(false) twin of the same dirty-row sequence.
+    [Test]
+    procedure ListHostDirtyRow_ActionPartUpdateFalse_StoredRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenEdit();
+        Host.First();
+        Host.HostMessage.SetValue('Edited R1');
+        Row.Get(1);
+        Observer.Observe('stored before invoke', Row."Text Field");
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Row.Get(1);
+        Observer.Observe('stored after invoke', Row."Text Field");
+        Observer.Observe('host field', Host.HostMessage.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Row.Get(1);
+        Observer.Observe('stored after close', Row."Text Field");
+        Observer.Finish();
+    end;
+
+    // Cell 9: the action errors after the part's Update; the page is not closed explicitly (it closes at the end of the test).
+    [Test]
+    procedure ListHost_ActionPartUpdateThenError_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        asserterror Host.ShowMsgThenError.Invoke();
+        Observer.ObserveError('invoke');
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Observer.Finish();
+    end;
+
+    // Cell 10.
+    [Test]
+    procedure CardHostNoTrigger_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Plain Card";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 11: which host and linked-part triggers run around the part's own Update, then a host move.
+    [Test]
+    procedure CardHostLogged_ActionPartUpdateFalse_TriggersAndNext()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Logged Card";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Observer.Observe('log open', Log.Take());
+        Host.First();
+        Observer.Observe('log first', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('linked row', Host.Linked.LinkedNo.Value());
+        Observer.Observe('log reads', Log.Take());
+        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('host row after next', Host.RowNo.Value());
+        Observer.Observe('part after next', Host.MessagePart.MsgText.Value());
+        Observer.Observe('linked row after next', Host.Linked.LinkedNo.Value());
+        Observer.Observe('log reads after next', Log.Take());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // Cell 12.
+    [Test]
+    procedure ListHostContentPart_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Content List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 13: the invoke and the read are observed through try functions (neither writes), so either outcome is recorded.
+    [Test]
+    procedure ListHostHiddenPart_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Hidden List";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Observer.Observe('invoke ok', Format(TryInvokeHidden(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('read ok', Format(TryReadHidden(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 14.
+    [Test]
+    procedure ListHostSourcelessListPart_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU ListPart Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 15a: the part declares OnAfterGetCurrRecord.
+    [Test]
+    procedure PartWithAGCR_ActionPartUpdateFalse_TriggerLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU AGCR Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Observer.Observe('log open', Log.Take());
+        Host.First();
+        Observer.Observe('log first', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('log read', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 15b: the part declares OnAfterGetRecord.
+    [Test]
+    procedure PartWithAGR_ActionPartUpdateFalse_TriggerLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU AGR Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Observer.Observe('log open', Log.Take());
+        Host.First();
+        Observer.Observe('log first', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('log read', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 15c: no part trigger, a subscriber to the part page's OnAfterGetCurrRecordEvent.
+    [Test]
+    procedure PartWithAGCRSubscriber_ActionPartUpdateFalse_TriggerLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Sub Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Observer.Observe('log open', Log.Take());
+        Host.First();
+        Observer.Observe('log first', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('log read', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 15d: the part trigger and the subscriber.
+    [Test]
+    procedure PartWithAGCRAndSubscriber_ActionPartUpdateFalse_TriggerLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Both Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Observer.Observe('log open', Log.Take());
+        Host.First();
+        Observer.Observe('log first', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('log read', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 16: a host without a SourceTable.
+    [Test]
+    procedure NoSrcCardHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU NoSrc Card";
+    begin
+        Initialize();
+        Host.OpenView();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 17: the part's Update(false) followed by the host's own CurrPage.Update(false) in the same action.
+    [Test]
+    procedure ListHost_ActionPartThenHostUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsgHostUpdate.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+}

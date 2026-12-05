@@ -1,0 +1,847 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
+// Scope: in-scope
+// Fixtures used: ALT Universal (60000)
+//
+// The pages of TestPageNoSrcPartOwnUpdate.al (codeunit 62470): a FactBox part WITHOUT a source table whose own procedure sets a
+// page global and then calls the part's OWN CurrPage.Update, driven from its host through CurrPage.<part>.Page.<procedure>
+// (from an al-runner issue, #10340). TestPageNoSrcPart_Hosts.al has only the HOST call Update; here the part calls it on itself.
+//
+// The plain part (62450) declares no trigger, so the shape is the one real code has; the parts of cell 15 (62458..62461) each add
+// one trigger or one subscriber. Their SetMessage logs "PartSet" before and "PartUpdated" after the Update (procedure code, not a
+// trigger) so the log places a part trigger inside or outside the Update call. The log codeunit (62468) is used by test codeunit
+// 62470 only; every page that declares it sits above the first codeunit of this file.
+
+// local object: the part's own procedure with its own CurrPage.Update on a page without a SourceTable is the shape under test.
+page 62450 "NSU Msg Part"
+{
+    PageType = CardPart;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText)
+            {
+                ApplicationArea = All;
+                Caption = 'Message Text';
+            }
+        }
+    }
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        CurrPage.Update(false);
+    end;
+
+    procedure SetMessageSaved(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        CurrPage.Update(true);
+    end;
+
+    procedure SetMessageBare(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        CurrPage.Update();
+    end;
+
+    procedure SetMessageQuiet(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+    end;
+
+    var
+        MessageText: Text;
+}
+
+// local object: the base host (List with a SourceTable, the part in FactBoxes); its actions and its Note control are the routes under test.
+page 62451 "NSU Row List"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(HostMessage; Rec."Text Field") { ApplicationArea = All; }
+                field(Note; NoteText)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.MessagePart.Page.SetMessage(NoteText);
+                    end;
+                }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+            action(ShowMsgSaved)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessageSaved(Rec."Text Field");
+                end;
+            }
+            action(ShowMsgBare)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessageBare(Rec."Text Field");
+                end;
+            }
+            action(ShowMsgQuiet)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessageQuiet(Rec."Text Field");
+                end;
+            }
+            action(ShowMsgThenError)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Error('NSU stopped after the part update');
+                end;
+            }
+            action(ShowMsgHostUpdate)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+    }
+
+    var
+        NoteText: Text;
+}
+
+// local object: the same part placed in the Content area of a List host (not in FactBoxes).
+page 62452 "NSU Content List"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(HostMessage; Rec."Text Field") { ApplicationArea = All; }
+            }
+            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+        }
+    }
+}
+
+// local object: the same part with Visible = false on its part control.
+page 62453 "NSU Hidden List"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(HostMessage; Rec."Text Field") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Msg Part")
+            {
+                ApplicationArea = All;
+                Visible = false;
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+        }
+    }
+}
+
+// local object: a ListPart without a SourceTable (field outside any repeater) as the part type under test.
+page 62454 "NSU Msg ListPart"
+{
+    PageType = ListPart;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText)
+            {
+                ApplicationArea = All;
+                Caption = 'Message Text';
+            }
+        }
+    }
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        CurrPage.Update(false);
+    end;
+
+    var
+        MessageText: Text;
+}
+
+// local object: the List host of the sourceless ListPart.
+page 62455 "NSU ListPart Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(HostMessage; Rec."Text Field") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Msg ListPart") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+        }
+    }
+}
+
+// local object: a Card host with a SourceTable and no page trigger at all.
+page 62456 "NSU Plain Card"
+{
+    PageType = Card;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(HostMessage; Rec."Text Field") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+        }
+    }
+}
+
+// local object: a part linked to the host by SubPageLink whose OnAfterGetRecord is logged (cell 11).
+page 62457 "NSU Linked Part"
+{
+    PageType = ListPart;
+    SourceTable = "ALT Universal";
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(LinkedNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(LinkedMessage; Rec."Text Field") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('LinkedAGR');
+    end;
+
+    var
+        Log: Codeunit "NSU Log";
+}
+
+// local object: part with an OnAfterGetCurrRecord trigger (cell 15a).
+page 62458 "NSU AGCR Part"
+{
+    PageType = CardPart;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('PartAGCR');
+    end;
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        Log.Add('PartSet');
+        CurrPage.Update(false);
+        Log.Add('PartUpdated');
+    end;
+
+    var
+        Log: Codeunit "NSU Log";
+        MessageText: Text;
+}
+
+// local object: part with an OnAfterGetRecord trigger (cell 15b).
+page 62459 "NSU AGR Part"
+{
+    PageType = CardPart;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('PartAGR');
+    end;
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        Log.Add('PartSet');
+        CurrPage.Update(false);
+        Log.Add('PartUpdated');
+    end;
+
+    var
+        Log: Codeunit "NSU Log";
+        MessageText: Text;
+}
+
+// local object: part with no trigger whose OnAfterGetCurrRecordEvent has a subscriber in codeunit 62469 (cell 15c).
+page 62460 "NSU Sub Part"
+{
+    PageType = CardPart;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText) { ApplicationArea = All; }
+        }
+    }
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        Log.Add('PartSet');
+        CurrPage.Update(false);
+        Log.Add('PartUpdated');
+    end;
+
+    var
+        Log: Codeunit "NSU Log";
+        MessageText: Text;
+}
+
+// local object: part with an OnAfterGetCurrRecord trigger AND a subscriber to its OnAfterGetCurrRecordEvent (cell 15d).
+page 62461 "NSU Both Part"
+{
+    PageType = CardPart;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('PartAGCR');
+    end;
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        Log.Add('PartSet');
+        CurrPage.Update(false);
+        Log.Add('PartUpdated');
+    end;
+
+    var
+        Log: Codeunit "NSU Log";
+        MessageText: Text;
+}
+
+// local object: List host of the cell 15a part; its action logs "Action" and "ActionEnd" around the call.
+page 62462 "NSU AGCR Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU AGCR Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "NSU Log";
+}
+
+// local object: List host of the cell 15b part.
+page 62463 "NSU AGR Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU AGR Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "NSU Log";
+}
+
+// local object: List host of the cell 15c part.
+page 62464 "NSU Sub Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Sub Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "NSU Log";
+}
+
+// local object: List host of the cell 15d part.
+page 62465 "NSU Both Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Both Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "NSU Log";
+}
+
+// local object: a Card host with a SourceTable, OnAfterGetCurrRecord and OnAfterGetRecord (logged), a SubPageLink part and the
+// sourceless FactBox (cell 11); its action logs "Action" and "ActionEnd" around the call.
+page 62466 "NSU Logged Card"
+{
+    PageType = Card;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+                field(HostMessage; Rec."Text Field") { ApplicationArea = All; }
+            }
+            part(Linked; "NSU Linked Part")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Entry No." = field("Entry No.");
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Log.Add('Action');
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                    Log.Add('ActionEnd');
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.Add('HostAGCR');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('HostAGR');
+    end;
+
+    var
+        Log: Codeunit "NSU Log";
+}
+
+// local object: a Card host WITHOUT a SourceTable with the sourceless FactBox (cell 16).
+page 62467 "NSU NoSrc Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(HostNote; HostNote) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "NSU Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage('Hello from the host');
+                end;
+            }
+        }
+    }
+
+    var
+        HostNote: Text;
+}
+
+// local object: the trigger log of codeunit 62470 (SingleInstance; no other test codeunit uses it).
+codeunit 62468 "NSU Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Reset()
+    begin
+        Entries := '';
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit(Result);
+    end;
+}
+
+// local object: the subscribers of cells 15c and 15d (the part page's OnAfterGetCurrRecordEvent).
+codeunit 62469 "NSU Part Subs"
+{
+    [EventSubscriber(ObjectType::Page, Page::"NSU Sub Part", 'OnAfterGetCurrRecordEvent', '', false, false)]
+    local procedure SubPartOnAfterGetCurrRecord()
+    var
+        Log: Codeunit "NSU Log";
+    begin
+        Log.Add('SubAGCR');
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"NSU Both Part", 'OnAfterGetCurrRecordEvent', '', false, false)]
+    local procedure BothPartOnAfterGetCurrRecord()
+    var
+        Log: Codeunit "NSU Log";
+    begin
+        Log.Add('SubAGCR');
+    end;
+}
