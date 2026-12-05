@@ -2884,12 +2884,16 @@ codeunit 73874 "LT PnF Find List Moves"
         Host.OK().Invoke();
     end;
 
-    // ---- Writer WD, al-runner issue 10338: Previous on the top row held. Opened on day 30 of 60, the open read holds days 10 to 49
-    // and leaves days 1 to 9 unread above them; 20 Previous step to day 10, the top row held, reading nothing. What the next
-    // Previous answers and reads, where the cursor stands after it, what Next, Previous and First read after it, and what Close then
-    // reads. The same with 1 row (opened on day 22) and no row (day 21) above the top row held, after an open whose step back reached
-    // day 1 (day 15), after a read-on (19 Next, then 39 Previous), on the list opened by OpenEdit, on a descending view, and on the
-    // part of the host behind TestPage.Trap and by Page.RunModal. A step of a walk is <move><answer>:<day>[<log>].
+    // ---- Writer WD, al-runner issue 10338: Previous on the top row held. Opened on day 30 of 60, the list holds days 10 to 49 and
+    // days 1 to 9 above them are unread; 20 Previous step to day 10, reading nothing. The next Previous answers No and the cursor
+    // stays on day 10, but the client steps up as First does from that row: OnNextRecord(-1) and the read of each row until it
+    // answers 0 (after a read-on, when the page last read another row, it reads day 10 first). It then holds days 1 to 49:
+    // Previous, Next and First over them read nothing, and Previous on day 1 answers No and reads nothing. Close then reads the row
+    // the cursor stands on, unless it stands on day 1. With 1 row above the top row held (opened on day 22) the step-up reads it;
+    // with none (day 21) it asks OnNextRecord(-1) once. After an open whose step back reached day 1 (day 15), Previous on day 1
+    // answers No and reads nothing. The list opened by OpenEdit, a descending view, the part of the host behind TestPage.Trap and by
+    // Page.RunModal, and a list of a table's rows (codeunit 78862) read the same. First on the top row held after a read-on reads
+    // day 10 first, as Previous does. A step of a walk is <move><answer>:<day>[<log>].
 
     [Test]
     procedure WD_DayList_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
@@ -2921,6 +2925,32 @@ codeunit 73874 "LT PnF Find List Moves"
     begin
         Initialize();
         WD_PartWalk(60, WD_Repeat('P', 20) + 'P', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;');
+    end;
+
+    [Test]
+    procedure WD_DayList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_ThenPreviousToDayOne()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PPPPPPPPPPP', WD_Answers(20) + '|10|',
+            'PNo:10[' + WD_StepUpFromTopLog(10) + '],' + WD_Steps('PYes', 9, 1) + 'PNo:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_NineteenNext_ThirtyNinePrevious_ThenFirstFromTheTopRowHeld()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 39), 'F', WD_Answers(58) + '|10|' + WD_ReadOnLog(49, 60),
+            'FYes:1[R10;' + WD_StepUpFromTopLog(10) + '],', '');
     end;
 
     [Test]
