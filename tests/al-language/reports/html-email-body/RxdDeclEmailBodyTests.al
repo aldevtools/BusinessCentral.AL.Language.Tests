@@ -17,9 +17,12 @@
 //   - Statement form (Report.SaveAs as a statement, four-argument and five-argument with the source record, the form of
 //     Report Selections.DoSaveReportAsHTMLInTempBlob) with the temporary GUID tenant selection, every stored state: CI legs
 //     BC 27.5, 28.5 and 29.0 give the same as the answer-used form (Html body with marker tenant, rgba(1,2,3,1) once; GetBody holds rgb(1, 2, 3) once).
-//   - Answer-used five-argument form (Helper.TrySaveWithRecord: Ok := Report.SaveAs(..., OutS, RecRef)) with the temporary GUID tenant
-//     selection, every stored state (cells EmailBodyRecord_*): predicted the same as the four-argument answer-used form (returned Yes,
-//     Html body with marker tenant, rgba(1,2,3,1) once; GetBody holds rgb(1, 2, 3) once); the CI legs decide.
+//   - Answer-used five-argument form (Helper.TrySaveWithRecord: Ok := Report.SaveAs(..., OutS, RecRef), RXD Row filtered to Id 1) with
+//     the temporary GUID tenant selection, every stored state (cells EmailBodyRecord_*): CI legs BC 27.5, 28.5 and 29.0 give the same as
+//     the four-argument answer-used form (returned Yes, Html body with marker tenant, rgba(1,2,3,1) once; GetBody holds rgb(1, 2, 3) once).
+//     The body holds RXDROW1 and not RXDROW2 (the tenant layout prints RowTxt), so the record argument reaches the report.
+// Not measured: the answer-used five-argument form with the record under temp modes 0 (no temporary selection) and 2
+//   (SetTempLayoutSelected('')).
 // BC versions: 27 - 29
 
 codeunit 80044 "RXD Decl Email Body Tests"
@@ -766,6 +769,8 @@ codeunit 80044 "RXD Decl Email Body Tests"
         Observer.Observe('body rgb( count', Format(Helper.CountOf(Body, 'rgb(')));
         Observer.Observe('body rgba(1,2,3,1)', Format(Helper.CountOf(Body, 'rgba(1,2,3,1)')));
         Observer.Observe('body rgb(1, 2, 3)', Format(Helper.CountOf(Body, 'rgb(1, 2, 3)')));
+        Observer.Observe('body has RXDROW1', Format(StrPos(Body, 'RXDROW1') > 0));
+        Observer.Observe('body has RXDROW2', Format(StrPos(Body, 'RXDROW2') > 0));
         Msg.Create(ToTxt, 'RXD subject', Body, true);
         Got := Msg.GetBody();
         Observer.Observe('GetBody = body', Format(Got = Body));
@@ -793,6 +798,8 @@ codeunit 80044 "RXD Decl Email Body Tests"
         Observer.Expect('body rgb( count', '0');
         Observer.Expect('body rgba(1,2,3,1)', '1');
         Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('body has RXDROW1', 'Yes');
+        Observer.Expect('body has RXDROW2', 'No');
         Observer.Expect('GetBody = body', 'No');
         Observer.Expect('GetBody rgba( count', '0');
         Observer.Expect('GetBody rgb( count', '1');
@@ -819,6 +826,8 @@ codeunit 80044 "RXD Decl Email Body Tests"
         Observer.Expect('body rgb( count', '0');
         Observer.Expect('body rgba(1,2,3,1)', '1');
         Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('body has RXDROW1', 'Yes');
+        Observer.Expect('body has RXDROW2', 'No');
         Observer.Expect('GetBody = body', 'No');
         Observer.Expect('GetBody rgba( count', '0');
         Observer.Expect('GetBody rgb( count', '1');
@@ -845,6 +854,8 @@ codeunit 80044 "RXD Decl Email Body Tests"
         Observer.Expect('body rgb( count', '0');
         Observer.Expect('body rgba(1,2,3,1)', '1');
         Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('body has RXDROW1', 'Yes');
+        Observer.Expect('body has RXDROW2', 'No');
         Observer.Expect('GetBody = body', 'No');
         Observer.Expect('GetBody rgba( count', '0');
         Observer.Expect('GetBody rgb( count', '1');
@@ -871,6 +882,8 @@ codeunit 80044 "RXD Decl Email Body Tests"
         Observer.Expect('body rgb( count', '0');
         Observer.Expect('body rgba(1,2,3,1)', '1');
         Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('body has RXDROW1', 'Yes');
+        Observer.Expect('body has RXDROW2', 'No');
         Observer.Expect('GetBody = body', 'No');
         Observer.Expect('GetBody rgba( count', '0');
         Observer.Expect('GetBody rgb( count', '1');
@@ -897,6 +910,8 @@ codeunit 80044 "RXD Decl Email Body Tests"
         Observer.Expect('body rgb( count', '0');
         Observer.Expect('body rgba(1,2,3,1)', '1');
         Observer.Expect('body rgb(1, 2, 3)', '0');
+        Observer.Expect('body has RXDROW1', 'Yes');
+        Observer.Expect('body has RXDROW2', 'No');
         Observer.Expect('GetBody = body', 'No');
         Observer.Expect('GetBody rgba( count', '0');
         Observer.Expect('GetBody rgb( count', '1');
