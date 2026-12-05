@@ -242,6 +242,13 @@ The full text is in CONTRIBUTING.md, "Standing rules for new tests". In short:
 9. **No build outputs** in commits. One claim per test procedure; many test
    procedures per codeunit of a topic.
 
+Standing rule 11 of CONTRIBUTING.md, **a restructure keeps every result**: moving,
+renaming, renumbering, splitting or merging existing tests changes no outcome. Every
+touched key of master's newest full run keeps its outcome on every BC version, under
+its own key or its rename-map keys. CI compares every touched key (the required
+`Restructure keeps every result` check); put `restructure` in the title so reviewers
+know what to expect. No new test and no changed asserted value in the same pull request.
+
 ---
 
 ## Naming Conventions

@@ -82,8 +82,9 @@ on:
 # PR against every other open PR and again as an advisory sweep in every scheduled run.
 #
 # The required checks of the master ruleset are the `BC <version> / test`, `BC OnPrem <version> / test`
-# and `BC OnPrem DotNet <version> / test` legs for 27.5, 28.5 and 29.0, plus the object-id gate and the coverage-facts
-# check. They are checks of the pull request, not of master. Each
+# and `BC OnPrem DotNet <version> / test` legs for 27.5, 28.5 and 29.0, plus the object-id gate, the coverage-facts
+# check and the restructure check (`Restructure keeps every result`, which a skipped run never leaves green on its own:
+# a cancelled run also fails its legs). They are checks of the pull request, not of master. Each
 # leg's check is the job `test` of bc-leg.yml, which runs with `if: always()` and fails unless every
 # shard succeeded, so a cancelled run reports it as failed or cancelled, never as skipped or green, and
 # a superseded run can never satisfy a required check. The one green without shards is a subset-run
@@ -1094,3 +1095,37 @@ jobs:
             echo "::error title=Nightly comparison::the comparison says '$ANSWER', not identical; see the job summary"
             exit 1
           fi
+
+  # CONTRIBUTING.md, standing rule 11: a pull request that moves, renames, renumbers, splits or merges existing tests keeps
+  # the outcome of every test key on every BC version. The job runs on every pull request; it compares only when the diff
+  # from the merge base deletes, moves or renames a test file, or changes a codeunit id, a codeunit name or a [Test] procedure
+  # name in an existing one (restructure-check.py touched); a content edit does not. Then each test key of the touched
+  # codeunits in master's newest full run must be in this run's JUnit files with the same outcome, the same key or the
+  # keys tests/rename-map.tsv maps it to.
+  # The table is in the job summary. Any other pull request passes here without comparing. No BC container: it waits for
+  # the legs and reads their JUnit files. A required check of the master ruleset (owner, 2026-12-05).
+  restructure-check:
+    name: Restructure keeps every result
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-login-session, test-implied-app]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare the touched keys with master's newest full run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          MATRIX: ${{ needs.prepare.outputs.matrix }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
+          base=$(git merge-base "origin/$BASE_REF" HEAD)
+          echo "base: $base (merge base with origin/$BASE_REF), head: $(git rev-parse HEAD)"
+          python3 .github/scripts/restructure-check.py --repo "$GITHUB_REPOSITORY" --base "$base" --head "$(git rev-parse HEAD)" \
+            --run "$GITHUB_RUN_ID" --matrix "$MATRIX" --work "$RUNNER_TEMP/restructure" --github
