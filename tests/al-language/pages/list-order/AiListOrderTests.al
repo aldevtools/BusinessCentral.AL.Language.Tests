@@ -1503,8 +1503,9 @@ codeunit 78862 "LT AI List Paging Order"
 
     // Writer WD, al-runner issue 10338: Previous on the top row held after the same open (run on R1030 of 60, rows R1010 to R1049
     // held), by Page.Run(Page, Row) under a PageHandler and by a Page variable's SetRecord and Run behind TestPage.Trap (the route of
-    // the issue's repro). 20 Previous step to R1010, the top row held; then Previous twice, Next and Previous. A step is
-    // <move><answer>:<row>[<log>]; then what closing reads.
+    // the issue's repro). 20 Previous step to R1010, the top row held, reading nothing. The next Previous answers No and stays on
+    // R1010, but steps up: OnNextRecord(-1) and the read of each row to R1001, then the OnNextRecord(-1) that answers 0. Previous,
+    // Next and Previous after it read nothing. Closing reads the row it stands on. A step is <move><answer>:<row>[<log>].
     [PageHandler]
     procedure RunPreviousHandler(var P: TestPage "LT AI List")
     begin

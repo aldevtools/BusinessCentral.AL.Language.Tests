@@ -2986,7 +2986,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Initialize();
         Walker.SetDays(60, 21);
         List.OpenView();
-        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],PNo:1[],', 'R1;');
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],PNo:1[],', '');
     end;
 
     [Test]
