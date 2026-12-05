@@ -38,6 +38,8 @@
 //   part's action call runs, but reading its control fails with TestPartNotFound (cell 13). A Card host with triggers runs
 //   OnAfterGetRecord before the action and OnAfterGetRecord twice, OnAfterGetCurrRecord and the linked part's OnAfterGetRecord
 //   after it (cell 11); a host move does not reset the sourceless part's text (cells 7a, 11).
+// Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
+//   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
 // BC versions: 29.0 (observed and green)
 
 codeunit 62470 "NSU Own Update Tests"
@@ -343,7 +345,7 @@ codeunit 62470 "NSU Own Update Tests"
     end;
 
     // Cell 9: the action errors after the part's Update; the page is not closed explicitly (it closes at the end of the test).
-    // The host row after the rolled-back error is not stable on BC 29.0 (blank in one run, 1 in the next), so it is ignored.
+    // The host row after the rolled-back error is not read (see Not measured in the header).
     [Test]
     procedure ListHost_ActionPartUpdateThenError_PartKeepsText()
     var
@@ -357,12 +359,10 @@ codeunit 62470 "NSU Own Update Tests"
         asserterror Host.ShowMsgThenError.Invoke();
         Observer.ObserveError('invoke');
         Observer.Observe('part', Host.MessagePart.MsgText.Value());
-        Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log', Log.Take());
         Observer.Expect('invoke|text', 'NSU stopped after the part update');
         Observer.Expect('invoke|code', 'TestWrapped:Dialog');
         Observer.Expect('part', 'Hello from R1');
-        Observer.Ignore('host row');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
