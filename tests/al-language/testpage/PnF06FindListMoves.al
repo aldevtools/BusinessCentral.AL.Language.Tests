@@ -2893,7 +2893,10 @@ codeunit 73874 "LT PnF Find List Moves"
     // after First from the top row held, it reads nothing. (First from day 21, WD_DayList_OpensOnDayTwentyOne_First_NoRowAboveTheTopRowHeld,
     // also leaves the cursor on day 1, and Close then reads `R1;`.) With 1 row above the top row held (opened on day 22) the step-up
     // reads it; with none (day 21) it asks OnNextRecord(-1) once, and Close then reads nothing. After an open whose step back
-    // reached day 1 (day 15), Previous on day 1 answers No and reads nothing, and so does Close. The list opened by OpenEdit, a descending view, the part of the host behind TestPage.Trap and by
+    // reached day 1 (day 15), Previous on day 1 answers No and reads nothing, and so does Close; after 19 Next (a read-on to day 54)
+    // and 33 Previous back to day 1, Previous there answers No and reads nothing, twice, but Close reads `R1;`. After the step-up
+    // over no row (day 21) First stays on day 1, answers Yes and reads nothing, also after one more Previous, and Close reads
+    // nothing. The list opened by OpenEdit, a descending view, the part of the host behind TestPage.Trap and by
     // Page.RunModal, and a list of a table's rows (codeunit 78862) read the same. First on the top row held after a read-on reads
     // day 10 first, as Previous does. A step of a walk is <move><answer>:<day>[<log>].
 
@@ -3001,6 +3004,43 @@ codeunit 73874 "LT PnF Find List Moves"
         Walker.SetDays(60, 15);
         List.OpenView();
         WD_MovesThenWalk(List, WD_Repeat('P', 14), 'PP', WD_Answers(14) + '|1|', 'PNo:1[],PNo:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayTwentyOne_TwentyPrevious_ThenPreviousAndFirst_NoRowAbove()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 21);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PF', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],FYes:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayTwentyOne_TwentyPrevious_ThenPreviousTwiceAndFirst_NoRowAbove()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 21);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PPF', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],PNo:1[],FYes:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayFifteen_NineteenNext_ThirtyThreePrevious_ThenPreviousTwice()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 15);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 33), 'PP', WD_Answers(52) + '|1|' + WD_ReadOnLog(34, 60),
+            'PNo:1[],PNo:1[],', 'R1;');
     end;
 
     [Test]
