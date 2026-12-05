@@ -1399,3 +1399,73 @@ page 62485 "TP NSU NoSrc Blank Host"
     var
         HostNote: Text;
 }
+
+// local object: the sourceless part with PageType = Card instead of CardPart (cell 32).
+page 62486 "TP NSU Card Msg Part"
+{
+    PageType = Card;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(MsgText; MessageText)
+            {
+                ApplicationArea = All;
+                Caption = 'Message Text';
+            }
+        }
+    }
+
+    procedure SetMessage(NewMessage: Text)
+    begin
+        MessageText := NewMessage;
+        CurrPage.Update(false);
+    end;
+
+    var
+        MessageText: Text;
+}
+
+// local object: a List host whose FactBox is the Card-type sourceless part (cell 32).
+page 62487 "TP NSU Card Part Host"
+{
+    PageType = List;
+    SourceTable = "ALT Universal";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(RowNo; Rec."Entry No.") { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(MessagePart; "TP NSU Card Msg Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ShowMsg)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.MessagePart.Page.SetMessage(Rec."Text Field");
+                end;
+            }
+        }
+    }
+}

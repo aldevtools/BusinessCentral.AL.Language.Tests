@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62485,
+// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62487,
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al)
-// Probe: observed on a BC 29.0 tier; the Expect lines hold the values it produced. Cells 24b, 28 and 29 were added after that
-//   run with the values a runner gives, and only the green BC runs listed under "BC versions" confirm them.
+// Probe: observed on a BC 29.0 tier; the Expect lines hold the values it produced. Cells 24b and 28-33 were added after that
+//   run, and only the green BC runs listed under "BC versions" confirm them.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord.
 //
 // A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
@@ -34,6 +34,10 @@
 //   cell 26     a List host without a SourceTable
 //   cell 27     the part's OnAfterGetCurrRecord declared by a page extension (logged)
 //   cells 28-29 a host without a PageType property, with a SourceTable (28) and without one (29)
+//   cell 30     OpenNew
+//   cell 31     the base host run modally, the action invoked in a ModalPageHandler
+//   cell 32     a part with PageType = Card
+//   cell 33     the base host run through a Page variable's Run and trapped
 // Facts: in every cell the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
@@ -49,7 +53,7 @@
 //   OnAfterGetCurrRecord from a page extension runs as the part's own does (cell 27).
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
-// BC versions: 29.0 (observed; green for cells 1-27 and 24b, cells 28-29 not yet run)
+// BC versions: 29.0 (observed; green for cells 1-27; cells 24b and 28-33 not yet run on BC)
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -58,6 +62,9 @@ codeunit 62470 "TP NSU Own Update Tests"
 
     var
         Log: Codeunit "TP NSU Log";
+        ModalPartText: Text;
+        ModalHostRow: Text;
+        ModalLog: Text;
 
     local procedure Initialize()
     var
@@ -65,6 +72,9 @@ codeunit 62470 "TP NSU Own Update Tests"
     begin
         Row.DeleteAll();
         Log.Reset();
+        ModalPartText := '';
+        ModalHostRow := '';
+        ModalLog := '';
     end;
 
     local procedure SeedRows()
@@ -950,6 +960,103 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('log', Log.Take());
         Host.Close();
         Observer.Expect('part', 'Hello from the host');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // Cell 30: the base host opened with OpenNew; the action passes the new row's blank text.
+    [Test]
+    procedure ListHostOpenNew_ActionPartUpdateFalse_PartShowsBlankText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenNew();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Expect('part', '');
+        Observer.Expect('host row', '0');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // Cell 31: the base host run modally; a ModalPageHandler invokes the action and reads the part.
+    [Test]
+    [HandlerFunctions('RowListModalHandler')]
+    procedure ModalListHost_ActionPartUpdateFalse_PartShowsText()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SeedRows();
+        Page.RunModal(Page::"TP NSU Row List");
+        Observer.Observe('part', ModalPartText);
+        Observer.Observe('host row', ModalHostRow);
+        Observer.Observe('log', ModalLog);
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure RowListModalHandler(var Host: TestPage "TP NSU Row List")
+    begin
+        Host.First();
+        Host.ShowMsg.Invoke();
+        ModalPartText := Host.MessagePart.MsgText.Value();
+        ModalHostRow := Host.RowNo.Value();
+        ModalLog := Log.Take();
+    end;
+
+    // Cell 32: the sourceless part has PageType = Card instead of CardPart.
+    [Test]
+    procedure CardTypePart_ActionPartUpdateFalse_PartShowsText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP NSU Card Part Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // Cell 33: the base host run through a Page variable's Run and trapped.
+    [Test]
+    procedure TrappedPageVarListHost_ActionPartUpdateFalse_PartShowsText()
+    var
+        Observer: Codeunit "Probe Observer";
+        HostPage: Page "TP NSU Row List";
+        Host: TestPage "TP NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.Trap();
+        HostPage.Run();
+        Observer.Observe('log open', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Expect('log open', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
         Observer.Expect('log', '');
         Observer.Verify();
     end;
