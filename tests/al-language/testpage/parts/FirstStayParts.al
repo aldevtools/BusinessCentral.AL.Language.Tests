@@ -24,13 +24,17 @@
 //   cells 26-29 List and Card hosts with V. a SubPageView part, K. a part linked by Code, C. a const-linked part, O. a part with
 //               its own SourceTableView, X. a part hidden by Visible, D. a sourced CardPart a page extension adds: First on the
 //               current row (26, 27), Last twice (28), Next then First twice (29); First with the Code-linked part empty (30, 31)
+//   cells 32-34 Last (moves), Last again (stays), First (moves) on the Worksheet, the Document and the ListPlus host
+//   cell 35     a Worksheet host with one row: First, Last, Next
 // Facts: a First or a Last that lands on the row the host already stands on runs no trigger of any part, and each part keeps the
 //   row it stands on (cells 18-19): the FactBox without a SourceTable and its OnAfterGetCurrRecordEvent subscriber, a ListPart
 //   linked by its parent's primary key, by a field outside it, by a const term only, with a SubPageView, with a SourceTableView of
 //   its own, hidden by a Visible expression, showing no row (cells 28, 30-31), a ListPart without a link, and a sourced CardPart
 //   a page extension adds. A List or Worksheet host runs no trigger either; a Card, Document or ListPlus host runs
-//   OnAfterGetRecord and OnAfterGetCurrRecord once. On the List host a second Last returns Yes; on the Card host it returns No and
-//   runs nothing (cell 9), while on a Card host with one row a Last after First returns Yes and runs the host's triggers (cell 21).
+//   OnAfterGetRecord and OnAfterGetCurrRecord once. On the List host a second Last returns Yes; on the Card, Document and
+//   ListPlus host it returns No and runs nothing (cells 9, 33-34), while on a Card host with one row a Last after First returns
+//   Yes and runs the host's triggers (cell 21). On the Worksheet host a Last that stays returns Yes and runs only host
+//   triggers, OnAfterGetCurrRecord on the empty new line first (cells 32, 35).
 //   Beside the stays: GoToKey onto the current row of the List host runs nothing (cell 10); GoToKey onto another row of the Card
 //   host and Filter.SetFilter run only the linked parts (cells 11-13); after a move a part linked by a const term only runs nothing
 //   (cells 28-29); First on a List host whose field a SetValue changed leaves the stored row unchanged, on a Card host it saves it
@@ -1053,6 +1057,133 @@ codeunit 62522 "TP FSP First Stay Tests"
         Observer.Expect('first log', 'H.AGR1;H.AGCR1;');
         Observer.Expect('first code', '');
         Observer.Expect('first own', '12');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_Wks_LastStays()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP Wks Host";
+    begin
+        // [Cell 32] Worksheet host: Last moves to row 3, Last again stays, First moves back
+        Initialize();
+        Seed(3);
+        Host.OpenView();
+        Log.Take();
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('last linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('last2 ok', Format(Host.Last()));
+        Observer.Observe('last2 log', Log.Take());
+        Observer.Observe('last2 row', Host.ParentNo.Value);
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first row', Host.ParentNo.Value);
+        Host.Close();
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGCR0;H.AGR3;H.AGR3;H.AGCR3;L.AGR31;L.AGR32;L.AGR31;L.AGR31;L.AGCR31;');
+        Observer.Expect('last linked', '31');
+        Observer.Expect('last2 ok', 'Yes');
+        Observer.Expect('last2 log', 'H.AGCR0;H.AGCR0;H.AGR3;H.AGR3;H.AGCR3;');
+        Observer.Expect('last2 row', '3');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGR1;H.AGCR1;L.AGR12;L.AGR11;L.AGR12;L.AGR12;L.AGCR12;');
+        Observer.Expect('first row', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_Doc_LastStays()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP Doc Host";
+    begin
+        // [Cell 33] Document host: Last moves to row 3, Last again stays, First moves back
+        Initialize();
+        Seed(3);
+        Host.OpenView();
+        Log.Take();
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('last linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('last2 ok', Format(Host.Last()));
+        Observer.Observe('last2 log', Log.Take());
+        Observer.Observe('last2 row', Host.ParentNo.Value);
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first row', Host.ParentNo.Value);
+        Host.Close();
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGR3;H.AGCR3;L.AGR31;L.AGR32;L.AGR31;L.AGR31;L.AGCR31;');
+        Observer.Expect('last linked', '31');
+        Observer.Expect('last2 ok', 'No');
+        Observer.Expect('last2 log', '');
+        Observer.Expect('last2 row', '3');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGCR1;L.AGR12;L.AGR11;L.AGR12;L.AGR12;L.AGCR12;');
+        Observer.Expect('first row', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_ListPlus_LastStays()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP ListPlus Host";
+    begin
+        // [Cell 34] ListPlus host: Last moves to row 3, Last again stays, First moves back
+        Initialize();
+        Seed(3);
+        Host.OpenView();
+        Log.Take();
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('last linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('last2 ok', Format(Host.Last()));
+        Observer.Observe('last2 log', Log.Take());
+        Observer.Observe('last2 row', Host.ParentNo.Value);
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first row', Host.ParentNo.Value);
+        Host.Close();
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGR3;H.AGCR3;L.AGR31;L.AGR32;L.AGR31;L.AGR31;L.AGCR31;');
+        Observer.Expect('last linked', '31');
+        Observer.Expect('last2 ok', 'No');
+        Observer.Expect('last2 log', '');
+        Observer.Expect('last2 row', '3');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGCR1;L.AGR12;L.AGR11;L.AGR12;L.AGR12;L.AGCR12;');
+        Observer.Expect('first row', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_Wks_SingleRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP Wks Host";
+    begin
+        // [Cell 35] Worksheet host with one row: First, Last, Next
+        Initialize();
+        Seed(1);
+        Host.OpenView();
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('next ok', Format(Host.Next()));
+        Observer.Observe('next log', Log.Take());
+        Host.Close();
+        Observer.Expect('open log', 'H.AGR1;H.AGR1;H.AGCR1;S.AGCR;S.Sub;L.AGR11;L.AGR12;L.AGR11;L.AGR11;L.AGCR11;U.AGR1;U.AGR2;U.AGR1;U.AGR1;U.AGCR1;');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', '');
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGCR0;H.AGR1;H.AGR1;H.AGCR1;');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next log', 'H.AGCR0;S.AGCR;S.Sub;L.AGCR0;U.AGR1;U.AGR2;U.AGR1;U.AGR1;U.AGCR1;');
         Observer.Verify();
     end;
 
