@@ -12,8 +12,16 @@
 // Log format as AiFixtures.al: O = OnOpenPage, W:<qty> = OnNewRecord, R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord,
 //   A:filter / A:done = the header field's OnValidate before / after CurrPage.Update. Filter group 2 is chosen by the start key row
 //   'GROUP2' of LT AI Log Mgt (a TestPage cannot call a page procedure before it opens).
-// Values: PREDICTED from the QP and RZ pins (QP_EmptyView_UpdateFalse_*, testpage/RzUpdateFromValidate.al RZ_PlainWs_B_Empty_ThenCleared);
-//   the corpus CI on BC 27.5, 28.5 and 29.0 decides.
+// Values: measured on BC 27.5, 28.5 and 29.0 (the same on all three). OpenView: OnAfterGetRecord runs for the rows of the window, then
+//   for the first row once on a page with only OnAfterGetRecord (Rec) and twice on a page with both row triggers (Both); the page then
+//   shows the first row of the new view. OpenEdit: the new line triggers run twice at open (O;W:0;W:0, O;C:;C:, O;W:0;C:;W:0;C:); with
+//   a plain header field (Update(false), filter group 0 or 2) the page reads the new view and then stands on a new line again (W:<qty>
+//   and C: with no row where the page has those triggers; no current row, Next answers No, First goes to the first row); after
+//   CurrPage.SaveRecord() or with Update(true) it shows the first row of the new view, as OpenView does.
+// Not measured: SaveValues = true (it carries the header globals between test runs); pages with OnFindRecord/OnNextRecord (the QP Nav
+//   cells pin those); and the combinations not in the 17 cells: under OpenView the RecNew page, filter group 2 other than Curr_Two, Rec
+//   and Both with new views of 1 and 2 rows, SaveRecord on Rec and Both, Update(true) on Curr and Rec; under OpenEdit filter group 0
+//   other than RecNew_Four, Curr, Rec and Both with new views of 1 and 2 rows, SaveRecord and Update(true) on Curr, Rec and Both.
 // BC versions: 27.0+
 
 page 76873 "LT QV Empty Curr"
