@@ -48,7 +48,9 @@
 //   after it (cell 11); a host move does not reset the sourceless part's text (cells 7a, 11). The part shows the text, and the
 //   Update logs nothing, on a Document, a ListPlus and a Worksheet host (cells 21-23), on a host Page.Run ran and the test
 //   trapped, without a record and with one (cells 24, 24b; the part shows the record's row), on a List host without a SourceTable
-//   (cell 26), and on a host without a PageType property, with a SourceTable and without one (cells 28, 29). A subscriber to
+//   (cell 26), and on a host without a PageType property, with a SourceTable and without one (cells 28, 29). The same holds
+//   after OpenNew (the part shows the new row's blank text, cell 30), in a modal run's ModalPageHandler (cell 31), for a part
+//   with PageType = Card (cell 32) and on a host a Page variable's Run ran and the test trapped (cell 33). A subscriber to
 //   the host's OnAfterGetCurrRecordEvent runs once at the open and once after the action (cell 25); a part
 //   OnAfterGetCurrRecord from a page extension runs as the part's own does (cell 27).
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
