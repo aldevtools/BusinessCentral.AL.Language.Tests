@@ -1822,9 +1822,9 @@ stem	area
 4380-tableext-modify-property-after-trigger	table-objects
 4381-page-property-after-section-out-of-order	pages
 4382-page-two-properties-after-section-out-of-order	pages
-4383-page-property-after-layout-twice	pages
-4384-page-property-after-actions-after-procedure	pages
-4385-page-property-after-actions-after-var	pages
+4383-page-property-after-second-layout-out-of-order	pages
+4384-page-property-after-actions-out-of-order-after-procedure	pages
+4385-page-property-after-actions-out-of-order-after-var	pages
 4386-page-property-after-procedure-after-section-out-of-order	pages
 4387-page-properties-around-procedure-after-section-out-of-order	pages
 4388-page-field-property-after-trigger-in-section-out-of-order	pages
@@ -1859,3 +1859,4 @@ stem	area
 4417-pageext-property-after-var	pages
 4418-reportext-property-after-var	reports
 4419-xmlport-property-after-var	xmlports
+4420-page-property-after-layout-then-codeunit-property-after-procedure	pages
