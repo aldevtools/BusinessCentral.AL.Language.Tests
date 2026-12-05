@@ -4,7 +4,7 @@
 //   62533 to 62535, codeunits 62520, 62521, page extensions 62531, 62532 (FirstStayPartsPages.al)
 // Probe: written with the Probe Observer against a local BC 29.1.57326.57497 service tier; every literal asserted below is what that
 //   tier produced. For cells 1-35, BC 28.5 and 29.0 gave the same on a local service tier of each; cells 36-57 are observed on
-//   29.1 only so far, and so are cells 58-63.
+//   29.1 only so far, and so are cells 58-65.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; FSP in object names is First Stay Parts.
 //
 // TestPage First on the row the page already stands on, on a host with parts (from an al-runner issue, #10369). Every host and
@@ -42,6 +42,8 @@
 //   cell 57     Last, the parts moved to their next row, then the host's Last again on the List host
 //   cells 58-63 cells 2, 7, 9, 36, 19 and 22 on a host without a PageType: OpenView First, OpenEdit First, Last twice opened with
 //               OpenView and with OpenEdit, the parts moved then First, a SetValue then First
+//   cells 64-65 the linked part moved onto a new line with New, then the host's First, on the List and the Card host opened
+//               with OpenEdit
 // Facts: a First or a Last that lands on the row the host already stands on runs no trigger of any part, and each part keeps the
 //   row it stands on, also a row the test moved it to with Next, on every host type and with OpenView or OpenEdit (cells 18-19,
 //   52-57): the FactBox without a SourceTable and its OnAfterGetCurrRecordEvent subscriber, a ListPart
@@ -55,7 +57,7 @@
 //   InsertAllowed = false or Editable = false it returns Yes and runs nothing, as on the List host (cells 44-46). On the Card,
 //   Document and ListPlus host opened with OpenNew, Last returns No and stays on the new line, and First then runs the host's
 //   triggers on it; the new line is inserted (cells 39-41). A host without a PageType gives in each of these the Card host's
-//   values (cells 58-63).
+//   values (cells 58-63). A part the test moved onto a new line with New stays on it, and nothing is inserted (cells 64-65).
 //   Beside the stays: GoToKey onto the current row of the List host runs nothing (cell 10); GoToKey onto another row of the Card
 //   host and Filter.SetFilter run only the linked parts (cells 11-13); after a move a part linked by a const term only runs nothing
 //   (cells 28-29); First on a List or Worksheet host whose field a SetValue changed leaves the stored row unchanged and runs
@@ -2218,6 +2220,70 @@ codeunit 62522 "TP FSP First Stay Tests"
         Observer.Expect('first log', 'H.AGR1;H.AGCR1;');
         Observer.Expect('first code', 'NEW');
         Observer.Expect('stored code', 'NEW');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_List_PartNewFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Child: Record "ALT Child";
+        Host: TestPage "TP FSP List Host";
+    begin
+        // [Cell 64] List host opened with OpenEdit: the linked part moved onto a new line with New, then the host's First
+        Initialize();
+        Seed(3);
+        Host.OpenEdit();
+        Log.Take();
+        Host.Linked.New();
+        Observer.Observe('new log', Log.Take());
+        Observer.Observe('new linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('first free', Host.Free.FreeNo.Value);
+        Child.SetRange("Parent Entry No.", 1);
+        Observer.Observe('stored children', Format(Child.Count()));
+        Host.Close();
+        Observer.Expect('new log', 'L.AGCR0;');
+        Observer.Expect('new linked', '0');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', '');
+        Observer.Expect('first linked', '0');
+        Observer.Expect('first free', '1');
+        Observer.Expect('stored children', '2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_Card_PartNewFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Child: Record "ALT Child";
+        Host: TestPage "TP FSP Card Host";
+    begin
+        // [Cell 65] Card host opened with OpenEdit: the linked part moved onto a new line with New, then the host's First
+        Initialize();
+        Seed(3);
+        Host.OpenEdit();
+        Log.Take();
+        Host.Linked.New();
+        Observer.Observe('new log', Log.Take());
+        Observer.Observe('new linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('first free', Host.Free.FreeNo.Value);
+        Child.SetRange("Parent Entry No.", 1);
+        Observer.Observe('stored children', Format(Child.Count()));
+        Host.Close();
+        Observer.Expect('new log', 'L.AGCR0;');
+        Observer.Expect('new linked', '0');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('first linked', '0');
+        Observer.Expect('first free', '1');
+        Observer.Expect('stored children', '2');
         Observer.Verify();
     end;
 
