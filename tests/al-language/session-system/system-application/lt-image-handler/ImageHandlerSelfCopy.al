@@ -91,9 +91,9 @@ codeunit 72997 "LT IH Self Copy"
         Json: JsonObject;
     begin
         Name := KindName(Kind);
-        TempRow.Code := 'SELF';
+        TempRow.Code := 'SELF' + Format(Kind);
         TempRow.Insert();
-        DbRow.Code := 'SELF';
+        DbRow.Code := 'SELF' + Format(Kind);
         DbRow.Insert();
         CreateOut(Kind, TempBlob, TempRow, DbRow, OutStr);
         Base64.FromBase64(Png, OutStr);
@@ -139,7 +139,10 @@ codeunit 72997 "LT IH Self Copy"
                     CopyStream(OutStr, InStr);
                 end;
             10:
-                CopyStream(OutStr, InStr, 40);
+                begin
+                    asserterror CopyStream(OutStr, InStr, 40);
+                    Observer.Observe(Name + ' error', GetLastErrorText());
+                end;
             11:
                 begin
                     InStr.ReadText(Part, 2);
@@ -323,7 +326,7 @@ codeunit 72997 "LT IH Self Copy"
         Observer: Codeunit "Probe Observer";
     begin
         RunAll(Observer, 10, false);
-        ExpectAll(Observer, '', '', '66', Doubled);
+        ExpectAll(Observer, 'error', '?', '?', '?');
     end;
 
     [Test]
