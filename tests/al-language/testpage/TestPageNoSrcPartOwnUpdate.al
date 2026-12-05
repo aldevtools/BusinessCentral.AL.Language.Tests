@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467 and 62471..62475, page extension 62473
-//   and codeunits 62468, 62469 (TestPageNoSrcPartOwnUpdate_Pages.al)
+// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483,
+//   page extensions 62473 and 62482, and codeunits 62468, 62469 (TestPageNoSrcPartOwnUpdate_Pages.al)
 // Probe: observed on a BC 29.0 tier; the Expect lines hold the values it produced.
 //
 // A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
@@ -25,6 +25,11 @@
 //   cell 18     UpdatePropagation = Both on the part control
 //   cell 19     the host's OnAfterGetCurrRecord declared by a page extension (logged)
 //   cell 20     a part without Editable = false
+//   cells 21-23 a Document, a ListPlus and a Worksheet host with a SourceTable
+//   cell 24     the base host run by Page.Run and trapped
+//   cell 25     a subscriber to the host's OnAfterGetCurrRecordEvent (logged)
+//   cell 26     a List host without a SourceTable
+//   cell 27     the part's OnAfterGetCurrRecord declared by a page extension (logged)
 // Facts: in every cell the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
@@ -713,5 +718,138 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Expect('host row', '1');
         Observer.Expect('log', '');
         Observer.Verify();
+    end;
+
+    // Cell 21: a Document host with a SourceTable.
+    [Test]
+    procedure DocHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Doc Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 22: a ListPlus host with a SourceTable.
+    [Test]
+    procedure ListPlusHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU ListPlus Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 23: a Worksheet host with a SourceTable.
+    [Test]
+    procedure WorksheetHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Worksheet Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Host.First();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 24: the base host run by Page.Run and trapped, not opened by the test page itself.
+    [Test]
+    procedure TrappedListHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Row List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.Trap();
+        Page.Run(Page::"NSU Row List");
+        Observer.Observe('log open', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 25: a List host whose OnAfterGetCurrRecordEvent has a subscriber (logged).
+    [Test]
+    procedure HostSubscriberListHost_ActionPartUpdateFalse_TriggerLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Host Sub List";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Observer.Observe('log open', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log read', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 26: a List host without a SourceTable.
+    [Test]
+    procedure NoSrcListHost_ActionPartUpdateFalse_PartText()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU NoSrc List";
+    begin
+        Initialize();
+        Host.OpenView();
+        Host.ShowMsg.Invoke();
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('log', Log.Take());
+        Host.Close();
+        Observer.Finish();
+    end;
+
+    // Cell 27: a part whose OnAfterGetCurrRecord comes from a page extension (logged).
+    [Test]
+    procedure ExtAGCRPart_ActionPartUpdateFalse_TriggerLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "NSU Ext Part Host";
+    begin
+        Initialize();
+        SeedRows();
+        Host.OpenView();
+        Observer.Observe('log open', Log.Take());
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('log read', Log.Take());
+        Host.Close();
+        Observer.Finish();
     end;
 }
