@@ -864,7 +864,7 @@ jobs:
   # The test app tests/al-language-login-session, in a job of its own: the login and setup-ask probe (al-runner issue 9977).
   # Its fixture apps tests/al-language-login-a to -f hold global OnAfterLogin and GetDatabaseTableTriggerSetup subscribers that
   # change every session of the job (rows keyed by session, WorkDate, IsolatedStorage, SingleInstance state), so only this job
-  # publishes them. Objects in 80861..80924 (fixtures 80861..80917, test app 80918..80924).
+  # publishes them. Objects in 80861..80934 (fixtures 80861..80917, test app 80918..80934).
   #
   # Not a required status check: its checks are named "BC Login Session <ver> / test".
   test-login-session:
@@ -907,7 +907,7 @@ jobs:
         tests/al-language-login-e
         tests/al-language-login-f
       test_app_dirs:        "tests/al-language-login-session"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-session'] || '80918..80924' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-session'] || '80918..80934' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
