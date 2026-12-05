@@ -774,12 +774,18 @@ jobs:
       # Subtype = Test with at least one [Test] method), read by codeunit-coverage.py.
       # Each call runs the next chunk of not-yet-reported codeunits, selected by
       # -testCodeunitRange (a range filter that never spans another corpus app's test codeunit
-      # or one that already reported). When a call reports nothing, the first codeunit of the
-      # chunk (the stopper: calls run in order) is rerun alone; if it still reports nothing, it is a
-      # "runner stop": written into the XUnit file as one failed test with the reason, and the run
-      # goes on with the next codeunit (run 39390812023: onprem 61276 "LT Q File Probes"). Each call runs at most $chunkSize codeunits (400, measured: run 47538752445, BC 28.4,
-      # 4497 tests in 348 to 667 s). After a stop the next call is back at the full size, with no
-      # halving or doubling. Each call writes its own XUnit file; they are merged into
+      # or one that already reported). A call that reports fewer codeunits than it was given, or
+      # nothing, has hit a stop. The first codeunit of that chunk that did not report is the
+      # stopper: the next call runs it alone. Measured in run 47012845627 (2026-12-03): the three
+      # stoppers 94286, 97185 and onprem 61276 each reported nothing when they ran first in a
+      # call, and nothing alone. Some calls reported the codeunits after the stopper (holes), so
+      # the stopper is the first one missing, not the end of a prefix. If the codeunit run alone
+      # still reports nothing, it is a "runner stop": written into the XUnit file as one failed
+      # test with the reason, and the run goes on with the next codeunit (run 39390812023: onprem
+      # 61276 "LT Q File Probes"). A call runs at most $chunkSize codeunits (400). Measured: run
+      # 47538752445, BC 28.4, one 400-codeunit chunk run twice, 4497 tests, 667 s then 348 s.
+      # After a single-codeunit call the next call is back at the full size, with no halving or
+      # doubling. Each call writes its own XUnit file; they are merged into
       # xunit-<app>.xml. The step "Every test codeunit reported" below fails the job when any
       # codeunit is silently missing (not reported and not a runner stop).
       # ---------------------------------------------------------------------------------
@@ -898,13 +904,18 @@ jobs:
                 foreach ($a in $px.SelectNodes('//assembly')) { [void]$merged.DocumentElement.AppendChild($merged.ImportNode($a, $true)) }
               }
               foreach ($i in $got) { [void]$done.Add($i) }
-              # No result at all (the runner threw and lost its file, or stopped on the first codeunit):
-              # the first unreported codeunit is the stopper, so the next call runs it alone. A codeunit
+              # A call that stops early (fewer reported than requested, holes included) or reports
+              # nothing (the runner threw and lost its file, or stopped on the first codeunit): the
+              # first unreported codeunit is the stopper, so the next call runs it alone. A codeunit
               # that reports nothing even alone is recorded as aborted and skipped. Either way the call
               # after that is back at the full chunk size.
               if ($got.Count -gt 0) {
-                $stopperAlone = $false; $abortedInARow = 0
-                if ($got.Count -lt $chunk.Count) { Write-Host "call $call stopped early after $($got.Count) of $($chunk.Count) codeunit(s); continuing with the rest"; Start-Sleep -Seconds 20 }
+                $abortedInARow = 0
+                $stopperAlone = $got.Count -lt $chunk.Count
+                if ($stopperAlone) {
+                  $first = @($chunk | Where-Object { -not $got.Contains($_) })[0]
+                  Write-Host "call $call stopped early after $($got.Count) of $($chunk.Count) codeunit(s); rerunning codeunit $first alone"; Start-Sleep -Seconds 20
+                }
               } elseif ($chunk.Count -eq 1) {
                 Write-Host "::warning::$($s.name): runner stop during codeunit $($chunk[0]); recorded as a failed codeunit, continuing with the next one"
                 $aborted += $chunk[0]; $stopperAlone = $false; $abortedInARow++
