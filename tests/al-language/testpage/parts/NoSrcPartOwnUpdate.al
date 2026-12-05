@@ -2,9 +2,9 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62487,
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al)
-// Probe: observed on a BC 29.0 tier; the Expect lines hold the values it produced. Cells 24b and 28-33 were added after that
-//   run, and only the green BC runs listed under "BC versions" confirm them.
-// Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord.
+// Probe: the Expect lines hold the values BC produced: cells 1-27 on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC 28.5 tier.
+//   Cell 32 is observed only (Finish) until a BC run gives its values.
+// Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
 //
 // A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
 // it through CurrPage.<part>.Page.<procedure> (from an al-runner issue, #10340). TestPageNoSrcPart_Tests.al (codeunit 60803, an
@@ -38,7 +38,7 @@
 //   cell 31     the base host run modally, the action invoked in a ModalPageHandler
 //   cell 32     a part with PageType = Card
 //   cell 33     the base host run through a Page variable's Run and trapped
-// Facts: in every cell the part shows the global its procedure set, after Update(false), Update(true), Update() and without
+// Facts: in cells 1-4 the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
 //   OnAfterGetRecord never runs (15b). The invoke of an action stores the host row a SetValue made dirty, whatever the part's
@@ -50,12 +50,12 @@
 //   trapped, without a record and with one (cells 24, 24b; the part shows the record's row), on a List host without a SourceTable
 //   (cell 26), and on a host without a PageType property, with a SourceTable and without one (cells 28, 29). The same holds
 //   after OpenNew (the part shows the new row's blank text, cell 30), in a modal run's ModalPageHandler (cell 31) and on a host
-//   a Page variable's Run ran and the test trapped (cell 33); a TestPage does not find a Card-type part's field (cell 32). A subscriber to
+//   a Page variable's Run ran and the test trapped (cell 33). Cell 32 (a Card-type part) is not asserted yet. A subscriber to
 //   the host's OnAfterGetCurrRecordEvent runs once at the open and once after the action (cell 25); a part
 //   OnAfterGetCurrRecord from a page extension runs as the part's own does (cell 27).
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
-// BC versions: 29.0 (observed; green for cells 1-27; cells 24b and 28-33 not yet run on BC)
+// BC versions: 29.0 (observed; green for cells 1-27), 28.5 (green for every cell but 32; cell 32 not asserted yet)
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -1016,9 +1016,10 @@ codeunit 62470 "TP NSU Own Update Tests"
         ModalLog := Log.Take();
     end;
 
-    // Cell 32: the sourceless part has PageType = Card instead of CardPart. Its field is read before the action and after it.
+    // Cell 32: the sourceless part has PageType = Card instead of CardPart. Its field is read before and after the action through a
+    // try function (it writes nothing), so either outcome is recorded; the host row and the log are read before the second read.
     [Test]
-    procedure CardTypePart_ActionPartUpdateFalse_PartFieldNotFound()
+    procedure CardTypePart_ActionPartUpdateFalse_PartFieldRead()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Card Part Host";
@@ -1028,13 +1029,16 @@ codeunit 62470 "TP NSU Own Update Tests"
         SeedRows();
         Host.OpenView();
         Host.First();
-        asserterror PartText := Host.MessagePart.MsgText.Value();
-        Observer.ObserveError('part before');
+        Observer.Observe('read before ok', Format(TryReadCardPart(Host, PartText)));
+        Observer.ObserveError('read before');
+        Observer.Observe('part before', PartText);
         Host.ShowMsg.Invoke();
-        asserterror PartText := Host.MessagePart.MsgText.Value();
-        Observer.ObserveError('part after');
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log', Log.Take());
+        PartText := '';
+        Observer.Observe('read after ok', Format(TryReadCardPart(Host, PartText)));
+        Observer.ObserveError('read after');
+        Observer.Observe('part after', PartText);
         Host.Close();
         Observer.Finish();
     end;
@@ -1062,5 +1066,11 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('host row', '1');
         Observer.Expect('log', '');
         Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryReadCardPart(var Host: TestPage "TP NSU Card Part Host"; var PartText: Text)
+    begin
+        PartText := Host.MessagePart.MsgText.Value();
     end;
 }

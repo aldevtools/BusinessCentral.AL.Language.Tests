@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: ALT Universal (60000)
 //
-// The pages of TestPageNoSrcPartOwnUpdate.al (codeunit 62470): a FactBox part WITHOUT a source table whose own procedure sets a
+// The pages of NoSrcPartOwnUpdate.al (codeunit 62470): a FactBox part WITHOUT a source table whose own procedure sets a
 // page global and then calls the part's OWN CurrPage.Update, driven from its host through CurrPage.<part>.Page.<procedure>
 // (from an al-runner issue, #10340). TestPageNoSrcPart_Hosts.al has only the HOST call Update; here the part calls it on itself.
 //
@@ -1264,7 +1264,7 @@ page 62483 "TP NSU Ext Part Host"
         Log: Codeunit "TP NSU Log";
 }
 
-// local object: the trigger log of codeunit 62470 (SingleInstance; no other test codeunit uses it).
+// local object: an in-memory trigger log (SingleInstance) instead of the ALT Trigger Log table: cell 9 reads it after a rolled-back error.
 codeunit 62468 "TP NSU Log"
 {
     SingleInstance = true;
