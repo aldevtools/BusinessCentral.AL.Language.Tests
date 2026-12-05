@@ -1824,3 +1824,5 @@ stem	area
 4252-tableext-fieldgroups-before-keys	table-objects
 4253-tableext-procedure-before-fields	table-objects
 4254-tableext-fields-twice	table-objects
+4255-page-analysisviews-before-views-bc27	pages
+4256-page-analysisviews-before-layout-bc27	pages
