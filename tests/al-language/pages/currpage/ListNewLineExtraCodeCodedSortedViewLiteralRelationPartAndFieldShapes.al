@@ -6,7 +6,8 @@
 //   FactBox part without ApplicationArea, a Remark field of another length, an InitValue on a table field or a FactBox
 //   page with one more control, are what is under test
 // Fixtures used: own tables, pages and codeunits 55900 to 55999 and 57414 to 57497, test codeunits 55914, 55929, 55942,
-//   55955, 55970, 55985, 55998, 57425, 57449, 57473 and 57497
+//   55955, 55970, 55985, 55998, 57425, 57449, 57473 and 57497; the tables, FactBox pages and codeunits are local copies
+//   of the fixtures of pull request 1901, so that this file does not depend on another pull request's fixture changes
 // Probe (al-runner issue 10348, review of al-runner pull request 10341): the four sorted literal-relation pages of
 //   ListNewLineExtraCodeCodedSortedViewLiteralRelation.al (pull request 1901): the landing-relation page (LT NT8), the
 //   later-relation page (LT NT9) and the two with the page properties (LT NH7, LT NH8), each with its fixtures once
@@ -30,8 +31,11 @@
 //   ApplicationArea; another field of another length or another type; an InitValue on another field; another control on
 //   another FactBox page; the three changes beside two or more facts together, beside the facts on the other five cells
 //   or on the other pages; the changes on pages without a TableRelation (see
-//   ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al); a view on two fields or descending.
-// BC versions: 27, 28, 29
+//   ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al); the InitValue on Note and the Info part page showing Status
+//   alone, without a fact; the single slots of the literal controls on the unsorted pages of
+//   ListNewLineExtraCodeCodedPagePropertiesLiteralKinds.al (pull request 1871) between the Name and Note controls,
+//   between the Note and Mark controls and after the Status control; a view on two fields or descending.
+// BC versions: 29.1 local (27.5, 28.5 and 29.0 by CI)
 // The fixtures of the LT NT8 section of 1901 once more, LT SD0 here.
 table 55900 "LT SD0 Line"
 {

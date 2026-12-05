@@ -6,8 +6,9 @@
 //   Style = None as literals in one slot and a Hint control with Visible = false and Editable = true as literals in a
 //   later slot, without a TableRelation, are what is under test
 // Fixtures used: the LT SC0 tables, FactBox pages and codeunits of
-//   ListNewLineExtraCodeCodedSortedViewLiteralKindSetsSplitTwoKindsWithPage.al (57197 to 57208); own pages and
-//   codeunits 52150 to 52215, test codeunit 52215
+//   ListNewLineExtraCodeCodedSortedViewLiteralKindSetsSplitTwoKindsWithPage.al (57197 to 57208), local copies of the
+//   LT SA0 objects of pull request 1923, so that these files do not depend on another pull request's fixture changes;
+//   own pages and codeunits 52150 to 52215, test codeunit 52215
 // Probe (al-runner issue 10024, review of al-runner pull request 10341): the N and PCAF pages of
 //   ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al (pull request 1923) with the Remark control and the Hint
 //   control split over two slots. 1923 measures the two controls on these pages together between the Shown and Status
@@ -31,7 +32,7 @@
 //   of 1909 or 1915 or beside a single change of 1923's LT RF0 section; a split with a TableRelation; a split on the
 //   unsorted pages of ListNewLineExtraCodeCodedPagePropertiesLiteralKinds.al (pull request 1871); a view on two fields
 //   or descending.
-// BC versions: 27, 28, 29
+// BC versions: 29.1 local (27.5, 28.5 and 29.0 by CI)
 
 // The sorted page with no property kind, with the pair before the Name control and a Hint control with Visible = false and Editable = true as literals before the Note control.
 page 52150 "LT SC0 N NaNo Lines"
