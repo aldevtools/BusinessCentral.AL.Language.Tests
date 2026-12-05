@@ -9,7 +9,7 @@
 //   ListNewLineExtraCodeCodedSortedViewLiteralKindSetsSplitTwoKindsWithPage.al (57197 to 57208), local copies of the
 //   LT SA0 objects of pull request 1923, so that these files do not depend on another pull request's fixture changes;
 //   own pages and codeunits 52150 to 52215, test codeunit 52215
-// Probe (al-runner issue 10024, review of al-runner pull request 10341): the N and PCAF pages of
+// Probe (al-runner issues 10024 and 10348, review of al-runner pull request 10341): the N and PCAF pages of
 //   ListNewLineExtraCodeCodedSortedViewLiteralKindSets.al (pull request 1923) with the Remark control and the Hint
 //   control split over two slots. 1923 measures the two controls on these pages together between the Shown and Status
 //   controls only; ListNewLineExtraCodeCodedSortedViewPagePropertiesLiteralKinds.al (pull request 1872) measures them
