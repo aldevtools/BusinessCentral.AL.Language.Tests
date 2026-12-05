@@ -2001,8 +2001,8 @@ codeunit 57409 "SFK Other Kinds Tests"
         GsfSeed();
         Probe.Observe('eq', GsfRecTxt('%1', ''));
         Probe.Observe('ne', GsfRecTxt('<>%1', ''));
-        Probe.Expect('eq', 'ok: '''' n=1');
-        Probe.Expect('ne', 'ok: <>'''' n=1');
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
         Probe.Verify();
     end;
 
@@ -2092,8 +2092,8 @@ codeunit 57409 "SFK Other Kinds Tests"
         GsfSeed();
         Probe.Observe('eq', GsfFrTxt('%1', ''));
         Probe.Observe('ne', GsfFrTxt('<>%1', ''));
-        Probe.Expect('eq', 'ok: '''' n=1');
-        Probe.Expect('ne', 'ok: <>'''' n=1');
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
         Probe.Verify();
     end;
 
