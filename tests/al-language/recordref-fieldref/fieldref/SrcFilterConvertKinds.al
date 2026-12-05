@@ -1846,4 +1846,271 @@ codeunit 57409 "SFK Other Kinds Tests"
         Probe.Verify();
     end;
 
+    // Guid field G with a typed Text or Code value in a filter text with a placeholder (al-runner issue 6924, a partner suite:
+    // Record.SetFilter(GuidField, '<>%1', '{00000000-0000-0000-0000-000000000000}') in a clean-up routine). Two rows: Id 1 with the null Guid, Id 2 with
+    // {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}. Each cell runs in a TryFunction on a fresh Record or RecordRef and records "ok: <GetFilter of G> n=<Count>" or
+    // "E: <GetLastErrorText> | <GetLastErrorCode>". Receivers: rec Record.SetFilter(G, ...), fr FieldRef.SetFilter(...).
+    // Filter texts: eq '%1', ne '<>%1'; one cell '%1|%2' with two values.
+    local procedure GsfSeed()
+    var
+        R: Record "SFK Row";
+    begin
+        R.DeleteAll();
+        R.Init();
+        R.Id := 1;
+        R.Insert();
+        R.Init();
+        R.Id := 2;
+        Evaluate(R.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        R.Insert();
+    end;
+
+    [TryFunction]
+    local procedure GsfTryRecTxt(var R: Record "SFK Row"; FilterText: Text; X: Text)
+    begin
+        R.SetFilter(G, FilterText, X);
+    end;
+
+    [TryFunction]
+    local procedure GsfTryRecCode(var R: Record "SFK Row"; FilterText: Text; X: Code[50])
+    begin
+        R.SetFilter(G, FilterText, X);
+    end;
+
+    [TryFunction]
+    local procedure GsfTryRecTwo(var R: Record "SFK Row"; X1: Text; X2: Text)
+    begin
+        R.SetFilter(G, '%1|%2', X1, X2);
+    end;
+
+    [TryFunction]
+    local procedure GsfTryFrTxt(var F: FieldRef; FilterText: Text; X: Text)
+    begin
+        F.SetFilter(FilterText, X);
+    end;
+
+    local procedure GsfOutcome(Ok: Boolean; Filter: Text; N: Integer): Text
+    var
+        Result: Text;
+    begin
+        if Ok then
+            Result := 'ok: ' + Filter + ' n=' + Format(N)
+        else
+            Result := 'E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode();
+        ClearLastError();
+        exit(Result);
+    end;
+
+    local procedure GsfRecTxt(FilterText: Text; X: Text): Text
+    var
+        R: Record "SFK Row";
+        Ok: Boolean;
+    begin
+        Ok := GsfTryRecTxt(R, FilterText, X);
+        if Ok then
+            exit(GsfOutcome(true, R.GetFilter(G), R.Count()));
+        exit(GsfOutcome(false, '', 0));
+    end;
+
+    local procedure GsfRecCode(FilterText: Text; X: Code[50]): Text
+    var
+        R: Record "SFK Row";
+        Ok: Boolean;
+    begin
+        Ok := GsfTryRecCode(R, FilterText, X);
+        if Ok then
+            exit(GsfOutcome(true, R.GetFilter(G), R.Count()));
+        exit(GsfOutcome(false, '', 0));
+    end;
+
+    local procedure GsfFrTxt(FilterText: Text; X: Text): Text
+    var
+        RecRef: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+        Result: Text;
+    begin
+        RecRef.Open(Database::"SFK Row");
+        F := RecRef.Field(8);
+        Ok := GsfTryFrTxt(F, FilterText, X);
+        if Ok then
+            Result := GsfOutcome(true, F.GetFilter(), RecRef.Count())
+        else
+            Result := GsfOutcome(false, '', 0);
+        RecRef.Close();
+        exit(Result);
+    end;
+
+    [Test]
+    procedure Gsf_RecTxt_NullGuid()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfRecTxt('%1', '{00000000-0000-0000-0000-000000000000}'));
+        Probe.Observe('ne', GsfRecTxt('<>%1', '{00000000-0000-0000-0000-000000000000}'));
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_RecTxt_Guid()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfRecTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Probe.Observe('ne', GsfRecTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_RecTxt_GuidNoBraces()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfRecTxt('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
+        Probe.Observe('ne', GsfRecTxt('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_RecTxt_Letters()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfRecTxt('%1', 'XY'));
+        Probe.Observe('ne', GsfRecTxt('<>%1', 'XY'));
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_RecTxt_Empty()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfRecTxt('%1', ''));
+        Probe.Observe('ne', GsfRecTxt('<>%1', ''));
+        Probe.Expect('eq', 'ok: '''' n=1');
+        Probe.Expect('ne', 'ok: <>'''' n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_RecCode_NullGuid()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfRecCode('%1', '{00000000-0000-0000-0000-000000000000}'));
+        Probe.Observe('ne', GsfRecCode('<>%1', '{00000000-0000-0000-0000-000000000000}'));
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_RecCode_Guid()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfRecCode('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Probe.Observe('ne', GsfRecCode('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_FrTxt_NullGuid()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfFrTxt('%1', '{00000000-0000-0000-0000-000000000000}'));
+        Probe.Observe('ne', GsfFrTxt('<>%1', '{00000000-0000-0000-0000-000000000000}'));
+        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_FrTxt_Guid()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfFrTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Probe.Observe('ne', GsfFrTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_FrTxt_GuidNoBraces()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfFrTxt('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
+        Probe.Observe('ne', GsfFrTxt('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
+        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_FrTxt_Letters()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfFrTxt('%1', 'XY'));
+        Probe.Observe('ne', GsfFrTxt('<>%1', 'XY'));
+        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_FrTxt_Empty()
+    var
+        Probe: Codeunit "Probe Observer";
+    begin
+        GsfSeed();
+        Probe.Observe('eq', GsfFrTxt('%1', ''));
+        Probe.Observe('ne', GsfFrTxt('<>%1', ''));
+        Probe.Expect('eq', 'ok: '''' n=1');
+        Probe.Expect('ne', 'ok: <>'''' n=1');
+        Probe.Verify();
+    end;
+
+    [Test]
+    procedure Gsf_RecTxt_TwoValuesOr()
+    var
+        Probe: Codeunit "Probe Observer";
+        R: Record "SFK Row";
+        Ok: Boolean;
+    begin
+        GsfSeed();
+        Ok := GsfTryRecTwo(R, '{00000000-0000-0000-0000-000000000000}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        if Ok then
+            Probe.Observe('or', GsfOutcome(true, R.GetFilter(G), R.Count()))
+        else
+            Probe.Observe('or', GsfOutcome(false, '', 0));
+        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
+        Probe.Verify();
+    end;
 }
