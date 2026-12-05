@@ -244,9 +244,17 @@ codeunit 70613 "LT PnH CurrRpt Tests"
         Observer.Expect('en-US', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1033 region=[];after dec=1,234.5 date=03/05/24 bool=Yes;get dec=1,234.5 date=03/05/24 bool=Yes;post dec=1,234.5 bool=Yes;');
         Observer.Expect('af227', 'no error');
         Observer.Expect('af227', 'no error');
-        // The fr-FR group separator is U+00A0 (no-break space) on Windows BC 27.5, 28.5 and 29.0 (full corpus runs on the Windows
-        // containers, 2026-10-20) and on bc-linux dc007079 for BC 27, 28 and 29 (bc-linux #174; the older image gave U+202F on BC 27/28).
+#if BC29PLUS
+        // BC 29: the fr-FR group separator is U+00A0 (no-break space), from the remote Windows BC 29.0 container run of 2026-10-20 (bc-linux #167). No Windows
+        // nightly of BC 29 ran this test, and the same kind of run gave U+00A0 for BC 28.5 where the nightly gives U+202F, so this value is not nightly-confirmed.
         Observer.Expect('fr-FR', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1033 region=[fr-FR];after dec=1 234,5 date=05/03/24 bool=Yes;get dec=1 234,5 date=05/03/24 bool=Yes;post dec=1 234,5 bool=Yes;');
+#else
+        // BC 27 and 28: the fr-FR group separator is U+202F (narrow no-break space) on Windows BC 28.4 and 28.5: nightly runs 39406182206 and 39419542131
+        // (2026-10-20) passed with U+202F, and every Windows nightly since fails on U+00A0 (for example run 46594055914, BC 28.5.54976.59207 on OS 10.0.26100.33822).
+        // The U+00A0 of corpus commit 0c9e18537 came from a bc-linux image and from remote container runs, not from the Windows nightly (bc-linux #250).
+        // No Windows nightly of BC 27 ran this test, so 27 follows 28 by the version guard only.
+        Observer.Expect('fr-FR', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1033 region=[fr-FR];after dec=1 234,5 date=05/03/24 bool=Yes;get dec=1 234,5 date=05/03/24 bool=Yes;post dec=1 234,5 bool=Yes;');
+#endif
         Observer.Expect('af227', 'no error');
         Observer.Expect('af227', 'no error');
         Observer.Expect('da-DK', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1033 region=[da-DK];after dec=1.234,5 date=05-03-24 bool=Yes;get dec=1.234,5 date=05-03-24 bool=Yes;post dec=1.234,5 bool=Yes;');
@@ -304,9 +312,17 @@ codeunit 70613 "LT PnH CurrRpt Tests"
         Observer.Observe('fr-FR + 1031', L.Take());
         L.SetCulture('', 0);
         Observer.Expect('de-DE + 1036', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1036 region=[de-DE];after dec=1.234,5 date=05.03.24 bool=Oui;get dec=1.234,5 date=05.03.24 bool=Oui;post dec=1.234,5 bool=Oui;');
-        // The fr-FR group separator is U+00A0 (no-break space) on Windows BC 27.5, 28.5 and 29.0 (full corpus runs on the Windows
-        // containers, 2026-10-20) and on bc-linux dc007079 for BC 27, 28 and 29 (bc-linux #174; the older image gave U+202F on BC 27/28).
+#if BC29PLUS
+        // BC 29: the fr-FR group separator is U+00A0 (no-break space), from the remote Windows BC 29.0 container run of 2026-10-20 (bc-linux #167). No Windows
+        // nightly of BC 29 ran this test, and the same kind of run gave U+00A0 for BC 28.5 where the nightly gives U+202F, so this value is not nightly-confirmed.
         Observer.Expect('fr-FR + 1031', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1031 region=[fr-FR];after dec=1 234,5 date=05/03/24 bool=Ja;get dec=1 234,5 date=05/03/24 bool=Ja;post dec=1 234,5 bool=Ja;');
+#else
+        // BC 27 and 28: the fr-FR group separator is U+202F (narrow no-break space) on Windows BC 28.4 and 28.5: nightly runs 39406182206 and 39419542131
+        // (2026-10-20) passed with U+202F, and every Windows nightly since fails on U+00A0 (for example run 46594055914, BC 28.5.54976.59207 on OS 10.0.26100.33822).
+        // The U+00A0 of corpus commit 0c9e18537 came from a bc-linux image and from remote container runs, not from the Windows nightly (bc-linux #250).
+        // No Windows nightly of BC 27 ran this test, so 27 follows 28 by the version guard only.
+        Observer.Expect('fr-FR + 1031', 'before dec=1,234.5 date=03/05/24 bool=Yes;language=1031 region=[fr-FR];after dec=1 234,5 date=05/03/24 bool=Ja;get dec=1 234,5 date=05/03/24 bool=Ja;post dec=1 234,5 bool=Ja;');
+#endif
         Observer.Verify();
     end;
 }
