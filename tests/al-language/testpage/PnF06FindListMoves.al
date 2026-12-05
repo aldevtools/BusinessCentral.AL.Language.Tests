@@ -2884,6 +2884,215 @@ codeunit 73874 "LT PnF Find List Moves"
         Host.OK().Invoke();
     end;
 
+    // ---- Writer WD, al-runner issue 10338: Previous on the top row held. Opened on day 30 of 60, the open read holds days 10 to 49
+    // and leaves days 1 to 9 unread above them; 20 Previous step to day 10, the top row held, reading nothing. What the next
+    // Previous answers and reads, where the cursor stands after it, what Next, Previous and First read after it, and what Close then
+    // reads. The same with 1 row (opened on day 22) and no row (day 21) above the top row held, after an open whose step back reached
+    // day 1 (day 15), after a read-on (19 Next, then 39 Previous), on the list opened by OpenEdit, on a descending view, and on the
+    // part of the host behind TestPage.Trap and by Page.RunModal. A step of a walk is <move><answer>:<day>[<log>].
+
+    [Test]
+    procedure WD_DayList_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PPNP', WD_Answers(20) + '|10|', 'PNo:10[],PNo:10[],NYes:11[],PYes:10[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_TwentyPrevious_ThenPreviousAndFirst()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PF', WD_Answers(20) + '|10|', 'PNo:10[],FYes:1[' + WD_StepUpFromTopLog(10) + '],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayTwentyTwo_TwentyPrevious_ThenPrevious_OneRowAbove()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 22);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|2|', 'PNo:2[],PNo:2[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayTwentyOne_TwentyPrevious_ThenPrevious_NoRowAbove()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 21);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|1|', 'PNo:1[],PNo:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpensOnDayFifteen_FourteenPrevious_ThenPrevious_StepBackReachedDayOne()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 15);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('P', 14), 'PP', WD_Answers(14) + '|1|', 'PNo:1[],PNo:1[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_NineteenNext_ThirtyNinePrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        WD_MovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 39), 'PN', WD_Answers(58) + '|10|' + WD_ReadOnLog(49, 60),
+            'PNo:10[],NYes:11[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayList_OpenEdit_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenEdit();
+        WD_MovesThenWalk(List, WD_Repeat('P', 20), 'PN', WD_Answers(20) + '|10|', 'PNo:10[],NYes:11[],', '');
+    end;
+
+    [Test]
+    procedure WD_DayListDesc_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day List Desc";
+        Observer: Codeunit "Probe Observer";
+        Moves: Text;
+        Walk: Text;
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Initialize();
+        Walker.SetDays(60, 30);
+        List.OpenView();
+        Log.Take();
+        for I := 1 to 20 do
+            Moves += Format(List.Previous()) + ',';
+        Observer.Observe('moves', Moves + '|' + List."Day No.".Value() + '|' + Log.Take());
+        for I := 1 to 2 do begin
+            if I = 1 then
+                Moved := List.Previous()
+            else
+                Moved := List.Next();
+            Walk += Format(Moved) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+        Observer.Observe('walk', Walk);
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Walker.SetDays(0, 0);
+        Observer.Expect('moves', WD_Answers(20) + '|10|');
+        Observer.Expect('walk', 'No:10[],Yes:11[],');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayHost_Trap_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    begin
+        Initialize();
+        WD_PartWalk(60, WD_Repeat('P', 20) + 'PPNP', WD_Steps('PYes', 29, 10) + 'PNo:10[],PNo:10[],NYes:11[],PYes:10[],', '');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayHostPreviousHandler')]
+    procedure WD_DayHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('after', WD_RunDayHostModal());
+        Observer.Observe('walk', WdPartSeen);
+        Observer.Expect('after', '');
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[],PNo:10[],NYes:11[],PYes:10[],');
+        Observer.Verify();
+    end;
+
+    // Walks the part of the host 20 Previous, then Previous twice, Next and Previous: per step the answer, the day and the log.
+    [ModalPageHandler]
+    procedure WD_DayHostPreviousHandler(var Host: TestPage "TP FL Wide Day Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Steps: Text;
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Log.Take();
+        WdPartSeen := '';
+        Steps := WD_Repeat('P', 20) + 'PPNP';
+        for I := 1 to StrLen(Steps) do begin
+            if Steps[I] = 'N' then
+                Moved := Host.Lines.Next()
+            else
+                Moved := Host.Lines.Previous();
+            WdPartSeen += Format(Steps[I]) + Format(Moved) + ':' + Host.Lines."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+        Host.OK().Invoke();
+    end;
+
+    // On a list the test opened (after Walker.SetDays), makes the moves of Moves (N: Next, P: Previous) and observes their answers,
+    // the day and the log after them; then walks Steps (WD_Walk) and closes the list.
+    local procedure WD_MovesThenWalk(var List: TestPage "TP FL Wide Day List"; Moves: Text; Steps: Text; ExpectMoves: Text; ExpectWalk: Text; ExpectClose: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Observer: Codeunit "Probe Observer";
+        Answers: Text;
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(Moves) do
+            if Moves[I] = 'N' then
+                Answers += Format(List.Next()) + ','
+            else
+                Answers += Format(List.Previous()) + ',';
+        Observer.Observe('moves', Answers + '|' + List."Day No.".Value() + '|' + Log.Take());
+        Observer.Observe('walk', WD_Walk(List, Steps));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        Walker.SetDays(0, 0);
+        Observer.Expect('moves', ExpectMoves);
+        Observer.Expect('walk', ExpectWalk);
+        Observer.Expect('close', ExpectClose);
+        Observer.Verify();
+    end;
+
+    // Move Count times: the text Move repeated.
+    local procedure WD_Repeat(Move: Text; Count: Integer): Text
+    var
+        I: Integer;
+        Result: Text;
+    begin
+        for I := 1 to Count do
+            Result += Move;
+        exit(Result);
+    end;
+
     var
         WdPartSeen: Text;
 }

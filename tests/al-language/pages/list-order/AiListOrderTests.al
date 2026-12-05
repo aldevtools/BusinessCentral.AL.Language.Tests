@@ -1500,4 +1500,83 @@ codeunit 78862 "LT AI List Paging Order"
             Result += ';N:1=1;R:R' + Format(No, 0, 9);
         exit(Result + ';N:1=0],Yes:R1050[],Yes:R1051[],');
     end;
+
+    // Writer WD, al-runner issue 10338: Previous on the top row held after the same open (run on R1030 of 60, rows R1010 to R1049
+    // held), by Page.Run(Page, Row) under a PageHandler and by a Page variable's SetRecord and Run behind TestPage.Trap (the route of
+    // the issue's repro). 20 Previous step to R1010, the top row held; then Previous twice, Next and Previous. A step is
+    // <move><answer>:<row>[<log>]; then what closing reads.
+    [PageHandler]
+    procedure RunPreviousHandler(var P: TestPage "LT AI List")
+    begin
+        Observer.Observe('walk', StepByStep(P, PadStr('', 20, 'P') + 'PPNP'));
+    end;
+
+    [Test]
+    [HandlerFunctions('RunPreviousHandler')]
+    procedure PageRun_RecordOnThirtiethOfSixty_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+    begin
+        Initialize();
+        Log.Seed(60);
+        Log.Clear();
+        Row.Get('R1030');
+        Page.Run(Page::"LT AI List", Row);
+        Observer.Observe('after', Log.Dump());
+        Observer.Expect('walk', TwentyPreviousThenPreviousLog());
+        Observer.Expect('after', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageVarTrap_RecordOnThirtiethOfSixty_TwentyPrevious_ThenPreviousFromTheTopRowHeld()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        ListPage: Page "LT AI List";
+        P: TestPage "LT AI List";
+    begin
+        Initialize();
+        Log.Seed(60);
+        Log.Clear();
+        Row.Get('R1030');
+        ListPage.SetRecord(Row);
+        P.Trap();
+        ListPage.Run();
+        Observer.Observe('walk', StepByStep(P, PadStr('', 20, 'P') + 'PPNP'));
+        P.Close();
+        Observer.Observe('close', Log.Dump());
+        Observer.Expect('walk', TwentyPreviousThenPreviousLog());
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Each step of Steps (N: Next, P: Previous) as <move><answer>:<row>[<log>],
+    local procedure StepByStep(var P: TestPage "LT AI List"; Steps: Text) Walk: Text
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Log.Clear();
+        for I := 1 to StrLen(Steps) do begin
+            if Steps[I] = 'N' then
+                Moved := P.Next()
+            else
+                Moved := P.Previous();
+            Walk += Format(Steps[I]) + Format(Moved) + ':' + P.NoCtl.Value() + '[' + Log.Dump() + '],';
+            Log.Clear();
+        end;
+    end;
+
+    local procedure TwentyPreviousThenPreviousLog(): Text
+    var
+        No: Integer;
+        Result: Text;
+    begin
+        for No := 1029 downto 1010 do
+            Result += 'PYes:R' + Format(No, 0, 9) + '[],';
+        exit(Result + 'PNo:R1010[],PNo:R1010[],NYes:R1011[],PYes:R1010[],');
+    end;
 }
