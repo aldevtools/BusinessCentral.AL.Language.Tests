@@ -1647,6 +1647,9 @@ codeunit 97205 "LT OR RpExt Own Record"
 
     // ---- Optional cells of the review of the request page probe: a procedure of the extension on a report variable before
     // RunRequestPage and Run, and the base report in another app (al-runner issue 6924) ----
+    // Not measured: the cross-app variants (base report in XApp A, extension in the main app) of cells 8 to 10 and 12 to 16 (Run with
+    // OK after setting controls, Run with nothing set, Run with Cancel, RunRequestPage, Execute without a page, Run without the request
+    // page, the OnValidate error, the OnOpenPage notification); only the cell 11 shape (cell 19) is taken across apps.
 
     // 17. A procedure of the extension called on a report variable before RunRequestPage (cell 12 uses the static Report.RunRequestPage):
     // the request page triggers and the parameters text, no run.
