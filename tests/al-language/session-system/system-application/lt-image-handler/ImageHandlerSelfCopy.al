@@ -6,7 +6,8 @@
 // (signature and header, 6 x 3). Each test runs one order of the calls on the three holders and reads the Blob back: its length and its
 // bytes as Base64. Shapes: the InStream created before or after the OutStream, an Image Handler Management call on the InStream (it
 // constructs the ImageHandler server class) after or before the CreateOutStream, ScaleDown within its limit as the copy, 2 characters
-// read from the InStream before the CreateOutStream, a write to the OutStream before the copy, and the byte-count form.
+// read from the InStream before the CreateOutStream, one or two writes to the OutStream before the copy, and the byte-count form (3 bytes
+// from the start, after a write and after a read, and more bytes than the Blob holds).
 
 using System.Utilities;
 using System.Text;
@@ -69,8 +70,9 @@ codeunit 72997 "LT IH Self Copy"
 
     // Shape 1: CreateInStream, CreateOutStream, CopyStream. 2: GetImageSize on the InStream between CreateOutStream and CopyStream.
     // 3: GetImageSize between CreateInStream and CreateOutStream. 4: ScaleDown within its limit as the copy. 5: CreateOutStream before
-    // CreateInStream. 6: WriteText('X') on the OutStream before the copy. 7: CopyStream with a byte count of 3. ReadFirst: 2 characters
-    // read from the InStream right after CreateInStream.
+    // CreateInStream. 6: WriteText('X') on the OutStream before the copy. 7: CopyStream with a byte count of 3. 8: WriteText('X'), then
+    // CopyStream with a byte count of 3. 9: WriteText('X') and WriteText('Y') before the copy. 10: CopyStream with a byte count of 40, more
+    // than the Blob holds. ReadFirst: 2 characters read from the InStream right after CreateInStream.
     local procedure Run(var Observer: Codeunit "Probe Observer"; Kind: Integer; Shape: Integer; ReadFirst: Boolean)
     var
         TempBlob: Codeunit "Temp Blob";
@@ -120,6 +122,19 @@ codeunit 72997 "LT IH Self Copy"
                 end;
             7:
                 CopyStream(OutStr, InStr, 3);
+            8:
+                begin
+                    OutStr.WriteText('X');
+                    CopyStream(OutStr, InStr, 3);
+                end;
+            9:
+                begin
+                    OutStr.WriteText('X');
+                    OutStr.WriteText('Y');
+                    CopyStream(OutStr, InStr);
+                end;
+            10:
+                CopyStream(OutStr, InStr, 40);
         end;
         Observer.Observe(Name + ' length', Format(Len(Kind, TempBlob, TempRow, DbRow)));
         CreateIn(Kind, TempBlob, TempRow, DbRow, InStr);
@@ -244,5 +259,41 @@ codeunit 72997 "LT IH Self Copy"
     begin
         RunAll(Observer, 7, false);
         ExpectAll(Observer, '', '', '33', 'iVBOiVBOGgoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+ms');
+    end;
+
+    [Test]
+    procedure InRead_CopyCount3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 7, true);
+        ExpectAll(Observer, '', '', '33', 'iVBOiVBOGgoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+ms');
+    end;
+
+    [Test]
+    procedure OutWritten_ThenCopyCount3()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 8, false);
+        ExpectAll(Observer, '', '', '33', 'WFBOR1BORwoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+ms');
+    end;
+
+    [Test]
+    procedure OutWrittenTwice_ThenCopy()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 9, false);
+        ExpectAll(Observer, '', '', '64', 'WFlORw0KGgoAAAANSUhEUgAAAAYAAAADCAIAAAA/Y+msTkcNChoKAAAADUlIRFIAAAAGAAAAAwgCAAAAP2PprA==');
+    end;
+
+    [Test]
+    procedure CopyCount40_MoreThanHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RunAll(Observer, 10, false);
+        ExpectAll(Observer, '', '', '66', Doubled);
     end;
 }
