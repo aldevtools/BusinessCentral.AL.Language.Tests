@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467 and codeunits 62468, 62469
-//   (TestPageNoSrcPartOwnUpdate_Pages.al)
+// Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467 and 62471..62475, page extension 62473
+//   and codeunits 62468, 62469 (TestPageNoSrcPartOwnUpdate_Pages.al)
 // Probe: OBSERVE-ONLY DRAFT, not yet run on any BC tier. Every test ends with Observer.Finish(); the corpus writer pipeline
 //   turns the values a BC tier produces into Observer.Expect lines. Do not hand-edit expected values in.
 //
@@ -23,6 +23,9 @@
 //   cell 15     part triggers: OnAfterGetCurrRecord, OnAfterGetRecord, a subscriber to OnAfterGetCurrRecordEvent, trigger plus subscriber
 //   cell 16     a Card host without a SourceTable
 //   cell 17     the host action calls the part and then the host's own CurrPage.Update(false)
+//   cell 18     UpdatePropagation = Both on the part control
+//   cell 19     the host's OnAfterGetCurrRecord declared by a page extension (logged)
+//   cell 20     a part without Editable = false
 // Facts: <filled in from the observed run>
 // BC versions: <filled in from the observed runs>
 
