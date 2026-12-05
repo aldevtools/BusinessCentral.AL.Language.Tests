@@ -774,10 +774,18 @@ jobs:
       # Subtype = Test with at least one [Test] method), read by codeunit-coverage.py.
       # Each call runs the next chunk of not-yet-reported codeunits, selected by
       # -testCodeunitRange (a range filter that never spans another corpus app's test codeunit
-      # or one that already reported). When a call reports nothing, the first codeunit of the
-      # chunk is halved until the first codeunit runs alone; if it still reports nothing, it is a
-      # "runner stop": written into the XUnit file as one failed test with the reason, and the run
-      # goes on with the next codeunit (run 39390812023: onprem 61276 "LT Q File Probes"). Each call writes its own XUnit file; they are merged into
+      # or one that already reported). A call that reports fewer codeunits than it was given, or
+      # nothing, has hit a stop. The first codeunit of that chunk that did not report is the
+      # stopper: the next call runs it alone. Measured in run 47012845627 (2026-12-03): the three
+      # stoppers 94286, 97185 and onprem 61276 each reported nothing when they ran first in a
+      # call, and nothing alone. Some calls reported the codeunits after the stopper (holes), so
+      # the stopper is the first one missing, not the end of a prefix. If the codeunit run alone
+      # still reports nothing, it is a "runner stop": written into the XUnit file as one failed
+      # test with the reason, and the run goes on with the next codeunit (run 39390812023: onprem
+      # 61276 "LT Q File Probes"). A call runs at most $chunkSize codeunits (400). Measured: run
+      # 47538752445, BC 28.4, one 400-codeunit chunk run twice, 4497 tests, 667 s then 348 s.
+      # After a single-codeunit call the next call is back at the full size, with no halving or
+      # doubling. Each call writes its own XUnit file; they are merged into
       # xunit-<app>.xml. The step "Every test codeunit reported" below fails the job when any
       # codeunit is silently missing (not reported and not a runner stop).
       # ---------------------------------------------------------------------------------
@@ -802,7 +810,7 @@ jobs:
           $outDir = Join-Path $env:GITHUB_WORKSPACE '.output'
           $allApps = @(Get-ChildItem -Path $outDir -Filter '*.app' -File)
           $coverage = Join-Path $env:GITHUB_WORKSPACE '.github/scripts/codeunit-coverage.py'
-          $chunkSize = 100
+          $chunkSize = 400
 
           # "a..b|c..d" over $ids, split wherever a $blocked id lies between two neighbours.
           function ConvertTo-RangeFilter([int[]]$ids, [int[]]$sortedBlocked) {
@@ -857,7 +865,7 @@ jobs:
             $done = [System.Collections.Generic.HashSet[int]]::new()
             $aborted = @()
             $abortedInARow = 0
-            $size = $chunkSize
+            $stopperAlone = $false
             $call = 0
             $sw = [Diagnostics.Stopwatch]::StartNew()
             Write-Host "::group::run $($s.name) ($($appJson.id))"
@@ -866,6 +874,7 @@ jobs:
               if ($remaining.Count -eq 0) { break }
               $call++
               if ($call -gt 200) { Write-Host "::warning::$($s.name): stopped after 200 test runner calls"; break }
+              $size = if ($stopperAlone) { 1 } else { $chunkSize }
               $chunk = @($remaining | Select-Object -First $size)
               $chunkSet = [System.Collections.Generic.HashSet[int]]::new([int[]]$chunk)
               $blocked = [System.Collections.Generic.HashSet[int]]::new($blockedBase)
@@ -895,15 +904,21 @@ jobs:
                 foreach ($a in $px.SelectNodes('//assembly')) { [void]$merged.DocumentElement.AppendChild($merged.ImportNode($a, $true)) }
               }
               foreach ($i in $got) { [void]$done.Add($i) }
-              # Progress: grow the chunk again. No result at all (the runner threw and lost its file,
-              # or stopped on the first codeunit): halve it, down to the first codeunit alone; a
-              # codeunit that reports nothing even alone is recorded as aborted and skipped.
+              # A call that stops early (fewer reported than requested, holes included) or reports
+              # nothing (the runner threw and lost its file, or stopped on the first codeunit): the
+              # first unreported codeunit is the stopper, so the next call runs it alone. A codeunit
+              # that reports nothing even alone is recorded as aborted and skipped. Either way the call
+              # after that is back at the full chunk size.
               if ($got.Count -gt 0) {
-                $size = [Math]::Min($chunkSize, $size * 2); $abortedInARow = 0
-                if ($got.Count -lt $chunk.Count) { Write-Host "call $call stopped early after $($got.Count) of $($chunk.Count) codeunit(s); continuing with the rest"; Start-Sleep -Seconds 20 }
+                $abortedInARow = 0
+                $stopperAlone = $got.Count -lt $chunk.Count
+                if ($stopperAlone) {
+                  $first = @($chunk | Where-Object { -not $got.Contains($_) })[0]
+                  Write-Host "call $call stopped early after $($got.Count) of $($chunk.Count) codeunit(s); rerunning codeunit $first alone"; Start-Sleep -Seconds 20
+                }
               } elseif ($chunk.Count -eq 1) {
                 Write-Host "::warning::$($s.name): runner stop during codeunit $($chunk[0]); recorded as a failed codeunit, continuing with the next one"
-                $aborted += $chunk[0]; $size = $chunkSize; $abortedInARow++
+                $aborted += $chunk[0]; $stopperAlone = $false; $abortedInARow++
                 # Recorded as ONE failed test of that codeunit, with the reason, so the results say
                 # "runner stop" instead of leaving the codeunit out. The run goes on after it.
                 $cuName = "$($info.names."$($chunk[0])")"
@@ -917,13 +932,13 @@ jobs:
                 $m.InnerText = "Runner stop: the test runner stopped during codeunit $($chunk[0]) and reported no result, also when it ran alone. Last error: $lastError"
                 [void]$f.AppendChild($m); [void]$t.AppendChild($f); [void]$col.AppendChild($t); [void]$asm.AppendChild($col)
                 [void]$merged.DocumentElement.AppendChild($asm)
-                # Three codeunits in a row that report nothing even alone: the runner itself is broken
+                # Three single-codeunit calls in a row that report nothing: the runner itself is broken
                 # (setup, connection, container), not a codeunit. Stop instead of crawling through the app.
                 if ($abortedInARow -ge 3) { throw "$($s.name): $abortedInARow codeunits in a row reported nothing ($($aborted[-3..-1] -join ', ')); the test runner is not working. Last error above." }
                 Start-Sleep -Seconds 20
               } else {
-                $size = [Math]::Max(1, [int][Math]::Floor($chunk.Count / 2))
-                Write-Host "call $call reported nothing; retrying with $size codeunit(s)"; Start-Sleep -Seconds 20
+                $stopperAlone = $true
+                Write-Host "call $call reported nothing; rerunning codeunit $($chunk[0]) alone"; Start-Sleep -Seconds 20
               }
             }
             $merged.Save($out)
