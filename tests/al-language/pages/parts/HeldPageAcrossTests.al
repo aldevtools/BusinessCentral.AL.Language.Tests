@@ -378,7 +378,9 @@ codeunit 64736 "PGA HA Held Across Tests"
     //   of this file. The first test of a pair opens the host and leaves it open (or closes it: the control rows), the second test reads
     //   the log the end of the first one left behind (a.end), the gate flag, then opens "PGA HE Other Host" with the same factbox part
     //   and logs whether its factbox event reaches the held host's CurrPage.Fact.Page procedure (b.second), then calls that procedure
-    //   from the test body (b.direct). Values are PREDICTED until the corpus CI measures them.
+    //   from the test body (b.direct). Values are PREDICTED until the corpus CI measures them. Measured on BC 27.5, 28.5 and 29.0:
+    //   when the host closes (end of test or TestPage.Close), the factbox part's OnClosePage runs right after OnQueryClosePage
+    //   and its subscriber, before the host's own OnClosePage (f2.close;q1.close;sub.close).
 
     // The shape of al-runner issue 6924: a host with OnQueryClosePage opened with OpenView, left open, the flag gate on.
     [Test]
@@ -401,7 +403,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         Initialize(false);
         HeSecondHost();
         Observer.Expect('a.open', 'q1.open;sub.open;f2.open;q1.getrec(H1);sub.hold;q1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);q1.upd;f2.refresh(H1,n=1);ret=1;T:end;');
-        Observer.Expect('a.end', 'q1.qc(OK);sub.qclose;q1.close;sub.close;f2.close;');
+        Observer.Expect('a.end', 'q1.qc(OK);sub.qclose;f2.close;q1.close;sub.close;');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);T:opened;');
         Observer.Expect('b.direct', '2');
@@ -429,7 +431,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         Initialize(false);
         HeSecondHost();
         Observer.Expect('a.open', 'q1.open;sub.open;f2.open;q1.getrec(H1);sub.hold;q1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);q1.upd;f2.refresh(H1,n=1);ret=1;T:end;');
-        Observer.Expect('a.end', 'q1.qc(OK);sub.qclose;q1.close;sub.close;f2.close;');
+        Observer.Expect('a.end', 'q1.qc(OK);sub.qclose;f2.close;q1.close;sub.close;');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);T:opened;');
         Observer.Expect('b.direct', '2');
@@ -457,7 +459,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         Initialize(false);
         HeSecondHost();
         Observer.Expect('a.open', 'q1.open;sub.open;f2.open;q1.getrec(H1);sub.hold;q1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);q1.upd;f2.refresh(H1,n=1);ret=1;T:end;');
-        Observer.Expect('a.end', 'q1.qc(OK);sub.qclose;q1.close;sub.close;f2.close;');
+        Observer.Expect('a.end', 'q1.qc(OK);sub.qclose;f2.close;q1.close;sub.close;');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);q1.upd;f2.refresh(H1,n=2);ret=2;T:opened;');
         Observer.Expect('b.direct', '3');
@@ -485,7 +487,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         Initialize(false);
         HeSecondHost();
         Observer.Expect('a.open', 'p1.open;sub.open;f2.open;p1.getrec(H1);sub.hold;p1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);p1.upd;f2.refresh(H1,n=1);ret=1;T:end;');
-        Observer.Expect('a.end', 'sub.qclose;p1.close;sub.close;f2.close;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;p1.close;sub.close;');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);T:opened;');
         Observer.Expect('b.direct', '2');
@@ -513,7 +515,7 @@ codeunit 64736 "PGA HA Held Across Tests"
         Initialize(false);
         HeSecondHost();
         Observer.Expect('a.open', 'p1.open;sub.open;f2.open;p1.getrec(H1);sub.hold;p1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);p1.upd;f2.refresh(H1,n=1);ret=1;T:end;');
-        Observer.Expect('a.end', 'sub.qclose;p1.close;sub.close;f2.close;');
+        Observer.Expect('a.end', 'sub.qclose;f2.close;p1.close;sub.close;');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);p1.upd;f2.refresh(H1,n=2);ret=2;T:opened;');
         Observer.Expect('b.direct', '3');
@@ -569,7 +571,7 @@ codeunit 64736 "PGA HA Held Across Tests"
     begin
         Initialize(false);
         HeSecondHost();
-        Observer.Expect('a.open', 'q1.open;sub.open;f2.open;q1.getrec(H1);sub.hold;q1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);q1.upd;f2.refresh(H1,n=1);ret=1;T:close;q1.qc(OK);sub.qclose;q1.close;sub.close;f2.close;T:end;');
+        Observer.Expect('a.open', 'q1.open;sub.open;f2.open;q1.getrec(H1);sub.hold;q1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);q1.upd;f2.refresh(H1,n=1);ret=1;T:close;q1.qc(OK);sub.qclose;f2.close;q1.close;sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);T:opened;');
@@ -598,7 +600,7 @@ codeunit 64736 "PGA HA Held Across Tests"
     begin
         Initialize(false);
         HeSecondHost();
-        Observer.Expect('a.open', 'q1.open;sub.open;f2.open;q1.getrec(H1);sub.hold;q1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);q1.upd;f2.refresh(H1,n=1);ret=1;T:close;q1.qc(OK);sub.qclose;q1.close;sub.close;f2.close;T:end;');
+        Observer.Expect('a.open', 'q1.open;sub.open;f2.open;q1.getrec(H1);sub.hold;q1.curr(H1);sub.curr;f2.curr(H1);sub.fact(enabled=Yes);q1.upd;f2.refresh(H1,n=1);ret=1;T:close;q1.qc(OK);sub.qclose;f2.close;q1.close;sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.enabled', 'No');
         Observer.Expect('b.second', 'o3.open;f4.open;o3.curr(H1);f4.curr(H1);sub.fact(enabled=No);q1.upd;f2.refresh(H1,n=2);ret=2;T:opened;');
