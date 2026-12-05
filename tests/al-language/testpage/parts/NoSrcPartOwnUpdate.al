@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62487,
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al)
-// Probe: the Expect lines hold the values BC produced: cells 1-27 on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC 28.5 tier.
-//   Cell 32 is observed only (Finish) until a BC run gives its values.
+// Probe: the Expect lines hold the values BC produced: cells 1-27 on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC 28.5 tier,
+//   cell 32 on a BC 27.5 tier.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
 //
 // A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
@@ -50,12 +50,14 @@
 //   trapped, without a record and with one (cells 24, 24b; the part shows the record's row), on a List host without a SourceTable
 //   (cell 26), and on a host without a PageType property, with a SourceTable and without one (cells 28, 29). The same holds
 //   after OpenNew (the part shows the new row's blank text, cell 30), in a modal run's ModalPageHandler (cell 31) and on a host
-//   a Page variable's Run ran and the test trapped (cell 33). Cell 32 (a Card-type part) is not asserted yet. A subscriber to
+//   a Page variable's Run ran and the test trapped (cell 33). A TestPage does not find the field of a part with PageType = Card, before or after the action
+//   (TestFieldNotFound); the action runs and logs nothing (cell 32). A subscriber to
 //   the host's OnAfterGetCurrRecordEvent runs once at the open and once after the action (cell 25); a part
 //   OnAfterGetCurrRecord from a page extension runs as the part's own does (cell 27).
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
-// BC versions: 29.0 (observed; green for cells 1-27), 28.5 (green for every cell but 32; cell 32 not asserted yet)
+// BC versions: 29.0 (observed; green for cells 1-27), 28.5 (green for every cell but 32), 27.5 (green for every cell but 32;
+//   cell 32 observed there)
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -1040,7 +1042,17 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.ObserveError('read after');
         Observer.Observe('part after', PartText);
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('read before ok', 'No');
+        Observer.Expect('read before|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('read before|code', 'TestFieldNotFound');
+        Observer.Expect('part before', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log', '');
+        Observer.Expect('read after ok', 'No');
+        Observer.Expect('read after|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('read after|code', 'TestFieldNotFound');
+        Observer.Expect('part after', '');
+        Observer.Verify();
     end;
 
     // Cell 33: the base host run through a Page variable's Run and trapped.
