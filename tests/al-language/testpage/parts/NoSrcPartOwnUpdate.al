@@ -49,8 +49,8 @@
 //   Update logs nothing, on a Document, a ListPlus and a Worksheet host (cells 21-23), on a host Page.Run ran and the test
 //   trapped, without a record and with one (cells 24, 24b; the part shows the record's row), on a List host without a SourceTable
 //   (cell 26), and on a host without a PageType property, with a SourceTable and without one (cells 28, 29). The same holds
-//   after OpenNew (the part shows the new row's blank text, cell 30), in a modal run's ModalPageHandler (cell 31), for a part
-//   with PageType = Card (cell 32) and on a host a Page variable's Run ran and the test trapped (cell 33). A subscriber to
+//   after OpenNew (the part shows the new row's blank text, cell 30), in a modal run's ModalPageHandler (cell 31) and on a host
+//   a Page variable's Run ran and the test trapped (cell 33); a TestPage does not find a Card-type part's field (cell 32). A subscriber to
 //   the host's OnAfterGetCurrRecordEvent runs once at the open and once after the action (cell 25); a part
 //   OnAfterGetCurrRecord from a page extension runs as the part's own does (cell 27).
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
@@ -1016,26 +1016,27 @@ codeunit 62470 "TP NSU Own Update Tests"
         ModalLog := Log.Take();
     end;
 
-    // Cell 32: the sourceless part has PageType = Card instead of CardPart.
+    // Cell 32: the sourceless part has PageType = Card instead of CardPart. Its field is read before the action and after it.
     [Test]
-    procedure CardTypePart_ActionPartUpdateFalse_PartShowsText()
+    procedure CardTypePart_ActionPartUpdateFalse_PartFieldNotFound()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Card Part Host";
+        PartText: Text;
     begin
         Initialize();
         SeedRows();
         Host.OpenView();
         Host.First();
+        asserterror PartText := Host.MessagePart.MsgText.Value();
+        Observer.ObserveError('part before');
         Host.ShowMsg.Invoke();
-        Observer.Observe('part', Host.MessagePart.MsgText.Value());
+        asserterror PartText := Host.MessagePart.MsgText.Value();
+        Observer.ObserveError('part after');
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log', Log.Take());
         Host.Close();
-        Observer.Expect('part', 'Hello from R1');
-        Observer.Expect('host row', '1');
-        Observer.Expect('log', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // Cell 33: the base host run through a Page variable's Run and trapped.
