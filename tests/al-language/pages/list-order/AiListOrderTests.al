@@ -1688,6 +1688,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004');
@@ -1785,6 +1786,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O;C:');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;C:R1004');
@@ -1818,6 +1820,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004');
@@ -1851,6 +1854,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O;W:0');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004');
@@ -1884,6 +1888,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O;W:0');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1002;R:R1003;R:R1002;R:R1002');
@@ -1917,6 +1922,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O;W:0');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1001;R:R1001;R:R1001');
@@ -1950,6 +1956,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O;W:0');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004');
@@ -1983,6 +1990,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O;W:0');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004');
@@ -2015,6 +2023,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O;W:0');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004');
@@ -2048,6 +2057,7 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Observe('first', Format(P.First()) + '|' + P.NoCtl.Value());
         P.Close();
         Observer.Observe('stored', Format(Row.Count()));
+        Observer.Finish(); // measuring commit: observe all values, revert before merge
         Observer.Expect('open', 'O;W:0;C:');
         Observer.Expect('open_current', '');
         Observer.Expect('update', 'A:filter;A:done;R:R1004;R:R1005;R:R1006;R:R1007;R:R1004;R:R1004;C:R1004');
