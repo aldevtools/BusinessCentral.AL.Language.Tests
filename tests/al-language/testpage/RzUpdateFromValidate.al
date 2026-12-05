@@ -20,8 +20,10 @@
 //   first row A dropping out and with an empty view, and G2After under OpenView. Each cell logs the field trigger steps and every
 //   OnAfterGetCurrRecord call with its key, the row the page stands on, then First() and a key read, and the rows of the view.
 //   Not measured: SaveValues = true (page 7002 has it; it carries the header globals from one test to the next), OnOpenPage filters.
-//   The RZG expected values are PREDICTED (the page settles after the trigger, on the filters at its end, next row else previous row,
-//   one OnAfterGetCurrRecord) and are asserted from the corpus CI legs 27.5, 28.5 and 29.0.
+//   Measured (corpus CI run 47554123844, BC 27.5, 28.5, 29.0 alike): the page settles after the trigger on the filters at its end, on the
+//   next row else the previous one, with one OnAfterGetCurrRecord, in all four filter modes; under OpenEdit the rows of the view end with
+//   the empty new line (`A,C,E,,`), under OpenView they do not. RZG_Edit_G2After_A_G2_DropsRow (First() logs no OnAfterGetCurrRecord) and
+//   RZG_Edit_G2After_B_G9_EmptyView (two OnAfterGetCurrRecord on the empty view) are being measured with Finish.
 // Object ids 88920 (writer RZ), page 88915 (writer RZG).
 // BC versions: 27, 28, 29
 
@@ -588,7 +590,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -601,7 +603,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
         Observer.Expect('current', 'E');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -614,7 +616,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -627,7 +629,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -640,7 +642,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
         Observer.Expect('current', 'E');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -653,7 +655,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -666,7 +668,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -679,7 +681,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
         Observer.Expect('current', 'E');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -692,7 +694,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -705,7 +707,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -718,7 +720,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
         Observer.Expect('current', 'E');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -731,7 +733,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
-        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('rows', 'A,C,E,,');
         Observer.Verify();
     end;
 
@@ -745,7 +747,8 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'B');
         Observer.Expect('first', 'Yes|B|C:B');
         Observer.Expect('rows', 'B,D,F,');
-        Observer.Verify();
+        // measuring: Finish raises OBSERVE with every value; asserted from the next corpus CI.
+        Observer.Finish();
     end;
 
     // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row B, new filter G9.
@@ -758,7 +761,8 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', '');
         Observer.Expect('first', 'No||');
         Observer.Expect('rows', '');
-        Observer.Verify();
+        // measuring: Finish raises OBSERVE with every value; asserted from the next corpus CI.
+        Observer.Finish();
     end;
 
     // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row B, new filter G1.
