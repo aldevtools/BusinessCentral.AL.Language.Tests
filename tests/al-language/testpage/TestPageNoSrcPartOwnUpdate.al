@@ -37,7 +37,11 @@
 //   Update says (cell 8). After an error in the action the part keeps the text (cell 9). A hidden
 //   part's action call runs, but reading its control fails with TestPartNotFound (cell 13). A Card host with triggers runs
 //   OnAfterGetRecord before the action and OnAfterGetRecord twice, OnAfterGetCurrRecord and the linked part's OnAfterGetRecord
-//   after it (cell 11); a host move does not reset the sourceless part's text (cells 7a, 11).
+//   after it (cell 11); a host move does not reset the sourceless part's text (cells 7a, 11). The part shows the text, and the
+//   Update logs nothing, on a Document, a ListPlus and a Worksheet host (cells 21-23), on a host Page.Run ran and the test
+//   trapped, without a record and with one (cells 24, 24b; the part shows the record's row), and on a List host without a SourceTable (cell 26). A subscriber to the host's OnAfterGetCurrRecordEvent
+//   runs once at the open and once after the action (cell 25); a part OnAfterGetCurrRecord from a page extension runs as the
+//   part's own does (cell 27).
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
 // BC versions: 29.0 (observed and green)
@@ -737,7 +741,10 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
     // Cell 22: a ListPlus host with a SourceTable.
@@ -756,7 +763,10 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
     // Cell 23: a Worksheet host with a SourceTable.
@@ -775,7 +785,10 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
     // Cell 24: the base host run by Page.Run and trapped, not opened by the test page itself.
@@ -795,7 +808,11 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
     // Cell 24b: the base host run by Page.Run with a record (the second row) and trapped.
@@ -817,7 +834,11 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('log open', '');
+        Observer.Expect('part', 'Hello from R2');
+        Observer.Expect('host row', '2');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
     // Cell 25: a List host whose OnAfterGetCurrRecordEvent has a subscriber (logged).
@@ -837,7 +858,12 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log read', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('log open', 'HostSubAGCR;');
+        Observer.Expect('log invoke', 'Action;ActionEnd;HostSubAGCR;');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log read', '');
+        Observer.Verify();
     end;
 
     // Cell 26: a List host without a SourceTable.
@@ -853,7 +879,9 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Observe('part', Host.MessagePart.MsgText.Value());
         Observer.Observe('log', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('part', 'Hello from the host');
+        Observer.Expect('log', '');
+        Observer.Verify();
     end;
 
     // Cell 27: a part whose OnAfterGetCurrRecord comes from a page extension (logged).
@@ -873,6 +901,11 @@ codeunit 62470 "NSU Own Update Tests"
         Observer.Observe('host row', Host.RowNo.Value());
         Observer.Observe('log read', Log.Take());
         Host.Close();
-        Observer.Finish();
+        Observer.Expect('log open', 'ExtPartAGCR;');
+        Observer.Expect('log invoke', 'Action;PartSet;PartUpdated;ActionEnd;ExtPartAGCR;');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('host row', '1');
+        Observer.Expect('log read', '');
+        Observer.Verify();
     end;
 }
