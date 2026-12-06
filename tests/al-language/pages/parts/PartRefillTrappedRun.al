@@ -18,6 +18,14 @@
 //   Selected the test set stays unless the client dropped it. The Propose action calls SetDemand and ShowData and ends with
 //   the host's CurrPage.Lines.Page.Update(false); the Propose Host Update action calls SetDemand and only the host's Update.
 //   Results are `name=Found:Component No.` (and `:Round`, `:Selected`).
+//   Route cells: on both trapped routes First() finds the filtered row after the action, without and with a write of a code
+//   outside the filter into Component No. before it (SEAT, then SADDLE again), and the test's later filter on the other
+//   component finds it. On the Select Card both trapped routes give round 1 before the action and round 4 after it with
+//   Selected No (OpenEdit with GoToRecord gave rounds 2 and 5 in PartRefillCardAction.al).
+//   Header cells, on OpenEdit and on the trapped Page variable Run(): the part shows no row at the open, WHEEL round 1 after
+//   the Demand SetValue and WHEEL round 2 after the Demand Date SetValue; the test's filter finds SADDLE round 2 before
+//   either action and SADDLE round 3 after it, with Selected Yes when the test set it before the action and No otherwise;
+//   after Propose the filter on the other component finds WHEEL round 3, Selected No.
 // BC versions: 27, 28, 29
 table 79084 "LT PFT Line"
 {
@@ -103,27 +111,25 @@ page 79085 "LT PFT Lines"
     begin
         ItemNo := NewItemNo;
         Demand := NewDemand;
-        FillLines();
+        Rounds += 1;
+        Rec.Reset();
+        KeepLine(10000, 'WHEEL');
+        KeepLine(20000, 'SADDLE');
     end;
 
     procedure SetDemandDate(NewDemandDate: Date)
     begin
         DemandDate := NewDemandDate;
-        FillLines();
+        Rounds += 1;
+        Rec.Reset();
+        KeepLine(10000, 'WHEEL');
+        KeepLine(20000, 'SADDLE');
     end;
 
     procedure ShowData()
     begin
         Rec.SetRange("Item No.", ItemNo);
         CurrPage.Update(false);
-    end;
-
-    local procedure FillLines()
-    begin
-        Rounds += 1;
-        Rec.Reset();
-        KeepLine(10000, 'WHEEL');
-        KeepLine(20000, 'SADDLE');
     end;
 
     local procedure KeepLine(LineNo: Integer; ComponentNo: Code[20])
@@ -373,7 +379,7 @@ codeunit 79087 "LT PFT Route Tests"
         Found := Card.Lines.First();
         Seen += Fact('after', Found, Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value() + ':' + Card.Lines.Selected.Value());
         Card.Close();
-        Assert.AreEqual('before=T:SADDLE:2:Yes;after=T:SADDLE:5:No;', Seen, 'the selected row before the action and the filtered row after it');
+        Assert.AreEqual('before=T:SADDLE:1:Yes;after=T:SADDLE:4:No;', Seen, 'the selected row before the action and the filtered row after it');
     end;
 
     [Test]
@@ -397,7 +403,51 @@ codeunit 79087 "LT PFT Route Tests"
         Found := Card.Lines.First();
         Seen += Fact('after', Found, Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value() + ':' + Card.Lines.Selected.Value());
         Card.Close();
-        Assert.AreEqual('before=T:SADDLE:2:Yes;after=T:SADDLE:5:No;', Seen, 'the selected row before the action and the filtered row after it');
+        Assert.AreEqual('before=T:SADDLE:1:Yes;after=T:SADDLE:4:No;', Seen, 'the selected row before the action and the filtered row after it');
+    end;
+    [Test]
+    procedure TrappedPageVarRun_SetValueBeforeAction_FirstFindsFilteredRow()
+    var
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Seen: Text;
+    begin
+        Initialize();
+        RunCardTrapped(Card);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines."Component No.".SetValue('SEAT');
+        Seen := Fact('set', Found, Card.Lines."Component No.".Value());
+        Card.UpdateLines.Invoke();
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Seen += Fact('after', Found, Card.Lines."Component No.".Value());
+        Card.Close();
+        Assert.AreEqual('set=T:SEAT;after=T:SADDLE;', Seen, 'a write to the held row before the action');
+    end;
+
+    [Test]
+    procedure TrappedStaticRun_SetValueBeforeAction_FirstFindsFilteredRow()
+    var
+        Host: Record "LT PFU Host";
+        Card: TestPage "LT PFU Card";
+        Found: Boolean;
+        Seen: Text;
+    begin
+        Initialize();
+        Host.Get('KIT');
+        Card.Trap();
+        Page.Run(Page::"LT PFU Card", Host);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines."Component No.".SetValue('SEAT');
+        Seen := Fact('set', Found, Card.Lines."Component No.".Value());
+        Card.UpdateLines.Invoke();
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Seen += Fact('after', Found, Card.Lines."Component No.".Value());
+        Card.Close();
+        Assert.AreEqual('set=T:SEAT;after=T:SADDLE;', Seen, 'a write to the held row before the action');
     end;
 }
 
@@ -585,6 +635,70 @@ codeunit 79088 "LT PFT Header Tests"
         Seen += Fact('after', Found, Card);
         Card.Close();
         Assert.AreEqual('before=T:SADDLE:2:Yes;after=T:SADDLE:3:Yes;', Seen, 'the selected row after an action that asks only the host''s Update');
+    end;
+
+    [Test]
+    procedure TrappedPageVarRun_HeaderSetValues_HostUpdateOnly_FirstFindsFilteredRow()
+    var
+        Card: TestPage "LT PFT Card";
+        Found: Boolean;
+        Seen: Text;
+    begin
+        Initialize();
+        RunCardTrapped(Card);
+        SetHeader(Card);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Seen := Fact('before', Found, Card);
+        Card.ProposeHostUpdate.Invoke();
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Seen += Fact('after', Found, Card);
+        Card.Close();
+        Assert.AreEqual('before=T:SADDLE:2:No;after=T:SADDLE:3:No;', Seen, 'the filtered row after an action that asks only the host''s Update');
+    end;
+
+    [Test]
+    procedure OpenEdit_HeaderSetValues_HostUpdateOnly_SelectedKept()
+    var
+        Card: TestPage "LT PFT Card";
+        Found: Boolean;
+        Seen: Text;
+    begin
+        Initialize();
+        OpenCardForEdit(Card);
+        SetHeader(Card);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Card.Lines.Selected.SetValue(true);
+        Seen := Fact('before', Found, Card);
+        Card.ProposeHostUpdate.Invoke();
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Seen += Fact('after', Found, Card);
+        Card.Close();
+        Assert.AreEqual('before=T:SADDLE:2:Yes;after=T:SADDLE:3:Yes;', Seen, 'the filtered row after an action that asks only the host''s Update');
+    end;
+
+    [Test]
+    procedure OpenEdit_HeaderSetValues_HostUpdateOnly_FirstFindsFilteredRow()
+    var
+        Card: TestPage "LT PFT Card";
+        Found: Boolean;
+        Seen: Text;
+    begin
+        Initialize();
+        OpenCardForEdit(Card);
+        SetHeader(Card);
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Seen := Fact('before', Found, Card);
+        Card.ProposeHostUpdate.Invoke();
+        Card.Lines.Filter.SetFilter("Component No.", 'SADDLE');
+        Found := Card.Lines.First();
+        Seen += Fact('after', Found, Card);
+        Card.Close();
+        Assert.AreEqual('before=T:SADDLE:2:No;after=T:SADDLE:3:No;', Seen, 'the filtered row after an action that asks only the host''s Update');
     end;
 
     [Test]
