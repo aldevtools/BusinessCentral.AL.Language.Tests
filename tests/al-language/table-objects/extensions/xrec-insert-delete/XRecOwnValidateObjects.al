@@ -6,6 +6,8 @@
 // one whose OnBeforeInsert sets its own field; "LT XOV Log" (a log) and "LT XOV Subs" (OnAfterValidateEvent subscribers on the fields
 // that the own OnInsert or OnDelete of Sales Header, Purchase Header, Job, G/L Budget Entry and Bank Acc. Reconciliation Line validate;
 // they log only rows of the probe).
+// local object: the tables' own OnInsert and OnDelete, the number of their extensions and the OnValidate that reads xRec are the
+// thing under test, so the tables, extensions, log and subscribers are own objects.
 
 table 88794 "LT XOV T0"
 {
