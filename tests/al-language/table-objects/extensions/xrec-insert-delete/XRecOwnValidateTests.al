@@ -17,7 +17,8 @@
 //   - On Insert(true) and Delete(true), the OnValidate of a field the table's own OnInsert or OnDelete validates, after the trigger
 //     changed Rec, gets in xRec the record as the caller passed it (CALL/1, CALL/3; on Microsoft tables the caller's Your Reference and
 //     an empty Order Date or WIP Method), not Rec before the Validate. A table procedure the trigger calls on Rec before the Validate
-//     gets the same xRec (P.I, P.D).
+//     gets the same xRec (P.I, P.D). On Sales Header and Purchase Header the Validate of Insert(true) runs in a procedure of the
+//     table that OnInsert calls (UpdateLocationCode, ValidateEmptySellToCustomerAndLocation): it is the same there.
 //   - It is the same with none, one, two, four and five table extensions that add a field only, with an extension that declares
 //     OnBeforeInsert and OnBeforeDelete (its own xRec is the same), on Sales Header and Purchase Header (with the extensions of corpus
 //     PR 1829), on Job, on Bank Acc. Reconciliation Line and on G/L Budget Entry with an extension whose OnBeforeInsert writes Rec (the
@@ -25,9 +26,9 @@
 //   - xRec's filters in that OnValidate are the caller's: none, or the caller's SetRange.
 //   - On DeleteAll(true) each row's OnValidate gets the row as DeleteAll read it (ROW1/2, ROW2/4; on Sales Header the stored
 //     Applies-to ID, not the caller's Your Reference), with the caller's filters.
-// Not measured: a Validate in a procedure the table's own trigger calls; Sales Header and Purchase Header with field-only extensions
-//   alone (the corpus app holds the extensions of corpus PR 1829, which declare triggers; al-runner issue 10402 has a standalone repro);
-//   a Validate after the trigger ran another record method on Rec; Rename and Modify.
+// Not measured: on the tables of this app, a Validate in a procedure the table's own trigger calls; Sales Header and Purchase
+//   Header with field-only extensions alone (the corpus app holds the extensions of corpus PR 1829, which declare triggers; al-runner
+//   issue 10402 has a standalone repro); a Validate after the trigger ran another record method on Rec; Rename and Modify.
 // BC versions: 27, 28, 29
 
 codeunit 88802 "LT XOV Tests"
