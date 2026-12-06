@@ -2059,3 +2059,15 @@ stem	area
 4617-page-type-word-name-property-after-var	pages
 4618-page-type-word-in-middle-of-name-list-property-after-var	pages
 4619-page-type-word-first-in-name-list-property-after-var	pages
+4620-page-every-keyword-name-alone-property-after-var	pages
+4621-page-every-keyword-name-first-property-after-var	pages
+4622-page-every-keyword-name-middle-property-after-var	pages
+4623-page-every-keyword-name-last-property-after-var	pages
+4624-codeunit-every-value-property-after-var	codeunits
+4625-table-every-value-property-after-var	table-objects
+4626-report-every-value-property-after-var	reports
+4627-query-every-value-property-after-var	queries
+4628-tableext-every-value-property-after-var	table-objects
+4629-pageext-every-value-property-after-var	pages
+4630-reportext-every-value-property-after-var	reports
+4631-xmlport-every-value-property-after-var	xmlports
