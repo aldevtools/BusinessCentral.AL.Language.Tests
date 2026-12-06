@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88817); the table extensions of
+// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88818); the table extensions of
 //   Sales Header and Purchase Header of XRecMsTablesObjects.al and of XApps B, C and D (corpus PR 1829), of Job in this app; Base
 //   Application tables Sales Header, Purchase Header, Job, G/L Budget Entry, G/L Budget Name, Bank Acc. Reconciliation and Bank Acc.
 //   Reconciliation Line (rows with codes XOV.. or LTXOV only, written inside the tests and deleted with DeleteAll(false) at the start
@@ -24,21 +24,22 @@
 //     the caller's Applies-to ID on Delete; on Job an empty No. (the caller leaves it empty and OnInsert takes it from the number
 //     series before the Validate: x=|LTXOVJOB); on G/L Budget Entry and Bank Acc. Reconciliation Line the caller's fields. A table
 //     procedure the trigger calls on Rec before the Validate gets the same xRec (P.I, P.D). It is the same on a temporary Sales
-//     Header. (By Microsoft's source, the Validate of Insert(true) on Sales Header and Purchase Header runs in a procedure of the
-//     table that OnInsert calls, UpdateLocationCode and ValidateEmptySellToCustomerAndLocation.)
+//     Header, on Insert(true) and on Delete(true). (By Microsoft's source, the Validate of Insert(true) on Sales Header and Purchase
+//     Header runs in a procedure of the table that OnInsert calls, UpdateLocationCode and ValidateEmptySellToCustomerAndLocation.)
 //   - On this app's tables it is the same with none, one, two, four and five table extensions that add a field only and with an
 //     extension that declares OnBeforeInsert and OnBeforeDelete (its own xRec is the same). On Sales Header and Purchase Header it is
-//     the same with the extensions of corpus PR 1829; on G/L Budget Entry with an extension whose OnBeforeInsert writes Rec (the
-//     write does not reach xRec).
+//     the same with the extensions of corpus PR 1829; on G/L Budget Entry and on Job with an extension whose OnBeforeInsert writes
+//     its own field in Rec (the write does not reach xRec).
 //   - xRec's filters in that OnValidate are the caller's (here the trigger sets none): empty without filters, else the caller's
 //     filter as GetFilters shows it.
-//   - On DeleteAll(true) each row's OnValidate gets the row as DeleteAll read it (ROW1/2, ROW2/4; on Sales Header the stored
-//     Applies-to ID, not the caller's Your Reference), with the caller's filters, for each of the filter forms above.
+//   - On DeleteAll(true) each row's OnValidate gets the row as DeleteAll read it (ROW1/2, ROW2/4; on Sales Header and Purchase
+//     Header the stored Applies-to ID, not the caller's Your Reference), with the caller's filters, for each of the filter forms
+//     above.
 // Not measured: on the tables of this app, a Validate in a procedure the table's own trigger calls, and a Validate the trigger runs
-//   without calling a procedure first; Delete and DeleteAll on Job, G/L Budget Entry, Bank Acc. Reconciliation Line and a temporary
-//   Sales Header, DeleteAll on Purchase Header; an extension of Job that declares a trigger; Sales Header and Purchase Header with
-//   field-only extensions alone: the corpus app already extends them (corpus PR 1829, extensions that declare triggers), so the
-//   layout cannot be built here; al-runner issue 10402 has a standalone repro, and T1 against T1D shows that whether the one
+//   without calling a procedure first; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (by
+//   Microsoft's source their OnDelete runs no Validate), DeleteAll on a temporary Sales Header; Sales Header and Purchase Header
+//   with field-only extensions alone: the corpus app already extends them (corpus PR 1829, extensions that declare triggers), so
+//   the layout cannot be built here; al-runner issue 10402 has a standalone repro, and T1 against T1D shows that whether the one
 //   extension declares triggers does not change the result. Also not measured: a Validate after the trigger ran another record
 //   method on Rec; Rename and Modify.
 // BC versions: 27, 28, 29
@@ -233,6 +234,30 @@ codeunit 88802 "LT XOV Tests"
     end;
 
     [Test]
+    procedure SalesHeader_Delete_Temporary()
+    var
+        SH: Record "Sales Header" temporary;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SH.Init();
+        SH."Document Type" := SH."Document Type"::Order;
+        SH."No." := 'XOV2';
+        SH.Insert(true);
+        SH."Applies-to ID" := 'XOVAPPLY';
+        SH.Modify(false);
+        Log.Reset();
+        SH.Get(SH."Document Type"::Order, 'XOV2');
+        SH."Your Reference" := 'CALLD';
+        SH.Delete(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'SH.INC r=XOV2| x=XOV2|XOVAPPLY|CALLD xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure SalesHeader_DeleteAll()
     var
         SH: Record "Sales Header";
@@ -292,6 +317,27 @@ codeunit 88802 "LT XOV Tests"
     end;
 
     [Test]
+    procedure PurchaseHeader_DeleteAll()
+    var
+        PH: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        NewPurchaseOrder('XOV51', 'XOVA1');
+        NewPurchaseOrder('XOV52', 'XOVA2');
+        Log.Reset();
+        PH.SetFilter("No.", 'XOV5*');
+        PH."Your Reference" := 'CALLD';
+        PH.DeleteAll(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'PH.INC r=XOV51| x=XOV51|XOVA1| xf=No.: XOV5*');
+        Observer.Expect('l2', 'PH.INC r=XOV52| x=XOV52|XOVA2| xf=No.: XOV5*');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure Job_Insert()
     var
         Jb: Record Job;
@@ -304,7 +350,7 @@ codeunit 88802 "LT XOV Tests"
         ObserveLog(Observer);
         CleanMicrosoftRows();
         Observer.Expect('lines', '1');
-        Observer.Expect('l1', 'JOB.WPM r=Yes|Yes x=|LTXOVJOB|Yes|Yes xf=');
+        Observer.Expect('l1', 'JOB.WPM r=Yes|Yes|BEFORE x=|LTXOVJOB|Yes|Yes| xf=');
         Observer.Verify();
     end;
 

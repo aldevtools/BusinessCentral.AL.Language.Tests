@@ -3,9 +3,9 @@
 // Objects of XRecOwnValidateTests.al (al-runner issue 10402): six tables whose own OnInsert and OnDelete set Note, call a table
 // procedure that reads xRec and validate Aux, whose OnValidate logs Rec and xRec; their table extensions (none, one, two, four and five
 // with a field only, one that declares OnBeforeInsert and OnBeforeDelete); a table extension of G/L Budget Entry with a field only and
-// one whose OnBeforeInsert sets its own field; "LT XOV Log" (a log) and "LT XOV Subs" (OnAfterValidateEvent subscribers on the fields
-// that the own OnInsert or OnDelete of Sales Header, Purchase Header, Job, G/L Budget Entry and Bank Acc. Reconciliation Line validate;
-// they log only rows of the probe).
+// one whose OnBeforeInsert sets its own field; a table extension of Job whose OnBeforeInsert sets its own field; "LT XOV Log" (a
+// log) and "LT XOV Subs" (OnAfterValidateEvent subscribers on the fields that the own OnInsert or OnDelete of Sales Header,
+// Purchase Header, Job, G/L Budget Entry and Bank Acc. Reconciliation Line validate; they log only rows of the probe).
 // local object: the tables' own OnInsert and OnDelete, the number of their extensions and the OnValidate that reads xRec are the
 // thing under test, so the tables and extensions are own objects; the log and the subscribers read and record xRec inside those
 // triggers, which no shared fixture does.
@@ -426,6 +426,20 @@ tableextension 88817 "LT XOV GLBE Trig" extends "G/L Budget Entry"
     end;
 }
 
+tableextension 88818 "LT XOV Job Trig" extends Job
+{
+    fields
+    {
+        field(88818; "LT XOV Job Mark"; Text[30]) { DataClassification = CustomerContent; }
+    }
+
+    trigger OnBeforeInsert()
+    begin
+        if Description = 'LTXOVJOB' then
+            "LT XOV Job Mark" := 'BEFORE';
+    end;
+}
+
 codeunit 88800 "LT XOV Log"
 {
     SingleInstance = true;
@@ -507,9 +521,9 @@ codeunit 88801 "LT XOV Subs"
     begin
         if Rec.Description <> 'LTXOVJOB' then
             exit;
-        Log.Add('JOB.WPM r=' + Format(Rec."No." <> '') + '|' + Format(Rec."WIP Method" = '') + ' x=' + xRec."No." + '|' +
-          xRec.Description + '|' + Format(xRec."WIP Method" = '') + '|' + Format(xRec."WIP Method" = Rec."WIP Method") + ' xf=' +
-          xRec.GetFilters());
+        Log.Add('JOB.WPM r=' + Format(Rec."No." <> '') + '|' + Format(Rec."WIP Method" = '') + '|' + Rec."LT XOV Job Mark" +
+          ' x=' + xRec."No." + '|' + xRec.Description + '|' + Format(xRec."WIP Method" = '') + '|' +
+          Format(xRec."WIP Method" = Rec."WIP Method") + '|' + xRec."LT XOV Job Mark" + ' xf=' + xRec.GetFilters());
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"G/L Budget Entry", 'OnAfterValidateEvent', 'Dimension Set ID', false, false)]
