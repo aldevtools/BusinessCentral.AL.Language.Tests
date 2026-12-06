@@ -2045,3 +2045,17 @@ stem	area
 4603-page-section-keyword-in-name-list-property-after-var	pages
 4604-page-text-locked-false-property-after-var	pages
 4605-page-text-locked-false-property-after-var-then-text-property	pages
+4606-reportextension-requestpage-actions-addfirst-property-after-action	reports
+4607-reportextension-requestpage-actions-addfirst-property-first	reports
+4608-reportextension-requestpage-actions-addbefore-property-after-action	reports
+4609-reportextension-requestpage-actions-addbefore-property-first	reports
+4610-reportextension-requestpage-actions-modify-property-after-trigger	reports
+4611-reportextension-requestpage-actions-addlast-group-property-after-action	reports
+4612-pagecustomization-layout-addlast-property-first	pages
+4613-pagecustomization-actions-addlast-property-first	pages
+4614-pageextension-layout-addlast-cuegroup-property-after-field	pages
+4615-pageextension-layout-addlast-cuegroup-actions-property-after-action	pages
+4616-pageextension-layout-addlast-cuegroup-actions-property-first	pages
+4617-page-type-word-name-property-after-var	pages
+4618-page-type-word-in-middle-of-name-list-property-after-var	pages
+4619-page-type-word-first-in-name-list-property-after-var	pages
