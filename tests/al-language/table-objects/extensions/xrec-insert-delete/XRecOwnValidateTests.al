@@ -9,26 +9,32 @@
 //   during Insert(true), Delete(true) and DeleteAll(true), after the trigger changed Rec: on Microsoft tables (read in
 //   OnAfterValidateEvent subscribers) and on tables of this app (read in the field's OnValidate and in a table procedure the trigger
 //   calls before the Validate), with none, one, two, four and five table extensions that add a field only and with one that declares
-//   OnBeforeInsert and OnBeforeDelete, and with a single value SetRange on the caller's record.
+//   OnBeforeInsert and OnBeforeDelete, with a temporary Sales Header, and with the caller's filters: none, a single value SetRange, a
+//   range SetRange (1..2), a SetFilter with a wildcard (XOV5*) and a SetFilter with alternatives (1|2).
 //   Each log line reads: the reader's tag, r= (Rec in the OnValidate), x= (xRec in the OnValidate or the procedure; on the tables of
-//   this app Note/Num, on Microsoft tables the key, a field the caller set without Modify and whether a field the table's own trigger
+//   this app Note/Aux, on Microsoft tables the key, a field the caller set without Modify and whether a field the table's own trigger
 //   sets is still empty), xf= (xRec.GetFilters()).
-// Facts (BC 29.0):
+// Facts:
 //   - On Insert(true) and Delete(true), the OnValidate of a field the table's own OnInsert or OnDelete validates, after the trigger
 //     changed Rec, gets in xRec the record as the caller passed it (CALL/1, CALL/3; on Microsoft tables the caller's Your Reference and
 //     an empty Order Date or WIP Method), not Rec before the Validate. A table procedure the trigger calls on Rec before the Validate
 //     gets the same xRec (P.I, P.D). On Sales Header and Purchase Header the Validate of Insert(true) runs in a procedure of the
-//     table that OnInsert calls (UpdateLocationCode, ValidateEmptySellToCustomerAndLocation): it is the same there.
+//     table that OnInsert calls (UpdateLocationCode, ValidateEmptySellToCustomerAndLocation): it is the same there, also on a
+//     temporary Sales Header. On Job the caller leaves No. empty and OnInsert takes it from the number series before the Validate:
+//     xRec's No. is still empty (x=|LTXOVJOB).
 //   - It is the same with none, one, two, four and five table extensions that add a field only, with an extension that declares
 //     OnBeforeInsert and OnBeforeDelete (its own xRec is the same), on Sales Header and Purchase Header (with the extensions of corpus
 //     PR 1829), on Job, on Bank Acc. Reconciliation Line and on G/L Budget Entry with an extension whose OnBeforeInsert writes Rec (the
 //     write does not reach xRec).
-//   - xRec's filters in that OnValidate are the caller's: none, or the caller's SetRange.
+//   - xRec's filters in that OnValidate are the caller's (here the trigger sets none): empty without filters, else the caller's
+//     filter as GetFilters shows it.
 //   - On DeleteAll(true) each row's OnValidate gets the row as DeleteAll read it (ROW1/2, ROW2/4; on Sales Header the stored
-//     Applies-to ID, not the caller's Your Reference), with the caller's filters.
+//     Applies-to ID, not the caller's Your Reference), with the caller's filters, for each of the filter forms above.
 // Not measured: on the tables of this app, a Validate in a procedure the table's own trigger calls; Sales Header and Purchase
-//   Header with field-only extensions alone (the corpus app holds the extensions of corpus PR 1829, which declare triggers; al-runner
-//   issue 10402 has a standalone repro); a Validate after the trigger ran another record method on Rec; Rename and Modify.
+//   Header with field-only extensions alone: the corpus app already extends them (corpus PR 1829, extensions that declare
+//   triggers), so the layout cannot be built here; al-runner issue 10402
+//   has a standalone repro, and T1 against T1D shows that whether the one extension declares triggers does not change the result. Also
+//   not measured: a Validate after the trigger ran another record method on Rec; Rename and Modify.
 // BC versions: 27, 28, 29
 
 codeunit 88802 "LT XOV Tests"
@@ -78,7 +84,7 @@ codeunit 88802 "LT XOV Tests"
         PH.DeleteAll(false);
         PHA.SetFilter("No.", 'XOV*');
         PHA.DeleteAll(false);
-        Jb.SetFilter("No.", 'XOV*');
+        Jb.SetRange(Description, 'LTXOVJOB');
         Jb.DeleteAll(false);
         GLBE.SetRange("Budget Name", 'LTXOV');
         GLBE.DeleteAll(false);
@@ -159,6 +165,25 @@ codeunit 88802 "LT XOV Tests"
         CleanMicrosoftRows();
         Observer.Expect('lines', '1');
         Observer.Expect('l1', 'SH.LOC r=XOV1|No x=XOV1|CALLER|Yes xf=Document Type: Order');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert_Temporary()
+    var
+        SH: Record "Sales Header" temporary;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SH.Init();
+        SH."Document Type" := SH."Document Type"::Order;
+        SH."No." := 'XOV1';
+        SH."Your Reference" := 'CALLER';
+        SH.Insert(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'SH.LOC r=XOV1|No x=XOV1|CALLER|Yes xf=');
         Observer.Verify();
     end;
 
@@ -268,13 +293,12 @@ codeunit 88802 "LT XOV Tests"
     begin
         Initialize();
         Jb.Init();
-        Jb."No." := 'XOV1';
-        Jb.Description := 'CALLER';
+        Jb.Description := 'LTXOVJOB';
         Jb.Insert(true);
         ObserveLog(Observer);
         CleanMicrosoftRows();
         Observer.Expect('lines', '1');
-        Observer.Expect('l1', 'JOB.WPM r=XOV1|Yes x=XOV1|CALLER|Yes|Yes xf=');
+        Observer.Expect('l1', 'JOB.WPM r=Yes|Yes x=|LTXOVJOB|Yes|Yes xf=');
         Observer.Verify();
     end;
 
@@ -730,6 +754,61 @@ codeunit 88802 "LT XOV Tests"
         Observer.Expect('l4', 'E.BD x=ROW2/4');
         Observer.Expect('l5', 'P.D x=ROW2/4');
         Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1_DeleteAll_NoFilter()
+    var
+        R: Record "LT XOV T1";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_DeleteAll()
+    var
+        R: Record "LT XOV T4";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetFilter("Entry No.", '1|2');
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1|2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1|2');
         Observer.Verify();
     end;
 }

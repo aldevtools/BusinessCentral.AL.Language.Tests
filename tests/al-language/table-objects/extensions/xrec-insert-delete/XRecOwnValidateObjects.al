@@ -504,10 +504,11 @@ codeunit 88801 "LT XOV Subs"
     var
         Log: Codeunit "LT XOV Log";
     begin
-        if CopyStr(Rec."No.", 1, 3) <> 'XOV' then
+        if Rec.Description <> 'LTXOVJOB' then
             exit;
-        Log.Add('JOB.WPM r=' + Rec."No." + '|' + Format(Rec."WIP Method" = '') + ' x=' + xRec."No." + '|' + xRec.Description + '|' +
-          Format(xRec."WIP Method" = '') + '|' + Format(xRec."WIP Method" = Rec."WIP Method") + ' xf=' + xRec.GetFilters());
+        Log.Add('JOB.WPM r=' + Format(Rec."No." <> '') + '|' + Format(Rec."WIP Method" = '') + ' x=' + xRec."No." + '|' +
+          xRec.Description + '|' + Format(xRec."WIP Method" = '') + '|' + Format(xRec."WIP Method" = Rec."WIP Method") + ' xf=' +
+          xRec.GetFilters());
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"G/L Budget Entry", 'OnAfterValidateEvent', 'Dimension Set ID', false, false)]
