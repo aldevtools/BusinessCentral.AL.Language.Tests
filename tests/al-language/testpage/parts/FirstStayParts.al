@@ -3,8 +3,8 @@
 // Fixtures used: Probe Observer (69160), ALT Parent (60004), ALT Child (60005), ALT Universal (60000); pages 62510..62519, 62523..62530,
 //   62533 to 62535, codeunits 62520, 62521, page extensions 62531, 62532 (FirstStayPartsPages.al)
 // Probe: written with the Probe Observer against a local BC 29.1.57326.57497 service tier; every literal asserted below is what that
-//   tier produced. For cells 1-35, BC 28.5 and 29.0 gave the same on a local service tier of each; cells 36-57 are observed on
-//   29.1 only so far, and so are cells 58-65.
+//   tier produced. For cells 1-35, BC 28.5 and 29.0 gave the same on a local service tier of each; cells 36-65 are observed
+//   locally on 29.1 only.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; FSP in object names is First Stay Parts.
 //
 // TestPage First on the row the page already stands on, on a host with parts (from an al-runner issue, #10369). Every host and
@@ -66,9 +66,11 @@
 //   (cell 51).
 // Not measured: a part moved other than with Next (First, Last, Previous, GoToKey, GoToRecord on the part) before the host's
 //   First; a host opened with OpenNew other than in cells 39-41 and 51; a SetValue on a key field or on a field
-//   a link reads before First; a host whose part waits for a refresh, or with a part on a new line; a part linked by a Provider;
-//   a part hidden other than by Visible; a TestPage the test traps instead of opens.
-// BC versions: 28.5, 29.0, 29.1 (cells 1-35); 29.1 (cells 36-63)
+//   a link reads before First; a host whose part waits for a refresh; a part on a new line other than the linked ListPart after
+//   one New (cells 64-65); a part linked by a Provider; a part hidden other than by Visible; a TestPage the test traps instead of
+//   opens.
+// BC versions: 29.1 on a local service tier (every cell), 28.5 and 29.0 also (cells 1-35); 27.5, 28.5 and 29.0 on the legs
+//   the pull request lists.
 
 codeunit 62522 "TP FSP First Stay Tests"
 {
