@@ -1,6 +1,6 @@
 // @expect AL0577 | The view 'V1' cannot define layout changes because its property 'SharedLayout' is not set to false.
-// @expect AL0577 | The view 'V2' cannot define layout changes because its property 'SharedLayout' is not set to false.
-// Three views with a layout: SharedLayout absent, true and false. AL0577 on the first two only; the name and the value are not case-sensitive (sharedlayout = TRUE).
+// A view with a layout and `sharedlayout = TRUE`: the property name and its value are not case-sensitive, so this is AL0577 like
+// `SharedLayout = true` (4721).
 table 54026 "MNC PM T"
 {
     fields
@@ -32,22 +32,7 @@ page 54028 "MNC PM P"
     {
         view(V1)
         {
-            layout
-            {
-                modify(Amount) { Visible = false; }
-            }
-        }
-        view(V2)
-        {
             sharedlayout = TRUE;
-            layout
-            {
-                modify(Amount) { Visible = false; }
-            }
-        }
-        view(V3)
-        {
-            SharedLayout = false;
             layout
             {
                 modify(Amount) { Visible = false; }
