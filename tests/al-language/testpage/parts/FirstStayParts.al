@@ -3,8 +3,7 @@
 // Fixtures used: Probe Observer (69160), ALT Parent (60004), ALT Child (60005), ALT Universal (60000); pages 62510..62519, 62523..62530,
 //   62533 to 62535, codeunits 62520, 62521, page extensions 62531, 62532 (FirstStayPartsPages.al)
 // Probe: written with the Probe Observer against a local BC 29.1.57326.57497 service tier; every literal asserted below is what that
-//   tier produced. Every cell passes on local corpus legs of BC 27.5 and 28.5; cells 1-65 pass on a local corpus leg of
-//   BC 29.0, and cells 66-80 run on 29.0 first in the pull request's CI.
+//   tier produced. Every cell passes on local corpus legs of BC 27.5, 28.5 and 29.0 and in the pull request's CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; FSP in object names is First Stay Parts.
 //
 // TestPage First on the row the page already stands on, on a host with parts (from an al-runner issue, #10369). Every host and
@@ -76,8 +75,7 @@
 //   a link reads before First; a host whose part waits for a refresh; a part on a new line other than the linked ListPart after
 //   one New (cells 64-65); a part linked by a Provider; a part hidden other than by Visible; a TestPage the test traps instead of
 //   opens.
-// BC versions: 29.1 on a local service tier (every cell); 27.5 and 28.5 on the corpus legs (every cell); 29.0 on the corpus
-//   leg (cells 1-65) and in CI.
+// BC versions: 29.1 on a local service tier; 27.5, 28.5 and 29.0 on the corpus legs and in CI (every cell on each).
 
 codeunit 62522 "TP FSP First Stay Tests"
 {
