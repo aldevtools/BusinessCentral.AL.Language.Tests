@@ -1,5 +1,5 @@
-// @expect AL0537 | Declaring views is only supported on pages of type List.
 // @expect AL0577 | The view 'V1' cannot define layout changes because its property 'SharedLayout' is not set to false.
+// @expect AL0537 | Declaring views is only supported on pages of type List.
 // A Card page declares a view that changes the layout without SharedLayout: AL0537 at views and AL0577 at the layout.
 table 54026 "MNC PM T"
 {

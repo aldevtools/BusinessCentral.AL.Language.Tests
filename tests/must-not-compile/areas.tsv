@@ -1784,6 +1784,11 @@ stem	area
 4712-page-systempart-property-matrix	pages
 4713-page-label-property-matrix	pages
 4714-page-usercontrol-property-matrix	pages
+4715-page-layout-property-every-pagetype	pages
+4716-page-promptoptions-area-property	pages
+4717-pageext-view-layout-addlast	pages
+4718-pagecust-view-layout-add-anchors	pages
+4719-pageext-views-card-addlast	pages
 4720-view-layout-sharedlayout-absent	pages
 4721-view-layout-sharedlayout-true	pages
 4722-view-empty-layout-sharedlayout	pages
@@ -1792,6 +1797,8 @@ stem	area
 4725-view-sharedlayout-true-any-case	pages
 4726-pageext-view-layout-sharedlayout	pages
 4727-pagecust-view-layout-sharedlayout	pages
+4728-pageext-view-layout-addafter	pages
+4729-pageext-view-layout-addbefore	pages
 4730-views-pagetype-api	pages
 4731-views-pagetype-card	pages
 4732-views-pagetype-cardpart	pages
@@ -1817,3 +1824,8 @@ stem	area
 4752-pageext-views-card-empty-add	pages
 4753-pageext-views-pagetype-absent	pages
 4754-pagecust-views-card	pages
+4755-pageext-views-card-addafter	pages
+4756-pageext-views-card-addbefore	pages
+4757-pagecust-views-card-addlast	pages
+4758-pagecust-views-card-addafter	pages
+4759-pagecust-views-card-addbefore	pages

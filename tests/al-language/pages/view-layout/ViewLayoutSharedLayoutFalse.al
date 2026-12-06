@@ -4,7 +4,7 @@
 // local object: the page's own views are what the file checks.
 // Probe: a compile check (al-runner issue 10398, AL 30 on BC 27, 28 and 29): a view may change the layout when its SharedLayout is
 // false, in any case of the property name and the value, with modify and with movefirst. Without SharedLayout = false the same view
-// is AL0577 (must-not-compile cases 4720 to 4727). The page runs no test; it only has to compile.
+// is AL0577 (must-not-compile cases 4717, 4718 and 4720 to 4729). The page runs no test; it only has to compile.
 // BC versions: 27 and newer
 page 67027 "PG ViewLayout List"
 {
