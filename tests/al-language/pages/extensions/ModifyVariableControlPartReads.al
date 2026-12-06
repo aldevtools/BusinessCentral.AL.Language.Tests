@@ -148,6 +148,11 @@ pageextension 77683 "PAG ModVarPR ListPlus Ext" extends "PAG ModVarPR ListPlus"
             {
                 ApplicationArea = All;
             }
+            part(ExtExpr; "PAG ModVarPR Card")
+            {
+                ApplicationArea = All;
+                Visible = not ShowExtCard;
+            }
         }
     }
 
@@ -179,6 +184,11 @@ pageextension 77684 "PAG ModVarPR XA ListPlus Ext" extends "XA ModVarPR ListPlus
             part(ExtShown; "PAG ModVarPR Card")
             {
                 ApplicationArea = All;
+            }
+            part(ExtExpr; "PAG ModVarPR Card")
+            {
+                ApplicationArea = All;
+                Visible = not ShowExtCard;
             }
         }
     }
@@ -471,6 +481,34 @@ codeunit 77685 "PAG ModVarPR Tests"
         Observer.Verify();
     end;
 
+    // ExtExpr's Visible is an expression of the extension's variable (not ShowExtCard: true).
+    [Test]
+    procedure ModifyVariableControl_AfterPartReads_ListPlus_OpenEdit_VisibleOfExtensionPartWithExpression()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPR ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        InsertLines();
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(LP.ExtExpr.Visible()));
+        Observer.Observe('after read', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('read', 'true');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
     // The ListPart shows no row.
     [Test]
     procedure ModifyVariableControl_AfterPartReads_ListPlus_OpenEdit_VisibleOfColumnOfEmptyPart()
@@ -549,7 +587,7 @@ codeunit 77685 "PAG ModVarPR Tests"
         LP.Close();
         Observer.Observe('close', Log.Take());
         Observer.Expect('open', '');
-        Observer.Expect('reads', 'true,true,true,true,false,true');
+        Observer.Expect('reads', 'true,false,true,false,false,true');
         Observer.Expect('after reads', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
         Observer.Expect('value month', 'Month');
@@ -583,13 +621,14 @@ codeunit 77685 "PAG ModVarPR Tests"
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
-        Observer.Expect('rows', '1');
+        Observer.Expect('rows', '2');
         Observer.Verify();
     end;
 
     [Test]
     procedure ModifyVariableControl_AfterPartReads_ListPlus_OpenEditNoRow()
     var
+        Row: Record "XA ModVarPT Row";
         LP: TestPage "PAG ModVarPR ListPlus";
     begin
         Initialize();
@@ -603,12 +642,14 @@ codeunit 77685 "PAG ModVarPR Tests"
         Observer.Observe('value month', LP.ViewBy.Value());
         LP.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Format(Row.Count()));
         Observer.Expect('open', '');
         Observer.Expect('reads', 'true,true,true,true,false,true');
         Observer.Expect('after reads', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('rows', '0');
         Observer.Verify();
     end;
 
