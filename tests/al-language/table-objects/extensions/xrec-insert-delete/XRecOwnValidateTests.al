@@ -1,0 +1,734 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88817); the table extensions of
+//   Sales Header and Purchase Header of XRecMsTablesObjects.al and of XApps B, C and D (corpus PR 1829), of Job in this app; Base
+//   Application tables Sales Header, Purchase Header, Job, G/L Budget Entry, G/L Budget Name, Bank Acc. Reconciliation and Bank Acc.
+//   Reconciliation Line (rows with codes XOV.. or LTXOV only, written inside the tests and deleted with DeleteAll(false) at the start
+//   and the end of each test; archives of Sales Header and Purchase Header with No. XOV.. too)
+// Probe (al-runner issue 10402): what xRec holds in the OnValidate of a field that the table's own OnInsert or OnDelete validates
+//   during Insert(true), Delete(true) and DeleteAll(true), after the trigger changed Rec: on Microsoft tables (read in
+//   OnAfterValidateEvent subscribers) and on tables of this app (read in the field's OnValidate and in a table procedure the trigger
+//   calls before the Validate), with none, one, two, four and five table extensions that add a field only and with one that declares
+//   OnBeforeInsert and OnBeforeDelete, and with a single value SetRange on the caller's record.
+//   Each log line reads: the reader's tag, r= (Rec in the OnValidate), x= (xRec in the OnValidate or the procedure; on the tables of
+//   this app Note/Num, on Microsoft tables the key, a field the caller set without Modify and whether a field the table's own trigger
+//   sets is still empty), xf= (xRec.GetFilters()).
+// Facts (BC 29.0):
+//   - On Insert(true) and Delete(true), the OnValidate of a field the table's own OnInsert or OnDelete validates, after the trigger
+//     changed Rec, gets in xRec the record as the caller passed it (CALL/1, CALL/3; on Microsoft tables the caller's Your Reference and
+//     an empty Order Date or WIP Method), not Rec before the Validate. A table procedure the trigger calls on Rec before the Validate
+//     gets the same xRec (P.I, P.D).
+//   - It is the same with none, one, two, four and five table extensions that add a field only, with an extension that declares
+//     OnBeforeInsert and OnBeforeDelete (its own xRec is the same), on Sales Header and Purchase Header (with the extensions of corpus
+//     PR 1829), on Job, on Bank Acc. Reconciliation Line and on G/L Budget Entry with an extension whose OnBeforeInsert writes Rec (the
+//     write does not reach xRec).
+//   - xRec's filters in that OnValidate are the caller's: none, or the caller's SetRange.
+//   - On DeleteAll(true) each row's OnValidate gets the row as DeleteAll read it (ROW1/2, ROW2/4; on Sales Header the stored
+//     Applies-to ID, not the caller's Your Reference), with the caller's filters.
+// Not measured: a Validate in a procedure the table's own trigger calls; Sales Header and Purchase Header with field-only extensions
+//   alone (the corpus app holds the extensions of corpus PR 1829, which declare triggers; al-runner issue 10402 has a standalone repro);
+//   a Validate after the trigger ran another record method on Rec; Rename and Modify.
+// BC versions: 27, 28, 29
+
+codeunit 88802 "LT XOV Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Log: Codeunit "LT XOV Log";
+
+    local procedure Start()
+    var
+        T0: Record "LT XOV T0";
+        T1: Record "LT XOV T1";
+        T2: Record "LT XOV T2";
+        T4: Record "LT XOV T4";
+        T5: Record "LT XOV T5";
+        T1D: Record "LT XOV T1D";
+    begin
+        T0.DeleteAll(false);
+        T1.DeleteAll(false);
+        T2.DeleteAll(false);
+        T4.DeleteAll(false);
+        T5.DeleteAll(false);
+        T1D.DeleteAll(false);
+        CleanMicrosoftRows();
+        Log.Reset();
+    end;
+
+    local procedure CleanMicrosoftRows()
+    var
+        SH: Record "Sales Header";
+        SHA: Record "Sales Header Archive";
+        PH: Record "Purchase Header";
+        PHA: Record "Purchase Header Archive";
+        Jb: Record Job;
+        GLBE: Record "G/L Budget Entry";
+        GLBN: Record "G/L Budget Name";
+        BARL: Record "Bank Acc. Reconciliation Line";
+        BAR: Record "Bank Acc. Reconciliation";
+    begin
+        SH.SetFilter("No.", 'XOV*');
+        SH.DeleteAll(false);
+        SHA.SetFilter("No.", 'XOV*');
+        SHA.DeleteAll(false);
+        PH.SetFilter("No.", 'XOV*');
+        PH.DeleteAll(false);
+        PHA.SetFilter("No.", 'XOV*');
+        PHA.DeleteAll(false);
+        Jb.SetFilter("No.", 'XOV*');
+        Jb.DeleteAll(false);
+        GLBE.SetRange("Budget Name", 'LTXOV');
+        GLBE.DeleteAll(false);
+        GLBN.SetRange(Name, 'LTXOV');
+        GLBN.DeleteAll(false);
+        BARL.SetRange("Bank Account No.", 'LTXOV');
+        BARL.DeleteAll(false);
+        BAR.SetRange("Bank Account No.", 'LTXOV');
+        BAR.DeleteAll(false);
+    end;
+
+    local procedure ObserveLog(var Observer: Codeunit "Probe Observer")
+    var
+        i: Integer;
+    begin
+        Observer.Observe('lines', Format(Log.Count()));
+        for i := 1 to Log.Count() do
+            Observer.Observe('l' + Format(i), Log.Line(i));
+    end;
+
+    local procedure NewSalesOrder(No: Code[20]; AppliesToId: Code[50])
+    var
+        SH: Record "Sales Header";
+    begin
+        SH.Init();
+        SH."Document Type" := SH."Document Type"::Order;
+        SH."No." := No;
+        SH.Insert(true);
+        SH."Applies-to ID" := AppliesToId;
+        SH.Modify(false);
+    end;
+
+    local procedure NewPurchaseOrder(No: Code[20]; AppliesToId: Code[50])
+    var
+        PH: Record "Purchase Header";
+    begin
+        PH.Init();
+        PH."Document Type" := PH."Document Type"::Order;
+        PH."No." := No;
+        PH.Insert(true);
+        PH."Applies-to ID" := AppliesToId;
+        PH.Modify(false);
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert()
+    var
+        SH: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        SH.Init();
+        SH."Document Type" := SH."Document Type"::Order;
+        SH."No." := 'XOV1';
+        SH."Your Reference" := 'CALLER';
+        SH.Insert(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'SH.LOC r=XOV1|No x=XOV1|CALLER|Yes xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Insert_SetRange()
+    var
+        SH: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        SH.Init();
+        SH.SetRange("Document Type", SH."Document Type"::Order);
+        SH."Document Type" := SH."Document Type"::Order;
+        SH."No." := 'XOV1';
+        SH."Your Reference" := 'CALLER';
+        SH.Insert(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'SH.LOC r=XOV1|No x=XOV1|CALLER|Yes xf=Document Type: Order');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Delete()
+    var
+        SH: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        NewSalesOrder('XOV2', 'XOVAPPLY');
+        Log.Reset();
+        SH.Get(SH."Document Type"::Order, 'XOV2');
+        SH."Your Reference" := 'CALLD';
+        SH.Delete(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'SH.INC r=XOV2| x=XOV2|XOVAPPLY|CALLD xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_Delete_SetRange()
+    var
+        SH: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        NewSalesOrder('XOV2', 'XOVAPPLY');
+        Log.Reset();
+        SH.SetRange("Document Type", SH."Document Type"::Order);
+        SH.Get(SH."Document Type"::Order, 'XOV2');
+        SH."Your Reference" := 'CALLD';
+        SH.Delete(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'SH.INC r=XOV2| x=XOV2|XOVAPPLY|CALLD xf=Document Type: Order');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_DeleteAll()
+    var
+        SH: Record "Sales Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        NewSalesOrder('XOV51', 'XOVA1');
+        NewSalesOrder('XOV52', 'XOVA2');
+        Log.Reset();
+        SH.SetFilter("No.", 'XOV5*');
+        SH."Your Reference" := 'CALLD';
+        SH.DeleteAll(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SH.INC r=XOV51| x=XOV51|XOVA1| xf=No.: XOV5*');
+        Observer.Expect('l2', 'SH.INC r=XOV52| x=XOV52|XOVA2| xf=No.: XOV5*');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Insert()
+    var
+        PH: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        PH.Init();
+        PH."Document Type" := PH."Document Type"::Order;
+        PH."No." := 'XOV1';
+        PH."Your Reference" := 'CALLER';
+        PH.Insert(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'PH.SELL r=XOV1|No x=XOV1|CALLER|Yes xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PurchaseHeader_Delete()
+    var
+        PH: Record "Purchase Header";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        NewPurchaseOrder('XOV2', 'XOVAPPLY');
+        Log.Reset();
+        PH.Get(PH."Document Type"::Order, 'XOV2');
+        PH."Your Reference" := 'CALLD';
+        PH.Delete(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'PH.INC r=XOV2| x=XOV2|XOVAPPLY|CALLD xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Job_Insert()
+    var
+        Jb: Record Job;
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Jb.Init();
+        Jb."No." := 'XOV1';
+        Jb.Description := 'CALLER';
+        Jb.Insert(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'JOB.WPM r=XOV1|Yes x=XOV1|CALLER|Yes|Yes xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GLBudgetEntry_Insert()
+    var
+        GLBN: Record "G/L Budget Name";
+        GLBE: Record "G/L Budget Entry";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        GLBN.Init();
+        GLBN.Name := 'LTXOV';
+        GLBN.Insert(false);
+        GLBE.Init();
+        GLBE."Budget Name" := 'LTXOV';
+        GLBE."G/L Account No." := 'XOVACC';
+        GLBE.Date := WorkDate();
+        GLBE.Description := 'CALLER';
+        GLBE."LT XOV Extra" := 'CALL';
+        GLBE.Insert(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'GLBE.DIM r=No|No|BEFORE x=Yes|CALLER|Yes|Yes| xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BankAccReconLine_Insert()
+    var
+        BAR: Record "Bank Acc. Reconciliation";
+        BARL: Record "Bank Acc. Reconciliation Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        BAR.Init();
+        BAR."Statement Type" := BAR."Statement Type"::"Bank Reconciliation";
+        BAR."Bank Account No." := 'LTXOV';
+        BAR."Statement No." := 'XOV1';
+        BAR.Insert(false);
+        BARL.Init();
+        BARL."Statement Type" := BARL."Statement Type"::"Bank Reconciliation";
+        BARL."Bank Account No." := 'LTXOV';
+        BARL."Statement No." := 'XOV1';
+        BARL."Statement Line No." := 10000;
+        BARL."Statement Amount" := 100;
+        BARL."Applied Entries" := 5;
+        BARL.Insert(true);
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'BARL.AA r=0 x=10000|100.00|5 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T0_Insert()
+    var
+        R: Record "LT XOV T0";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Entry No." := 1;
+        R.Note := 'CALL';
+        R.Aux := 1;
+        R.Insert(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.I x=CALL/1');
+        Observer.Expect('l2', 'V r=TRIG/7 x=CALL/1 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T0_Delete()
+    var
+        R: Record "LT XOV T0";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW';
+        R.Aux := 2;
+        R.Insert(false);
+        Log.Reset();
+        R.Get(1);
+        R.Note := 'CALL';
+        R.Aux := 3;
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.D x=CALL/3');
+        Observer.Expect('l2', 'V r=TRIG/9 x=CALL/3 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1_Insert()
+    var
+        R: Record "LT XOV T1";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Entry No." := 1;
+        R.Note := 'CALL';
+        R.Aux := 1;
+        R.Insert(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.I x=CALL/1');
+        Observer.Expect('l2', 'V r=TRIG/7 x=CALL/1 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1_Delete()
+    var
+        R: Record "LT XOV T1";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW';
+        R.Aux := 2;
+        R.Insert(false);
+        Log.Reset();
+        R.Get(1);
+        R.Note := 'CALL';
+        R.Aux := 3;
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.D x=CALL/3');
+        Observer.Expect('l2', 'V r=TRIG/9 x=CALL/3 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T2_Insert()
+    var
+        R: Record "LT XOV T2";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Entry No." := 1;
+        R.Note := 'CALL';
+        R.Aux := 1;
+        R.Insert(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.I x=CALL/1');
+        Observer.Expect('l2', 'V r=TRIG/7 x=CALL/1 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T2_Delete()
+    var
+        R: Record "LT XOV T2";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW';
+        R.Aux := 2;
+        R.Insert(false);
+        Log.Reset();
+        R.Get(1);
+        R.Note := 'CALL';
+        R.Aux := 3;
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.D x=CALL/3');
+        Observer.Expect('l2', 'V r=TRIG/9 x=CALL/3 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_Insert()
+    var
+        R: Record "LT XOV T4";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Entry No." := 1;
+        R.Note := 'CALL';
+        R.Aux := 1;
+        R.Insert(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.I x=CALL/1');
+        Observer.Expect('l2', 'V r=TRIG/7 x=CALL/1 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_Delete()
+    var
+        R: Record "LT XOV T4";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW';
+        R.Aux := 2;
+        R.Insert(false);
+        Log.Reset();
+        R.Get(1);
+        R.Note := 'CALL';
+        R.Aux := 3;
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.D x=CALL/3');
+        Observer.Expect('l2', 'V r=TRIG/9 x=CALL/3 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T5_Insert()
+    var
+        R: Record "LT XOV T5";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Entry No." := 1;
+        R.Note := 'CALL';
+        R.Aux := 1;
+        R.Insert(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.I x=CALL/1');
+        Observer.Expect('l2', 'V r=TRIG/7 x=CALL/1 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T5_Delete()
+    var
+        R: Record "LT XOV T5";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW';
+        R.Aux := 2;
+        R.Insert(false);
+        Log.Reset();
+        R.Get(1);
+        R.Note := 'CALL';
+        R.Aux := 3;
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.D x=CALL/3');
+        Observer.Expect('l2', 'V r=TRIG/9 x=CALL/3 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1D_Insert()
+    var
+        R: Record "LT XOV T1D";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R."Entry No." := 1;
+        R.Note := 'CALL';
+        R.Aux := 1;
+        R.Insert(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'E.BI x=CALL/1');
+        Observer.Expect('l2', 'P.I x=CALL/1');
+        Observer.Expect('l3', 'V r=TRIG/7 x=CALL/1 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1D_Delete()
+    var
+        R: Record "LT XOV T1D";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW';
+        R.Aux := 2;
+        R.Insert(false);
+        Log.Reset();
+        R.Get(1);
+        R.Note := 'CALL';
+        R.Aux := 3;
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'E.BD x=CALL/3');
+        Observer.Expect('l2', 'P.D x=CALL/3');
+        Observer.Expect('l3', 'V r=TRIG/9 x=CALL/3 xf=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T0_Insert_SetRange()
+    var
+        R: Record "LT XOV T0";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R.SetRange("Entry No.", 1);
+        R."Entry No." := 1;
+        R.Note := 'CALL';
+        R.Aux := 1;
+        R.Insert(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.I x=CALL/1');
+        Observer.Expect('l2', 'V r=TRIG/7 x=CALL/1 xf=Entry No.: 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T0_Delete_SetRange()
+    var
+        R: Record "LT XOV T0";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW';
+        R.Aux := 2;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1);
+        R.Get(1);
+        R.Note := 'CALL';
+        R.Aux := 3;
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.D x=CALL/3');
+        Observer.Expect('l2', 'V r=TRIG/9 x=CALL/3 xf=Entry No.: 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T0_DeleteAll()
+    var
+        R: Record "LT XOV T0";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1D_Insert_SetRange()
+    var
+        R: Record "LT XOV T1D";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R.Init();
+        R.SetRange("Entry No.", 1);
+        R."Entry No." := 1;
+        R.Note := 'CALL';
+        R.Aux := 1;
+        R.Insert(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'E.BI x=CALL/1');
+        Observer.Expect('l2', 'P.I x=CALL/1');
+        Observer.Expect('l3', 'V r=TRIG/7 x=CALL/1 xf=Entry No.: 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1D_Delete_SetRange()
+    var
+        R: Record "LT XOV T1D";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW';
+        R.Aux := 2;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1);
+        R.Get(1);
+        R.Note := 'CALL';
+        R.Aux := 3;
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'E.BD x=CALL/3');
+        Observer.Expect('l2', 'P.D x=CALL/3');
+        Observer.Expect('l3', 'V r=TRIG/9 x=CALL/3 xf=Entry No.: 1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1D_DeleteAll()
+    var
+        R: Record "LT XOV T1D";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'E.BD x=ROW1/2');
+        Observer.Expect('l2', 'P.D x=ROW1/2');
+        Observer.Expect('l3', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'E.BD x=ROW2/4');
+        Observer.Expect('l5', 'P.D x=ROW2/4');
+        Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+}
