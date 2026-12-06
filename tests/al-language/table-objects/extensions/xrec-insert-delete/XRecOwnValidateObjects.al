@@ -7,10 +7,10 @@
 // log) and "LT XOV Subs" (OnAfterValidateEvent subscribers on the fields that the own OnInsert or OnDelete of Sales Header,
 // Purchase Header, Job, G/L Budget Entry and Bank Acc. Reconciliation Line validate; they log only rows of the probe); "LT XOV ER", a
 // table without own OnInsert and OnDelete whose table extension runs their code in OnBeforeInsert and OnBeforeDelete; "LT XOV Lock
-// Subs", a subscriber that runs LockTable on G/L Budget Entry's Rec in its OnInsert (the probe's row with Description LOCKER only).
+// Subs", a subscriber that runs LockTable on G/L Budget Entry's Rec in its OnInsert; "LT XOV TP", whose OnDelete validates with and
+// without a procedure first; "LT XOV ES", without own triggers, whose two extensions validate in their delete triggers by Mode.
 // local object: the tables' own OnInsert and OnDelete, the number of their extensions and the OnValidate that reads xRec are the
-// thing under test, so the tables and extensions are own objects; the log and the subscribers read and record xRec inside those
-// triggers, which no shared fixture does.
+// thing under test, so the tables and extensions are own objects; the log and the subscribers record xRec inside those triggers.
 
 table 88794 "LT XOV T0"
 {
@@ -617,5 +617,128 @@ codeunit 88821 "LT XOV Lock Subs"
     begin
         if (GLBudgetEntry."Budget Name" = 'LTXOV') and (GLBudgetEntry.Description = 'LOCKER') then
             GLBudgetEntry.LockTable();
+    end;
+}
+
+// No table extension: its own OnDelete sets Note and validates Aux in a procedure it calls (Mode PROC) or directly, with no
+// procedure call before (Mode DIRECT).
+table 88822 "LT XOV TP"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters());
+            end;
+        }
+        field(4; Mode; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    begin
+        Note := 'TRIG';
+        if Mode = 'PROC' then
+            ValidateAux(9)
+        else
+            Validate(Aux, 9);
+    end;
+
+    procedure ValidateAux(Value: Integer)
+    begin
+        Validate(Aux, Value);
+    end;
+}
+
+// No own OnInsert or OnDelete, two table extensions of this app: by the row's Mode, E1 validates Aux in its OnDelete (EXTONDEL),
+// in its OnAfterDelete (EXTAFTER) or in a procedure its OnBeforeDelete calls (EXTPROC); E2 in its OnBeforeDelete (SECOND).
+table 88823 "LT XOV ES"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters());
+            end;
+        }
+        field(4; Mode; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+tableextension 88824 "LT XOV ES E1" extends "LT XOV ES"
+{
+    fields
+    {
+        field(88824; "LT XOV E1"; Text[30]) { DataClassification = CustomerContent; }
+    }
+
+    trigger OnBeforeDelete()
+    begin
+        if Mode = 'EXTPROC' then begin
+            Note := 'TRIG';
+            ValidateAuxE1(9);
+        end;
+    end;
+
+    trigger OnDelete()
+    begin
+        if Mode = 'EXTONDEL' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        if Mode = 'EXTAFTER' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
+
+    procedure ValidateAuxE1(Value: Integer)
+    begin
+        Validate(Aux, Value);
+    end;
+}
+
+tableextension 88825 "LT XOV ES E2" extends "LT XOV ES"
+{
+    fields
+    {
+        field(88825; "LT XOV E2"; Text[30]) { DataClassification = CustomerContent; }
+    }
+
+    trigger OnBeforeDelete()
+    begin
+        if Mode = 'SECOND' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
     end;
 }
