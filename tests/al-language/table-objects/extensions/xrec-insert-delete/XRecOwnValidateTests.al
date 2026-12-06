@@ -4,7 +4,10 @@
 //   Sales Header and Purchase Header of XRecMsTablesObjects.al and of XApps B, C and D (corpus PR 1829), of Job in this app; Base
 //   Application tables Sales Header, Purchase Header, Job, G/L Budget Entry, G/L Budget Name, Bank Acc. Reconciliation and Bank Acc.
 //   Reconciliation Line (rows with codes XOV.. or LTXOV only, written inside the tests and deleted with DeleteAll(false) at the start
-//   and the end of each test; archives of Sales Header and Purchase Header with No. XOV.. too)
+//   and the end of each test; archives of Sales Header and Purchase Header with No. XOV.. too; Job_Insert takes one number of the
+//   Job number series). The rows of this app's tables are deleted by Initialize() at the start of each test.
+// Writes to Microsoft tables: the thing under test is the Microsoft tables' own OnInsert and OnDelete, which only a write runs (as in
+//   XRecMsTablesTests.al).
 // Probe (al-runner issue 10402): what xRec holds in the OnValidate of a field that the table's own OnInsert or OnDelete validates
 //   during Insert(true), Delete(true) and DeleteAll(true), after the trigger changed Rec: on Microsoft tables (read in
 //   OnAfterValidateEvent subscribers) and on tables of this app (read in the field's OnValidate and in a table procedure the trigger
@@ -16,25 +19,28 @@
 //   sets is still empty), xf= (xRec.GetFilters()).
 // Facts:
 //   - On Insert(true) and Delete(true), the OnValidate of a field the table's own OnInsert or OnDelete validates, after the trigger
-//     changed Rec, gets in xRec the record as the caller passed it (CALL/1, CALL/3; on Microsoft tables the caller's Your Reference and
-//     an empty Order Date or WIP Method), not Rec before the Validate. A table procedure the trigger calls on Rec before the Validate
-//     gets the same xRec (P.I, P.D). On Sales Header and Purchase Header the Validate of Insert(true) runs in a procedure of the
-//     table that OnInsert calls (UpdateLocationCode, ValidateEmptySellToCustomerAndLocation): it is the same there, also on a
-//     temporary Sales Header. On Job the caller leaves No. empty and OnInsert takes it from the number series before the Validate:
-//     xRec's No. is still empty (x=|LTXOVJOB).
-//   - It is the same with none, one, two, four and five table extensions that add a field only, with an extension that declares
-//     OnBeforeInsert and OnBeforeDelete (its own xRec is the same), on Sales Header and Purchase Header (with the extensions of corpus
-//     PR 1829), on Job, on Bank Acc. Reconciliation Line and on G/L Budget Entry with an extension whose OnBeforeInsert writes Rec (the
+//     changed Rec, gets in xRec the record as the caller passed it, not Rec before the Validate: on this app's tables CALL/1 and
+//     CALL/3 against TRIG in Rec; on Sales Header and Purchase Header the caller's Your Reference and an empty Order Date on Insert,
+//     the caller's Applies-to ID on Delete; on Job an empty No. (the caller leaves it empty and OnInsert takes it from the number
+//     series before the Validate: x=|LTXOVJOB); on G/L Budget Entry and Bank Acc. Reconciliation Line the caller's fields. A table
+//     procedure the trigger calls on Rec before the Validate gets the same xRec (P.I, P.D). It is the same on a temporary Sales
+//     Header. (By Microsoft's source, the Validate of Insert(true) on Sales Header and Purchase Header runs in a procedure of the
+//     table that OnInsert calls, UpdateLocationCode and ValidateEmptySellToCustomerAndLocation.)
+//   - On this app's tables it is the same with none, one, two, four and five table extensions that add a field only and with an
+//     extension that declares OnBeforeInsert and OnBeforeDelete (its own xRec is the same). On Sales Header and Purchase Header it is
+//     the same with the extensions of corpus PR 1829; on G/L Budget Entry with an extension whose OnBeforeInsert writes Rec (the
 //     write does not reach xRec).
 //   - xRec's filters in that OnValidate are the caller's (here the trigger sets none): empty without filters, else the caller's
 //     filter as GetFilters shows it.
 //   - On DeleteAll(true) each row's OnValidate gets the row as DeleteAll read it (ROW1/2, ROW2/4; on Sales Header the stored
 //     Applies-to ID, not the caller's Your Reference), with the caller's filters, for each of the filter forms above.
-// Not measured: on the tables of this app, a Validate in a procedure the table's own trigger calls; Sales Header and Purchase
-//   Header with field-only extensions alone: the corpus app already extends them (corpus PR 1829, extensions that declare
-//   triggers), so the layout cannot be built here; al-runner issue 10402
-//   has a standalone repro, and T1 against T1D shows that whether the one extension declares triggers does not change the result. Also
-//   not measured: a Validate after the trigger ran another record method on Rec; Rename and Modify.
+// Not measured: on the tables of this app, a Validate in a procedure the table's own trigger calls, and a Validate the trigger runs
+//   without calling a procedure first; Delete and DeleteAll on Job, G/L Budget Entry, Bank Acc. Reconciliation Line and a temporary
+//   Sales Header, DeleteAll on Purchase Header; an extension of Job that declares a trigger; Sales Header and Purchase Header with
+//   field-only extensions alone: the corpus app already extends them (corpus PR 1829, extensions that declare triggers), so the
+//   layout cannot be built here; al-runner issue 10402 has a standalone repro, and T1 against T1D shows that whether the one
+//   extension declares triggers does not change the result. Also not measured: a Validate after the trigger ran another record
+//   method on Rec; Rename and Modify.
 // BC versions: 27, 28, 29
 
 codeunit 88802 "LT XOV Tests"
@@ -318,7 +324,6 @@ codeunit 88802 "LT XOV Tests"
         GLBE."G/L Account No." := 'XOVACC';
         GLBE.Date := WorkDate();
         GLBE.Description := 'CALLER';
-        GLBE."LT XOV Extra" := 'CALL';
         GLBE.Insert(true);
         ObserveLog(Observer);
         CleanMicrosoftRows();
@@ -654,7 +659,7 @@ codeunit 88802 "LT XOV Tests"
     end;
 
     [Test]
-    procedure T0_DeleteAll()
+    procedure T0_DeleteAll_Range()
     var
         R: Record "LT XOV T0";
         Observer: Codeunit "Probe Observer";
@@ -728,7 +733,7 @@ codeunit 88802 "LT XOV Tests"
     end;
 
     [Test]
-    procedure T1D_DeleteAll()
+    procedure T1D_DeleteAll_Range()
     var
         R: Record "LT XOV T1D";
         Observer: Codeunit "Probe Observer";
@@ -785,7 +790,7 @@ codeunit 88802 "LT XOV Tests"
     end;
 
     [Test]
-    procedure T4_DeleteAll()
+    procedure T4_DeleteAll_FilterAlternatives()
     var
         R: Record "LT XOV T4";
         Observer: Codeunit "Probe Observer";
@@ -809,6 +814,35 @@ codeunit 88802 "LT XOV Tests"
         Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1|2');
         Observer.Expect('l3', 'P.D x=ROW2/4');
         Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1|2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T2_DeleteAll_SetRangeOneValue()
+    var
+        R: Record "LT XOV T2";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        R.Reset();
+        ObserveLog(Observer);
+        Observer.Observe('left', Format(R.Count()));
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1');
+        Observer.Expect('left', '1');
         Observer.Verify();
     end;
 }

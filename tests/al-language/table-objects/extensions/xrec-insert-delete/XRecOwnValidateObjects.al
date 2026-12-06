@@ -7,7 +7,8 @@
 // that the own OnInsert or OnDelete of Sales Header, Purchase Header, Job, G/L Budget Entry and Bank Acc. Reconciliation Line validate;
 // they log only rows of the probe).
 // local object: the tables' own OnInsert and OnDelete, the number of their extensions and the OnValidate that reads xRec are the
-// thing under test, so the tables, extensions, log and subscribers are own objects.
+// thing under test, so the tables and extensions are own objects; the log and the subscribers read and record xRec inside those
+// triggers, which no shared fixture does.
 
 table 88794 "LT XOV T0"
 {
