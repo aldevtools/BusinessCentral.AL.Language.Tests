@@ -1,4 +1,4 @@
-// Probe (observe only): four calls on a value that was never set, which the files that pin their neighbors do not cover
+// Probe (observe only): five calls on a value that was never set, which the files that pin their neighbors do not cover
 // (AL Runner issue 7760). Writes nothing. Object id 82936.
 //   - XmlElement.HasAttributes() on an unassigned XmlElement (xml/UhUnassignedXmlElement.al pins Attributes().Count(), not
 //     HasAttributes).
@@ -7,6 +7,9 @@
 //   - InStream.Read(Byte) on an InStream never created, used and as a statement (streams/instream-outstream/
 //     StreamUncreatedUse.al pins Read(Text)).
 //   - Data Compression AddEntry from an InStream never created, after CreateZipArchive; control: a created, empty InStream.
+//   - XmlAttributeCollection.Get(Name, Attr) on a collection never assigned, its result used in an if (AL Runner issue 8486
+//     item 2; xml/UhUnassignedXmlElement.al pins Attributes() of an unassigned element, not a method of an unassigned
+//     collection).
 // Measured on BC 28.4 (Linux, W1, a session with no client) with an invented app of the same shape: every expectation below.
 // BC versions: 27, 28, 29 by CI
 codeunit 82936 "LT UHC Unset Handle Calls"
@@ -73,6 +76,28 @@ codeunit 82936 "LT UHC Unset Handle Calls"
         DataCompression.CreateZipArchive();
         DataCompression.AddEntry(S, 'a.txt');
         Res := 'added';
+    end;
+
+    [TryFunction]
+    local procedure TryAttrCollectionGet()
+    var
+        Attrs: XmlAttributeCollection;
+        A: XmlAttribute;
+    begin
+        if Attrs.Get('kind', A) then
+            Res := 'found'
+        else
+            Res := 'not found';
+    end;
+
+    [Test]
+    procedure Unassigned_XmlAttributeCollection_Get()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('get', Outcome(TryAttrCollectionGet()));
+        Observer.Expect('get', 'error:Microsoft.Dynamics.Nav.Runtime.NavXmlAttributeCollection variable not initialized.|NotInitialized');
+        Observer.Verify();
     end;
 
     [Test]
