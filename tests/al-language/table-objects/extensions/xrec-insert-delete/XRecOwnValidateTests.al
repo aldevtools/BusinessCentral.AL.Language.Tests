@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88825); the table extensions of
+// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88844); the table extensions of
 //   Sales Header and Purchase Header of XRecMsTablesObjects.al and of XApps B, C and D (corpus PR 1829), of Job in this app; Base
 //   Application tables Sales Header, Purchase Header, Job, G/L Budget Entry, G/L Budget Name, Bank Acc. Reconciliation and Bank Acc.
 //   Reconciliation Line (rows with codes XOV.. or LTXOV only, written inside the tests and deleted with DeleteAll(false) at the start
@@ -13,9 +13,9 @@
 //   OnAfterValidateEvent subscribers) and on tables of this app (read in the OnValidate and in a table procedure the trigger calls
 //   first), with none, one, two, four and five table extensions that add a field only and with one that declares OnBeforeInsert and
 //   OnBeforeDelete; the same code in an extension's OnBeforeInsert and OnBeforeDelete of a table without own triggers (ER); on
-//   DeleteAll a Validate with and without a procedure first in the own OnDelete (TP) and in two extensions' delete triggers (ES);
-//   temporary records (Sales Header, Job, DeleteAll on this app's tables); a subscriber that runs LockTable on G/L Budget Entry's
-//   Rec in its OnInsert; the caller's filters: none, SetRange to one value and to 1..2, SetFilter XOV5* and 1|2. A log line: the
+//   DeleteAll a Validate with and without a procedure first in the own OnDelete (TP), in one to five extensions' delete triggers
+//   (EO, ES, E3, E4, E5) and beside an own OnDelete (EW); temporary records; LockTable on G/L Budget Entry's Rec in an OnInsert
+//   subscriber; the caller's filters: none, SetRange to one value and to 1..2, SetFilter XOV5* and 1|2. A log line: the
 //   reader's tag, r= (Rec in the OnValidate), x= (xRec there or in the procedure; on this app's tables Note/Aux, on Microsoft tables
 //   the key, a field the caller set without Modify and whether the own trigger's field is still empty), xf= (xRec.GetFilters()).
 // Facts:
@@ -33,10 +33,10 @@
 //     the extensions of corpus PR 1829; on G/L Budget Entry and Job with an extension whose OnBeforeInsert writes its own field in
 //     Rec (the write does not reach xRec).
 //   - xRec's filters in that OnValidate are the caller's as GetFilters shows them (empty without; here no trigger sets any).
-//   - On DeleteAll(true) each row's OnValidate, in the table's own trigger and its app's extensions' (any delete trigger, a
-//     procedure first or not, one or two extensions: ER, TP, ES), gets the row as read (ROW1/2, ROW2/4; on Sales Header and Purchase
-//     Header the stored Applies-to ID), with the caller's filters for each form above; temporary (T0, T1D): xf= empty.
-// Not measured: on this app's tables a DeleteAll row's Validate in a trigger of three or more extensions or of an extension of
+//   - On DeleteAll(true) each row's OnValidate, in the table's own trigger and its app's extensions' (any delete trigger, a procedure
+//     first or not, one to five extensions: ER, TP, EO, ES, EW, E3-E5), gets the row as read (ROW1/2, ROW2/4; Sales Header and
+//     Purchase Header: the stored Applies-to ID), with the caller's filters (extensions: 1..2, 1|2); temporary (T0, T1D): xf= empty.
+// Not measured: on this app's tables a DeleteAll row's Validate in a trigger of six or more extensions or of an extension of
 //   another app; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (their OnDelete runs
 //   no Validate, by Microsoft's source), DeleteAll on a temporary Sales Header; Sales Header and Purchase Header with field-only
 //   extensions alone (the corpus app already extends them, corpus PR 1829; al-runner issue 10402 has a standalone repro, and T1
@@ -1146,6 +1146,181 @@ codeunit 88802 "LT XOV Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure EO_DeleteAll_Range_ExtOnDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EODeleteAllRange('EXTONDEL');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EO_DeleteAll_Range_ExtOnAfterDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EODeleteAllRange('EXTAFTER');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EO_DeleteAll_Range_ExtProc()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EODeleteAllRange('EXTPROC');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EW_DeleteAll_Range_ExtOnBeforeDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EWDeleteAllRange('EXTBEFORE');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EW_DeleteAll_Range_ExtOnDelete()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        EWDeleteAllRange('EXTONDEL');
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure E3_DeleteAll_Range_FirstExt()
+    var
+        R: Record "LT XOV E3";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure E4_DeleteAll_Range_FirstExt()
+    var
+        R: Record "LT XOV E4";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure E5_DeleteAll_Range_FirstExt()
+    var
+        R: Record "LT XOV E5";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ER_DeleteAll_FilterAlternatives()
+    var
+        R: Record "LT XOV ER";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetFilter("Entry No.", '1|2');
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1|2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1|2');
+        Observer.Verify();
+    end;
+
     // Rows 1 (ROW1, Aux 2) and 2 (ROW2, Aux 4) of "LT XOV TP" with Mode, deleted by DeleteAll(true) under SetRange 1..2.
     local procedure TPDeleteAllRange(Mode: Code[10])
     var
@@ -1172,6 +1347,50 @@ codeunit 88802 "LT XOV Tests"
     local procedure ESDeleteAllRange(Mode: Code[10])
     var
         R: Record "LT XOV ES";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Mode := Mode;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+    end;
+
+    // The same rows of "LT XOV EO".
+    local procedure EODeleteAllRange(Mode: Code[10])
+    var
+        R: Record "LT XOV EO";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Mode := Mode;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+    end;
+
+    // The same rows of "LT XOV EW".
+    local procedure EWDeleteAllRange(Mode: Code[10])
+    var
+        R: Record "LT XOV EW";
     begin
         Initialize();
         R.DeleteAll(false);
