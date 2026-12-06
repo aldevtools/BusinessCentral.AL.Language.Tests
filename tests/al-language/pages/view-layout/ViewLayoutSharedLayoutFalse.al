@@ -1,31 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sharedlayout-property
 // Scope: in-scope
-// Fixtures used: self-contained table 54032, page 54033
+// Fixtures used: table 60000 "ALT Universal"; page 67027
+// local object: the page's own views are what the file checks.
 // Probe: a compile check (al-runner issue 10398, AL 30 on BC 27, 28 and 29): a view may change the layout when its SharedLayout is
 // false, in any case of the property name and the value, with modify and with movefirst. Without SharedLayout = false the same view
-// is AL0577 (must-not-compile cases 4720 to 4727). The objects run no test; they only have to compile.
+// is AL0577 (must-not-compile cases 4720 to 4727). The page runs no test; it only has to compile.
 // BC versions: 27 and newer
-table 54032 "PG ViewLayout Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Amount; Decimal) { }
-        field(3; Txt; Text[20]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-page 54033 "PG ViewLayout List"
+page 67027 "PG ViewLayout List"
 {
     PageType = List;
-    SourceTable = "PG ViewLayout Row";
+    SourceTable = "ALT Universal";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -35,41 +19,40 @@ page 54033 "PG ViewLayout List"
         {
             repeater(Rows)
             {
-                field(Id; Rec.Id) { }
-                field(Amount; Rec.Amount) { }
-                field(Txt; Rec.Txt) { }
+                field(EntryNo; Rec."Entry No.") { }
+                field(DecimalField; Rec."Decimal Field") { }
+                field(TextField; Rec."Text Field") { }
             }
         }
     }
 
     views
     {
-        view(OwnLayout)
+        view(SharedLayoutFalse)
         {
-            Caption = 'Own layout';
+            Caption = 'SharedLayout = false';
             SharedLayout = false;
             layout
             {
-                modify(Amount) { Visible = false; }
+                modify(DecimalField) { Visible = false; }
             }
         }
-        view(OwnLayoutUpper)
+        view(SharedLayoutValueUpperCase)
         {
-            Caption = 'Own layout, FALSE';
+            Caption = 'SharedLayout = FALSE';
             SharedLayout = FALSE;
             layout
             {
-                modify(Txt) { Visible = false; }
+                modify(TextField) { Visible = false; }
             }
         }
-        view(OwnLayoutMoved)
+        view(SharedLayoutNameLowerCaseMoveFirst)
         {
-            Caption = 'Own layout, moved';
+            Caption = 'sharedlayout = False, movefirst';
             sharedlayout = False;
-            Filters = where(Id = filter('>1'));
             layout
             {
-                movefirst(Rows; Txt)
+                movefirst(Rows; TextField)
             }
         }
     }
