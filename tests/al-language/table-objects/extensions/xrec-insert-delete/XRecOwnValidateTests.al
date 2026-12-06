@@ -39,7 +39,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Log: Codeunit "LT XOV Log";
 
-    local procedure Start()
+    local procedure Initialize()
     var
         T0: Record "LT XOV T0";
         T1: Record "LT XOV T1";
@@ -129,7 +129,7 @@ codeunit 88802 "LT XOV Tests"
         SH: Record "Sales Header";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         SH.Init();
         SH."Document Type" := SH."Document Type"::Order;
         SH."No." := 'XOV1';
@@ -148,7 +148,7 @@ codeunit 88802 "LT XOV Tests"
         SH: Record "Sales Header";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         SH.Init();
         SH.SetRange("Document Type", SH."Document Type"::Order);
         SH."Document Type" := SH."Document Type"::Order;
@@ -168,7 +168,7 @@ codeunit 88802 "LT XOV Tests"
         SH: Record "Sales Header";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         NewSalesOrder('XOV2', 'XOVAPPLY');
         Log.Reset();
         SH.Get(SH."Document Type"::Order, 'XOV2');
@@ -187,7 +187,7 @@ codeunit 88802 "LT XOV Tests"
         SH: Record "Sales Header";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         NewSalesOrder('XOV2', 'XOVAPPLY');
         Log.Reset();
         SH.SetRange("Document Type", SH."Document Type"::Order);
@@ -207,7 +207,7 @@ codeunit 88802 "LT XOV Tests"
         SH: Record "Sales Header";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         NewSalesOrder('XOV51', 'XOVA1');
         NewSalesOrder('XOV52', 'XOVA2');
         Log.Reset();
@@ -228,7 +228,7 @@ codeunit 88802 "LT XOV Tests"
         PH: Record "Purchase Header";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         PH.Init();
         PH."Document Type" := PH."Document Type"::Order;
         PH."No." := 'XOV1';
@@ -247,7 +247,7 @@ codeunit 88802 "LT XOV Tests"
         PH: Record "Purchase Header";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         NewPurchaseOrder('XOV2', 'XOVAPPLY');
         Log.Reset();
         PH.Get(PH."Document Type"::Order, 'XOV2');
@@ -266,7 +266,7 @@ codeunit 88802 "LT XOV Tests"
         Jb: Record Job;
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         Jb.Init();
         Jb."No." := 'XOV1';
         Jb.Description := 'CALLER';
@@ -285,7 +285,7 @@ codeunit 88802 "LT XOV Tests"
         GLBE: Record "G/L Budget Entry";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         GLBN.Init();
         GLBN.Name := 'LTXOV';
         GLBN.Insert(false);
@@ -310,7 +310,7 @@ codeunit 88802 "LT XOV Tests"
         BARL: Record "Bank Acc. Reconciliation Line";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         BAR.Init();
         BAR."Statement Type" := BAR."Statement Type"::"Bank Reconciliation";
         BAR."Bank Account No." := 'LTXOV';
@@ -337,7 +337,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T0";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R.Init();
         R."Entry No." := 1;
         R.Note := 'CALL';
@@ -356,7 +356,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T0";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -379,7 +379,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T1";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R.Init();
         R."Entry No." := 1;
         R.Note := 'CALL';
@@ -398,7 +398,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T1";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -421,7 +421,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T2";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R.Init();
         R."Entry No." := 1;
         R.Note := 'CALL';
@@ -440,7 +440,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T2";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -463,7 +463,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T4";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R.Init();
         R."Entry No." := 1;
         R.Note := 'CALL';
@@ -482,7 +482,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T4";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -505,7 +505,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T5";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R.Init();
         R."Entry No." := 1;
         R.Note := 'CALL';
@@ -524,7 +524,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T5";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -547,7 +547,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T1D";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R.Init();
         R."Entry No." := 1;
         R.Note := 'CALL';
@@ -567,7 +567,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T1D";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -591,7 +591,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T0";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.SetRange("Entry No.", 1);
         R."Entry No." := 1;
@@ -611,7 +611,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T0";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -635,7 +635,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T0";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -663,7 +663,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T1D";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R.Init();
         R.SetRange("Entry No.", 1);
         R."Entry No." := 1;
@@ -684,7 +684,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T1D";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -709,7 +709,7 @@ codeunit 88802 "LT XOV Tests"
         R: Record "LT XOV T1D";
         Observer: Codeunit "Probe Observer";
     begin
-        Start();
+        Initialize();
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
