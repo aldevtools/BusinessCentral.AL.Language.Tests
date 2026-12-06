@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the log "LT PnF FL Log" (73869) and the tables
-//   "LT SF Day Row" (89310, temporary) and "LT SF Day Host" (89311); own codeunit 69430, pages 69431 to 69433, test codeunit 69434
+// Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
+//   "LT SF Day Host" (89311); own codeunit 69430 (walker and log), pages 69431 to 69433, test codeunit 69434
 // local object: the trigger shape of the part (OnFindRecord, OnNextRecord, OnAfterGetRecord over a temporary table, a procedure that
 //   empties it and calls CurrPage.Update(false)) and the host's variable control whose OnValidate calls that procedure are what the
 //   tests measure.
@@ -33,15 +33,29 @@
 
 codeunit 69430 "PAG RH Period Walker"
 {
-    // SingleInstance: the part and the test share the range a test sets with SetDays. The position and the length stay in the
-    // part's own variables.
+    // SingleInstance: the part and the test share the range a test sets with SetDays and the log. The position and the length
+    // stay in the part's own variables.
     SingleInstance = true;
 
     var
-        Log: Codeunit "LT PnF FL Log";
+        Entries: Text;
         LastDayNo: Integer;
         StartDayNo: Integer;
         KeepRows: Boolean;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit(Result);
+    end;
 
     procedure SetDays(NewLastDayNo: Integer; NewStartDayNo: Integer)
     begin
@@ -139,7 +153,7 @@ codeunit 69430 "PAG RH Period Walker"
             Pos := DayOf(No);
             Fill(Row, Pos);
         end;
-        Log.Add('F(' + Which + ')=' + YesNo(Found) + ':' + Format(DayNo(Pos)));
+        Add('F(' + Which + ')=' + YesNo(Found) + ':' + Format(DayNo(Pos)));
         exit(Found);
     end;
 
@@ -162,19 +176,19 @@ codeunit 69430 "PAG RH Period Walker"
             Pos := DayOf(Target);
             Fill(Row, Pos);
         end;
-        Log.Add('N(' + Format(Steps) + ')=' + Format(Result) + ':' + Format(DayNo(Pos)));
+        Add('N(' + Format(Steps) + ')=' + Format(Result) + ':' + Format(DayNo(Pos)));
         exit(Result);
     end;
 
     procedure Read(var Row: Record "LT SF Day Row" temporary; var Pos: Date)
     begin
         Pos := Row.Day;
-        Log.Add('R' + Format(DayNo(Row.Day)));
+        Add('R' + Format(DayNo(Row.Day)));
     end;
 
     procedure LogRefill(Who: Text; Length: Integer; Pos: Date)
     begin
-        Log.Add('U(' + Who + '/' + Format(Length) + '):' + Format(DayNo(Pos)));
+        Add('U(' + Who + '/' + Format(Length) + '):' + Format(DayNo(Pos)));
     end;
 
     local procedure Fill(var Row: Record "LT SF Day Row" temporary; Day: Date)
@@ -336,7 +350,7 @@ codeunit 69434 "PAG RH Refill Tests"
     local procedure Initialize()
     var
         HostRow: Record "LT SF Day Host";
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "PAG RH Period Walker";
         Walker: Codeunit "PAG RH Period Walker";
     begin
         HostRow.DeleteAll();
@@ -352,7 +366,7 @@ codeunit 69434 "PAG RH Refill Tests"
     local procedure RunHostModal(HostId: Integer) After: Text
     var
         HostRow: Record "LT SF Day Host";
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "PAG RH Period Walker";
     begin
         HostRow.Code := 'A';
         HostRow.Insert();
@@ -384,7 +398,7 @@ codeunit 69434 "PAG RH Refill Tests"
     [ModalPageHandler]
     procedure HostHandler(var Host: TestPage "PAG RH Period Host")
     var
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "PAG RH Period Walker";
         Length: Integer;
     begin
         AddStep('open', Host.Lines."Day No.".Value() + '|' + Log.Take());
@@ -399,7 +413,7 @@ codeunit 69434 "PAG RH Refill Tests"
     [ModalPageHandler]
     procedure PlainHostHandler(var Host: TestPage "PAG RH Period Plain Host")
     var
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "PAG RH Period Walker";
         Length: Integer;
     begin
         AddStep('open', Host.Lines."Day No.".Value() + '|' + Log.Take());
@@ -412,7 +426,7 @@ codeunit 69434 "PAG RH Refill Tests"
 
     local procedure DoMove(var Host: TestPage "PAG RH Period Host")
     var
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "PAG RH Period Walker";
         Result: Boolean;
     begin
         case Move of
@@ -700,7 +714,7 @@ codeunit 69434 "PAG RH Refill Tests"
     procedure OpenEdit_Open_PartReadsTwice()
     var
         HostRow: Record "LT SF Day Host";
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "PAG RH Period Walker";
         Host: TestPage "PAG RH Period Host";
     begin
         Initialize();
@@ -719,7 +733,7 @@ codeunit 69434 "PAG RH Refill Tests"
     procedure OpenEdit_LengthTenOnDayThirty_PartShowsNextStart()
     var
         HostRow: Record "LT SF Day Host";
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "PAG RH Period Walker";
         Host: TestPage "PAG RH Period Host";
     begin
         Initialize();
