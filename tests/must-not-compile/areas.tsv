@@ -2095,3 +2095,5 @@ stem	area
 4653-codeunit-each-member-around-var-then-property	codeunits
 4654-xmlport-tableelement-autocalcfield-after-fieldelement	xmlports
 4655-query-dataitem-orderby-or-dataitemlink-after-column	queries
+4656-page-invalid-option-value-after-var-or-action-trigger	pages
+4657-xmlport-textattribute-after-textelement-after-the-pair	xmlports
