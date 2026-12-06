@@ -5,10 +5,10 @@
 // field only, one that declares OnBeforeInsert and OnBeforeDelete); extensions of G/L Budget Entry (a field only; an OnBeforeInsert
 // that sets its own field) and of Job (the latter); "LT XOV Log" and "LT XOV Subs" (OnAfterValidateEvent subscribers on the fields
 // that the own OnInsert or OnDelete of Sales Header, Purchase Header, Job, G/L Budget Entry and Bank Acc. Reconciliation Line
-// validate, for the probe's rows only); "LT XOV ER", without own triggers, whose extension runs that code in OnBeforeInsert and
+// validate, the probe's rows only); "LT XOV ER", without own triggers, whose extension runs that code in OnBeforeInsert and
 // OnBeforeDelete; "LT XOV Lock Subs" (LockTable on Rec in G/L Budget Entry's OnInsert); "LT XOV TP", whose OnDelete validates with
-// and without a procedure first; "LT XOV EO", "ES" and "E3" to "E5", without own triggers, whose one to five extensions validate in
-// delete triggers; "LT XOV EW", whose OnDelete validates nothing and whose extension validates in OnBeforeDelete or OnDelete.
+// and without a procedure first; "LT XOV EO", "ES", "E3"-"E5", without own triggers, whose one to five extensions validate in delete
+// triggers (E3-E5: in any place); "LT XOV EW", whose OnDelete validates nothing and its extension in OnBeforeDelete or OnDelete.
 // local object: the tables' own OnInsert and OnDelete, the number of their extensions and the OnValidate that reads xRec are the
 // thing under test, so the tables and extensions are own objects; the log and the subscribers record xRec inside those triggers.
 
@@ -884,6 +884,7 @@ table 88830 "LT XOV E3"
                 Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters());
             end;
         }
+        field(4; Mode; Code[10]) { }
     }
 
     keys
@@ -901,8 +902,35 @@ tableextension 88831 "LT XOV E3 E1" extends "LT XOV E3"
 
     trigger OnBeforeDelete()
     begin
-        Note := 'TRIG';
-        Validate(Aux, 9);
+        if Mode = '' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+        if Mode = 'EXTPROC' then begin
+            Note := 'TRIG';
+            ValidateAuxE1(9);
+        end;
+    end;
+
+    trigger OnDelete()
+    begin
+        if Mode = 'EXTONDEL' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        if Mode = 'EXTAFTER' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
+
+    procedure ValidateAuxE1(Value: Integer)
+    begin
+        Validate(Aux, Value);
     end;
 }
 
@@ -912,6 +940,14 @@ tableextension 88832 "LT XOV E3 E2" extends "LT XOV E3"
     {
         field(88832; "LT XOV E2"; Text[30]) { DataClassification = CustomerContent; }
     }
+
+    trigger OnBeforeDelete()
+    begin
+        if Mode = 'MIDDLE' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
 }
 
 tableextension 88833 "LT XOV E3 E3" extends "LT XOV E3"
@@ -920,6 +956,14 @@ tableextension 88833 "LT XOV E3 E3" extends "LT XOV E3"
     {
         field(88833; "LT XOV E3"; Text[30]) { DataClassification = CustomerContent; }
     }
+
+    trigger OnBeforeDelete()
+    begin
+        if Mode = 'LAST' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
 }
 
 // No own OnInsert or OnDelete, four table extensions of this app: E1 validates Aux in its OnBeforeDelete, the others add a field
@@ -941,6 +985,7 @@ table 88834 "LT XOV E4"
                 Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters());
             end;
         }
+        field(4; Mode; Code[10]) { }
     }
 
     keys
@@ -958,8 +1003,35 @@ tableextension 88835 "LT XOV E4 E1" extends "LT XOV E4"
 
     trigger OnBeforeDelete()
     begin
-        Note := 'TRIG';
-        Validate(Aux, 9);
+        if Mode = '' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+        if Mode = 'EXTPROC' then begin
+            Note := 'TRIG';
+            ValidateAuxE1(9);
+        end;
+    end;
+
+    trigger OnDelete()
+    begin
+        if Mode = 'EXTONDEL' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        if Mode = 'EXTAFTER' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
+
+    procedure ValidateAuxE1(Value: Integer)
+    begin
+        Validate(Aux, Value);
     end;
 }
 
@@ -969,6 +1041,14 @@ tableextension 88836 "LT XOV E4 E2" extends "LT XOV E4"
     {
         field(88836; "LT XOV E2"; Text[30]) { DataClassification = CustomerContent; }
     }
+
+    trigger OnBeforeDelete()
+    begin
+        if Mode = 'MIDDLE' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
 }
 
 tableextension 88837 "LT XOV E4 E3" extends "LT XOV E4"
@@ -985,6 +1065,14 @@ tableextension 88838 "LT XOV E4 E4" extends "LT XOV E4"
     {
         field(88838; "LT XOV E4"; Text[30]) { DataClassification = CustomerContent; }
     }
+
+    trigger OnBeforeDelete()
+    begin
+        if Mode = 'LAST' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
 }
 
 // No own OnInsert or OnDelete, five table extensions of this app: E1 validates Aux in its OnBeforeDelete, the others add a field
@@ -1006,6 +1094,7 @@ table 88839 "LT XOV E5"
                 Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters());
             end;
         }
+        field(4; Mode; Code[10]) { }
     }
 
     keys
@@ -1023,8 +1112,35 @@ tableextension 88840 "LT XOV E5 E1" extends "LT XOV E5"
 
     trigger OnBeforeDelete()
     begin
-        Note := 'TRIG';
-        Validate(Aux, 9);
+        if Mode = '' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+        if Mode = 'EXTPROC' then begin
+            Note := 'TRIG';
+            ValidateAuxE1(9);
+        end;
+    end;
+
+    trigger OnDelete()
+    begin
+        if Mode = 'EXTONDEL' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
+
+    trigger OnAfterDelete()
+    begin
+        if Mode = 'EXTAFTER' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
+
+    procedure ValidateAuxE1(Value: Integer)
+    begin
+        Validate(Aux, Value);
     end;
 }
 
@@ -1042,6 +1158,14 @@ tableextension 88842 "LT XOV E5 E3" extends "LT XOV E5"
     {
         field(88842; "LT XOV E3"; Text[30]) { DataClassification = CustomerContent; }
     }
+
+    trigger OnBeforeDelete()
+    begin
+        if Mode = 'MIDDLE' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
 }
 
 tableextension 88843 "LT XOV E5 E4" extends "LT XOV E5"
@@ -1058,4 +1182,12 @@ tableextension 88844 "LT XOV E5 E5" extends "LT XOV E5"
     {
         field(88844; "LT XOV E5"; Text[30]) { DataClassification = CustomerContent; }
     }
+
+    trigger OnBeforeDelete()
+    begin
+        if Mode = 'LAST' then begin
+            Note := 'TRIG';
+            Validate(Aux, 9);
+        end;
+    end;
 }
