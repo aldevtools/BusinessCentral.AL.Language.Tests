@@ -5,7 +5,9 @@
 // with a field only, one that declares OnBeforeInsert and OnBeforeDelete); a table extension of G/L Budget Entry with a field only and
 // one whose OnBeforeInsert sets its own field; a table extension of Job whose OnBeforeInsert sets its own field; "LT XOV Log" (a
 // log) and "LT XOV Subs" (OnAfterValidateEvent subscribers on the fields that the own OnInsert or OnDelete of Sales Header,
-// Purchase Header, Job, G/L Budget Entry and Bank Acc. Reconciliation Line validate; they log only rows of the probe).
+// Purchase Header, Job, G/L Budget Entry and Bank Acc. Reconciliation Line validate; they log only rows of the probe); "LT XOV ER", a
+// table without own OnInsert and OnDelete whose table extension runs their code in OnBeforeInsert and OnBeforeDelete; "LT XOV Lock
+// Subs", a subscriber that runs LockTable on G/L Budget Entry's Rec in its OnInsert (the probe's row with Description LOCKER only).
 // local object: the tables' own OnInsert and OnDelete, the number of their extensions and the OnValidate that reads xRec are the
 // thing under test, so the tables and extensions are own objects; the log and the subscribers read and record xRec inside those
 // triggers, which no shared fixture does.
@@ -547,5 +549,73 @@ codeunit 88801 "LT XOV Subs"
             exit;
         Log.Add('BARL.AA r=' + Format(Rec."Applied Entries") + ' x=' + Format(xRec."Statement Line No.") + '|' +
           Format(xRec."Statement Amount") + '|' + Format(xRec."Applied Entries") + ' xf=' + xRec.GetFilters());
+    end;
+}
+
+// No own OnInsert or OnDelete: its table extension's OnBeforeInsert and OnBeforeDelete set Note, call the table procedure and
+// validate Aux.
+table 88819 "LT XOV ER"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters());
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    procedure ReadX(Tag: Text)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        Log.Add('P.' + Tag + ' x=' + xRec.Note + '/' + Format(xRec.Aux));
+    end;
+}
+
+tableextension 88820 "LT XOV ER E1" extends "LT XOV ER"
+{
+    fields
+    {
+        field(88820; "LT XOV E1"; Text[30]) { DataClassification = CustomerContent; }
+    }
+
+    trigger OnBeforeInsert()
+    begin
+        Note := 'TRIG';
+        ReadX('I');
+        Validate(Aux, 7);
+    end;
+
+    trigger OnBeforeDelete()
+    begin
+        Note := 'TRIG';
+        ReadX('D');
+        Validate(Aux, 9);
+    end;
+}
+
+// Runs LockTable on the G/L Budget Entry that OnInsert passes to OnInsertOnAfterUpdateDimSets, before OnInsert validates
+// Dimension Set ID; only for the probe's row with Description LOCKER.
+codeunit 88821 "LT XOV Lock Subs"
+{
+    [EventSubscriber(ObjectType::Table, Database::"G/L Budget Entry", 'OnInsertOnAfterUpdateDimSets', '', false, false)]
+    local procedure GLBELockTable(var TempDimensionSetEntry: Record "Dimension Set Entry" temporary; var GLBudgetEntry: Record "G/L Budget Entry")
+    begin
+        if (GLBudgetEntry."Budget Name" = 'LTXOV') and (GLBudgetEntry.Description = 'LOCKER') then
+            GLBudgetEntry.LockTable();
     end;
 }
