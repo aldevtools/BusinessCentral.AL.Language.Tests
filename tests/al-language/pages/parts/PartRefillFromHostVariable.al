@@ -31,11 +31,24 @@ codeunit 69430 "PAG RH Period Walker"
         Log: Codeunit "LT PnF FL Log";
         LastDayNo: Integer;
         StartDayNo: Integer;
+        KeepRows: Boolean;
 
     procedure SetDays(NewLastDayNo: Integer; NewStartDayNo: Integer)
     begin
         LastDayNo := NewLastDayNo;
         StartDayNo := NewStartDayNo;
+        KeepRows := false;
+    end;
+
+    // The part's procedure leaves the rows of its temporary table as they are (no DeleteAll) until SetDays runs again.
+    procedure SetKeepRows()
+    begin
+        KeepRows := true;
+    end;
+
+    procedure KeepsRows(): Boolean
+    begin
+        exit(KeepRows);
     end;
 
     procedure DayNo(Day: Date): Integer
@@ -215,7 +228,8 @@ page 69431 "PAG RH Period Part"
     procedure SetLength(Who: Text; NewLength: Integer)
     begin
         Walker.LogRefill(Who, NewLength, Pos);
-        Rec.DeleteAll();
+        if not Walker.KeepsRows() then
+            Rec.DeleteAll();
         Length := NewLength;
         CurrPage.Update(false);
     end;
@@ -494,7 +508,7 @@ codeunit 69434 "PAG RH Refill Tests"
     end;
 
     [Test]
-    procedure OpenEdit_LengthTenOnDayThirty_PartShowsNextStart()
+    procedure OpenEdit_Open_PartReadsTwice()
     var
         HostRow: Record "LT SF Day Host";
         Log: Codeunit "LT PnF FL Log";
@@ -506,11 +520,151 @@ codeunit 69434 "PAG RH Refill Tests"
         Log.Take();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Log.Take());
+        Host.Close();
+        HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_LengthTenOnDayThirty_PartShowsNextStart()
+    var
+        HostRow: Record "LT SF Day Host";
+        Log: Codeunit "LT PnF FL Log";
+        Host: TestPage "PAG RH Period Host";
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Host.OpenEdit();
+        Log.Take();
         Host.Length.SetValue(10);
         Observer.Observe('set', Host.Lines."Day No.".Value() + '|' + Log.Take());
         Host.Close();
         Observer.Observe('close', Log.Take());
         HostRow.DeleteAll();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HostHandler')]
+    procedure RunModal_LengthTwoOnDayHundredOf120_FewRowsAfterFullWindowBefore()
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+    begin
+        Initialize();
+        Walker.SetDays(120, 100);
+        Lengths.Add(2);
+        Observer.Observe('after', RunHostModal(Page::"PAG RH Period Host"));
+        Observer.Observe('seen', Seen);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModal_LengthTwoOnDayHundredOf120_FewRowsAfterFullWindowBefore_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('HostHandler')]
+    procedure RunModal_LengthTwoOnDayTwentyOf200_FullWindowAfterFewRowsBefore()
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+    begin
+        Initialize();
+        Walker.SetDays(200, 20);
+        Lengths.Add(2);
+        Observer.Observe('after', RunHostModal(Page::"PAG RH Period Host"));
+        Observer.Observe('seen', Seen);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModal_LengthTwoOnDayTwentyOf200_FullWindowAfterFewRowsBefore_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('HostHandler')]
+    procedure RunModal_FullWindows_ThenNext()
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+    begin
+        Initialize();
+        Walker.SetDays(200, 100);
+        Lengths.Add(2);
+        Move := 'Next';
+        Observer.Observe('after', RunHostModal(Page::"PAG RH Period Host"));
+        Observer.Observe('seen', Seen);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModal_FullWindows_ThenNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('HostHandler')]
+    procedure RunModal_FullWindows_ThenPrevious()
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+    begin
+        Initialize();
+        Walker.SetDays(200, 100);
+        Lengths.Add(2);
+        Move := 'Previous';
+        Observer.Observe('after', RunHostModal(Page::"PAG RH Period Host"));
+        Observer.Observe('seen', Seen);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModal_FullWindows_ThenPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('HostHandler')]
+    procedure RunModal_FullWindows_ThenFirst()
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+    begin
+        Initialize();
+        Walker.SetDays(200, 100);
+        Lengths.Add(2);
+        Move := 'First';
+        Observer.Observe('after', RunHostModal(Page::"PAG RH Period Host"));
+        Observer.Observe('seen', Seen);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RunModal_FullWindows_ThenFirst_More1()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RunModal_FullWindows_ThenFirst_More2()
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    [HandlerFunctions('HostHandler')]
+    procedure RunModal_RowsKept_LengthTenOnDayThirty()
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+    begin
+        Initialize();
+        Walker.SetKeepRows();
+        Lengths.Add(10);
+        Observer.Observe('after', RunHostModal(Page::"PAG RH Period Host"));
+        Observer.Observe('seen', Seen);
         Observer.Finish();
     end;
 }
