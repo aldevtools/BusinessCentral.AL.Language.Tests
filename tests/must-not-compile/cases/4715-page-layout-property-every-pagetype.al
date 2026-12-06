@@ -78,7 +78,7 @@
 // @expect AL0124 | The property 'ToolTip' cannot be used in this context.
 // @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
 // @expect AL0124 | The property 'ToolTip' cannot be used in this context.
-// Caption on the area, ToolTip on a group, ToolTip on a repeater and ShowAsTree on a field, on a page of every PageType and on a page without PageType: AL0124 at each.
+// Caption on the area, ToolTip on a group, ToolTip on a repeater and ShowAsTree on a field, on a page of every PageType and on a page without PageType: AL0124 at each. Without the names the layout does not compile on three of the types either, and alc reports the AL0124 alone: AL0817 at the repeater on the PromptDialog page, AL0506 at the group on the ConfigurationDialog page and AL0874 on the UserControlHost page.
 table 54026 "MNC PM T"
 {
     fields
@@ -452,6 +452,7 @@ page 54044 "MNC PM P12"
 page 54045 "MNC PM P13"
 {
     PageType = ConfigurationDialog;
+    Extensible = false;
     SourceTable = "MNC PM T";
 
     layout

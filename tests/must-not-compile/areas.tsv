@@ -1831,3 +1831,8 @@ stem	area
 4759-pagecust-views-card-addbefore	pages
 4760-page-layout-property-every-area	pages
 4761-page-layout-property-area-forbids-member	pages
+4762-pageext-views-every-pagetype	pages
+4763-pagecust-views-every-pagetype	pages
+4764-views-pagetype-letter-case	pages
+4765-page-layout-property-other-members-every-pagetype	pages
+4766-views-extend-sealed-pagetype	pages
