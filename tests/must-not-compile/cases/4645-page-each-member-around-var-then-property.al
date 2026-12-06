@@ -14,13 +14,13 @@
 // @expect AL0104 | Syntax error, ';' expected
 // Each of these pages ends with a property (al-runner issue 10375). Page 1, with its actions section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Page 2, with its views section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Page 3, with a trigger, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Page 4, with a var section, then a trigger, then a property: AL0104 '}' expected and AL0198 at the property's name. Page 5, with two var sections and a property right after the second: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Alc skips to the next object keyword after a pair, so each object is judged on its own.
 // The AL 30.0 compiler gives the same on BC 27, 28 and 29.
-table 65003 "MNC LP4645 T"
+table 55267 "MNC LP4645 T"
 {
     fields { field(1; Id; Integer) { } field(2; Name; Text[50]) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-page 65004 "MNC LP4645 P1"
+page 55268 "MNC LP4645 P1"
 {
     PageType = List;
     SourceTable = "MNC LP4645 T";
@@ -54,7 +54,7 @@ page 65004 "MNC LP4645 P1"
     Description = 'Late';
 }
 
-page 65005 "MNC LP4645 P2"
+page 55269 "MNC LP4645 P2"
 {
     PageType = List;
     SourceTable = "MNC LP4645 T";
@@ -80,7 +80,7 @@ page 65005 "MNC LP4645 P2"
     Description = 'Late';
 }
 
-page 65006 "MNC LP4645 P3"
+page 55270 "MNC LP4645 P3"
 {
     PageType = List;
     SourceTable = "MNC LP4645 T";
@@ -105,7 +105,7 @@ page 65006 "MNC LP4645 P3"
     Description = 'Late';
 }
 
-page 65007 "MNC LP4645 P4"
+page 55271 "MNC LP4645 P4"
 {
     PageType = List;
     SourceTable = "MNC LP4645 T";
@@ -130,7 +130,7 @@ page 65007 "MNC LP4645 P4"
     Description = 'Late';
 }
 
-page 65008 "MNC LP4645 P5"
+page 55272 "MNC LP4645 P5"
 {
     PageType = List;
     SourceTable = "MNC LP4645 T";

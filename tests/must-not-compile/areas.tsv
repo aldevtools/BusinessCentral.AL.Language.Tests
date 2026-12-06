@@ -2093,3 +2093,5 @@ stem	area
 4651-xmlport-each-member-around-var-then-property	xmlports
 4652-query-each-member-around-var-then-property	queries
 4653-codeunit-each-member-around-var-then-property	codeunits
+4654-xmlport-tableelement-autocalcfield-after-fieldelement	xmlports
+4655-query-dataitem-orderby-or-dataitemlink-after-column	queries

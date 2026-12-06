@@ -11,13 +11,13 @@
 // @expect AL0104 | Syntax error, ';' expected
 // Each of these queries ends with a property (al-runner issue 10375). Query 1, with a trigger, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Query 2, with a var section, then a trigger, then a property: AL0104 '}' expected and AL0198 at the property's name. Query 3, with two var sections and a property right after the second: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Query 4, with a protected var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Alc skips to the next object keyword after a pair, so each object is judged on its own.
 // The AL 30.0 compiler gives the same on BC 27, 28 and 29.
-table 65056 "MNC LP4652 T"
+table 55320 "MNC LP4652 T"
 {
     fields { field(1; Id; Integer) { } field(2; Name; Text[50]) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-query 65057 "MNC LP4652 Q1"
+query 55321 "MNC LP4652 Q1"
 {
     elements
     {
@@ -34,7 +34,7 @@ query 65057 "MNC LP4652 Q1"
     Description = 'Late';
 }
 
-query 65058 "MNC LP4652 Q2"
+query 55322 "MNC LP4652 Q2"
 {
     elements
     {
@@ -51,7 +51,7 @@ query 65058 "MNC LP4652 Q2"
     Description = 'Late';
 }
 
-query 65059 "MNC LP4652 Q3"
+query 55323 "MNC LP4652 Q3"
 {
     elements
     {
@@ -67,7 +67,7 @@ query 65059 "MNC LP4652 Q3"
     Description = 'Late';
 }
 
-query 65060 "MNC LP4652 Q4"
+query 55324 "MNC LP4652 Q4"
 {
     elements
     {

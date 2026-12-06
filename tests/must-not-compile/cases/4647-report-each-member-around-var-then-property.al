@@ -20,13 +20,13 @@
 // @expect AL0104 | Syntax error, ';' expected
 // Each of these reports ends with a property (al-runner issue 10375). Report 1, with its requestpage section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report 2, with its rendering section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report 3, with its labels section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report 4, with a trigger, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report 5, with a var section, then a trigger, then a property: AL0104 '}' expected and AL0198 at the property's name. Report 6, with two var sections and a property right after the second: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report 7, with a protected var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Alc skips to the next object keyword after a pair, so each object is judged on its own.
 // The AL 30.0 compiler gives the same on BC 27, 28 and 29.
-table 65018 "MNC LP4647 T"
+table 55282 "MNC LP4647 T"
 {
     fields { field(1; Id; Integer) { } field(2; Name; Text[50]) { } }
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-report 65019 "MNC LP4647 R1"
+report 55283 "MNC LP4647 R1"
 {
     ProcessingOnly = true;
 
@@ -46,7 +46,7 @@ report 65019 "MNC LP4647 R1"
     Description = 'Late';
 }
 
-report 65020 "MNC LP4647 R2"
+report 55284 "MNC LP4647 R2"
 {
     ProcessingOnly = true;
 
@@ -65,7 +65,7 @@ report 65020 "MNC LP4647 R2"
     Description = 'Late';
 }
 
-report 65021 "MNC LP4647 R3"
+report 55285 "MNC LP4647 R3"
 {
     ProcessingOnly = true;
 
@@ -84,7 +84,7 @@ report 65021 "MNC LP4647 R3"
     Description = 'Late';
 }
 
-report 65022 "MNC LP4647 R4"
+report 55286 "MNC LP4647 R4"
 {
     ProcessingOnly = true;
 
@@ -103,7 +103,7 @@ report 65022 "MNC LP4647 R4"
     Description = 'Late';
 }
 
-report 65023 "MNC LP4647 R5"
+report 55287 "MNC LP4647 R5"
 {
     ProcessingOnly = true;
 
@@ -122,7 +122,7 @@ report 65023 "MNC LP4647 R5"
     Description = 'Late';
 }
 
-report 65024 "MNC LP4647 R6"
+report 55288 "MNC LP4647 R6"
 {
     ProcessingOnly = true;
 
@@ -140,7 +140,7 @@ report 65024 "MNC LP4647 R6"
     Description = 'Late';
 }
 
-report 65025 "MNC LP4647 R7"
+report 55289 "MNC LP4647 R7"
 {
     ProcessingOnly = true;
 
