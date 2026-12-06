@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-extension-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); from XApp A (tests/al-language-xapp-a/ModVarPTXaObjects.al): table "XA ModVarPT Row",
-//   enum "XA ModVarPT Period" and codeunit "XA ModVarPT Log"; from XApp A (tests/al-language-xapp-a/ModVarPRXaObjects.al):
+// Fixtures used: Probe Observer (69160); from XApp A (tests/al-language-xapp-a/ModVarPTXaObjects.al): table "XA ModVarPT Row" and
+//   enum "XA ModVarPT Period"; from XApp A (tests/al-language-xapp-a/ModVarPRXaObjects.al): codeunit "XA ModVarPR Log",
 //   table "XA ModVarPR Line", page "XA ModVarPR Lines" and page "XA ModVarPR ListPlus"
 // local object: the pages' controls and parts and the page extensions' modify() triggers and parts are under test (pages
 //   77680-77682, page extensions 77683 and 77684).
@@ -124,7 +124,7 @@ page 77682 "PAG ModVarPR ListPlus"
     }
 
     var
-        Log: Codeunit "XA ModVarPT Log";
+        Log: Codeunit "XA ModVarPR Log";
 
     protected var
         ViewBy: Enum "XA ModVarPT Period";
@@ -162,7 +162,7 @@ pageextension 77683 "PAG ModVarPR ListPlus Ext" extends "PAG ModVarPR ListPlus"
     }
 
     var
-        Log: Codeunit "XA ModVarPT Log";
+        Log: Codeunit "XA ModVarPR Log";
         ShowExtCard: Boolean;
 }
 
@@ -199,7 +199,7 @@ pageextension 77684 "PAG ModVarPR XA ListPlus Ext" extends "XA ModVarPR ListPlus
     }
 
     var
-        Log: Codeunit "XA ModVarPT Log";
+        Log: Codeunit "XA ModVarPR Log";
         ShowExtCard: Boolean;
 }
 
@@ -210,7 +210,7 @@ codeunit 77685 "PAG ModVarPR Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "XA ModVarPT Log";
+        Log: Codeunit "XA ModVarPR Log";
 
     local procedure Initialize()
     var

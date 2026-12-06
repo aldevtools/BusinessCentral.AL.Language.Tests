@@ -5,7 +5,9 @@
 //   it with modify(ViewBy) and a CardPart of its own.
 // - "XA ModVarPR Lines" and "XA ModVarPR Line": the ListPart and its table, one row per line with a Capacity column, as page
 //   99000888 "Work Center Load Lines" is the part MachineCenterLoadLines of Work Center Load.
-// The page's source table, the member list and the log are those of the probe of issue 9956 (ModVarPTXaObjects.al).
+// - "XA ModVarPR Log": the log the page's and the extension's triggers write to, a SingleInstance codeunit of this probe's own
+//   so that no other test codeunit shares its state (check-singleinstance-fixture-owners.py).
+// The page's source table and the member list are those of the probe of issue 9956 (ModVarPTXaObjects.al).
 
 table 77676 "XA ModVarPR Line"
 {
@@ -21,6 +23,28 @@ table 77676 "XA ModVarPR Line"
     {
         key(PK; "Line No.") { Clustered = true; }
     }
+}
+
+codeunit 77679 "XA ModVarPR Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit(Result);
+    end;
 }
 
 page 77677 "XA ModVarPR Lines"
@@ -91,7 +115,7 @@ page 77678 "XA ModVarPR ListPlus"
     }
 
     var
-        Log: Codeunit "XA ModVarPT Log";
+        Log: Codeunit "XA ModVarPR Log";
         ViewBy: Enum "XA ModVarPT Period";
         ViewAs: Enum "XA ModVarPT Period";
 }
