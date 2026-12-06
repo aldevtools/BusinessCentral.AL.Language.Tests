@@ -14,17 +14,22 @@
 //   Value() and Editable(), may set AmountType, reads Visible() of columns of MachineCenterLoadLines and of the chart part, and
 //   then sets PeriodType). The reads of the page's own variable-bound controls are pinned by ModifyVariableControlPageTypes.al
 //   (ModifyVariableControl_AfterReads_*).
-//   Cells, each with one extension that gives ViewBy an OnAfterValidate and adds two CardParts, ExtCard (`Visible =` a variable
-//   of the extension, false) and ExtShown (no Visible):
+//   Cells, each with one extension that gives ViewBy an OnAfterValidate and adds three CardParts: ExtCard (`Visible =` a
+//   variable of the extension, false), ExtShown (no Visible) and ExtExpr (`Visible =` an expression of that variable, true):
 //   - ListPlus page of this app with a ListPart of this app, OpenEdit, one read each: Visible() and Editable() of the ListPart's
-//     Capacity column, of the ListPart, of ExtCard and of ExtShown; Visible() of the column of a ListPart that shows no row; the
-//     Visible() reads between two SetValues.
+//     Capacity column, of the ListPart, of ExtCard and of ExtShown; Visible() of ExtExpr; Visible() of the column of a ListPart
+//     that shows no row; the reads between two SetValues.
 //   - The same page on the other routes (OpenView, OpenNew, OpenEdit on an empty table, Page.Run(Id, Rec) behind TestPage.Trap
 //     or under a PageHandler, Page.RunModal(Id, Rec) and Page.RunModal(Id) under a ModalPageHandler): Visible() and Editable()
 //     of the column and of the ListPart, Visible() of ExtCard and of ExtShown.
 //   - XApp A's ListPlus page with XApp A's ListPart, extended by this app (the reported apps): OpenEdit with the same reads, and
 //     the reported sequence in a ModalPageHandler under Page.RunModal(Id, Rec): ViewAs's Value() and Editable(), its SetValue,
 //     Visible() of the column and of ExtCard, then the SetValue of ViewBy.
+//   In every cell the read runs no trigger and the SetValue runs the page's OnValidate, then the extension's OnAfterValidate.
+//   Visible() answers what the part declares (ExtCard false, the others true); Editable() answers true, also for the hidden
+//   ExtCard, except on OpenView, where the ListPart and its column answer false. On OpenNew a read of the parts inserts the new
+//   row (the table holds two rows after Close, where a SetValue without a part read inserts none: ModifyVariableControlPageTypes.al
+//   ModifyVariableControl_AfterReads_ListPlus_OpenNew); OpenEdit on an empty table inserts none.
 // Already pinned elsewhere: the SetValue after reads of the page's own variable-bound controls
 //   (ModifyVariableControlPageTypes.al).
 // Skipped: Enabled(), Caption() and the value of a part's control; a part's control outside a repeater; a part bound by
@@ -215,6 +220,8 @@ codeunit 77685 "PAG ModVarPR Tests"
         Row.DeleteAll();
         Line.DeleteAll();
         Log.Take();
+        // Each test starts with no observation left by an earlier one (a runner that stops a test mid-way leaves its pairs).
+        Clear(Observer);
     end;
 
     local procedure InsertRow(var Row: Record "XA ModVarPT Row")
