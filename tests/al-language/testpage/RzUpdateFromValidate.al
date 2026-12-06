@@ -22,8 +22,9 @@
 //   Not measured: SaveValues = true (page 7002 has it; it carries the header globals from one test to the next), OnOpenPage filters.
 //   Measured (corpus CI run 47554123844, BC 27.5, 28.5, 29.0 alike): the page settles after the trigger on the filters at its end, on the
 //   next row else the previous one, with one OnAfterGetCurrRecord, in all four filter modes; under OpenEdit the rows of the view end with
-//   the empty new line (`A,C,E,,`), under OpenView they do not. RZG_Edit_G2After_A_G2_DropsRow (First() logs no OnAfterGetCurrRecord) and
-//   RZG_Edit_G2After_B_G9_EmptyView (two OnAfterGetCurrRecord on the empty view) are being measured with Finish.
+//   the empty new line (`A,C,E,,`), under OpenView they do not. RZG_Edit_G2After_A_G2_DropsRow: First() on the row the page already
+//   stands on logs no OnAfterGetCurrRecord (`Yes|B|`). RZG_Edit_G2After_B_G9_EmptyView: the empty view logs OnAfterGetCurrRecord twice with
+//   no key (`C:;C:`) and lists no new line (corpus CI run 47559740374, BC 27.5, 28.5, 29.0 alike).
 // Object ids 88920 (writer RZ), page 88915 (writer RZG).
 // BC versions: 27, 28, 29
 
@@ -745,10 +746,9 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('goto', 'Yes');
         Observer.Expect('validate log', 'A:start A;A:updated A;A:done A;C:B');
         Observer.Expect('current', 'B');
-        Observer.Expect('first', 'Yes|B|C:B');
-        Observer.Expect('rows', 'B,D,F,');
-        // measuring: Finish raises OBSERVE with every value; asserted from the next corpus CI.
-        Observer.Finish();
+        Observer.Expect('first', 'Yes|B|');
+        Observer.Expect('rows', 'B,D,F,,');
+        Observer.Verify();
     end;
 
     // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row B, new filter G9.
@@ -757,12 +757,11 @@ codeunit 88920 "LT RZ Update From Validate"
     begin
         RzgCurrList(false, 3, 'B', 'G9');
         Observer.Expect('goto', 'Yes');
-        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:;C:');
         Observer.Expect('current', '');
         Observer.Expect('first', 'No||');
         Observer.Expect('rows', '');
-        // measuring: Finish raises OBSERVE with every value; asserted from the next corpus CI.
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row B, new filter G1.
