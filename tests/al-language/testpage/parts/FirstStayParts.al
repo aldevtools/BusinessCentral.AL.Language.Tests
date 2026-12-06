@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160), ALT Parent (60004), ALT Child (60005), ALT Universal (60000); pages 62510..62519, 62523..62530,
 //   62533 to 62535, codeunits 62520, 62521, page extensions 62531, 62532 (FirstStayPartsPages.al)
 // Probe: written with the Probe Observer against a local BC 29.1.57326.57497 service tier; every literal asserted below is what that
-//   tier produced. For cells 1-35, BC 28.5 and 29.0 gave the same on a local service tier of each; cells 36-65 are observed
+//   tier produced. For cells 1-35, BC 28.5 and 29.0 gave the same on a local service tier of each; cells 36-70 are observed
 //   locally on 29.1 only.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; FSP in object names is First Stay Parts.
 //
@@ -44,6 +44,9 @@
 //               OpenView and with OpenEdit, the parts moved then First, a SetValue then First
 //   cells 64-65 the linked part moved onto a new line with New, then the host's First, on the List and the Card host opened
 //               with OpenEdit
+//   cells 66-69 a host with one row: Last as the first call, Last again, First, on the Card host and the host without a
+//               PageType, opened with OpenView and with OpenEdit
+//   cell 70     cell 21 on the host without a PageType
 // Facts: a First or a Last that lands on the row the host already stands on runs no trigger of any part, and each part keeps the
 //   row it stands on, also a row the test moved it to with Next, on every host type and with OpenView or OpenEdit (cells 18-19,
 //   52-57): the FactBox without a SourceTable and its OnAfterGetCurrRecordEvent subscriber, a ListPart
@@ -52,12 +55,13 @@
 //   a page extension adds. A List or Worksheet host runs no trigger either; a Card, Document or ListPlus host runs
 //   OnAfterGetRecord and OnAfterGetCurrRecord once. On the List host a second Last returns Yes; on the Card, Document and
 //   ListPlus host it returns No and runs nothing, opened with OpenView or OpenEdit (cells 9, 33-38), while on a Card host with
-//   one row a Last after First returns Yes and runs the host's triggers (cells 21, 42). On the Worksheet host a Last that stays
-//   returns Yes and runs only host triggers, OnAfterGetCurrRecord on the empty new line first (cells 32, 35, 43); with
+//   one row a Last after First, or as the first call, returns Yes and runs the host's triggers, and a Last after that Last
+//   returns No and runs nothing (cells 21, 42, 66-69). On the Worksheet host a Last that stays returns Yes and runs only host
+//   triggers, OnAfterGetCurrRecord on the empty new line first (cells 32, 35, 43); with
 //   InsertAllowed = false or Editable = false it returns Yes and runs nothing, as on the List host (cells 44-46). On the Card,
 //   Document and ListPlus host opened with OpenNew, Last returns No and stays on the new line, and First then runs the host's
 //   triggers on it; the new line is inserted (cells 39-41). A host without a PageType gives in each of these the Card host's
-//   values (cells 58-63). A part the test moved onto a new line with New stays on it, and nothing is inserted (cells 64-65).
+//   values (cells 58-63, 68-70). A part the test moved onto a new line with New stays on it, and nothing is inserted (cells 64-65).
 //   Beside the stays: GoToKey onto the current row of the List host runs nothing (cell 10); GoToKey onto another row of the Card
 //   host and Filter.SetFilter run only the linked parts (cells 11-13); after a move a part linked by a const term only runs nothing
 //   (cells 28-29); First on a List or Worksheet host whose field a SetValue changed leaves the stored row unchanged and runs
@@ -2286,6 +2290,172 @@ codeunit 62522 "TP FSP First Stay Tests"
         Observer.Expect('first linked', '0');
         Observer.Expect('first free', '1');
         Observer.Expect('stored children', '2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_Card_SingleRowLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP Card Host";
+    begin
+        // [Cell 66] Card host with one row: Last on the current row as the first call, Last again, First
+        Initialize();
+        Seed(1);
+        Host.OpenView();
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('last row', Host.ParentNo.Value);
+        Observer.Observe('last linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('last2 ok', Format(Host.Last()));
+        Observer.Observe('last2 log', Log.Take());
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first linked', Host.Linked.ChildNo.Value);
+        Host.Close();
+        Observer.Expect('open log', 'H.AGR1;H.AGCR1;L.AGR11;L.AGR12;L.AGR11;L.AGR11;L.AGCR11;U.AGR1;U.AGR2;U.AGR1;U.AGR1;U.AGCR1;S.AGCR;S.Sub;');
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('last row', '1');
+        Observer.Expect('last linked', '11');
+        Observer.Expect('last2 ok', 'No');
+        Observer.Expect('last2 log', '');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('first linked', '11');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_Card_EditSingleRowLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP Card Host";
+    begin
+        // [Cell 67] Card host with one row opened with OpenEdit: Last on the current row as the first call, Last again, First
+        Initialize();
+        Seed(1);
+        Host.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('last row', Host.ParentNo.Value);
+        Observer.Observe('last linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('last2 ok', Format(Host.Last()));
+        Observer.Observe('last2 log', Log.Take());
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first linked', Host.Linked.ChildNo.Value);
+        Host.Close();
+        Observer.Expect('open log', 'H.AGR1;H.AGCR1;L.AGR11;L.AGR12;L.AGR11;L.AGR11;L.AGCR11;U.AGR1;U.AGR2;U.AGR1;U.AGR1;U.AGCR1;S.AGCR;S.Sub;');
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('last row', '1');
+        Observer.Expect('last linked', '11');
+        Observer.Expect('last2 ok', 'No');
+        Observer.Expect('last2 log', '');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('first linked', '11');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_NoType_SingleRowLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP NoType Host";
+    begin
+        // [Cell 68] Host without a PageType with one row: Last on the current row as the first call, Last again, First
+        Initialize();
+        Seed(1);
+        Host.OpenView();
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('last row', Host.ParentNo.Value);
+        Observer.Observe('last linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('last2 ok', Format(Host.Last()));
+        Observer.Observe('last2 log', Log.Take());
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first linked', Host.Linked.ChildNo.Value);
+        Host.Close();
+        Observer.Expect('open log', 'H.AGR1;H.AGCR1;L.AGR11;L.AGR12;L.AGR11;L.AGR11;L.AGCR11;U.AGR1;U.AGR2;U.AGR1;U.AGR1;U.AGCR1;S.AGCR;S.Sub;');
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('last row', '1');
+        Observer.Expect('last linked', '11');
+        Observer.Expect('last2 ok', 'No');
+        Observer.Expect('last2 log', '');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('first linked', '11');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_NoType_EditSingleRowLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP NoType Host";
+    begin
+        // [Cell 69] Host without a PageType with one row opened with OpenEdit: Last on the current row as the first call, Last again, First
+        Initialize();
+        Seed(1);
+        Host.OpenEdit();
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('last row', Host.ParentNo.Value);
+        Observer.Observe('last linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('last2 ok', Format(Host.Last()));
+        Observer.Observe('last2 log', Log.Take());
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('first linked', Host.Linked.ChildNo.Value);
+        Host.Close();
+        Observer.Expect('open log', 'H.AGR1;H.AGCR1;L.AGR11;L.AGR12;L.AGR11;L.AGR11;L.AGCR11;U.AGR1;U.AGR2;U.AGR1;U.AGR1;U.AGCR1;S.AGCR;S.Sub;');
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('last row', '1');
+        Observer.Expect('last linked', '11');
+        Observer.Expect('last2 ok', 'No');
+        Observer.Expect('last2 log', '');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('first linked', '11');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FSP_NoType_SingleRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: TestPage "TP FSP NoType Host";
+    begin
+        // [Cell 70] Host without a PageType with one row: First, Last, Next
+        Initialize();
+        Seed(1);
+        Host.OpenView();
+        Observer.Observe('open log', Log.Take());
+        Observer.Observe('first ok', Format(Host.First()));
+        Observer.Observe('first log', Log.Take());
+        Observer.Observe('last ok', Format(Host.Last()));
+        Observer.Observe('last log', Log.Take());
+        Observer.Observe('last linked', Host.Linked.ChildNo.Value);
+        Observer.Observe('next ok', Format(Host.Next()));
+        Observer.Observe('next log', Log.Take());
+        Host.Close();
+        Observer.Expect('open log', 'H.AGR1;H.AGCR1;L.AGR11;L.AGR12;L.AGR11;L.AGR11;L.AGCR11;U.AGR1;U.AGR2;U.AGR1;U.AGR1;U.AGCR1;S.AGCR;S.Sub;');
+        Observer.Expect('first ok', 'Yes');
+        Observer.Expect('first log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('last ok', 'Yes');
+        Observer.Expect('last log', 'H.AGR1;H.AGCR1;');
+        Observer.Expect('last linked', '11');
+        Observer.Expect('next ok', 'No');
+        Observer.Expect('next log', '');
         Observer.Verify();
     end;
 
