@@ -1,7 +1,8 @@
+// @from 29
 // @expect AL0926 | The 'layout' section is not valid here. In a page object, the expected section order is: layout, actions, views, analysisviews. Metadata sections must appear before var declarations, triggers, and procedures.
 // @expect AL0926 | The 'actions' section is not valid here. In a page object, the expected section order is: layout, actions, views, analysisviews. Metadata sections must appear before var declarations, triggers, and procedures.
 // A page whose OnOpenPage trigger comes before its layout and actions sections: AL0926 at both.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4789.
 table 56418 "MNC SO4209 T"
 {
     fields { field(1; Id; Integer) { } }

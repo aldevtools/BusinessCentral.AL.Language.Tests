@@ -1,6 +1,7 @@
+// @from 29
 // @expect AL0926 | The 'schema' section is not valid here. In a xmlport object, the expected section order is: schema, requestpage. Metadata sections must appear before var declarations, triggers, and procedures.
 // An xmlport with two schema sections: AL0926 at the second.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4875.
 table 52961 "MNC SO4299 T"
 {
     fields { field(1; Id; Integer) { } field(2; Code2; Code[20]) { } }

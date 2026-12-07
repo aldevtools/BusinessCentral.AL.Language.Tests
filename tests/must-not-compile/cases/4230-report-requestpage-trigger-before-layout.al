@@ -1,7 +1,8 @@
+// @from 29
 // @expect AL0926 | The 'layout' section is not valid here. In a requestpage object, the expected section order is: layout, actions. Metadata sections must appear before var declarations, triggers, and procedures.
 // @expect AL0926 | The 'actions' section is not valid here. In a requestpage object, the expected section order is: layout, actions. Metadata sections must appear before var declarations, triggers, and procedures.
 // A report request page whose OnOpenPage trigger comes before layout and actions: AL0926 at both.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4810.
 table 56464 "MNC SO4230 T"
 {
     fields

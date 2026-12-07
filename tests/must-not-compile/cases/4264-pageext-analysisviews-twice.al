@@ -1,6 +1,7 @@
-// @from 28
+// @from 29
 // @expect AL0926 | The 'analysisviews' section is not valid here. In a pageextension object, the expected section order is: layout, actions, views, analysisviews. Metadata sections must appear before var declarations, triggers, and procedures.
-// A page extension with two analysisviews sections: AL0926 at the second. BC 28 and later: on BC 27 (runtime 16.1) analysisviews also gives AL0666.
+// A page extension with two analysisviews sections: AL0926 at the second.
+// BC 29's compiler (AL 18.0) gives this; BC 28: case 4840; BC 27: case 4313.
 table 56528 "MNC SO4264 T"
 {
     fields { field(1; Id; Integer) { } field(2; Code2; Code[20]) { } }

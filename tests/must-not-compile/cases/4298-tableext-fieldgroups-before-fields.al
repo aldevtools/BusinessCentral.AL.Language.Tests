@@ -1,6 +1,7 @@
+// @from 29
 // @expect AL0926 | The 'fields' section is not valid here. In a tableextension object, the expected section order is: fields, keys, fieldgroups. Metadata sections must appear before var declarations, triggers, and procedures.
 // A table extension whose fieldgroups section comes before its fields section: AL0926 at fields.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4874.
 table 52959 "MNC SO4298 T"
 {
     fields { field(1; Id; Integer) { } field(2; Code2; Code[20]) { } }

@@ -1,6 +1,7 @@
+// @from 29
 // @expect AL0926 | The 'elements' section is not valid here. In a query object, the expected section order is: elements. Metadata sections must appear before var declarations, triggers, and procedures.
 // A query whose procedure comes before its elements: AL0926 at elements.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4819.
 table 56485 "MNC SO4239 T"
 {
     fields

@@ -1,7 +1,9 @@
 // @until 27
-// @expect AL0666 | 'Analysis Views in pages' is not available in runtime version '16.1'. The supported runtime versions are: '17.0' or greater.
-// @expect AL0926 | The 'views' section is not valid here. In a pageextension object, the expected section order is: layout, actions, views, analysisviews. Metadata sections must appear before var declarations, triggers, and procedures.
-// 4267 on BC 27 (runtime 16.1): the analysisviews section, still in order, also gives AL0666 at its keyword; AL0926 at views as on BC 28 and later.
+// @expect AL0124 | The property 'analysisviews' cannot be used in this context
+// @expect AL0104 | Syntax error, '=' expected
+// @expect AL0104 | Syntax error, ';' expected
+// @expect AL0198 | Expected one of the application object keywords (table, tableextension, page, pageextension, pagecustomization, profile, profileextension, codeunit, report, reportextension, xmlport, query, controladdin, dotnet, enum, enumextension, interface, permissionset, permissionsetextension, entitlement)
+// 4267 on BC 27 (AL 16.4): it does not know the analysisviews section and reads it as a property: AL0124 at analysisviews and AL0104 at its { and its }, then AL0198 at the views after it.
 table 53000 "MNC SO4316 T"
 {
     fields { field(1; Id; Integer) { } field(2; Code2; Code[20]) { } }

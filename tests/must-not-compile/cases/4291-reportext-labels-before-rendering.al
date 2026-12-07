@@ -1,6 +1,7 @@
+// @from 29
 // @expect AL0926 | The 'rendering' section is not valid here. In a reportextension object, the expected section order is: dataset, requestpage, rendering, labels. Metadata sections must appear before var declarations, triggers, and procedures.
 // A report extension whose labels section comes before its rendering section: AL0926 at rendering.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4867.
 table 56594 "MNC SO4291 T"
 {
     fields { field(1; Id; Integer) { } field(2; Code2; Code[20]) { } }

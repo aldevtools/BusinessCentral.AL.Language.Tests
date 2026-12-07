@@ -1,6 +1,8 @@
+// @from 29
 // @expect AL0926 | The 'actions' section is not valid here. In a page object, the expected section order is: layout, actions, views, analysisviews. Metadata sections must appear before var declarations, triggers, and procedures.
 // @expect AL0926 | The 'analysisviews' section is not valid here. In a page object, the expected section order is: layout, actions, views, analysisviews. Metadata sections must appear before var declarations, triggers, and procedures.
-// A page with layout, views, actions, analysisviews: AL0926 at actions and at analysisviews. The same on BC 27: an analysisviews section after the end of the metadata part gets AL0926 and no AL0666 (unlike 4255).
+// A page with layout, views, actions, analysisviews: AL0926 at actions and at analysisviews.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4794.
 table 56428 "MNC SO4214 T"
 {
     fields { field(1; Id; Integer) { } }

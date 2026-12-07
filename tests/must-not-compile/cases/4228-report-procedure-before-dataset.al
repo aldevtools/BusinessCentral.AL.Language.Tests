@@ -1,6 +1,7 @@
+// @from 29
 // @expect AL0926 | The 'dataset' section is not valid here. In a report object, the expected section order is: dataset, requestpage, rendering, labels. Metadata sections must appear before var declarations, triggers, and procedures.
 // A report whose procedure comes before its dataset: AL0926 at dataset.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4808.
 table 56460 "MNC SO4228 T"
 {
     fields
