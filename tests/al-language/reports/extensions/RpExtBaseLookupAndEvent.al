@@ -21,8 +21,9 @@
 //   B: no subscriber (OK); a bound subscriber that writes the var parameters (OK after setting controls, Cancel, RunRequestPage,
 //      Report.Execute with no page, Report.Run with UseRequestPage false).
 // The log says which trigger ran, in order, and what the base and extension globals held there.
-// Status: every expected value is PREDICTED from the measured cells of W3RpExtRequestPage.al (trigger order) and PRRequestPageUpdate.al
-//   (TestRequestPage Lookup()); CI on real BC decides.
+// Status: measured on BC 27.5, 28.5 and 29.0 by CI, identical. Of note: an OnLookup that sets its variable and answers false
+//   shows the new value on the control, and no OnValidate runs.
+// Not measured: a subscriber of the base OnOpenPage event that is not bound manually (a static subscriber).
 // BC versions: 27.5+
 
 // local object: see the file header.
