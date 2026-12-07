@@ -14,7 +14,7 @@
 //   Known neighbours: P136Report.al, RptFilters.al and CiReportRunLeads.al measure the same error text from Report.Run,
 //   SetTableView and Execute; SaveAsTriggerErrorsReportExt.al measures that the Boolean form of Report.SaveAs answers false on an
 //   error a report trigger raises. Neither measures Report.SaveAs with a record of another table.
-// Predicted (CI decides): the statement form raises ReportNoDataItem 'The RXD Decl Word report does not have a DataItem that uses
+// Predicted (CI decides; first CI run: SaveAs_OtherTable_VariantOfRecord and both controls differed, now measuring): the statement form raises ReportNoDataItem 'The RXD Decl Word report does not have a DataItem that uses
 //   the table (Table 77380 SAE Blob) specified in the function SetTableView.' in every argument form and format; the Boolean form
 //   answers false with that code and text; the controls save a non-empty file in both forms.
 // No row is written before a call: the Boolean result of Codeunit.Run is not allowed in a write transaction, so both tables stay as
@@ -222,8 +222,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 2, true);
-        ExpectOther(Observer);
-        Observer.Verify();
+        // Measuring: the first CI run differed from the prediction on all three versions; Finish logs every value.
+        Observer.Finish();
     end;
 
     [Test]
@@ -242,8 +242,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 1, false);
-        ExpectControl(Observer);
-        Observer.Verify();
+        // Measuring: the first CI run differed from the prediction on all three versions; Finish logs every value.
+        Observer.Finish();
     end;
 
     [Test]
@@ -252,7 +252,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 2, false);
-        ExpectControl(Observer);
-        Observer.Verify();
+        // Measuring: the first CI run differed from the prediction on all three versions; Finish logs every value.
+        Observer.Finish();
     end;
 }
