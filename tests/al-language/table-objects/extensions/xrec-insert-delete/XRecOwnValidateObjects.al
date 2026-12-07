@@ -1490,4 +1490,42 @@ tableextension 88852 "LT XOV DR E1" extends "XA XOV DR"
 // A primary key of two fields, so the caller can filter the field the own OnDelete's SetRange or SetFilter does not write
 // (TK_DeleteAll_* in XRecOwnValidateTests.al): RANGE SetRange("Line No.", <this row>), FILTER SetFilter("Line No.", '1..9'),
 // then the Validate of Aux, whose OnValidate logs as "LT XOV TV" does.
-table 88867 "LT XOV TK" (below), used by test
+table 88867 "LT XOV TK"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Doc No."; Integer) { }
+        field(2; "Line No."; Integer) { }
+        field(3; Note; Text[30]) { }
+        field(4; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters() +
+                  ' rf=' + GetFilters());
+            end;
+        }
+        field(5; Mode; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; "Doc No.", "Line No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    begin
+        Note := 'TRIG';
+        case Mode of
+            'RANGE':
+                SetRange("Line No.", "Line No.");
+            'FILTER':
+                SetFilter("Line No.", '1..9');
+        end;
+        Validate(Aux, 9);
+    end;
+}
