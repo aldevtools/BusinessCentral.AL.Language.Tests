@@ -90,7 +90,7 @@ codeunit 88166 "BSR Log"
 // local object: the publisher, the Document Totals shape.
 codeunit 88167 "BSR Publisher"
 {
-    procedure Run()
+    procedure RaiseTotals()
     var
         Line: Record "BSR Line";
     begin
@@ -205,7 +205,7 @@ codeunit 88169 "BSR By Value SetRange Tests"
         Insert(1, 'D2', 10, false);
         Insert(2, 'D1', 10, true);
         Log.Start(Mode);
-        Publisher.Run();
+        Publisher.RaiseTotals();
         for Index := 1 to Log.Size() do
             Observer.Observe(Log.Name(Index), Log.Value(Index));
         Log.Start('');
