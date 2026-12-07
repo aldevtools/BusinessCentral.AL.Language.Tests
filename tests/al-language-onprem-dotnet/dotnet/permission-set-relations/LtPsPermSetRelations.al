@@ -87,8 +87,11 @@ codeunit 99242 "LT PS Cell"
     end;
 
     procedure Count(RoleId: Text; AppId: Guid; Scope: Integer; Depth: Integer): Integer
+    var
+        Arr: DotNet LtPsRelations;
     begin
-        exit(Helper.GetPermissionSetRelations(RoleId, AppId, Scope, Depth).Length);
+        Arr := Helper.GetPermissionSetRelations(RoleId, AppId, Scope, Depth);
+        exit(Arr.Length);
     end;
 
     procedure Major(): Integer
