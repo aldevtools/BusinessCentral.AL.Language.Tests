@@ -1,7 +1,7 @@
 // Call sites in cross-app fixture C for the third TransferFields probe (al-runner issue 6924): C depends on A, B and D, so it can name the tables of B and D, which the main test app cannot (it depends on A, B and C only).
 // local object: the call site and the owner apps are under test.
 
-codeunit 76499 "REC TFR3 XC Calls"
+codeunit 76751 "REC TFR3 XC Calls"
 {
     local procedure Dump(RecVariant: Variant; Nos: Text): Text
     var
@@ -46,11 +46,11 @@ codeunit 76499 "REC TFR3 XC Calls"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76410 := true;
+        Tgt.X76438 := true;
         ClearLastError();
         if TryUnrelDtoB_Bool(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76410,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76410,9'));
+            exit('ok: ' + Dump(Tgt, '1,76438,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76438,9'));
     end;
 
     [TryFunction]
@@ -79,11 +79,11 @@ codeunit 76499 "REC TFR3 XC Calls"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76414 := true;
+        Tgt.X76517 := true;
         ClearLastError();
         if TryUnrelBtoD_Bool(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76414,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76414,9'));
+            exit('ok: ' + Dump(Tgt, '1,76517,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76517,9'));
     end;
 
 }

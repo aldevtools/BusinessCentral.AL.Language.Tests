@@ -2,194 +2,195 @@
 // Tests: tests/al-language/record/transferfields-cross-app/TransferFieldsRemovedCrossApp3.al.
 // local object: the owner app of the table and of the field are under test.
 
-tableextension 76406 "REC TFR3 Sdt_Bool Src Ext" extends "REC TFR3 Sdt_Bool Src"
+tableextension 76434 "REC TFR3 Sdt_Bool Src Ext" extends "REC TFR3 Sdt_Bool Src"
 {
     fields
     {
-        field(76406; X76406; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76434; X76434; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76407 "REC TFR3 Sdt_Bool Tgt Ext" extends "REC TFR3 Sdt_Bool Tgt"
+tableextension 76435 "REC TFR3 Sdt_Bool Tgt Ext" extends "REC TFR3 Sdt_Bool Tgt"
 {
     fields
     {
-        field(76406; X76406; Boolean) { }
+        field(76434; X76434; Boolean) { }
     }
 }
 
-tableextension 76410 "REC TFR3 UnrelDtoB_Bool Src Ext" extends "REC TFR3 UnrelDtoB_Bool Src"
+tableextension 76438 "REC TFR3 UnrelDtoB_Bool Src Ext" extends "REC TFR3 UnrelDtoB_Bool Src"
 {
     fields
     {
-        field(76410; X76410; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76438; X76438; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76411 "REC TFR3 UnrelDtoB_Bool Tgt Ext" extends "REC TFR3 UnrelDtoB_Bool Tgt"
+tableextension 76439 "REC TFR3 UnrelDtoB_Bool Tgt Ext" extends "REC TFR3 UnrelDtoB_Bool Tgt"
 {
     fields
     {
-        field(76410; X76410; Boolean) { }
+        field(76438; X76438; Boolean) { }
     }
 }
 
-tableextension 76414 "REC TFR3 UnrelBtoD_Bool Src Ext" extends "REC TFR3 UnrelBtoD_Bool Src"
+tableextension 76517 "REC TFR3 UnrelBtoD_Bool Src Ext" extends "REC TFR3 UnrelBtoD_Bool Src"
 {
     fields
     {
-        field(76414; X76414; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76517; X76517; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76415 "REC TFR3 UnrelBtoD_Bool Tgt Ext" extends "REC TFR3 UnrelBtoD_Bool Tgt"
+tableextension 76518 "REC TFR3 UnrelBtoD_Bool Tgt Ext" extends "REC TFR3 UnrelBtoD_Bool Tgt"
 {
     fields
     {
-        field(76414; X76414; Boolean) { }
+        field(76517; X76517; Boolean) { }
     }
 }
 
-tableextension 76418 "REC TFR3 TdsThird_Bool Src Ext" extends "REC TFR3 TdsThird_Bool Src"
+tableextension 76522 "REC TFR3 TdsThird_Bool Src Ext" extends "REC TFR3 TdsThird_Bool Src"
 {
     fields
     {
-        field(76418; X76418; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76522; X76522; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76419 "REC TFR3 TdsThird_Bool Tgt Ext" extends "REC TFR3 TdsThird_Bool Tgt"
+tableextension 76523 "REC TFR3 TdsThird_Bool Tgt Ext" extends "REC TFR3 TdsThird_Bool Tgt"
 {
     fields
     {
-        field(76418; X76418; Boolean) { }
+        field(76522; X76522; Boolean) { }
     }
 }
 
-tableextension 76422 "REC TFR3 TdsThird_Int Src Ext" extends "REC TFR3 TdsThird_Int Src"
+tableextension 76526 "REC TFR3 TdsThird_Int Src Ext" extends "REC TFR3 TdsThird_Int Src"
 {
     fields
     {
-        field(76422; X76422; Integer) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76526; X76526; Integer) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76423 "REC TFR3 TdsThird_Int Tgt Ext" extends "REC TFR3 TdsThird_Int Tgt"
+tableextension 76527 "REC TFR3 TdsThird_Int Tgt Ext" extends "REC TFR3 TdsThird_Int Tgt"
 {
     fields
     {
-        field(76422; X76422; Integer) { }
+        field(76526; X76526; Integer) { }
     }
 }
 
-tableextension 76429 "REC TFR3 TdsThird_Code Src Ext" extends "REC TFR3 TdsThird_Code Src"
+tableextension 76564 "REC TFR3 TdsThird_Code Src Ext" extends "REC TFR3 TdsThird_Code Src"
 {
     fields
     {
-        field(76429; X76429; Code[10]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76564; X76564; Code[10]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76430 "REC TFR3 TdsThird_Code Tgt Ext" extends "REC TFR3 TdsThird_Code Tgt"
+tableextension 76565 "REC TFR3 TdsThird_Code Tgt Ext" extends "REC TFR3 TdsThird_Code Tgt"
 {
     fields
     {
-        field(76429; X76429; Code[10]) { }
+        field(76564; X76564; Code[10]) { }
     }
 }
 
-tableextension 76436 "REC TFR3 TdsThird_Text Src Ext" extends "REC TFR3 TdsThird_Text Src"
+tableextension 76571 "REC TFR3 TdsThird_Text Src Ext" extends "REC TFR3 TdsThird_Text Src"
 {
     fields
     {
-        field(76436; X76436; Text[30]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76571; X76571; Text[30]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76437 "REC TFR3 TdsThird_Text Tgt Ext" extends "REC TFR3 TdsThird_Text Tgt"
+tableextension 76572 "REC TFR3 TdsThird_Text Tgt Ext" extends "REC TFR3 TdsThird_Text Tgt"
 {
     fields
     {
-        field(76436; X76436; Text[30]) { }
+        field(76571; X76571; Text[30]) { }
     }
 }
 
-tableextension 76443 "REC TFR3 TdsThird_Dec Src Ext" extends "REC TFR3 TdsThird_Dec Src"
+tableextension 76578 "REC TFR3 TdsThird_Dec Src Ext" extends "REC TFR3 TdsThird_Dec Src"
 {
     fields
     {
-        field(76443; X76443; Decimal) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76578; X76578; Decimal) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76444 "REC TFR3 TdsThird_Dec Tgt Ext" extends "REC TFR3 TdsThird_Dec Tgt"
+tableextension 76579 "REC TFR3 TdsThird_Dec Tgt Ext" extends "REC TFR3 TdsThird_Dec Tgt"
 {
     fields
     {
-        field(76443; X76443; Decimal) { }
+        field(76578; X76578; Decimal) { }
     }
 }
 
-tableextension 76450 "REC TFR3 TdsThird_Opt Src Ext" extends "REC TFR3 TdsThird_Opt Src"
+tableextension 76613 "REC TFR3 TdsThird_Opt Src Ext" extends "REC TFR3 TdsThird_Opt Src"
 {
     fields
     {
-        field(76450; X76450; Option) { OptionMembers = None,Alpha,Beta; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76613; X76613; Option) { OptionMembers = None,Alpha,Beta; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76451 "REC TFR3 TdsThird_Opt Tgt Ext" extends "REC TFR3 TdsThird_Opt Tgt"
+tableextension 76614 "REC TFR3 TdsThird_Opt Tgt Ext" extends "REC TFR3 TdsThird_Opt Tgt"
 {
     fields
     {
-        field(76450; X76450; Option) { OptionMembers = None,Alpha,Beta; }
+        field(76613; X76613; Option) { OptionMembers = None,Alpha,Beta; }
     }
 }
 
-tableextension 76457 "REC TFR3 TdsThird_Enum Src Ext" extends "REC TFR3 TdsThird_Enum Src"
+tableextension 76636 "REC TFR3 TdsThird_Enum Src Ext" extends "REC TFR3 TdsThird_Enum Src"
 {
     fields
     {
-        field(76457; X76457; Enum "REC TFR2 XA Kind") { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76636; X76636; Enum "REC TFR2 XA Kind") { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76458 "REC TFR3 TdsThird_Enum Tgt Ext" extends "REC TFR3 TdsThird_Enum Tgt"
+tableextension 76637 "REC TFR3 TdsThird_Enum Tgt Ext" extends "REC TFR3 TdsThird_Enum Tgt"
 {
     fields
     {
-        field(76457; X76457; Enum "REC TFR2 XA Kind") { }
+        field(76636; X76636; Enum "REC TFR2 XA Kind") { }
     }
 }
 
-tableextension 76464 "REC TFR3 TdsThird_Date Src Ext" extends "REC TFR3 TdsThird_Date Src"
+tableextension 76655 "REC TFR3 TdsThird_Date Src Ext" extends "REC TFR3 TdsThird_Date Src"
 {
     fields
     {
-        field(76464; X76464; Date) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76655; X76655; Date) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76465 "REC TFR3 TdsThird_Date Tgt Ext" extends "REC TFR3 TdsThird_Date Tgt"
+tableextension 76656 "REC TFR3 TdsThird_Date Tgt Ext" extends "REC TFR3 TdsThird_Date Tgt"
 {
     fields
     {
-        field(76464; X76464; Date) { }
+        field(76655; X76655; Date) { }
     }
 }
 
-tableextension 76471 "REC TFR3 TdsThird_DateTime Src Ext" extends "REC TFR3 TdsThird_DateTime Src"
+tableextension 76693 "REC TFR3 TdsThird_DateTime Src Ext" extends "REC TFR3 TdsThird_DateTime Src"
 {
     fields
     {
-        field(76471; X76471; DateTime) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76693; X76693; DateTime) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-tableextension 76472 "REC TFR3 TdsThird_DateTime Tgt Ext" extends "REC TFR3 TdsThird_DateTime Tgt"
+tableextension 76694 "REC TFR3 TdsThird_DateTime Tgt Ext" extends "REC TFR3 TdsThird_DateTime Tgt"
 {
     fields
     {
-        field(76471; X76471; DateTime) { }
+        field(76693; X76693; DateTime) { }
     }
 }
+

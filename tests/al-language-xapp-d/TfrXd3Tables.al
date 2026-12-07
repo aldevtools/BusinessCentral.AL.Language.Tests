@@ -2,7 +2,7 @@
 // Tests: tests/al-language/record/transferfields-cross-app/TransferFieldsRemovedCrossApp3.al (through fixture C).
 // local object: the owner app of the table is under test.
 
-table 76408 "REC TFR3 UnrelDtoB_Bool Src"
+table 76436 "REC TFR3 UnrelDtoB_Bool Src"
 {
     DataClassification = SystemMetadata;
 
@@ -18,7 +18,7 @@ table 76408 "REC TFR3 UnrelDtoB_Bool Src"
     }
 }
 
-table 76413 "REC TFR3 UnrelBtoD_Bool Tgt"
+table 76516 "REC TFR3 UnrelBtoD_Bool Tgt"
 {
     DataClassification = SystemMetadata;
 

@@ -6,14 +6,14 @@
 // local object: the owner app of each table and field, and the state of the records, are under test.
 // BC versions: 27.5, 28.5, 29.0 by CI
 
-table 76425 "REC TFR3 TdsMainExt_Int Tgt"
+table 76529 "REC TFR3 TdsMainExt_Int Tgt"
 {
     DataClassification = SystemMetadata;
 
     fields
     {
         field(1; "No."; Code[20]) {  }
-        field(76426; X76426; Integer) { }
+        field(76561; X76561; Integer) { }
         field(9; Keep; Integer) {  }
     }
 
@@ -23,22 +23,22 @@ table 76425 "REC TFR3 TdsMainExt_Int Tgt"
     }
 }
 
-tableextension 76426 "REC TFR3 TdsMainExt_Int Src Ext" extends "REC TFR3 TdsMainExt_Int Src"
+tableextension 76561 "REC TFR3 TdsMainExt_Int Src Ext" extends "REC TFR3 TdsMainExt_Int Src"
 {
     fields
     {
-        field(76426; X76426; Integer) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76561; X76561; Integer) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-table 76432 "REC TFR3 TdsMainExt_Code Tgt"
+table 76567 "REC TFR3 TdsMainExt_Code Tgt"
 {
     DataClassification = SystemMetadata;
 
     fields
     {
         field(1; "No."; Code[20]) {  }
-        field(76433; X76433; Code[10]) { }
+        field(76568; X76568; Code[10]) { }
         field(9; Keep; Integer) {  }
     }
 
@@ -48,22 +48,22 @@ table 76432 "REC TFR3 TdsMainExt_Code Tgt"
     }
 }
 
-tableextension 76433 "REC TFR3 TdsMainExt_Code Src Ext" extends "REC TFR3 TdsMainExt_Code Src"
+tableextension 76568 "REC TFR3 TdsMainExt_Code Src Ext" extends "REC TFR3 TdsMainExt_Code Src"
 {
     fields
     {
-        field(76433; X76433; Code[10]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76568; X76568; Code[10]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-table 76439 "REC TFR3 TdsMainExt_Text Tgt"
+table 76574 "REC TFR3 TdsMainExt_Text Tgt"
 {
     DataClassification = SystemMetadata;
 
     fields
     {
         field(1; "No."; Code[20]) {  }
-        field(76440; X76440; Text[30]) { }
+        field(76575; X76575; Text[30]) { }
         field(9; Keep; Integer) {  }
     }
 
@@ -73,22 +73,22 @@ table 76439 "REC TFR3 TdsMainExt_Text Tgt"
     }
 }
 
-tableextension 76440 "REC TFR3 TdsMainExt_Text Src Ext" extends "REC TFR3 TdsMainExt_Text Src"
+tableextension 76575 "REC TFR3 TdsMainExt_Text Src Ext" extends "REC TFR3 TdsMainExt_Text Src"
 {
     fields
     {
-        field(76440; X76440; Text[30]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76575; X76575; Text[30]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-table 76446 "REC TFR3 TdsMainExt_Dec Tgt"
+table 76589 "REC TFR3 TdsMainExt_Dec Tgt"
 {
     DataClassification = SystemMetadata;
 
     fields
     {
         field(1; "No."; Code[20]) {  }
-        field(76447; X76447; Decimal) { }
+        field(76610; X76610; Decimal) { }
         field(9; Keep; Integer) {  }
     }
 
@@ -98,22 +98,22 @@ table 76446 "REC TFR3 TdsMainExt_Dec Tgt"
     }
 }
 
-tableextension 76447 "REC TFR3 TdsMainExt_Dec Src Ext" extends "REC TFR3 TdsMainExt_Dec Src"
+tableextension 76610 "REC TFR3 TdsMainExt_Dec Src Ext" extends "REC TFR3 TdsMainExt_Dec Src"
 {
     fields
     {
-        field(76447; X76447; Decimal) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76610; X76610; Decimal) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-table 76453 "REC TFR3 TdsMainExt_Opt Tgt"
+table 76616 "REC TFR3 TdsMainExt_Opt Tgt"
 {
     DataClassification = SystemMetadata;
 
     fields
     {
         field(1; "No."; Code[20]) {  }
-        field(76454; X76454; Option) { OptionMembers = None,Alpha,Beta; }
+        field(76627; X76627; Option) { OptionMembers = None,Alpha,Beta; }
         field(9; Keep; Integer) {  }
     }
 
@@ -123,22 +123,22 @@ table 76453 "REC TFR3 TdsMainExt_Opt Tgt"
     }
 }
 
-tableextension 76454 "REC TFR3 TdsMainExt_Opt Src Ext" extends "REC TFR3 TdsMainExt_Opt Src"
+tableextension 76627 "REC TFR3 TdsMainExt_Opt Src Ext" extends "REC TFR3 TdsMainExt_Opt Src"
 {
     fields
     {
-        field(76454; X76454; Option) { OptionMembers = None,Alpha,Beta; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76627; X76627; Option) { OptionMembers = None,Alpha,Beta; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-table 76460 "REC TFR3 TdsMainExt_Enum Tgt"
+table 76639 "REC TFR3 TdsMainExt_Enum Tgt"
 {
     DataClassification = SystemMetadata;
 
     fields
     {
         field(1; "No."; Code[20]) {  }
-        field(76461; X76461; Enum "REC TFR2 XA Kind") { }
+        field(76652; X76652; Enum "REC TFR2 XA Kind") { }
         field(9; Keep; Integer) {  }
     }
 
@@ -148,22 +148,22 @@ table 76460 "REC TFR3 TdsMainExt_Enum Tgt"
     }
 }
 
-tableextension 76461 "REC TFR3 TdsMainExt_Enum Src Ext" extends "REC TFR3 TdsMainExt_Enum Src"
+tableextension 76652 "REC TFR3 TdsMainExt_Enum Src Ext" extends "REC TFR3 TdsMainExt_Enum Src"
 {
     fields
     {
-        field(76461; X76461; Enum "REC TFR2 XA Kind") { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76652; X76652; Enum "REC TFR2 XA Kind") { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-table 76467 "REC TFR3 TdsMainExt_Date Tgt"
+table 76658 "REC TFR3 TdsMainExt_Date Tgt"
 {
     DataClassification = SystemMetadata;
 
     fields
     {
         field(1; "No."; Code[20]) {  }
-        field(76468; X76468; Date) { }
+        field(76659; X76659; Date) { }
         field(9; Keep; Integer) {  }
     }
 
@@ -173,22 +173,22 @@ table 76467 "REC TFR3 TdsMainExt_Date Tgt"
     }
 }
 
-tableextension 76468 "REC TFR3 TdsMainExt_Date Src Ext" extends "REC TFR3 TdsMainExt_Date Src"
+tableextension 76659 "REC TFR3 TdsMainExt_Date Src Ext" extends "REC TFR3 TdsMainExt_Date Src"
 {
     fields
     {
-        field(76468; X76468; Date) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76659; X76659; Date) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-table 76474 "REC TFR3 TdsMainExt_DateTime Tgt"
+table 76696 "REC TFR3 TdsMainExt_DateTime Tgt"
 {
     DataClassification = SystemMetadata;
 
     fields
     {
         field(1; "No."; Code[20]) {  }
-        field(76475; X76475; DateTime) { }
+        field(76697; X76697; DateTime) { }
         field(9; Keep; Integer) {  }
     }
 
@@ -198,15 +198,15 @@ table 76474 "REC TFR3 TdsMainExt_DateTime Tgt"
     }
 }
 
-tableextension 76475 "REC TFR3 TdsMainExt_DateTime Src Ext" extends "REC TFR3 TdsMainExt_DateTime Src"
+tableextension 76697 "REC TFR3 TdsMainExt_DateTime Src Ext" extends "REC TFR3 TdsMainExt_DateTime Src"
 {
     fields
     {
-        field(76475; X76475; DateTime) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+        field(76697; X76697; DateTime) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
-table 76497 "REC TFR3 Main Tgt PkBool"
+table 76749 "REC TFR3 Main Tgt PkBool"
 {
     DataClassification = SystemMetadata;
 
@@ -223,7 +223,7 @@ table 76497 "REC TFR3 Main Tgt PkBool"
     }
 }
 
-codeunit 76498 "REC TFR3 Removed XApp Tests"
+codeunit 76750 "REC TFR3 Removed XApp Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -271,11 +271,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76402 := 'KEEP';
+        Tgt.X76417 := 'KEEP';
         ClearLastError();
         if TryH1_BoolCode5(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76402,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76402,9'));
+            exit('ok: ' + Dump(Tgt, '1,76417,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76417,9'));
     end;
 
     [TryFunction]
@@ -304,11 +304,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76406 := true;
+        Tgt.X76434 := true;
         ClearLastError();
         if TrySdt_Bool(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76406,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76406,9'));
+            exit('ok: ' + Dump(Tgt, '1,76434,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76434,9'));
     end;
 
     [TryFunction]
@@ -337,11 +337,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76418 := true;
+        Tgt.X76522 := true;
         ClearLastError();
         if TryTdsThird_Bool(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76418,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76418,9'));
+            exit('ok: ' + Dump(Tgt, '1,76522,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76522,9'));
     end;
 
     [TryFunction]
@@ -370,11 +370,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76422 := 5;
+        Tgt.X76526 := 5;
         ClearLastError();
         if TryTdsThird_Int(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76422,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76422,9'));
+            exit('ok: ' + Dump(Tgt, '1,76526,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76526,9'));
     end;
 
     [TryFunction]
@@ -403,11 +403,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76426 := 5;
+        Tgt.X76561 := 5;
         ClearLastError();
         if TryTdsMainExt_Int(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76426,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76426,9'));
+            exit('ok: ' + Dump(Tgt, '1,76561,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76561,9'));
     end;
 
     [TryFunction]
@@ -436,11 +436,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76429 := 'KEEP';
+        Tgt.X76564 := 'KEEP';
         ClearLastError();
         if TryTdsThird_Code(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76429,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76429,9'));
+            exit('ok: ' + Dump(Tgt, '1,76564,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76564,9'));
     end;
 
     [TryFunction]
@@ -469,11 +469,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76433 := 'KEEP';
+        Tgt.X76568 := 'KEEP';
         ClearLastError();
         if TryTdsMainExt_Code(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76433,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76433,9'));
+            exit('ok: ' + Dump(Tgt, '1,76568,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76568,9'));
     end;
 
     [TryFunction]
@@ -502,11 +502,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76436 := 'keep text';
+        Tgt.X76571 := 'keep text';
         ClearLastError();
         if TryTdsThird_Text(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76436,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76436,9'));
+            exit('ok: ' + Dump(Tgt, '1,76571,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76571,9'));
     end;
 
     [TryFunction]
@@ -535,11 +535,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76440 := 'keep text';
+        Tgt.X76575 := 'keep text';
         ClearLastError();
         if TryTdsMainExt_Text(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76440,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76440,9'));
+            exit('ok: ' + Dump(Tgt, '1,76575,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76575,9'));
     end;
 
     [TryFunction]
@@ -568,11 +568,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76443 := 5.5;
+        Tgt.X76578 := 5.5;
         ClearLastError();
         if TryTdsThird_Dec(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76443,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76443,9'));
+            exit('ok: ' + Dump(Tgt, '1,76578,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76578,9'));
     end;
 
     [TryFunction]
@@ -601,11 +601,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76447 := 5.5;
+        Tgt.X76610 := 5.5;
         ClearLastError();
         if TryTdsMainExt_Dec(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76447,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76447,9'));
+            exit('ok: ' + Dump(Tgt, '1,76610,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76610,9'));
     end;
 
     [TryFunction]
@@ -634,11 +634,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76450 := Tgt.X76450::Beta;
+        Tgt.X76613 := Tgt.X76613::Beta;
         ClearLastError();
         if TryTdsThird_Opt(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76450,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76450,9'));
+            exit('ok: ' + Dump(Tgt, '1,76613,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76613,9'));
     end;
 
     [TryFunction]
@@ -667,11 +667,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76454 := Tgt.X76454::Beta;
+        Tgt.X76627 := Tgt.X76627::Beta;
         ClearLastError();
         if TryTdsMainExt_Opt(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76454,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76454,9'));
+            exit('ok: ' + Dump(Tgt, '1,76627,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76627,9'));
     end;
 
     [TryFunction]
@@ -700,11 +700,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76457 := "REC TFR2 XA Kind"::Beta;
+        Tgt.X76636 := "REC TFR2 XA Kind"::Beta;
         ClearLastError();
         if TryTdsThird_Enum(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76457,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76457,9'));
+            exit('ok: ' + Dump(Tgt, '1,76636,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76636,9'));
     end;
 
     [TryFunction]
@@ -733,11 +733,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76461 := "REC TFR2 XA Kind"::Beta;
+        Tgt.X76652 := "REC TFR2 XA Kind"::Beta;
         ClearLastError();
         if TryTdsMainExt_Enum(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76461,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76461,9'));
+            exit('ok: ' + Dump(Tgt, '1,76652,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76652,9'));
     end;
 
     [TryFunction]
@@ -766,11 +766,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76464 := DMY2Date(5, 6, 2025);
+        Tgt.X76655 := DMY2Date(5, 6, 2025);
         ClearLastError();
         if TryTdsThird_Date(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76464,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76464,9'));
+            exit('ok: ' + Dump(Tgt, '1,76655,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76655,9'));
     end;
 
     [TryFunction]
@@ -799,11 +799,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76468 := DMY2Date(5, 6, 2025);
+        Tgt.X76659 := DMY2Date(5, 6, 2025);
         ClearLastError();
         if TryTdsMainExt_Date(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76468,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76468,9'));
+            exit('ok: ' + Dump(Tgt, '1,76659,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76659,9'));
     end;
 
     [TryFunction]
@@ -832,11 +832,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76471 := CreateDateTime(DMY2Date(5, 6, 2025), 120000T);
+        Tgt.X76693 := CreateDateTime(DMY2Date(5, 6, 2025), 120000T);
         ClearLastError();
         if TryTdsThird_DateTime(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76471,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76471,9'));
+            exit('ok: ' + Dump(Tgt, '1,76693,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76693,9'));
     end;
 
     [TryFunction]
@@ -865,11 +865,11 @@ codeunit 76498 "REC TFR3 Removed XApp Tests"
         Tgt.Init();
         Tgt."No." := 'T1';
         Tgt.Keep := 1;
-        Tgt.X76475 := CreateDateTime(DMY2Date(5, 6, 2025), 120000T);
+        Tgt.X76697 := CreateDateTime(DMY2Date(5, 6, 2025), 120000T);
         ClearLastError();
         if TryTdsMainExt_DateTime(Tgt, Src, Mode) then
-            exit('ok: ' + Dump(Tgt, '1,76475,9'));
-        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76475,9'));
+            exit('ok: ' + Dump(Tgt, '1,76697,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76697,9'));
     end;
 
     [TryFunction]
