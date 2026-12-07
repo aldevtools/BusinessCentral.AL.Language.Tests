@@ -13,7 +13,7 @@
 //   ListNewLineExtraCodeCodedLaterRelationSixConditions.al (pull request 1722, :282, the relation at :313: three field and
 //   three const conditions, with the fields it filters on added to the tables as there, and each choice row a cell adds is
 //   Listed, as 1722's rows are, :1767). The readings and the expected values are those of 1761. Measured on a local BC 29.1
-//   OnPrem w1 container.
+//   OnPrem w1 container; CI on BC 27.5, 28.5 and 29.0 gives the same values.
 // Not measured: a later related control with Lookup or a ToolTip and no Editable expression (one of them, both, or none of the
 //   three), or with the Editable expression and one of Lookup and a ToolTip; the landing control with part of its set; the
 //   other condition counts of ListNewLineExtraCodeCodedLaterRelationSixConditions.al; a view on two fields or descending; the

@@ -1039,6 +1039,9 @@ jobs:
             # Probe P-RC (79475..79499, RcFixture.al; AL Runner issue 9473): a sequence call and a table access in a passing test,
             # then a failing test. Measured under 130450 only. Not measured: runners 61301 and 61300 (the readers fail there, no reading).
             @{ runner = '130450'; range = '79475..79499'; out = 'xunit-sequence-rc-130450.xml' },
+            # Probe P-RC, filter and RecordRef cells (79430..79449, Rc21Fixture.al; AL Runner issue 9473): SetFilter, FindFirst and
+            # RecordRef calls as the table access. Measured under 130450 only.
+            @{ runner = '130450'; range = '79430..79449'; out = 'xunit-sequence-rc21-130450.xml' },
             # Plain-row premise check (55800..55899, SqPlainRow.al; al-runner #9473): copies of the sequence cells with a plain
             # table row next to each sequence call; each cell codeunit asserts what its next test reads, "LT SQP Reader" (55899)
             # what a later test codeunit reads; the tests that say "fails on purpose" fail on purpose.
@@ -1209,6 +1212,18 @@ jobs:
             --fixture tests/al-language-isolation-probe/src/RcReader.Codeunit.al \
             --run "Runner 130450=xunit-sequence-rc-130450.xml" \
             --outdir test-results/sequence-rc
+
+      - name: Number sequence call and filter or RecordRef access in a passing test -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "A NumberSequence call and a filter or RecordRef access in a passing test, then a failing test (probe P-RC, RC21-RC31)" \
+            --note "Not part of the headline above. Measured under runner 130450 only. In each cell codeunit (79431-79441) test B fails on purpose; test C asserts the readings; LT RC Reader2 (79442) asserts what a later codeunit sees." \
+            --fixture tests/al-language-isolation-probe/src/RcReader2.Codeunit.al \
+            --run "Runner 130450=xunit-sequence-rc21-130450.xml" \
+            --outdir test-results/sequence-rc21
 
       - name: Sequence after a failed test -- per-test rows
         if: always()
