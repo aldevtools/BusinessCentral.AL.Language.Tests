@@ -804,8 +804,8 @@ codeunit 81124 "XRK K Tests"
         H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;');
     end;
 
-    // A temporary record after its own Insert and a Rename of its key (one or two), or a Modify, then Validate(Field, Value):
-    // the Rename and Modify cells of the temporary record next to State_*_Temporary (Insert, field assignment).
+    // A temporary record after its own Insert and a Rename of its key (one or two), or a Modify (the field Name changed), then
+    // Validate(Field, Value), next to State_*_Temporary (Insert, field assignment). Measured on 27.5, 28.5 and 29.0, identical.
 
     [Test]
     procedure State_ExtPlain_Temporary_AfterRename()
@@ -818,7 +818,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 1);
-        H.Expect('?');
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E1/T0;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E1/T0;');
     end;
 
     [Test]
@@ -832,7 +832,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 2);
-        H.Expect('?');
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E0/T1;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E0/T1;');
     end;
 
     [Test]
@@ -846,7 +846,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 3);
-        H.Expect('?');
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;');
     end;
 
     [Test]
@@ -861,7 +861,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 1);
-        H.Expect('?');
+        H.Expect('A x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P0/E1/T0;X x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P0/E1/T0;');
     end;
 
     [Test]
@@ -876,7 +876,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 2);
-        H.Expect('?');
+        H.Expect('A x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P0/E0/T1;X x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P0/E0/T1;');
     end;
 
     [Test]
@@ -891,7 +891,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 3);
-        H.Expect('?');
+        H.Expect('A x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P1/E0/T0;X x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P1/E0/T0;');
     end;
 
     [Test]
@@ -906,7 +906,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 1);
-        H.Expect('?');
+        H.Expect('A x=B:V0/mid/P0/E0/T0 r=B:V0/mid/P0/E1/T0;X x=B:V0/mid/P0/E0/T0 r=B:V0/mid/P0/E1/T0;');
     end;
 
     [Test]
@@ -921,7 +921,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 2);
-        H.Expect('?');
+        H.Expect('A x=B:V0/mid/P0/E0/T0 r=B:V0/mid/P0/E0/T1;X x=B:V0/mid/P0/E0/T0 r=B:V0/mid/P0/E0/T1;');
     end;
 
     [Test]
@@ -936,7 +936,7 @@ codeunit 81124 "XRK K Tests"
         T.Name := 'mid';
         Log.Reset('rename');
         ValidateTwoArguments(T, 3);
-        H.Expect('?');
+        H.Expect('A x=B:V0/mid/P0/E0/T0 r=B:V0/mid/P1/E0/T0;X x=B:V0/mid/P0/E0/T0 r=B:V0/mid/P1/E0/T0;');
     end;
 }
 
