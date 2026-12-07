@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); tables 76530-76541 of cross-app fixture A, 76542-76545 of B, codeunit 76546 of C, tables 76547-76548 of D
 //   (tests/al-language-xapp-{a,b,c,d}/TfrXa2Tables.al, TfrXb2Objects.al, TfrXc2Calls.al, TfrXd2Tables.al), tables 95850-95857 of
-//   TransferFieldsRemovedCrossApp.al; own tables 76550-76558, codeunit 76559
+//   TransferFieldsRemovedCrossApp.al; own tables 76550-76558 and 76560, table extension 76549, codeunit 76559
 // Probe: al-runner issue 6924 (a partner suite transfers fields of Base Application's Sales Header, whose "Coupled to CRM" is declared
 //   ObsoleteState = Removed, into a table of its own app). TransferFieldsRemovedCrossApp.al measures the Boolean source with default arguments,
 //   (Src, false) and (Src, true, true). This file measures the shapes that file lists as not measured, and the fourth argument form.
@@ -14,6 +14,7 @@
 //   - XA_Removed_Boolean and OneApp_Removed_Boolean: the cells of TransferFieldsRemovedCrossApp.al (P1, C1) with mode 4.
 //   - XB_Removed_Boolean_IntoXaLive: the source app (B) depends on the target app (A).
 //   - XaTable_XbRemovedField: both tables are of A; the removed field and the live field are fields of B's table extensions.
+//   - XaTable_MainRemovedField: the removed field is a field of a table extension of the main app (the target's app) on A's table.
 //   - BaseApp_SalesHeader_Removed: Base Application's "Sales Header", field 720 "Coupled to CRM", into a live Boolean field 720 of the main app.
 //   - XD_..._NoDependency and XB_..._NoDependency: the source and the target are tables of D and B, neither depends on the other; the call
 //     sites are in fixture C, which depends on both.
@@ -170,6 +171,31 @@ table 76558 "REC TFR2 Main Tgt Sales"
     keys
     {
         key(PK; "Document Type", "No.") { Clustered = true; }
+    }
+}
+
+table 76560 "REC TFR2 Main Tgt Flag"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(76549; "Main Flag"; Boolean) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+tableextension 76549 "REC TFR2 Main Two Src Ext" extends "REC TFR2 XA Two Src"
+{
+    fields
+    {
+        field(76549; "Main Removed Flag"; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }
 
@@ -592,6 +618,39 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
     end;
 
     [TryFunction]
+    local procedure TryMainExt(var Tgt: Record "REC TFR2 Main Tgt Flag"; var Src: Record "REC TFR2 XA Two Src"; Mode: Integer)
+    begin
+        case Mode of
+            1:
+                Tgt.TransferFields(Src);
+            2:
+                Tgt.TransferFields(Src, false);
+            3:
+                Tgt.TransferFields(Src, true, true);
+            4:
+                Tgt.TransferFields(Src, false, true);
+        end;
+    end;
+
+    procedure RunMainExt(Mode: Integer): Text
+    var
+        Src: Record "REC TFR2 XA Two Src";
+        Tgt: Record "REC TFR2 Main Tgt Flag";
+    begin
+        Src.Init();
+        Src."No." := 'S1';
+        Src.Keep := 3;
+        Tgt.Init();
+        Tgt."No." := 'T1';
+        Tgt.Keep := 1;
+        Tgt."Main Flag" := true;
+        ClearLastError();
+        if TryMainExt(Tgt, Src, Mode) then
+            exit('ok: ' + Dump(Tgt, '1,76549,9'));
+        exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76549,9'));
+    end;
+
+    [TryFunction]
     local procedure TrySales(var Tgt: Record "REC TFR2 Main Tgt Sales"; var Src: Record "Sales Header"; Mode: Integer)
     begin
         case Mode of
@@ -763,6 +822,18 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTwo(2));
         Observer.Observe('mode 3', RunTwo(3));
         Observer.Observe('mode 4', RunTwo(4));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XaTable_MainRemovedField_IntoMainLiveField()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('mode 1', RunMainExt(1));
+        Observer.Observe('mode 2', RunMainExt(2));
+        Observer.Observe('mode 3', RunMainExt(3));
+        Observer.Observe('mode 4', RunMainExt(4));
         Observer.Finish();
     end;
 
