@@ -46,10 +46,6 @@
 //   - xRec's filters there are Rec's at the Validate: after SetRange("Entry No.", 1) or SetFilter 1..9 in the own OnDelete xf= shows
 //     them (rf= too), while x= stays the row as read, also for a second Validate after the first changed Aux (TV, TV1). A SetRange in
 //     the own OnDelete narrows the rows DeleteAll(true) goes on to delete (row 2 stays), and the caller's record keeps its filters.
-//   - Rec in that OnDelete carries the caller's filters, so xf= and rf= show the caller's filter beside the trigger's: under a filter
-//     on the first field of a two-field key while the trigger writes the second (TK: "Doc No.: 1, Line No.: 1" and ".. 1..9"), under
-//     a filter on a field outside the key (TV: "Entry No.: 1, Mode: RANGE"); with no caller's filter the trigger's alone. x= is the
-//     row as read in each, and the rows run and left are as in TV.
 // Not measured: on this app's tables a DeleteAll row's Validate in a trigger of seven or more extensions or of an extension of
 //   another app on a table of this app; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (their OnDelete runs
 //   no Validate, by Microsoft's source), DeleteAll on a temporary Sales Header; Sales Header and Purchase Header with field-only
@@ -74,7 +70,6 @@ codeunit 88802 "LT XOV Tests"
         T4: Record "LT XOV T4";
         T5: Record "LT XOV T5";
         T1D: Record "LT XOV T1D";
-        TK: Record "LT XOV TK";
     begin
         T0.DeleteAll(false);
         T1.DeleteAll(false);
@@ -82,7 +77,6 @@ codeunit 88802 "LT XOV Tests"
         T4.DeleteAll(false);
         T5.DeleteAll(false);
         T1D.DeleteAll(false);
-        TK.DeleteAll(false);
         CleanMicrosoftRows();
         Log.Reset();
     end;
@@ -2081,6 +2075,10 @@ codeunit 88802 "LT XOV Tests"
         Observer.Observe('left', Format(R.Count()));
     end;
 
+    // Rec in a DeleteAll row's OnDelete carries the caller's filters, so xf= and rf= show the caller's filter beside the trigger's:
+    // under a filter on the first field of a two-field key while the trigger writes the second (TK), under a filter on a field
+    // outside the key (TV under SetRange(Mode)); with no caller's filter the trigger's alone. x= is the row as read in each, and the
+    // rows run and left are as in TV_DeleteAll_SetRangeInTrigger and TV_DeleteAll_SetFilterInTrigger.
     // TK under the caller's SetRange("Doc No.", 1): the own OnDelete runs SetRange("Line No.", <this row>) before its Validate.
     [Test]
     procedure TK_DeleteAll_OtherKeyField_SetRangeInTrigger()
@@ -2180,6 +2178,7 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV TK";
     begin
+        R.DeleteAll(false);
         R."Doc No." := 1;
         R."Line No." := 1;
         R.Note := 'ROW1';
