@@ -868,8 +868,8 @@ tableextension 88829 "LT XOV EW E1" extends "LT XOV EW"
     end;
 }
 
-// No own OnInsert or OnDelete, three table extensions of this app: E1 validates Aux in its OnBeforeDelete, E2 and E3 add a field
-// only.
+// No own OnInsert or OnDelete, three table extensions of this app, each with a field and an OnBeforeDelete: E1 validates Aux in
+// it (and, by Mode, in OnDelete, OnAfterDelete or a procedure), E2 and E3 only under Mode MIDDLE and LAST.
 table 88830 "LT XOV E3"
 {
     DataClassification = CustomerContent;
@@ -969,8 +969,8 @@ tableextension 88833 "LT XOV E3 E3" extends "LT XOV E3"
     end;
 }
 
-// No own OnInsert or OnDelete, four table extensions of this app: E1 validates Aux in its OnBeforeDelete, the others add a field
-// only.
+// No own OnInsert or OnDelete, four table extensions of this app: E1, E2 (Mode MIDDLE) and E4 (Mode LAST) validate Aux in their
+// OnBeforeDelete as in "LT XOV E3"; E3 adds a field only.
 table 88834 "LT XOV E4"
 {
     DataClassification = CustomerContent;
@@ -1078,8 +1078,8 @@ tableextension 88838 "LT XOV E4 E4" extends "LT XOV E4"
     end;
 }
 
-// No own OnInsert or OnDelete, five table extensions of this app: E1 validates Aux in its OnBeforeDelete, the others add a field
-// only.
+// No own OnInsert or OnDelete, five table extensions of this app: E1, E3 (Mode MIDDLE) and E5 (Mode LAST) validate Aux in their
+// OnBeforeDelete as in "LT XOV E3"; E2 and E4 add a field only.
 table 88839 "LT XOV E5"
 {
     DataClassification = CustomerContent;
