@@ -1,18 +1,18 @@
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'ToolTip' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'ToolTip' cannot be used in this context.
-// @expect AL0124 | The property 'ToolTip' cannot be used in this context.
-// @expect AL0124 | The property 'ToolTip' cannot be used in this context.
-// @expect AL0124 | The property 'ToolTip' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'Caption' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'ToolTip' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'ToolTip' cannot be used in this context
+// @expect AL0124 | The property 'ToolTip' cannot be used in this context
+// @expect AL0124 | The property 'ToolTip' cannot be used in this context
+// @expect AL0124 | The property 'ToolTip' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'Caption' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
 // In the FactBoxes area of a Card page, the RoleCenter area of a Role Center and the Prompt and PromptOptions areas of a PromptDialog page, each member the area takes gets a property the member does not take: ShowAsTree on a part and a systempart (all but PromptOptions), ToolTip on a group (RoleCenter, Prompt), ToolTip on a cuegroup, fixed and grid, ShowAsTree on a field and a label and Caption on a usercontrol (Prompt), and ShowAsTree on an Option field (PromptOptions): AL0124 at each. Without the properties the file compiles.
 table 54026 "MNC PM T"
 {

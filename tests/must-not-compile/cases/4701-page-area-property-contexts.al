@@ -1,13 +1,13 @@
-// @expect AL0124 | The property 'caption' cannot be used in this context.
-// @expect AL0124 | The property 'Visible' cannot be used in this context.
-// @expect AL0124 | The property 'Caption' cannot be used in this context.
-// @expect AL0124 | The property 'Visible' cannot be used in this context.
-// @expect AL0124 | The property 'Caption' cannot be used in this context.
-// @expect AL0124 | The property 'Visible' cannot be used in this context.
-// @expect AL0124 | The property 'Caption' cannot be used in this context.
-// @expect AL0124 | The property 'Visible' cannot be used in this context.
-// @expect AL0124 | The property 'Caption' cannot be used in this context.
-// @expect AL0124 | The property 'Visible' cannot be used in this context.
+// @expect AL0124 | The property 'caption' cannot be used in this context
+// @expect AL0124 | The property 'Visible' cannot be used in this context
+// @expect AL0124 | The property 'Caption' cannot be used in this context
+// @expect AL0124 | The property 'Visible' cannot be used in this context
+// @expect AL0124 | The property 'Caption' cannot be used in this context
+// @expect AL0124 | The property 'Visible' cannot be used in this context
+// @expect AL0124 | The property 'Caption' cannot be used in this context
+// @expect AL0124 | The property 'Visible' cannot be used in this context
+// @expect AL0124 | The property 'Caption' cannot be used in this context
+// @expect AL0124 | The property 'Visible' cannot be used in this context
 // Caption and Visible in each kind of layout area (Content on a Card and an empty one, FactBoxes, RoleCenter, Prompt) and in lower case: AL0124 at each, whatever the page type.
 table 54026 "MNC PM T"
 {

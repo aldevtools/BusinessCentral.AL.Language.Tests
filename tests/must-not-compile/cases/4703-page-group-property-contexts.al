@@ -1,11 +1,11 @@
-// @expect AL0124 | The property 'subpageview' cannot be used in this context.
-// @expect AL0124 | The property 'Provider' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'Provider' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'Provider' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'Provider' cannot be used in this context.
+// @expect AL0124 | The property 'subpageview' cannot be used in this context
+// @expect AL0124 | The property 'Provider' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'Provider' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'Provider' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'Provider' cannot be used in this context
 // Two property names a group does not take (one in lower case) in a group nested in a group, a group with no member, a group of a Role Center and a group of an API page: AL0124 at each.
 table 54026 "MNC PM T"
 {

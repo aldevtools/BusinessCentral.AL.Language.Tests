@@ -1,5 +1,5 @@
-// @expect AL0124 | The property 'Caption' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
+// @expect AL0124 | The property 'Caption' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
 // Caption on the PromptOptions area of a PromptDialog page and ShowAsTree on a field in it: AL0124 at each.
 table 54026 "MNC PM T"
 {

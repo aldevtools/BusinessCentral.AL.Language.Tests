@@ -1,11 +1,11 @@
-// @expect AL0124 | The property 'subpageview' cannot be used in this context.
-// @expect AL0124 | The property 'Provider' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'Provider' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'Provider' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'Provider' cannot be used in this context.
+// @expect AL0124 | The property 'subpageview' cannot be used in this context
+// @expect AL0124 | The property 'Provider' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'Provider' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'Provider' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'Provider' cannot be used in this context
 // Two property names a repeater does not take (one in lower case) in the repeater of a ListPart, a Worksheet, an API page and in a group of a Document page: AL0124 at each.
 table 54026 "MNC PM T"
 {

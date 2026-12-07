@@ -1,15 +1,15 @@
-// @expect AL0124 | The property 'subpageview' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
-// @expect AL0124 | The property 'SubPageView' cannot be used in this context.
-// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context.
+// @expect AL0124 | The property 'subpageview' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
+// @expect AL0124 | The property 'SubPageView' cannot be used in this context
+// @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
 // Two property names a field control does not take (one in lower case) in a field of a repeater, a group, a cuegroup, a fixed group, an API page and a field over a variable: AL0124 at each.
 table 54026 "MNC PM T"
 {
