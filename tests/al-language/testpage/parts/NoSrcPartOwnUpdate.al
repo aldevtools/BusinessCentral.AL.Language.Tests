@@ -1021,7 +1021,7 @@ codeunit 62470 "TP NSU Own Update Tests"
     // Cell 32: the sourceless part has PageType = Card instead of CardPart. Its field is read before and after the action through a
     // try function (it writes nothing), so either outcome is recorded; the host row and the log are read before the second read.
     [Test]
-    procedure CardTypePart_ActionPartUpdateFalse_PartFieldRead()
+    procedure CardTypePart_ActionPartUpdateFalse_PartFieldNotFound()
     var
         Observer: Codeunit "Probe Observer";
         Host: TestPage "TP NSU Card Part Host";
