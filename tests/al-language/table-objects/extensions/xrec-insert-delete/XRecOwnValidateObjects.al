@@ -1486,3 +1486,8 @@ tableextension 88852 "LT XOV DR E1" extends "XA XOV DR"
         Validate(Aux, 9);
     end;
 }
+
+// A primary key of two fields, so the caller can filter the field the own OnDelete's SetRange or SetFilter does not write
+// (TK_DeleteAll_* in XRecOwnValidateTests.al): RANGE SetRange("Line No.", <this row>), FILTER SetFilter("Line No.", '1..9'),
+// then the Validate of Aux, whose OnValidate logs as "LT XOV TV" does.
+table 88867 "LT XOV TK" (below), used by test

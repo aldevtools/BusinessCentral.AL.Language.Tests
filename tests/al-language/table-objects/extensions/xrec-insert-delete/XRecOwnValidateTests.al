@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88844, 88851-88866) and of
+// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88844, 88851-88867) and of
 //   XApp A's XovXaObjects.al (88845-88850: "XA XOV Log" and tables D0, DX, DS, DR, whose rows the tests delete); the table extensions of
 //   Sales Header and Purchase Header of XRecMsTablesObjects.al and of XApps B, C and D (corpus PR 1829), of Job in this app; Base
 //   Application tables Sales Header, Purchase Header, Job, G/L Budget Entry, G/L Budget Name, Bank Acc. Reconciliation and Bank Acc.
@@ -46,6 +46,10 @@
 //   - xRec's filters there are Rec's at the Validate: after SetRange("Entry No.", 1) or SetFilter 1..9 in the own OnDelete xf= shows
 //     them (rf= too), while x= stays the row as read, also for a second Validate after the first changed Aux (TV, TV1). A SetRange in
 //     the own OnDelete narrows the rows DeleteAll(true) goes on to delete (row 2 stays), and the caller's record keeps its filters.
+//   - Rec in that OnDelete carries the caller's filters, so xf= and rf= show the caller's filter beside the trigger's: under a filter
+//     on the first field of a two-field key while the trigger writes the second (TK: "Doc No.: 1, Line No.: 1" and ".. 1..9"), under
+//     a filter on a field outside the key (TV: "Entry No.: 1, Mode: RANGE"); with no caller's filter the trigger's alone. x= is the
+//     row as read in each, and the rows run and left are as in TV.
 // Not measured: on this app's tables a DeleteAll row's Validate in a trigger of seven or more extensions or of an extension of
 //   another app on a table of this app; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (their OnDelete runs
 //   no Validate, by Microsoft's source), DeleteAll on a temporary Sales Header; Sales Header and Purchase Header with field-only
@@ -70,6 +74,7 @@ codeunit 88802 "LT XOV Tests"
         T4: Record "LT XOV T4";
         T5: Record "LT XOV T5";
         T1D: Record "LT XOV T1D";
+        TK: Record "LT XOV TK";
     begin
         T0.DeleteAll(false);
         T1.DeleteAll(false);
@@ -77,6 +82,7 @@ codeunit 88802 "LT XOV Tests"
         T4.DeleteAll(false);
         T5.DeleteAll(false);
         T1D.DeleteAll(false);
+        TK.DeleteAll(false);
         CleanMicrosoftRows();
         Log.Reset();
     end;
@@ -2067,6 +2073,152 @@ codeunit 88802 "LT XOV Tests"
         R.Insert(false);
         Log.Reset();
         R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Observe('cf', R.GetFilters());
+        R.Reset();
+        Observer.Observe('left', Format(R.Count()));
+    end;
+
+    // TK under the caller's SetRange("Doc No.", 1): the own OnDelete runs SetRange("Line No.", <this row>) before its Validate.
+    [Test]
+    procedure TK_DeleteAll_OtherKeyField_SetRangeInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TKDeleteAll('RANGE', Observer);
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Doc No.: 1, Line No.: 1 rf=Doc No.: 1, Line No.: 1');
+        Observer.Expect('cf', 'Doc No.: 1');
+        Observer.Expect('left', '1');
+        Observer.Verify();
+    end;
+
+    // The same with SetFilter("Line No.", '1..9') (every row stays in the view).
+    [Test]
+    procedure TK_DeleteAll_OtherKeyField_SetFilterInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TKDeleteAll('FILTER', Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Doc No.: 1, Line No.: 1..9 rf=Doc No.: 1, Line No.: 1..9');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Doc No.: 1, Line No.: 1..9 rf=Doc No.: 1, Line No.: 1..9');
+        Observer.Expect('cf', 'Doc No.: 1');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    // TV under the caller's SetRange(Mode, 'RANGE') (a field outside the key): the own OnDelete runs SetRange("Entry No.", 1).
+    [Test]
+    procedure TV_DeleteAll_CallerOffKey_SetRangeInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TVDeleteAllCaller('RANGE', true, Observer);
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1, Mode: RANGE rf=Entry No.: 1, Mode: RANGE');
+        Observer.Expect('cf', 'Mode: RANGE');
+        Observer.Expect('left', '1');
+        Observer.Verify();
+    end;
+
+    // The same with SetFilter("Entry No.", '1..9') under the caller's SetRange(Mode, 'FILTER').
+    [Test]
+    procedure TV_DeleteAll_CallerOffKey_SetFilterInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TVDeleteAllCaller('FILTER', true, Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..9, Mode: FILTER rf=Entry No.: 1..9, Mode: FILTER');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..9, Mode: FILTER rf=Entry No.: 1..9, Mode: FILTER');
+        Observer.Expect('cf', 'Mode: FILTER');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    // TV with no caller's filter: the own OnDelete runs SetRange("Entry No.", 1).
+    [Test]
+    procedure TV_DeleteAll_NoCallerFilter_SetRangeInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TVDeleteAllCaller('RANGE', false, Observer);
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1 rf=Entry No.: 1');
+        Observer.Expect('cf', '');
+        Observer.Expect('left', '1');
+        Observer.Verify();
+    end;
+
+    // The same with SetFilter("Entry No.", '1..9').
+    [Test]
+    procedure TV_DeleteAll_NoCallerFilter_SetFilterInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TVDeleteAllCaller('FILTER', false, Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..9 rf=Entry No.: 1..9');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..9 rf=Entry No.: 1..9');
+        Observer.Expect('cf', '');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    // Rows (1, 1) (ROW1, Aux 2) and (1, 2) (ROW2, Aux 4) of "LT XOV TK" with RowMode, deleted by DeleteAll(true) under
+    // SetRange("Doc No.", 1); then the log, the caller's filters and the rows left.
+    local procedure TKDeleteAll(RowMode: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV TK";
+    begin
+        R."Doc No." := 1;
+        R."Line No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Mode := RowMode;
+        R.Insert(false);
+        R."Line No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Doc No.", 1);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Observe('cf', R.GetFilters());
+        R.Reset();
+        Observer.Observe('left', Format(R.Count()));
+    end;
+
+    // Rows 1 (ROW1, Aux 2) and 2 (ROW2, Aux 4) of "LT XOV TV" with RowMode, deleted by DeleteAll(true) under SetRange(Mode, RowMode)
+    // (CallerFilter) or with no filter; then the log, the caller's filters and the rows left.
+    local procedure TVDeleteAllCaller(RowMode: Code[10]; CallerFilter: Boolean; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV TV";
+    begin
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Mode := RowMode;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        if CallerFilter then
+            R.SetRange(Mode, RowMode);
         R.Note := 'CALL';
         R.DeleteAll(true);
         ObserveLog(Observer);
