@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autoupdate-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own tables 72915-72921, xmlports 72922-72929 and 72932, log 72930, test codeunit 72931
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own tables 72915-72921, xmlports 72922-72929, 72932 and 72968-72972, log 72930, test codeunit 72931
 // Probe: observe probe; every literal asserted below is what the corpus CI service tiers produced.
 // Facts: an XmlPort import into a row that already exists, where triggers assign fields of the row:
 //   - AutoUpdate = true, an OnAfterAssignField of the key field, of a carried field, an OnAfterAssignVariable of a text element, and an
@@ -12,6 +12,13 @@
 //   - the shape of an import of a suite with an OnAfterAssignField on its key attribute that looks the row up, skips it, deletes it or
 //     raises, and assigns two other fields; a text attribute that assigns a field; linked child and grandchild table elements
 //     with Skip in OnAfterInitRecord and a line number set in OnBeforeInsertRecord; a linked child with a SourceTableView.
+//   - the same suite shape with a log in every child trigger (xmlports 72968-72972): a child row whose OnAfterInitRecord calls Skip
+//     (below a skipped suite, or below a stored one) runs no other trigger: not its attribute triggers (OnAfterAssignVariable,
+//     OnAfterAssignField), not its OnBeforeInsertRecord or OnAfterInsertRecord, and no trigger of its own child rows; the row is not
+//     stored. The same holds for a Language child whose key is already stored, with UseTemporary (the temporary table gets no row),
+//     with AutoReplace and with AutoUpdate (new key and stored key); a currXMLport.Break, BreakUnbound or Quit in the text attribute
+//     trigger of such a row never runs, so the next suite is imported. Below a suite that is not skipped, Break and BreakUnbound
+//     in that trigger change nothing visible; Quit ends the import after the suite row is stored, without an error.
 // BC versions: 29 (27 and 28 by CI)
 
 table 72915 "LT XAU Par"
@@ -720,6 +727,900 @@ xmlport 72929 "LT XAU Suite"
         CallerHash: Text[30];
 }
 
+// local object: its schema (the skipped-suite shape of xmlport 72929 with logging in every child trigger, and flow calls chosen by the Tag value) is under test.
+xmlport 72968 "LT XAU ChildLog"
+{
+    Direction = Import;
+    Format = Xml;
+    Encoding = UTF8;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Suite; "LT XAU Suite")
+            {
+                MaxOccurs = Unbounded;
+                XmlName = 'Suite';
+
+                fieldattribute(Code; Suite.Code)
+                {
+                    Occurrence = Required;
+
+                    trigger OnAfterAssignField()
+                    var
+                        Other: Record "LT XAU Suite";
+                    begin
+                        L.Add('code:' + L.SuiteRow(Suite));
+                        Other.SetRange(Code, Suite.Code);
+                        if Other.FindFirst() then
+                            if Other.AppId = CallerApp then
+                                if Other.Hash = CallerHash then begin
+                                    Skipped.Add(Suite.Code);
+                                    currXMLport.Skip();
+                                end else
+                                    Other.Delete()
+                            else
+                                Error('Suite %1 belongs to another app.', Suite.Code);
+                        Suite.AppId := CallerApp;
+                        Suite.Hash := CallerHash;
+                    end;
+                }
+                fieldattribute(Description; Suite.Description) { Occurrence = Optional; }
+                textattribute(SuiteValidation)
+                {
+                    XmlName = 'Validation';
+                    Occurrence = Optional;
+
+                    trigger OnAfterAssignVariable()
+                    begin
+                        Suite.Validation := UpperCase(SuiteValidation) = 'TRUE';
+                    end;
+                }
+                tableelement(SuiteLang; "LT XAU Lang")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Language';
+
+                    textattribute(LangTag)
+                    {
+                        XmlName = 'Tag';
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lt:' + SuiteLang.SuiteCode + '/' + LangTag);
+                            SuiteLang.Tag := LangTag;
+                            case LangTag of
+                                'brk':
+                                    currXMLport.Break();
+                                'bu':
+                                    currXMLport.BreakUnbound();
+                                'quit':
+                                    currXMLport.Quit();
+                            end;
+                        end;
+                    }
+                    textattribute(LangValidation)
+                    {
+                        XmlName = 'Validation';
+                        Occurrence = Optional;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lv:' + SuiteLang.SuiteCode + '/' + LangValidation);
+                            SuiteLang.Validation := UpperCase(LangValidation) = 'TRUE';
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('li:' + Suite.Code);
+                        if Skipped.Contains(Suite.Code) then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    begin
+                        L.Add('lb:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('la:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+                }
+                tableelement(SuiteEval; "LT XAU Eval")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Evaluator';
+                    SourceTableView = where(LineNo = const(0));
+
+                    fieldattribute(Name; SuiteEval.Name)
+                    {
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignField()
+                        begin
+                            L.Add('sn:' + SuiteEval.SuiteCode + '/' + SuiteEval.Name);
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('si:' + Suite.Code);
+                        if Skipped.Contains(Suite.Code) then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    begin
+                        L.Add('sb:' + SuiteEval.SuiteCode + '/' + SuiteEval.Name);
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('sa:' + SuiteEval.SuiteCode + '/' + SuiteEval.Name);
+                    end;
+                }
+                tableelement(Line; "LT XAU Line")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Line';
+
+                    fieldattribute(Cu; Line.Cu)
+                    {
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignField()
+                        begin
+                            L.Add('nc:' + Line.SuiteCode + '/' + Format(Line.Cu));
+                        end;
+                    }
+                    tableelement(LineEval; "LT XAU Eval")
+                    {
+                        LinkTable = Line;
+                        LinkFields = SuiteCode = field(SuiteCode), LineNo = field(LineNo);
+                        MinOccurs = Zero;
+                        XmlName = 'Evaluator';
+
+                        fieldattribute(Name; LineEval.Name)
+                        {
+                            Occurrence = Required;
+
+                            trigger OnAfterAssignField()
+                            begin
+                                L.Add('en:' + LineEval.SuiteCode + '/' + Format(LineEval.LineNo) + '/' + LineEval.Name);
+                            end;
+                        }
+
+                        trigger OnAfterInitRecord()
+                        begin
+                            L.Add('ei:' + Suite.Code);
+                            if Skipped.Contains(Suite.Code) then
+                                currXMLport.Skip();
+                        end;
+
+                        trigger OnBeforeInsertRecord()
+                        begin
+                            L.Add('eb:' + LineEval.SuiteCode + '/' + Format(Line.LineNo) + '/' + LineEval.Name);
+                            LineEval.LineNo := Line.LineNo;
+                        end;
+
+                        trigger OnAfterInsertRecord()
+                        begin
+                            L.Add('ea:' + LineEval.SuiteCode + '/' + Format(LineEval.LineNo) + '/' + LineEval.Name);
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('ni:' + Suite.Code);
+                        if Skipped.Contains(Suite.Code) then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    var
+                        Last: Record "LT XAU Line";
+                    begin
+                        Last.SetRange(SuiteCode, Suite.Code);
+                        if Last.FindLast() then;
+                        Line.LineNo := Last.LineNo + 10000;
+                        L.Add('nb:' + Line.SuiteCode + '/' + Format(Line.LineNo) + '/' + Format(Line.Cu));
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('na:' + Line.SuiteCode + '/' + Format(Line.LineNo) + '/' + Format(Line.Cu));
+                    end;
+                }
+
+                trigger OnBeforeInsertRecord()
+                begin
+                    L.Add('bi:' + L.SuiteRow(Suite));
+                    if Skipped.Contains(Suite.Code) then
+                        currXMLport.Skip();
+                end;
+
+                trigger OnBeforeModifyRecord()
+                begin
+                    L.Add('bm:' + L.SuiteRow(Suite));
+                end;
+
+                trigger OnAfterModifyRecord()
+                begin
+                    L.Add('am:' + L.SuiteRow(Suite));
+                end;
+            }
+        }
+    }
+
+    procedure SetCaller(App: Text[30]; HashValue: Text[30])
+    begin
+        CallerApp := App;
+        CallerHash := HashValue;
+    end;
+
+    var
+        L: Codeunit "LT XAU Log";
+        Skipped: List of [Code[20]];
+        CallerApp: Text[30];
+        CallerHash: Text[30];
+}
+
+// local object: its schema (the skipped-suite shape of xmlport 72929 reduced to the Language element, which has UseTemporary = true) is under test.
+xmlport 72969 "LT XAU TempLang"
+{
+    Direction = Import;
+    Format = Xml;
+    Encoding = UTF8;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Suite; "LT XAU Suite")
+            {
+                MaxOccurs = Unbounded;
+                XmlName = 'Suite';
+
+                fieldattribute(Code; Suite.Code)
+                {
+                    Occurrence = Required;
+
+                    trigger OnAfterAssignField()
+                    var
+                        Other: Record "LT XAU Suite";
+                    begin
+                        L.Add('code:' + L.SuiteRow(Suite));
+                        Other.SetRange(Code, Suite.Code);
+                        if Other.FindFirst() then
+                            if Other.AppId = CallerApp then
+                                if Other.Hash = CallerHash then begin
+                                    Skipped.Add(Suite.Code);
+                                    currXMLport.Skip();
+                                end else
+                                    Other.Delete()
+                            else
+                                Error('Suite %1 belongs to another app.', Suite.Code);
+                        Suite.AppId := CallerApp;
+                        Suite.Hash := CallerHash;
+                    end;
+                }
+                fieldattribute(Description; Suite.Description) { Occurrence = Optional; }
+                tableelement(SuiteLang; "LT XAU Lang")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Language';
+                    UseTemporary = true;
+
+                    textattribute(LangTag)
+                    {
+                        XmlName = 'Tag';
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lt:' + SuiteLang.SuiteCode + '/' + LangTag);
+                            SuiteLang.Tag := LangTag;
+                        end;
+                    }
+                    textattribute(LangValidation)
+                    {
+                        XmlName = 'Validation';
+                        Occurrence = Optional;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lv:' + SuiteLang.SuiteCode + '/' + LangValidation);
+                            SuiteLang.Validation := UpperCase(LangValidation) = 'TRUE';
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('li:' + Suite.Code);
+                        if Skipped.Contains(Suite.Code) then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    begin
+                        L.Add('lb:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('la:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+
+                    trigger OnBeforeModifyRecord()
+                    begin
+                        L.Add('lm:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag + '/' + Format(SuiteLang.Validation));
+                    end;
+                }
+
+                trigger OnBeforeInsertRecord()
+                begin
+                    L.Add('bi:' + L.SuiteRow(Suite));
+                    if Skipped.Contains(Suite.Code) then
+                        currXMLport.Skip();
+                end;
+
+                trigger OnBeforeModifyRecord()
+                begin
+                    L.Add('bm:' + L.SuiteRow(Suite));
+                end;
+
+                trigger OnAfterModifyRecord()
+                begin
+                    L.Add('am:' + L.SuiteRow(Suite));
+                end;
+            }
+        }
+    }
+
+    procedure SetCaller(App: Text[30]; HashValue: Text[30])
+    begin
+        CallerApp := App;
+        CallerHash := HashValue;
+    end;
+
+    procedure TempRows(): Text
+    var
+        Txt: Text;
+    begin
+        if SuiteLang.FindSet() then
+            repeat
+                Txt += 'T' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag + '/' + Format(SuiteLang.Validation) + ';';
+            until SuiteLang.Next() = 0;
+        exit(Txt);
+    end;
+
+    var
+        L: Codeunit "LT XAU Log";
+        Skipped: List of [Code[20]];
+        CallerApp: Text[30];
+        CallerHash: Text[30];
+}
+
+// local object: its schema (the skipped-suite shape of xmlport 72929 reduced to the Language element, which has AutoReplace = true) is under test.
+xmlport 72970 "LT XAU ReplLang"
+{
+    Direction = Import;
+    Format = Xml;
+    Encoding = UTF8;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Suite; "LT XAU Suite")
+            {
+                MaxOccurs = Unbounded;
+                XmlName = 'Suite';
+
+                fieldattribute(Code; Suite.Code)
+                {
+                    Occurrence = Required;
+
+                    trigger OnAfterAssignField()
+                    var
+                        Other: Record "LT XAU Suite";
+                    begin
+                        L.Add('code:' + L.SuiteRow(Suite));
+                        Other.SetRange(Code, Suite.Code);
+                        if Other.FindFirst() then
+                            if Other.AppId = CallerApp then
+                                if Other.Hash = CallerHash then begin
+                                    Skipped.Add(Suite.Code);
+                                    currXMLport.Skip();
+                                end else
+                                    Other.Delete()
+                            else
+                                Error('Suite %1 belongs to another app.', Suite.Code);
+                        Suite.AppId := CallerApp;
+                        Suite.Hash := CallerHash;
+                    end;
+                }
+                fieldattribute(Description; Suite.Description) { Occurrence = Optional; }
+                tableelement(SuiteLang; "LT XAU Lang")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Language';
+                    AutoReplace = true;
+
+                    textattribute(LangTag)
+                    {
+                        XmlName = 'Tag';
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lt:' + SuiteLang.SuiteCode + '/' + LangTag);
+                            SuiteLang.Tag := LangTag;
+                        end;
+                    }
+                    textattribute(LangValidation)
+                    {
+                        XmlName = 'Validation';
+                        Occurrence = Optional;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lv:' + SuiteLang.SuiteCode + '/' + LangValidation);
+                            SuiteLang.Validation := UpperCase(LangValidation) = 'TRUE';
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('li:' + Suite.Code);
+                        if Skipped.Contains(Suite.Code) then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    begin
+                        L.Add('lb:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('la:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+
+                    trigger OnBeforeModifyRecord()
+                    begin
+                        L.Add('lm:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag + '/' + Format(SuiteLang.Validation));
+                    end;
+                }
+
+                trigger OnBeforeInsertRecord()
+                begin
+                    L.Add('bi:' + L.SuiteRow(Suite));
+                    if Skipped.Contains(Suite.Code) then
+                        currXMLport.Skip();
+                end;
+
+                trigger OnBeforeModifyRecord()
+                begin
+                    L.Add('bm:' + L.SuiteRow(Suite));
+                end;
+
+                trigger OnAfterModifyRecord()
+                begin
+                    L.Add('am:' + L.SuiteRow(Suite));
+                end;
+            }
+        }
+    }
+
+    procedure SetCaller(App: Text[30]; HashValue: Text[30])
+    begin
+        CallerApp := App;
+        CallerHash := HashValue;
+    end;
+
+    var
+        L: Codeunit "LT XAU Log";
+        Skipped: List of [Code[20]];
+        CallerApp: Text[30];
+        CallerHash: Text[30];
+}
+
+// local object: its schema (the skipped-suite shape of xmlport 72929 reduced to the Language element, which has AutoUpdate = true) is under test.
+xmlport 72971 "LT XAU UpdLang"
+{
+    Direction = Import;
+    Format = Xml;
+    Encoding = UTF8;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Suite; "LT XAU Suite")
+            {
+                MaxOccurs = Unbounded;
+                XmlName = 'Suite';
+
+                fieldattribute(Code; Suite.Code)
+                {
+                    Occurrence = Required;
+
+                    trigger OnAfterAssignField()
+                    var
+                        Other: Record "LT XAU Suite";
+                    begin
+                        L.Add('code:' + L.SuiteRow(Suite));
+                        Other.SetRange(Code, Suite.Code);
+                        if Other.FindFirst() then
+                            if Other.AppId = CallerApp then
+                                if Other.Hash = CallerHash then begin
+                                    Skipped.Add(Suite.Code);
+                                    currXMLport.Skip();
+                                end else
+                                    Other.Delete()
+                            else
+                                Error('Suite %1 belongs to another app.', Suite.Code);
+                        Suite.AppId := CallerApp;
+                        Suite.Hash := CallerHash;
+                    end;
+                }
+                fieldattribute(Description; Suite.Description) { Occurrence = Optional; }
+                tableelement(SuiteLang; "LT XAU Lang")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Language';
+                    AutoUpdate = true;
+
+                    textattribute(LangTag)
+                    {
+                        XmlName = 'Tag';
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lt:' + SuiteLang.SuiteCode + '/' + LangTag);
+                            SuiteLang.Tag := LangTag;
+                        end;
+                    }
+                    textattribute(LangValidation)
+                    {
+                        XmlName = 'Validation';
+                        Occurrence = Optional;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lv:' + SuiteLang.SuiteCode + '/' + LangValidation);
+                            SuiteLang.Validation := UpperCase(LangValidation) = 'TRUE';
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('li:' + Suite.Code);
+                        if Skipped.Contains(Suite.Code) then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    begin
+                        L.Add('lb:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('la:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+
+                    trigger OnBeforeModifyRecord()
+                    begin
+                        L.Add('lm:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag + '/' + Format(SuiteLang.Validation));
+                    end;
+                }
+
+                trigger OnBeforeInsertRecord()
+                begin
+                    L.Add('bi:' + L.SuiteRow(Suite));
+                    if Skipped.Contains(Suite.Code) then
+                        currXMLport.Skip();
+                end;
+
+                trigger OnBeforeModifyRecord()
+                begin
+                    L.Add('bm:' + L.SuiteRow(Suite));
+                end;
+
+                trigger OnAfterModifyRecord()
+                begin
+                    L.Add('am:' + L.SuiteRow(Suite));
+                end;
+            }
+        }
+    }
+
+    procedure SetCaller(App: Text[30]; HashValue: Text[30])
+    begin
+        CallerApp := App;
+        CallerHash := HashValue;
+    end;
+
+    var
+        L: Codeunit "LT XAU Log";
+        Skipped: List of [Code[20]];
+        CallerApp: Text[30];
+        CallerHash: Text[30];
+}
+
+// local object: its schema (xmlport 72968 where the child rows of suite K call Skip in OnAfterInitRecord while suite K itself is stored) is under test.
+xmlport 72972 "LT XAU ChildSkip"
+{
+    Direction = Import;
+    Format = Xml;
+    Encoding = UTF8;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Suite; "LT XAU Suite")
+            {
+                MaxOccurs = Unbounded;
+                XmlName = 'Suite';
+
+                fieldattribute(Code; Suite.Code)
+                {
+                    Occurrence = Required;
+
+                    trigger OnAfterAssignField()
+                    var
+                        Other: Record "LT XAU Suite";
+                    begin
+                        L.Add('code:' + L.SuiteRow(Suite));
+                        Other.SetRange(Code, Suite.Code);
+                        if Other.FindFirst() then
+                            if Other.AppId = CallerApp then
+                                if Other.Hash = CallerHash then begin
+                                    Skipped.Add(Suite.Code);
+                                    currXMLport.Skip();
+                                end else
+                                    Other.Delete()
+                            else
+                                Error('Suite %1 belongs to another app.', Suite.Code);
+                        Suite.AppId := CallerApp;
+                        Suite.Hash := CallerHash;
+                    end;
+                }
+                fieldattribute(Description; Suite.Description) { Occurrence = Optional; }
+                textattribute(SuiteValidation)
+                {
+                    XmlName = 'Validation';
+                    Occurrence = Optional;
+
+                    trigger OnAfterAssignVariable()
+                    begin
+                        Suite.Validation := UpperCase(SuiteValidation) = 'TRUE';
+                    end;
+                }
+                tableelement(SuiteLang; "LT XAU Lang")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Language';
+
+                    textattribute(LangTag)
+                    {
+                        XmlName = 'Tag';
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lt:' + SuiteLang.SuiteCode + '/' + LangTag);
+                            SuiteLang.Tag := LangTag;
+                            case LangTag of
+                                'brk':
+                                    currXMLport.Break();
+                                'bu':
+                                    currXMLport.BreakUnbound();
+                                'quit':
+                                    currXMLport.Quit();
+                            end;
+                        end;
+                    }
+                    textattribute(LangValidation)
+                    {
+                        XmlName = 'Validation';
+                        Occurrence = Optional;
+
+                        trigger OnAfterAssignVariable()
+                        begin
+                            L.Add('lv:' + SuiteLang.SuiteCode + '/' + LangValidation);
+                            SuiteLang.Validation := UpperCase(LangValidation) = 'TRUE';
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('li:' + Suite.Code);
+                        if Suite.Code = 'K' then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    begin
+                        L.Add('lb:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('la:' + SuiteLang.SuiteCode + '/' + SuiteLang.Tag);
+                    end;
+                }
+                tableelement(SuiteEval; "LT XAU Eval")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Evaluator';
+                    SourceTableView = where(LineNo = const(0));
+
+                    fieldattribute(Name; SuiteEval.Name)
+                    {
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignField()
+                        begin
+                            L.Add('sn:' + SuiteEval.SuiteCode + '/' + SuiteEval.Name);
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('si:' + Suite.Code);
+                        if Suite.Code = 'K' then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    begin
+                        L.Add('sb:' + SuiteEval.SuiteCode + '/' + SuiteEval.Name);
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('sa:' + SuiteEval.SuiteCode + '/' + SuiteEval.Name);
+                    end;
+                }
+                tableelement(Line; "LT XAU Line")
+                {
+                    LinkTable = Suite;
+                    LinkFields = SuiteCode = field(Code);
+                    MinOccurs = Zero;
+                    XmlName = 'Line';
+
+                    fieldattribute(Cu; Line.Cu)
+                    {
+                        Occurrence = Required;
+
+                        trigger OnAfterAssignField()
+                        begin
+                            L.Add('nc:' + Line.SuiteCode + '/' + Format(Line.Cu));
+                        end;
+                    }
+                    tableelement(LineEval; "LT XAU Eval")
+                    {
+                        LinkTable = Line;
+                        LinkFields = SuiteCode = field(SuiteCode), LineNo = field(LineNo);
+                        MinOccurs = Zero;
+                        XmlName = 'Evaluator';
+
+                        fieldattribute(Name; LineEval.Name)
+                        {
+                            Occurrence = Required;
+
+                            trigger OnAfterAssignField()
+                            begin
+                                L.Add('en:' + LineEval.SuiteCode + '/' + Format(LineEval.LineNo) + '/' + LineEval.Name);
+                            end;
+                        }
+
+                        trigger OnAfterInitRecord()
+                        begin
+                            L.Add('ei:' + Suite.Code);
+                            if Suite.Code = 'K' then
+                                currXMLport.Skip();
+                        end;
+
+                        trigger OnBeforeInsertRecord()
+                        begin
+                            L.Add('eb:' + LineEval.SuiteCode + '/' + Format(Line.LineNo) + '/' + LineEval.Name);
+                            LineEval.LineNo := Line.LineNo;
+                        end;
+
+                        trigger OnAfterInsertRecord()
+                        begin
+                            L.Add('ea:' + LineEval.SuiteCode + '/' + Format(LineEval.LineNo) + '/' + LineEval.Name);
+                        end;
+                    }
+
+                    trigger OnAfterInitRecord()
+                    begin
+                        L.Add('ni:' + Suite.Code);
+                        if Suite.Code = 'K' then
+                            currXMLport.Skip();
+                    end;
+
+                    trigger OnBeforeInsertRecord()
+                    var
+                        Last: Record "LT XAU Line";
+                    begin
+                        Last.SetRange(SuiteCode, Suite.Code);
+                        if Last.FindLast() then;
+                        Line.LineNo := Last.LineNo + 10000;
+                        L.Add('nb:' + Line.SuiteCode + '/' + Format(Line.LineNo) + '/' + Format(Line.Cu));
+                    end;
+
+                    trigger OnAfterInsertRecord()
+                    begin
+                        L.Add('na:' + Line.SuiteCode + '/' + Format(Line.LineNo) + '/' + Format(Line.Cu));
+                    end;
+                }
+
+                trigger OnBeforeInsertRecord()
+                begin
+                    L.Add('bi:' + L.SuiteRow(Suite));
+                    if Skipped.Contains(Suite.Code) then
+                        currXMLport.Skip();
+                end;
+
+                trigger OnBeforeModifyRecord()
+                begin
+                    L.Add('bm:' + L.SuiteRow(Suite));
+                end;
+
+                trigger OnAfterModifyRecord()
+                begin
+                    L.Add('am:' + L.SuiteRow(Suite));
+                end;
+            }
+        }
+    }
+
+    procedure SetCaller(App: Text[30]; HashValue: Text[30])
+    begin
+        CallerApp := App;
+        CallerHash := HashValue;
+    end;
+
+    var
+        L: Codeunit "LT XAU Log";
+        Skipped: List of [Code[20]];
+        CallerApp: Text[30];
+        CallerHash: Text[30];
+}
+
+
 codeunit 72931 "LT XmlPort AutoUpdate Assign"
 {
     Subtype = Test;
@@ -1110,6 +2011,463 @@ codeunit 72931 "LT XmlPort AutoUpdate Assign"
         Observer.Expect('error|code', 'Dialog');
         Observer.Expect('trace', 'code:A////No/0;');
         Observer.Expect('rows', 'SA/da/app1/h1/No/7;NA/10000/5;');
+        Observer.Verify();
+    end;
+
+    local procedure RunChildLog(App: Text[30]; HashValue: Text[30]; Xml: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Imp: XmlPort "LT XAU ChildLog";
+        InS: InStream;
+    begin
+        Source(Xml, TempBlob, InS);
+        Imp.SetCaller(App, HashValue);
+        Imp.SetSource(InS);
+        Imp.Import();
+    end;
+
+    local procedure RunTempLang(App: Text[30]; HashValue: Text[30]; Xml: Text): Text
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Imp: XmlPort "LT XAU TempLang";
+        InS: InStream;
+    begin
+        Source(Xml, TempBlob, InS);
+        Imp.SetCaller(App, HashValue);
+        Imp.SetSource(InS);
+        Imp.Import();
+        exit(Imp.TempRows());
+    end;
+
+    local procedure RunReplLang(App: Text[30]; HashValue: Text[30]; Xml: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Imp: XmlPort "LT XAU ReplLang";
+        InS: InStream;
+    begin
+        Source(Xml, TempBlob, InS);
+        Imp.SetCaller(App, HashValue);
+        Imp.SetSource(InS);
+        Imp.Import();
+    end;
+
+    local procedure RunUpdLang(App: Text[30]; HashValue: Text[30]; Xml: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Imp: XmlPort "LT XAU UpdLang";
+        InS: InStream;
+    begin
+        Source(Xml, TempBlob, InS);
+        Imp.SetCaller(App, HashValue);
+        Imp.SetSource(InS);
+        Imp.Import();
+    end;
+
+    // Skipped suite (same app, same hash): which child triggers run below the rows whose OnAfterInitRecord calls Skip.
+    [Test]
+    procedure SkipChild_TriggersLog()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Line Cu="5"/></Suite></Root>');
+        Observer.Observe('trace_first', Log.Take());
+        RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="db" Validation="true"><Language Tag="en" Validation="true"/><Line Cu="6"><Evaluator Name="e1"/></Line><Line Cu="8"/></Suite><Suite Code="B"><Language Tag="fr" Validation="true"/><Line Cu="7"><Evaluator Name="e2"/></Line></Suite></Root>');
+        Observer.Observe('trace', Log.Take());
+        Observer.Observe('rows', SuiteRows());
+        Observer.Expect('trace_first', 'code:A////No/0;bi:A/da/app1/h1/No/0;ni:A;nc:A/5;nb:A/10000/5;na:A/10000/5;bm:A/da/app1/h1/No/7;am:A/da/app1/h1/No/7;');
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///Yes/0;li:A;ni:A;ni:A;code:B////No/0;bi:B//app1/h1/No/0;li:B;lt:B/fr;lv:B/true;lb:B/fr;la:B/fr;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;ei:B;en:B/10000/e2;eb:B/10000/e2;ea:B/10000/e2;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;LB/fr/Yes;NA/10000/5;NB/10000/7;EB/10000/e2;');
+        Observer.Verify();
+    end;
+
+    // Skipped suite with a suite-level Evaluator (a linked child with a SourceTableView const).
+    [Test]
+    procedure SkipChild_SuiteEvaluator()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Line Cu="5"/></Suite></Root>');
+        Log.Take();
+        Commit();
+        asserterror begin
+            RunChildLog('app1', 'h1', '<Root><Suite Code="A"><Evaluator Name="e0"/><Line Cu="6"/></Suite><Suite Code="B"><Line Cu="7"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace', 'code:A////No/0;bi:A////No/0;si:A;ni:A;code:B////No/0;bi:B//app1/h1/No/0;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;NA/10000/5;NB/10000/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite whose Language row key (A, en) is already stored.
+    [Test]
+    procedure SkipChild_LangKeyStored()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Language Tag="en"/><Line Cu="5"/></Suite></Root>');
+        Observer.Observe('trace_first', Log.Take());
+        Observer.Observe('rows_first', SuiteRows());
+        Commit();
+        asserterror begin
+            RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="en" Validation="true"/><Line Cu="6"/></Suite><Suite Code="B"><Language Tag="en"/><Line Cu="7"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace_first', 'code:A////No/0;bi:A/da/app1/h1/No/0;li:A;lt:A/en;lb:A/en;la:A/en;ni:A;nc:A/5;nb:A/10000/5;na:A/10000/5;bm:A/da/app1/h1/No/7;am:A/da/app1/h1/No/7;');
+        Observer.Expect('rows_first', 'SA/da/app1/h1/No/7;LA/en/No;NA/10000/5;');
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;ni:A;code:B////No/0;bi:B//app1/h1/No/0;li:B;lt:B/en;lb:B/en;la:B/en;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;LA/en/No;LB/en/No;NA/10000/5;NB/10000/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite with a Language element that has UseTemporary = true.
+    [Test]
+    procedure SkipChild_TempLang()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        Observer.Observe('temp_first', RunTempLang('app1', 'h1', '<Root><Suite Code="A" Description="da"><Language Tag="en"/></Suite></Root>'));
+        Observer.Observe('trace_first', Log.Take());
+        Observer.Observe('rows_first', SuiteRows());
+        Commit();
+        asserterror begin
+            Observer.Observe('temp', RunTempLang('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="fr" Validation="true"/></Suite><Suite Code="B"><Language Tag="de"/></Suite></Root>'));
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('temp_first', 'TA/en/No;');
+        Observer.Expect('trace_first', 'code:A////No/0;bi:A/da/app1/h1/No/0;li:A;lt:A/en;lb:A/en;la:A/en;bm:A/da/app1/h1/No/7;am:A/da/app1/h1/No/7;');
+        Observer.Expect('rows_first', 'SA/da/app1/h1/No/7;');
+        Observer.Expect('temp', 'TB/de/No;');
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;code:B////No/0;bi:B//app1/h1/No/0;li:B;lt:B/de;lb:B/de;la:B/de;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite with a Language element that has AutoReplace = true; the Language key is new.
+    [Test]
+    procedure SkipChild_ReplLang_NewKey()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunReplLang('app1', 'h1', '<Root><Suite Code="A" Description="da"/></Root>');
+        Observer.Observe('trace_first', Log.Take());
+        Commit();
+        asserterror begin
+            RunReplLang('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="fr" Validation="true"/></Suite><Suite Code="B"><Language Tag="de"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace_first', 'code:A////No/0;bi:A/da/app1/h1/No/0;');
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;code:B////No/0;bi:B//app1/h1/No/0;li:B;lt:B/de;lb:B/de;la:B/de;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;LB/de/No;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite with a Language element that has AutoReplace = true; the Language key (A, en) is stored.
+    [Test]
+    procedure SkipChild_ReplLang_StoredKey()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunReplLang('app1', 'h1', '<Root><Suite Code="A" Description="da"><Language Tag="en"/></Suite></Root>');
+        Observer.Observe('trace_first', Log.Take());
+        Observer.Observe('rows_first', SuiteRows());
+        Commit();
+        asserterror begin
+            RunReplLang('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="en" Validation="true"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace_first', 'code:A////No/0;bi:A/da/app1/h1/No/0;li:A;lt:A/en;lb:A/en;la:A/en;bm:A/da/app1/h1/No/7;am:A/da/app1/h1/No/7;');
+        Observer.Expect('rows_first', 'SA/da/app1/h1/No/7;LA/en/No;');
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;LA/en/No;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite with a Language element that has AutoUpdate = true; the Language key is new.
+    [Test]
+    procedure SkipChild_UpdLang_NewKey()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunUpdLang('app1', 'h1', '<Root><Suite Code="A" Description="da"/></Root>');
+        Observer.Observe('trace_first', Log.Take());
+        Commit();
+        asserterror begin
+            RunUpdLang('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="fr" Validation="true"/></Suite><Suite Code="B"><Language Tag="de"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace_first', 'code:A////No/0;bi:A/da/app1/h1/No/0;');
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;code:B////No/0;bi:B//app1/h1/No/0;li:B;lt:B/de;lb:B/de;la:B/de;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;LB/de/No;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite with a Language element that has AutoUpdate = true; the Language key (A, en) is stored.
+    [Test]
+    procedure SkipChild_UpdLang_StoredKey()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunUpdLang('app1', 'h1', '<Root><Suite Code="A" Description="da"><Language Tag="en"/></Suite></Root>');
+        Observer.Observe('trace_first', Log.Take());
+        Observer.Observe('rows_first', SuiteRows());
+        Commit();
+        asserterror begin
+            RunUpdLang('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="en" Validation="true"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace_first', 'code:A////No/0;bi:A/da/app1/h1/No/0;li:A;lt:A/en;lb:A/en;la:A/en;bm:A/da/app1/h1/No/7;am:A/da/app1/h1/No/7;');
+        Observer.Expect('rows_first', 'SA/da/app1/h1/No/7;LA/en/No;');
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;LA/en/No;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite: the text attribute trigger of its Language row (held by the Skip of OnAfterInitRecord) calls currXMLport.Break(); a suite B follows.
+    [Test]
+    procedure SkipChild_LangTagBreak()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Line Cu="5"/></Suite></Root>');
+        Log.Take();
+        Commit();
+        asserterror begin
+            RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="brk"/><Line Cu="6"/></Suite><Suite Code="B"><Line Cu="7"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;ni:A;code:B////No/0;bi:B//app1/h1/No/0;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;NA/10000/5;NB/10000/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Suite not skipped (fresh import): the same text attribute trigger calls currXMLport.Break(); a suite B follows.
+    [Test]
+    procedure FreshChild_LangTagBreak()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        Commit();
+        asserterror begin
+            RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Language Tag="brk"/><Line Cu="6"/></Suite><Suite Code="B"><Line Cu="7"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace', 'code:A////No/0;bi:A/da/app1/h1/No/0;li:A;lt:A/brk;lb:A/brk;la:A/brk;ni:A;nc:A/6;nb:A/10000/6;na:A/10000/6;bm:A/da/app1/h1/No/7;am:A/da/app1/h1/No/7;code:B////No/0;bi:B//app1/h1/No/0;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;LA/brk/No;NA/10000/6;NB/10000/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite: the text attribute trigger of its Language row (held by the Skip of OnAfterInitRecord) calls currXMLport.Quit(); a suite B follows.
+    [Test]
+    procedure SkipChild_LangTagQuit()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Line Cu="5"/></Suite></Root>');
+        Log.Take();
+        Commit();
+        asserterror begin
+            RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="quit"/><Line Cu="6"/></Suite><Suite Code="B"><Line Cu="7"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;ni:A;code:B////No/0;bi:B//app1/h1/No/0;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;NA/10000/5;NB/10000/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Suite not skipped (fresh import): the same text attribute trigger calls currXMLport.Quit(); a suite B follows.
+    [Test]
+    procedure FreshChild_LangTagQuit()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        Commit();
+        asserterror begin
+            RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Language Tag="quit"/><Line Cu="6"/></Suite><Suite Code="B"><Line Cu="7"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace', 'code:A////No/0;bi:A/da/app1/h1/No/0;li:A;lt:A/quit;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Skipped suite: the text attribute trigger of its Language row (held by the Skip of OnAfterInitRecord) calls currXMLport.BreakUnbound(); a suite B follows.
+    [Test]
+    procedure SkipChild_LangTagBreakUnbound()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Line Cu="5"/></Suite></Root>');
+        Log.Take();
+        Commit();
+        asserterror begin
+            RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="db"><Language Tag="bu"/><Line Cu="6"/></Suite><Suite Code="B"><Line Cu="7"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace', 'code:A////No/0;bi:A/db///No/0;li:A;ni:A;code:B////No/0;bi:B//app1/h1/No/0;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;NA/10000/5;NB/10000/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    // Suite not skipped (fresh import): the same text attribute trigger calls currXMLport.BreakUnbound(); a suite B follows.
+    [Test]
+    procedure FreshChild_LangTagBreakUnbound()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        Commit();
+        asserterror begin
+            RunChildLog('app1', 'h1', '<Root><Suite Code="A" Description="da"><Language Tag="bu"/><Line Cu="6"/></Suite><Suite Code="B"><Line Cu="7"/></Suite></Root>');
+            Observer.Observe('trace', Log.Take());
+            Observer.Observe('rows', SuiteRows());
+            Error('');
+        end;
+        Observer.ObserveError('error');
+        Observer.Observe('trace_after', Log.Take());
+        Observer.Expect('trace', 'code:A////No/0;bi:A/da/app1/h1/No/0;li:A;lt:A/bu;lb:A/bu;la:A/bu;ni:A;nc:A/6;nb:A/10000/6;na:A/10000/6;bm:A/da/app1/h1/No/7;am:A/da/app1/h1/No/7;code:B////No/0;bi:B//app1/h1/No/0;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SA/da/app1/h1/No/7;SB//app1/h1/No/7;LA/bu/No;NA/10000/6;NB/10000/7;');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('trace_after', '');
+        Observer.Verify();
+    end;
+
+    local procedure RunChildSkip(App: Text[30]; HashValue: Text[30]; Xml: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Imp: XmlPort "LT XAU ChildSkip";
+        InS: InStream;
+    begin
+        Source(Xml, TempBlob, InS);
+        Imp.SetCaller(App, HashValue);
+        Imp.SetSource(InS);
+        Imp.Import();
+    end;
+
+    // Suite K is new and stored; each of its child rows calls Skip in OnAfterInitRecord. Which child triggers still run; a suite B follows.
+    [Test]
+    procedure StoredSuite_ChildInitSkip()
+    var
+        Log: Codeunit "LT XAU Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        WipeSuites();
+        RunChildSkip('app1', 'h1', '<Root><Suite Code="K" Description="dk"><Language Tag="en" Validation="true"/><Evaluator Name="e0"/><Line Cu="6"><Evaluator Name="e1"/></Line><Line Cu="8"/></Suite><Suite Code="B"><Language Tag="fr"/><Line Cu="7"><Evaluator Name="e2"/></Line></Suite></Root>');
+        Observer.Observe('trace', Log.Take());
+        Observer.Observe('rows', SuiteRows());
+        Observer.Expect('trace', 'code:K////No/0;bi:K/dk/app1/h1/No/0;li:K;si:K;ni:K;ni:K;bm:K/dk/app1/h1/No/7;am:K/dk/app1/h1/No/7;code:B////No/0;bi:B//app1/h1/No/0;li:B;lt:B/fr;lb:B/fr;la:B/fr;ni:B;nc:B/7;nb:B/10000/7;na:B/10000/7;ei:B;en:B/10000/e2;eb:B/10000/e2;ea:B/10000/e2;bm:B//app1/h1/No/7;am:B//app1/h1/No/7;');
+        Observer.Expect('rows', 'SB//app1/h1/No/7;SK/dk/app1/h1/No/7;LB/fr/No;NB/10000/7;EB/10000/e2;');
         Observer.Verify();
     end;
 }

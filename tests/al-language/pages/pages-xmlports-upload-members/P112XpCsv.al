@@ -447,6 +447,7 @@ codeunit 71843 "LT P112 Csv Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Helper.Wipe();
+        Commit(); // an empty committed state: the asserterror below rolls back to it
         Ctl.Reset();
         asserterror ImportTrig('1,Alpha' + Helper.Chr(10) + '2,Beta');
         Observer.ObserveError('af328');
@@ -466,6 +467,7 @@ codeunit 71843 "LT P112 Csv Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Helper.Wipe();
+        Commit(); // an empty committed state: the asserterror below rolls back to it
         Ctl.Reset();
         asserterror ImportTrig('');
         Observer.ObserveError('af343');
@@ -489,6 +491,7 @@ codeunit 71843 "LT P112 Csv Tests"
         Csv: Text;
     begin
         Helper.Wipe();
+        Commit(); // an empty committed state: the asserterror below rolls back to it
         Helper.AddItem(1, 'Alpha', 10);
         Ctl.Reset();
         Row.Data.CreateOutStream(OutS);
