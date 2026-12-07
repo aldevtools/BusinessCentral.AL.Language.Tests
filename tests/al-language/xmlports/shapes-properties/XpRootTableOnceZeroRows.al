@@ -11,7 +11,7 @@
 //   - the record key read in OnPostXmlPort, with and without OnAfterGetRecord (0 to 3 rows);
 //   - the number of OnAfterGetRecord calls (the log of each export).
 //   - a first OnAfterGetRecord that writes the table or moves the record (port XP ROR Write, ROR_Write_*): Name assigned without Modify, Modify
-//     of a non-key field, another variable that modifies or deletes the second row, Delete of the current row, Get of the third row, Next.
+//     of a non-key field, another variable that modifies or deletes the second row, Delete of the current row, Get of the third row, Next, a SetRange of City in the body that excludes the second row, SetCurrentKey(Name) with Ascending(false).
 //   Each test records, per row count, whether Xmlport.Export raised, the error, the exported text (lines joined with |) and the trigger
 //   log (agr:<key> for each OnAfterGetRecord call, post:<key> for OnPostXmlPort).
 // Facts (BC 27.5, 28.5 and 29.0 gave the same values):
@@ -304,6 +304,13 @@ xmlport 75727 "XP ROR Write"
                         Party.Get('C3');
                     7:
                         Party.Next();
+                    8:
+                        Party.SetRange(City, 'Paris');
+                    9:
+                        begin
+                            Party.SetCurrentKey(Name);
+                            Party.Ascending(false);
+                        end;
                 end;
                 Log.Add('end:' + Party."No." + ':' + Party.Name);
             end;
@@ -760,6 +767,34 @@ codeunit 75726 "XP ROR Tests"
         ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 7);
         Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C2</No>|  <Name>Second</Name>|  <City />|  <CountryRegion>DE</CountryRegion>|</Party>');
         Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C2:Second|post:C3:Third');
+        Observer.Expect('3 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ROR_Write_SetRangeExcludesSecondRow()
+    begin
+        ObserveRowsMode(Xmlport::"XP ROR Write", 2, '', 8);
+        ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 8);
+        Observer.Expect('2 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
+        Observer.Expect('2 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C1:First & Co');
+        Observer.Expect('2 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
+        Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
+        Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C3:Third');
+        Observer.Expect('3 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ROR_Write_SetCurrentKeyDescending()
+    begin
+        ObserveRowsMode(Xmlport::"XP ROR Write", 2, '', 9);
+        ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 9);
+        Observer.Expect('2 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
+        Observer.Expect('2 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C1:First & Co');
+        Observer.Expect('2 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
+        Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
+        Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C1:First & Co');
         Observer.Expect('3 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
         Observer.Verify();
     end;
