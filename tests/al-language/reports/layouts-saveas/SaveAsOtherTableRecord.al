@@ -9,7 +9,7 @@
 //   (the Boolean form `if not Report.SaveAs(...)`, also inside Codeunit.Run, so a raise shows apart from false). The fifth argument
 //   is a RecordRef, a Variant holding the Record and a Variant holding the RecordRef (a partner suite hands its record on as a
 //   Variant). Format Pdf (the Word layout renders) and Xml (no layout). Controls: the same calls with a RecordRef and a Variant of
-//   table A. Each call reads 'raised <code>/<text>', 'returned, nonempty=<Yes|No>', 'false, last=<code>/<text>' or
+//   table A. Each call reads 'raised <code>/<text>', 'returned, nonempty=<Yes|No>', 'false, nonempty=<Yes|No>, last=<code>/<text>' or
 //   'true, nonempty=<Yes|No>, last=<text>', as in SaveAsTriggerErrorsReportExt.al.
 //   Known neighbours: P136Report.al, RptFilters.al and CiReportRunLeads.al measure the same error text from Report.Run,
 //   SetTableView and Execute; SaveAsTriggerErrorsReportExt.al measures that the Boolean form of Report.SaveAs answers false on an
@@ -17,9 +17,14 @@
 // Measured on BC 27.5, 28.5 and 29.0 (identical): with a RecordRef or a Variant holding a RecordRef of table B the statement form
 //   raises ReportNoDataItem 'The RXD Decl Word report does not have a DataItem that uses the table (Table 77380 SAE Blob) specified
 //   in the function SetTableView.' in both formats and the Boolean form answers false with that code and text. A Variant holding
-//   the Record (table A or B) raises TypeConversion 'NavIndirectValue cannot be type-converted to a NavRecordRef value' in both
-//   forms and formats, also from the Boolean form (a raise, not false). The RecordRef control over the empty table A: Pdf raises
+//   the Record (table A or B), filled through a var Variant parameter of a helper, raises TypeConversion 'The expression
+//   Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef
+//   value.' in both forms and formats, also from the Boolean form (a raise, not false). The RecordRef control over the empty table A: Pdf raises
 //   ReportResultEmpty (statement) or answers false with it (Boolean); Xml saves a non-empty file in both forms.
+// Follow-up (review of corpus PR 2023): two more ways to fill the Variant with the Record, V := Rec in the procedure that calls
+//   SaveAs and a by-value Variant parameter that received the Record (the partner suite hands its record on that way, through
+//   several by-value Variant parameters), for table B and table A; and the Boolean form's 'false' reading says whether the stream
+//   got bytes. Values of the new cells are OBSERVED first (Observer.Finish), then asserted.
 // No row is written before a call: the Boolean result of Codeunit.Run is not allowed in a write transaction, so both tables stay as
 //   they are and the record arguments are unfiltered.
 // BC versions: 27, 28, 29 by CI
@@ -65,7 +70,9 @@ codeunit 88054 "SXT Mode"
         exit(BoolResult);
     end;
 
-    // ArgForm 1: the RecordRef itself; 2: a Variant holding the Record; 3: a Variant holding the RecordRef.
+    // ArgForm 1: the RecordRef itself; 2: a Variant holding the Record, filled through a var Variant parameter of a helper; 3: a
+    // Variant holding the RecordRef; 4: a Variant holding the Record, filled by V := Rec in the procedure that calls SaveAs; 5: a
+    // by-value Variant parameter that received the Record as its argument (the partner suite's shape).
     local procedure Arg(var V: Variant)
     var
         Row: Record "RXD Row";
@@ -99,29 +106,79 @@ codeunit 88054 "SXT Mode"
     // The Boolean form: the result used.
     procedure Save(var OutS: OutStream): Boolean
     var
+        Row: Record "RXD Row";
+        Blob: Record "SAE Blob";
         RecRef: RecordRef;
         V: Variant;
     begin
-        if ArgForm = 1 then begin
-            ArgRef(RecRef);
-            exit(Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, RecRef));
+        case ArgForm of
+            1:
+                begin
+                    ArgRef(RecRef);
+                    exit(Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, RecRef));
+                end;
+            4:
+                begin
+                    if OtherTable then
+                        V := Blob
+                    else
+                        V := Row;
+                    exit(Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V));
+                end;
+            5:
+                if OtherTable then
+                    exit(SaveByValue(OutS, Blob))
+                else
+                    exit(SaveByValue(OutS, Row));
         end;
         Arg(V);
+        exit(Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V));
+    end;
+
+    local procedure SaveByValue(var OutS: OutStream; V: Variant): Boolean
+    begin
         exit(Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V));
     end;
 
     // The statement form: the same calls, the result not used.
     procedure SaveStatement(var OutS: OutStream)
     var
+        Row: Record "RXD Row";
+        Blob: Record "SAE Blob";
         RecRef: RecordRef;
         V: Variant;
     begin
-        if ArgForm = 1 then begin
-            ArgRef(RecRef);
-            Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, RecRef);
-            exit;
+        case ArgForm of
+            1:
+                begin
+                    ArgRef(RecRef);
+                    Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, RecRef);
+                    exit;
+                end;
+            4:
+                begin
+                    if OtherTable then
+                        V := Blob
+                    else
+                        V := Row;
+                    Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V);
+                    exit;
+                end;
+            5:
+                begin
+                    if OtherTable then
+                        SaveStatementByValue(OutS, Blob)
+                    else
+                        SaveStatementByValue(OutS, Row);
+                    exit;
+                end;
         end;
         Arg(V);
+        Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V);
+    end;
+
+    local procedure SaveStatementByValue(var OutS: OutStream; V: Variant)
+    begin
         Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V);
     end;
 }
@@ -153,7 +210,7 @@ codeunit 88056 "SXT Boolean"
         ClearLastError();
         TempB.Data.CreateOutStream(OutS);
         if not Mode.Save(OutS) then
-            Mode.SetBoolResult('false, last=' + GetLastErrorCode() + '/' + GetLastErrorText())
+            Mode.SetBoolResult('false, nonempty=' + Format(TempB.Data.Length > 0) + ', last=' + GetLastErrorCode() + '/' + GetLastErrorText())
         else
             Mode.SetBoolResult('true, nonempty=' + Format(TempB.Data.Length > 0) + ', last=' + GetLastErrorText());
     end;
@@ -166,10 +223,10 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     var
         RaisedOtherTxt: Label 'raised ReportNoDataItem/The RXD Decl Word report does not have a DataItem that uses the table (Table 77380 SAE Blob) specified in the function SetTableView.', Locked = true;
-        FalseOtherTxt: Label 'false, last=ReportNoDataItem/The RXD Decl Word report does not have a DataItem that uses the table (Table 77380 SAE Blob) specified in the function SetTableView.', Locked = true;
+        FalseOtherTxt: Label 'false, nonempty=No, last=ReportNoDataItem/The RXD Decl Word report does not have a DataItem that uses the table (Table 77380 SAE Blob) specified in the function SetTableView.', Locked = true;
         TypeConvTxt: Label 'raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value.', Locked = true;
         RaisedEmptyTxt: Label 'raised ReportResultEmpty/The report couldn’t be generated, because it was empty. Adjust your filters and try again.', Locked = true;
-        FalseEmptyTxt: Label 'false, last=ReportResultEmpty/The report couldn’t be generated, because it was empty. Adjust your filters and try again.', Locked = true;
+        FalseEmptyTxt: Label 'false, nonempty=No, last=ReportResultEmpty/The report couldn’t be generated, because it was empty. Adjust your filters and try again.', Locked = true;
 
     local procedure Cell(var Observer: Codeunit "Probe Observer"; ArgForm: Integer; OtherTable: Boolean)
     begin
@@ -268,5 +325,41 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Cell(Observer, 2, false);
         ExpectTypeConversion(Observer);
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_VariantOfRecord_AssignedInCaller()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 4, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_VariantOfRecord_ByValueParameter()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 5, true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_DataItemTable_VariantOfRecord_AssignedInCaller_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 4, false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_DataItemTable_VariantOfRecord_ByValueParameter_Control()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 5, false);
+        Observer.Finish();
     end;
 }
