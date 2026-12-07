@@ -15,13 +15,15 @@
 //   copies of each page and cell whose MarkLine action's Visible is one of 1720's two joined forms instead of NoteVisible:
 //   (Rec.Source = Rec.Source::Manual) and (Rec."Source No." <> 0) (:553) and (Rec.Source = Rec.Source::Manual) or (Rec.Source =
 //   Rec.Source::Copied) (:567), each false on the new line. Their other pages and cells are left out. The readings and the
-//   expected values are those of 1682 and 1761. And ListNewLineExtraCodeCodedActionVisibleJoined.al whole (prefix LT NQ5 here),
-//   its objects and its four cells (:553-:595, the joined forms false and true on the new line), line for line, with the sorted
-//   view of ListNewLineExtraCodeCodedSortedViewPageProperties.al added to every page: a Sort No. field numbered by OnInsert, a
-//   key on Group Code and Sort No., SourceTableView = sorting("Sort No.") order(ascending). Measured on a local BC 29.1 OnPrem
-//   w1 container.
-// Not measured: an action invoked or read; the joined forms true on the new line on the pages with every property kind, or
-//   changed while the page is open on these pages (1809 measures that on the plain page); other joins.
+//   expected values are those of 1682 and 1761, with one more reading: the MarkLine action's Visible() after each SetValue. And
+//   ListNewLineExtraCodeCodedActionVisibleJoined.al whole (prefix LT NQ5 here), its objects and its four cells (:553-:595, the
+//   joined forms false and true on the new line), line for line, with the sorted view of
+//   ListNewLineExtraCodeCodedSortedViewPageProperties.al added to every page: a Sort No. field numbered by OnInsert, a key on
+//   Group Code and Sort No., SourceTableView = sorting("Sort No.") order(ascending); and with the same reading of the MarkLine
+//   action's Visible() added to every handler, the readings and the expected values otherwise those of 1720. Measured on a
+//   local BC 29.1 OnPrem w1 container; CI on BC 27.5, 28.5 and 29.0 gives the same values.
+// Not measured: an action invoked; the joined forms true on the new line on the pages with every property kind, or changed
+//   while the page is open on these pages (1809 measures that on the plain page); other joins.
 // BC versions: 27, 28, 29
 // The values of the line's Source, as in ListNewLineExtraCodeCodedActionVisibleJoined.al :20.
 enum 87574 "LT NQ3 Source"
@@ -559,7 +561,7 @@ codeunit 87586 "LT NQ3 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=Yes value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=Yes ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -573,7 +575,7 @@ codeunit 87586 "LT NQ3 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -587,7 +589,7 @@ codeunit 87586 "LT NQ3 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -600,9 +602,11 @@ codeunit 87586 "LT NQ3 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -613,9 +617,11 @@ codeunit 87586 "LT NQ3 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -626,9 +632,11 @@ codeunit 87586 "LT NQ3 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -1710,7 +1718,7 @@ codeunit 87603 "LT NQ4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=Yes value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=Yes ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -1724,7 +1732,7 @@ codeunit 87603 "LT NQ4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -1738,7 +1746,7 @@ codeunit 87603 "LT NQ4 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -1751,9 +1759,11 @@ codeunit 87603 "LT NQ4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -1764,9 +1774,11 @@ codeunit 87603 "LT NQ4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -1777,9 +1789,11 @@ codeunit 87603 "LT NQ4 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2867,7 +2881,7 @@ codeunit 87765 "LT NQ5 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2881,7 +2895,7 @@ codeunit 87765 "LT NQ5 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=No value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=No ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2895,7 +2909,7 @@ codeunit 87765 "LT NQ5 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=Yes value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=Yes ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2909,7 +2923,7 @@ codeunit 87765 "LT NQ5 Tests"
     begin
         Initialize();
         Opener.Open('G1');
-        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A visible=Yes value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 visible=Yes ', Shown);
         Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
         Check('details', 'A1;A2;', Details());
         Check('stamps', 'Value V;', Stamps());
@@ -2922,9 +2936,11 @@ codeunit 87765 "LT NQ5 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2935,9 +2951,11 @@ codeunit 87765 "LT NQ5 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2948,9 +2966,11 @@ codeunit 87765 "LT NQ5 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 
@@ -2961,9 +2981,11 @@ codeunit 87765 "LT NQ5 Tests"
         Lines.Name.SetValue('A');
         Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.Value.SetValue(TypedValue);
         Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
         Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Shown += 'visible=' + Format(Lines.MarkLine.Visible()) + ' ';
         Lines.OK().Invoke();
     end;
 

@@ -1422,4 +1422,82 @@ codeunit 78862 "LT AI List Paging Order"
         Observer.Expect('close', '');
         Observer.Verify();
     end;
+
+    // Writer WD, second review of al-runner PR 9967: Next step by step after the same open (run on R1030 of 60, rows R1010 to R1049
+    // held), by Page.Run(Page, Row) under a PageHandler and by a Page variable's SetRecord and Run behind TestPage.Trap. Only the
+    // Next onto R1049, the last row held, reads: R1048 and R1049 again, then OnNextRecord(1) and the read of each row to R1060 and
+    // the OnNextRecord(1) that answers 0. Closing reads the row it stands on. A step is <answer>:<row>[<log>].
+    [PageHandler]
+    procedure RunNextHandler(var P: TestPage "LT AI List")
+    begin
+        Observer.Observe('walk', NextStepByStep(P, 21));
+    end;
+
+    [Test]
+    [HandlerFunctions('RunNextHandler')]
+    procedure PageRun_RecordOnThirtiethOfSixty_NextStepByStep()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+    begin
+        Initialize();
+        Log.Seed(60);
+        Log.Clear();
+        Row.Get('R1030');
+        Page.Run(Page::"LT AI List", Row);
+        Observer.Observe('after', Log.Dump());
+        Observer.Expect('walk', TwentyOneNextLog());
+        Observer.Expect('after', 'R:R1051');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageVarTrap_RecordOnThirtiethOfSixty_NextStepByStep()
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Row: Record "ALT Shape 26";
+        ListPage: Page "LT AI List";
+        P: TestPage "LT AI List";
+    begin
+        Initialize();
+        Log.Seed(60);
+        Log.Clear();
+        Row.Get('R1030');
+        ListPage.SetRecord(Row);
+        P.Trap();
+        ListPage.Run();
+        Observer.Observe('walk', NextStepByStep(P, 21));
+        P.Close();
+        Observer.Observe('close', Log.Dump());
+        Observer.Expect('walk', TwentyOneNextLog());
+        Observer.Expect('close', 'R:R1051');
+        Observer.Verify();
+    end;
+
+    local procedure NextStepByStep(var P: TestPage "LT AI List"; Steps: Integer) Walk: Text
+    var
+        Log: Codeunit "LT AI Log Mgt";
+        Moved: Boolean;
+        I: Integer;
+    begin
+        Log.Clear();
+        for I := 1 to Steps do begin
+            Moved := P.Next();
+            Walk += Format(Moved) + ':' + P.NoCtl.Value() + '[' + Log.Dump() + '],';
+            Log.Clear();
+        end;
+    end;
+
+    local procedure TwentyOneNextLog(): Text
+    var
+        No: Integer;
+        Result: Text;
+    begin
+        for No := 1031 to 1048 do
+            Result += 'Yes:R' + Format(No, 0, 9) + '[],';
+        Result += 'Yes:R1049[R:R1048;R:R1049';
+        for No := 1050 to 1060 do
+            Result += ';N:1=1;R:R' + Format(No, 0, 9);
+        exit(Result + ';N:1=0],Yes:R1050[],Yes:R1051[],');
+    end;
 }
