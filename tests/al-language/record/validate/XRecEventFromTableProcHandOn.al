@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 71734..71741 (LT XHE Row, LT XHE Row Ext, LT XHE Log, LT XHE Reader,
-//   LT XHE Subs, LT XHE Subs Two, LT XHE Library, LT XHE Hand On Tests)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 71734..71742 (LT XHE Row, LT XHE Row Ext, LT XHE Log, LT XHE Reader,
+//   LT XHE Subs, LT XHE Subs Two, LT XHE Library, LT XHE Hand On Tests, LT XHE Manual Subs)
 // local object: the field triggers, the table procedure that raises the event, the table extension procedures, the codeunit that
 //   gets Rec and xRec by var and the subscribers that read xRec are what is under test.
 // Probe (al-runner issue 6924, follow-up to XRecFramesToRaise.al and XRecTableProcThroughSubscriber.al): two shapes of a partner
@@ -28,7 +28,9 @@
 //     (leaves out the var IsHandled and CallingFieldNo);
 //   - B on the extension field without trigger: after Insert, after Get, fresh, through a local table procedure, after an earlier
 //     Validate of a base field, and from OnBeforeValidateEvent;
-//   - B on the extension field with its own OnValidate trigger.
+//   - B on the extension field with its own OnValidate trigger, from OnAfterValidateEvent and from OnBeforeValidateEvent;
+//   - A on the three-parameter event with a manually bound subscriber (EventSubscriberInstance = Manual, BindSubscription) that
+//     declares a leading part only (one or two trailing parameters left out), and the same subscriber not bound as control.
 // Facts: every expected value below is PREDICTED from the measured neighbors (the trigger's before-image at every site; an
 //   assignment to xRec shows in the trigger after the call). Not measured on BC yet: the CI of this pull request is the first
 //   compile and the first run; the header is updated to the measured values after it.
@@ -51,7 +53,7 @@ table 71734 "LT XHE Row"
                 case Log.Mode() of
                     'two':
                         CheckProcTwo();
-                    'lead1', 'lead2':
+                    'lead1', 'lead2', 'lead-m1', 'lead-m2':
                         CheckProcLead();
                     else
                         CheckProc();
@@ -316,6 +318,18 @@ codeunit 71738 "LT XHE Subs"
         Rec.ExtRead('X');
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"LT XHE Row", 'OnBeforeValidateEvent', 'Ext Trig', false, false)]
+    local procedure OnBeforeValidateExtTrig(var Rec: Record "LT XHE Row"; var xRec: Record "LT XHE Row"; CurrFieldNo: Integer)
+    var
+        Log: Codeunit "LT XHE Log";
+    begin
+        if Log.Mode() <> 'before-trig' then
+            exit;
+        Log.Site('B', xRec, Rec);
+        Rec.TblRead('P');
+        Rec.ExtRead('X');
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"LT XHE Row", 'OnAfterValidateEvent', 'Ext Trig', false, false)]
     local procedure OnAfterValidateExtTrig(var Rec: Record "LT XHE Row"; var xRec: Record "LT XHE Row"; CurrFieldNo: Integer)
     var
@@ -338,6 +352,35 @@ codeunit 71739 "LT XHE Subs Two"
     begin
         if Log.Mode() = 'two' then
             Row.ExtHandOn('H');
+    end;
+}
+
+// Manually bound subscribers of the three-parameter event that declare a leading part of its parameters only.
+codeunit 71742 "LT XHE Manual Subs"
+{
+    EventSubscriberInstance = Manual;
+
+    // Leaves out the trailing CallingFieldNo.
+    [EventSubscriber(ObjectType::Table, Database::"LT XHE Row", 'OnBeforeCheckLead', '', false, false)]
+    local procedure OnBeforeCheckLeadOneLeftOut(var Row: Record "LT XHE Row"; var IsHandled: Boolean)
+    var
+        Log: Codeunit "LT XHE Log";
+    begin
+        if Log.Mode() <> 'lead-m1' then
+            exit;
+        Row.ExtHandOn('H');
+        IsHandled := true;
+    end;
+
+    // Leaves out the var IsHandled and the trailing CallingFieldNo.
+    [EventSubscriber(ObjectType::Table, Database::"LT XHE Row", 'OnBeforeCheckLead', '', false, false)]
+    local procedure OnBeforeCheckLeadTwoLeftOut(var Row: Record "LT XHE Row")
+    var
+        Log: Codeunit "LT XHE Log";
+    begin
+        if Log.Mode() <> 'lead-m2' then
+            exit;
+        Row.ExtHandOn('H');
     end;
 }
 
@@ -706,6 +749,77 @@ codeunit 71741 "LT XHE Hand On Tests"
         Row.Validate(Val, 'NEW');
         Done(Row, Observer);
         Observer.Expect('log', ChainA('R1/OLD/BE/MID/0/0', 'R1/NEW/BE/MID/0/0', 'false'));
+        Observer.Expect('rec', 'R1/NEW/BE/MID/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure BeforeValidateEvent_ExtFieldWithOwnTrigger_AfterInsert()
+    var
+        Row: Record "LT XHE Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Stored(Row);
+        Row.Name := 'MID';
+        Log.Reset('before-trig');
+        Row.Validate("Ext Trig", 7);
+        Done(Row, Observer);
+        Observer.Expect('log', S('B', 'R1/OLD/BE/MID/0/0', 'R1/OLD/BE/MID/0/7') + S('P', 'R1/OLD/BE/MID/0/0', 'R1/OLD/BE/MID/0/7') + S('X', 'R1/OLD/BE/MID/0/0', 'R1/OLD/BE/MID/0/7') + S('XT', 'R1/OLD/BE/MID/0/0', 'R1/OLD/BE/MID/0/7'));
+        Observer.Expect('rec', 'R1/OLD/BE/MID/0/7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HandOn_ManualSubLeavesOutOneTrailingParam_Bound()
+    var
+        Row: Record "LT XHE Row";
+        ManualSubs: Codeunit "LT XHE Manual Subs";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Stored(Row);
+        Row.Name := 'MID';
+        Log.Reset('lead-m1');
+        BindSubscription(ManualSubs);
+        Row.Validate(Val, 'NEW');
+        UnbindSubscription(ManualSubs);
+        Done(Row, Observer);
+        Observer.Expect('log', ChainA('R1/OLD/BE/MID/0/0', 'R1/NEW/BE/MID/0/0', 'true'));
+        Observer.Expect('rec', 'R1/NEW/BE/MID/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HandOn_ManualSubLeavesOutTwoTrailingParams_Bound()
+    var
+        Row: Record "LT XHE Row";
+        ManualSubs: Codeunit "LT XHE Manual Subs";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Stored(Row);
+        Row.Name := 'MID';
+        Log.Reset('lead-m2');
+        BindSubscription(ManualSubs);
+        Row.Validate(Val, 'NEW');
+        UnbindSubscription(ManualSubs);
+        Done(Row, Observer);
+        Observer.Expect('log', ChainA('R1/OLD/BE/MID/0/0', 'R1/NEW/BE/MID/0/0', 'false'));
+        Observer.Expect('rec', 'R1/NEW/BE/MID/0/0');
+        Observer.Verify();
+    end;
+
+    // Control: the manual subscriber is not bound, so nothing hands on.
+    [Test]
+    procedure HandOn_ManualSubLeavesOutOneTrailingParam_NotBound()
+    var
+        Row: Record "LT XHE Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Stored(Row);
+        Row.Name := 'MID';
+        Log.Reset('lead-m1');
+        Row.Validate(Val, 'NEW');
+        Done(Row, Observer);
+        Observer.Expect('log', S('T', 'R1/OLD/BE/MID/0/0', 'R1/NEW/BE/MID/0/0') + S('P', 'R1/OLD/BE/MID/0/0', 'R1/NEW/BE/MID/0/0') + 'P2 x=R1/OLD/BE/MID/0/0 r=R1/NEW/BE/MID/0/0 h=false;' + S('T2', 'R1/OLD/BE/MID/0/0', 'R1/NEW/BE/MID/0/0'));
         Observer.Expect('rec', 'R1/NEW/BE/MID/0/0');
         Observer.Verify();
     end;
