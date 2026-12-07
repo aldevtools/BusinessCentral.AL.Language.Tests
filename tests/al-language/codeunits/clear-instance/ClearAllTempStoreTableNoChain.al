@@ -10,17 +10,17 @@
 //     has them reached by procedure calls);
 //   - a chain: a nested TableNo codeunit that holds and calls another TableNo codeunit, by direct calls and by Codeunit.Run
 //     with a record at both steps;
-//   and what ClearAll in the TableNo owner then does to the globals of each nested codeunit and to its Rec.
+//   and what ClearAll in the TableNo owner then does to the globals of each nested codeunit.
 //   The store "CTN Chain Store" (a TableNo) holds a temporary "CTO Entry" record with one row, the chain head "CTN Chain
 //   Outer", "CTN Check", "CTN Check Two" and an Integer. The owner "CTN Chain Owner" (a TableNo) holds the store and an
-//   Integer. State text: rows (count of the temporary record), outer=M>N/T irec=Rec of the inner orec=Rec of the outer,
-//   chk and chk2, num and cnt.
-// Claims (predicted from ClearAllTempStoreOwnerTests.al and the cells of ClearAllTempStoreTableNoStore.al, the CI on BC 27.5,
-//   28.5 and 29.0 decides):
+//   Integer. State text: rows (count of the temporary record), outer=M>N/T irec=the globals RecNo/RecTxt that OnRun of the
+//   inner copies from its Rec, orec=the same globals of the outer, chk and chk2, num and cnt.
+// Facts (the same on 27.5, 28.5 and 29.0):
 //   - after Codeunit.Run(Rec) the nested codeunit's instance keeps what its OnRun copied from Rec into its globals;
 //   - ClearAll in the owner keeps the rows of the temporary record; every nested codeunit of the chain and of the row goes
-//     back to its defaults, its Rec included; the Integers go back to 0.
-// Not measured: a nested codeunit that is SingleInstance or that another variable shares, a chain of three or more, temporary
+//     back to its defaults, the globals copied from Rec included; the Integers go back to 0.
+// Not measured: the Rec of the store and of the nested codeunits after the owner's ClearAll (Rec is readable in OnRun
+//   only), a nested codeunit that is SingleInstance or that another variable shares, a chain of three or more, temporary
 //   rows inside the nested codeunits, a store another variable shares, a bound store.
 // BC versions: 27, 28, 29
 
@@ -99,11 +99,6 @@ codeunit 88051 "CTN Chain Store"
         Check: Codeunit "CTN Check";
         CheckTwo: Codeunit "CTN Check Two";
         Num: Integer;
-
-    trigger OnRun()
-    begin
-        Prepare(2);
-    end;
 
     // How: 1 the chain by direct calls, 2 the chain by Codeunit.Run with a record at both steps, 3 two nested codeunits in a
     // row, each by Codeunit.Run with a record.
@@ -197,7 +192,7 @@ codeunit 88053 "CTN ClearAll Chain Tests"
         Observer.Verify();
     end;
 
-    // The chain by Codeunit.Run with a record at both steps: each instance keeps the record it was run with in Rec.
+    // The chain by Codeunit.Run with a record at both steps: each instance keeps in its globals what OnRun copied from Rec.
     [Test]
     procedure Chain_CodeunitRunWithRecord()
     var

@@ -2,8 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); "CTO Entry", "CTO Line", "CTO Log", "CTO Fmt" of ClearAllTempStoreObjects.al;
 //   self-contained objects 88044 to 88048 (nested codeunits, store, owner and tests of this file)
-// Probe: predicted from the facts of ClearAllTempStoreOwnerTests.al and the cells of ClearAllTempStoreTableNoStore.al
-//   (al-runner issue 6924); the CI on BC 27.5, 28.5 and 29.0 decides.
+// Probe: al-runner issue 6924; measured on BC 27.5, 28.5 and 29.0 by CI.
 // Shape: Microsoft's "Gen. Jnl.-Post Line" is a codeunit with a TableNo that holds temporary records of one table with
 //   rows AND codeunits that have a TableNo themselves ("Gen. Jnl.-Check Line" among them). "Sales-Post" and "Purch.-Post"
 //   (codeunits with a TableNo) hold it in a global nothing else holds, and run ClearAll while the temporary records hold
@@ -14,7 +13,7 @@
 //   State text: a[...] and b[...] per temporary record (as in ClearAllTempStoreObjects.al), line (filters and buffer of
 //   the record that is not temporary), chk and chk2 (Integer/Text of each nested codeunit), num, flag, and cnt of the
 //   owner.
-// Claims (predicted, the same as for the store without nested TableNo codeunits):
+// Facts (the same on 27.5, 28.5 and 29.0; the same as for the store without nested TableNo codeunits):
 //   - ClearAll in the owner keeps the rows of both temporary records; each loses filters, marks, current key, descending
 //     order and buffer values. The record that is not temporary loses its filter and buffer values. Both nested
 //     codeunits with a TableNo go back to their defaults, whether their state was written by a procedure or by their

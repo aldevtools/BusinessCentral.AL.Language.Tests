@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); "CTO Entry", "CTO Line", "CTO Log", "CTO Fmt" of ClearAllTempStoreObjects.al;
 //   self-contained objects 88039 to 88043 (leaf, store, owners and tests of this file)
-// Probe: predicted from the facts of ClearAllTempStoreOwnerTests.al (al-runner issue 6924); the CI on BC 27.5, 28.5 and 29.0 decides.
+// Probe: al-runner issue 6924; measured on BC 27.5, 28.5 and 29.0 by CI.
 // Shape: Microsoft's "Gen. Jnl.-Post Line" is a codeunit with a TableNo that holds two temporary records of one table
 //   next to records that are not temporary, codeunits and scalars. "Sales-Post" and "Purch.-Post" (codeunits with a
 //   TableNo) hold it in a global that nothing else holds, and run ClearAll while its temporary records hold rows.
@@ -13,7 +13,7 @@
 //   State text: a[...] and b[...] per temporary record (rows, all, filt, marked, key, asc, buf as in
 //   ClearAllTempStoreObjects.al), line (filters and buffer of the record that is not temporary), leaf, num, flag, amt,
 //   cde, lbl, and cnt of the owner.
-// Claims (predicted, the same as for the stores without a TableNo):
+// Facts (the same on 27.5, 28.5 and 29.0; the same as for the stores without a TableNo):
 //   - ClearAll in the owner keeps the store instance and the rows of both temporary records; an insert after the
 //     ClearAll adds to the kept rows. Each temporary record loses filters, marks, current key, descending order and
 //     buffer values. The record that is not temporary loses its filter and buffer values. The leaf codeunit, the
