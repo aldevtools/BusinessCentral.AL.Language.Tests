@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88844); the table extensions of
+// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88844, 88851-88866) and of
+//   XApp A's XovXaObjects.al (88845-88850: "XA XOV Log" and tables D0, DX, DS, DR, whose rows the tests delete); the table extensions of
 //   Sales Header and Purchase Header of XRecMsTablesObjects.al and of XApps B, C and D (corpus PR 1829), of Job in this app; Base
 //   Application tables Sales Header, Purchase Header, Job, G/L Budget Entry, G/L Budget Name, Bank Acc. Reconciliation and Bank Acc.
 //   Reconciliation Line (rows with codes XOV.. or LTXOV only, written inside the tests and deleted with DeleteAll(false) at the start
@@ -14,7 +15,10 @@
 //   first), with none, one, two, four and five table extensions that add a field only and with one that declares OnBeforeInsert and
 //   OnBeforeDelete; the same code in an extension's OnBeforeInsert and OnBeforeDelete of a table without own triggers (ER); on
 //   DeleteAll a Validate with and without a procedure first in the own OnDelete (TP), in one to five extensions' delete triggers (EO,
-//   ES, E3-E5: the first, a middle, the last) and beside an own OnDelete (EW); temporary records; LockTable on G/L Budget Entry's Rec
+//   ES, E3-E5: the first, a middle, the last) and beside an own OnDelete (EW); on DeleteAll an own OnDelete with three, five and six
+//   field-only extensions (T3, T5, T6), one that changes Rec's view before the Validate (TV, TV1: SetRange to 1, SetFilter 1..9, a
+//   Validate before and after SetRange) and XApp A's tables (D0 none, DX one of this app, DS one of XApp A, DR this app's extension
+//   validating in OnBeforeDelete); temporary records; LockTable on G/L Budget Entry's Rec
 //   in an OnInsert subscriber; the caller's filters: none, SetRange to a value and 1..2, SetFilter XOV5* and 1|2. A log line: the
 //   reader's tag, r= (Rec in the OnValidate), x= (xRec there or in the procedure; on this app's tables Note/Aux, on Microsoft tables
 //   the key, a field the caller set without Modify and whether the own trigger's field is still empty), xf= (xRec.GetFilters()).
@@ -32,12 +36,18 @@
 //     extension that declares OnBeforeInsert and OnBeforeDelete (its own xRec is the same); on Sales Header and Purchase Header with
 //     the extensions of corpus PR 1829; on G/L Budget Entry and Job with an extension whose OnBeforeInsert writes its own field in
 //     Rec (the write does not reach xRec).
-//   - xRec's filters in that OnValidate are the caller's as GetFilters shows them (empty without; here no trigger sets any).
+//   - xRec's filters in that OnValidate are the caller's as GetFilters shows them (empty without; on Insert and Delete no trigger here
+//     sets any).
 //   - On DeleteAll(true) each row's OnValidate, in the table's own trigger and its app's extensions' (any delete trigger or position,
 //     a procedure first or not, one to five extensions: ER, TP, EO, ES, EW, E3-E5), gets the row as read (ROW1/2, ROW2/4; Sales and
 //     Purchase Header: the stored Applies-to ID), with the caller's filters (extensions: 1..2, 1|2); temporary (T0, T1D): xf= empty.
-// Not measured: on this app's tables a DeleteAll row's Validate in a trigger of six or more extensions or of an extension of
-//   another app; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (their OnDelete runs
+//     The same in the own OnDelete with three, five and six field-only extensions (T3, T5, T6), and on XApp A's tables with none, one
+//     extension of this app or of XApp A, and in this app's extension's OnBeforeDelete (D0, DX, DS, DR).
+//   - xRec's filters there are Rec's at the Validate: after SetRange("Entry No.", 1) or SetFilter 1..9 in the own OnDelete xf= shows
+//     them (rf= too), while x= stays the row as read, also for a second Validate after the first changed Aux (TV, TV1). A SetRange in
+//     the own OnDelete narrows the rows DeleteAll(true) goes on to delete (row 2 stays), and the caller's record keeps its filters.
+// Not measured: on this app's tables a DeleteAll row's Validate in a trigger of seven or more extensions or of an extension of
+//   another app on a table of this app; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (their OnDelete runs
 //   no Validate, by Microsoft's source), DeleteAll on a temporary Sales Header; Sales Header and Purchase Header with field-only
 //   extensions alone (the corpus app already extends them, corpus PR 1829; al-runner issue 10402 has a standalone repro, and T1
 //   against T1D shows the one extension's triggers do not change the result); a Validate after other record methods on Rec than
@@ -1546,6 +1556,308 @@ codeunit 88802 "LT XOV Tests"
         Observer.Verify();
     end;
 
+    // TV (no table extension) under SetRange 1..2: the own OnDelete runs SetRange("Entry No.", 1) on Rec before its Validate.
+    [Test]
+    procedure TV_DeleteAll_SetRangeInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TVDeleteAllRange('RANGE', Observer);
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1 rf=Entry No.: 1');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('left', '1');
+        Observer.Verify();
+    end;
+
+    // The same with SetFilter("Entry No.", '1..9') on Rec before the Validate (every row stays in the view).
+    [Test]
+    procedure TV_DeleteAll_SetFilterInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TVDeleteAllRange('FILTER', Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..9 rf=Entry No.: 1..9');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..9 rf=Entry No.: 1..9');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    // The same with a Validate before that SetRange and one after it.
+    [Test]
+    procedure TV_DeleteAll_ValidateSetRangeValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TVDeleteAllRange('TWICE', Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/8 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1 rf=Entry No.: 1');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('left', '1');
+        Observer.Verify();
+    end;
+
+    // TV1 (one table extension that adds a field only) under SetRange 1..2: the own OnDelete runs SetRange("Entry No.", 1) on Rec before its Validate.
+    [Test]
+    procedure TV1_DeleteAll_SetRangeInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TV1DeleteAllRange('RANGE', Observer);
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1 rf=Entry No.: 1');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('left', '1');
+        Observer.Verify();
+    end;
+
+    // The same with SetFilter("Entry No.", '1..9') on Rec before the Validate (every row stays in the view).
+    [Test]
+    procedure TV1_DeleteAll_SetFilterInTrigger()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TV1DeleteAllRange('FILTER', Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..9 rf=Entry No.: 1..9');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..9 rf=Entry No.: 1..9');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('left', '0');
+        Observer.Verify();
+    end;
+
+    // The same with a Validate before that SetRange and one after it.
+    [Test]
+    procedure TV1_DeleteAll_ValidateSetRangeValidate()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        TV1DeleteAllRange('TWICE', Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'V r=TRIG/8 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1 rf=Entry No.: 1');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('left', '1');
+        Observer.Verify();
+    end;
+
+    // T0's code with three table extensions that add a field only, under SetRange 1..2.
+    [Test]
+    procedure T3_DeleteAll_Range()
+    var
+        R: Record "LT XOV T3";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    // The same with five.
+    [Test]
+    procedure T5_DeleteAll_Range()
+    var
+        R: Record "LT XOV T5";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    // The same with six.
+    [Test]
+    procedure T6_DeleteAll_Range()
+    var
+        R: Record "LT XOV T6";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    // T0's code on a table of XApp A without table extension, under SetRange 1..2.
+    [Test]
+    procedure D0_DeleteAll_Range()
+    var
+        R: Record "XA XOV D0";
+        XaLog: Codeunit "XA XOV Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        XaLog.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveXaLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    // The same with one table extension of this app that adds a field only.
+    [Test]
+    procedure DX_DeleteAll_Range()
+    var
+        R: Record "XA XOV DX";
+        XaLog: Codeunit "XA XOV Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        XaLog.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveXaLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    // The same with one table extension of XApp A that adds a field only.
+    [Test]
+    procedure DS_DeleteAll_Range()
+    var
+        R: Record "XA XOV DS";
+        XaLog: Codeunit "XA XOV Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        XaLog.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveXaLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    // ER's code on a table of XApp A: this app's table extension validates in its OnBeforeDelete.
+    [Test]
+    procedure DR_DeleteAll_Range()
+    var
+        R: Record "XA XOV DR";
+        XaLog: Codeunit "XA XOV Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        XaLog.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveXaLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
     // Rows 1 (ROW1, Aux 2) and 2 (ROW2, Aux 4) of "LT XOV TP" with Mode, deleted by DeleteAll(true) under SetRange 1..2.
     local procedure TPDeleteAllRange(Mode: Code[10])
     var
@@ -1698,5 +2010,68 @@ codeunit 88802 "LT XOV Tests"
         R.SetRange("Entry No.", 1, 2);
         R.Note := 'CALL';
         R.DeleteAll(true);
+    end;
+
+    local procedure ObserveXaLog(var Observer: Codeunit "Probe Observer")
+    var
+        XaLog: Codeunit "XA XOV Log";
+        i: Integer;
+    begin
+        Observer.Observe('lines', Format(XaLog.Count()));
+        for i := 1 to XaLog.Count() do
+            Observer.Observe('l' + Format(i), XaLog.Line(i));
+    end;
+
+    // Rows 1 (ROW1, Aux 2) and 2 (ROW2, Aux 4) of "LT XOV TV" with Mode, deleted by DeleteAll(true) under SetRange 1..2; then
+    // the log, the caller's filters after the DeleteAll (cf) and the rows left in the table (left).
+    local procedure TVDeleteAllRange(Mode: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV TV";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Mode := Mode;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Observe('cf', R.GetFilters());
+        R.Reset();
+        Observer.Observe('left', Format(R.Count()));
+    end;
+
+    // The same rows of "LT XOV TV1".
+    local procedure TV1DeleteAllRange(Mode: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV TV1";
+    begin
+        Initialize();
+        R.DeleteAll(false);
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Mode := Mode;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Observe('cf', R.GetFilters());
+        R.Reset();
+        Observer.Observe('left', Format(R.Count()));
     end;
 }

@@ -8,7 +8,10 @@
 // validate, the probe's rows only); "LT XOV ER", without own triggers, whose extension runs that code in OnBeforeInsert and
 // OnBeforeDelete; "LT XOV Lock Subs" (LockTable on Rec in G/L Budget Entry's OnInsert); "LT XOV TP", whose OnDelete validates with
 // and without a procedure first; "LT XOV EO", "ES", "E3"-"E5", without own triggers, whose one to five extensions validate in delete
-// triggers (E3-E5: in any place); "LT XOV EW", whose OnDelete validates nothing and its extension in OnBeforeDelete or OnDelete.
+// triggers (E3-E5: in any place); "LT XOV EW", whose OnDelete validates nothing and its extension in OnBeforeDelete or OnDelete;
+// "LT XOV T3" and "LT XOV T6" (T0's code, three and six field-only extensions); "LT XOV TV" and "LT XOV TV1" (no extension, one
+// field-only), whose OnDelete changes Rec's view by Mode before the Validate; extensions of XApp A's "XA XOV DX" (a field only) and
+// "XA XOV DR" (OnBeforeDelete runs ER's code).
 // local object: the tables' own OnInsert and OnDelete, the number of their extensions and the OnValidate that reads xRec are the
 // thing under test, so the tables and extensions are own objects; the log and the subscribers record xRec inside those triggers.
 
@@ -1189,5 +1192,297 @@ tableextension 88844 "LT XOV E5 E5" extends "LT XOV E5"
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
+    end;
+}
+
+// No own OnInsert, no table extension: its own OnDelete changes Rec's filters before it validates Aux, by the row's Mode:
+// SetRange("Entry No.", 1) (RANGE), SetFilter("Entry No.", '1..9') (FILTER), or a Validate first and then that SetRange
+// (TWICE). The OnValidate also logs Rec's filters (rf=).
+table 88853 "LT XOV TV"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters() +
+                  ' rf=' + GetFilters());
+            end;
+        }
+        field(4; Mode; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    begin
+        Note := 'TRIG';
+        case Mode of
+            'RANGE':
+                SetRange("Entry No.", 1);
+            'FILTER':
+                SetFilter("Entry No.", '1..9');
+            'TWICE':
+                begin
+                    Validate(Aux, 8);
+                    SetRange("Entry No.", 1);
+                end;
+        end;
+        Validate(Aux, 9);
+    end;
+}
+
+// "LT XOV TV" with one table extension that adds a field only.
+table 88854 "LT XOV TV1"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters() +
+                  ' rf=' + GetFilters());
+            end;
+        }
+        field(4; Mode; Code[10]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    begin
+        Note := 'TRIG';
+        case Mode of
+            'RANGE':
+                SetRange("Entry No.", 1);
+            'FILTER':
+                SetFilter("Entry No.", '1..9');
+            'TWICE':
+                begin
+                    Validate(Aux, 8);
+                    SetRange("Entry No.", 1);
+                end;
+        end;
+        Validate(Aux, 9);
+    end;
+}
+
+tableextension 88855 "LT XOV TV1 E1" extends "LT XOV TV1"
+{
+    fields
+    {
+        field(88855; "LT XOV E1"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+// "LT XOV T0" with three table extensions that add a field only.
+table 88856 "LT XOV T3"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters());
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    begin
+        Note := 'TRIG';
+        ReadX('I');
+        Validate(Aux, 7);
+    end;
+
+    trigger OnDelete()
+    begin
+        Note := 'TRIG';
+        ReadX('D');
+        Validate(Aux, 9);
+    end;
+
+    procedure ReadX(Tag: Text)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        Log.Add('P.' + Tag + ' x=' + xRec.Note + '/' + Format(xRec.Aux));
+    end;
+}
+
+tableextension 88857 "LT XOV T3 E1" extends "LT XOV T3"
+{
+    fields
+    {
+        field(88857; "LT XOV E1"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+tableextension 88858 "LT XOV T3 E2" extends "LT XOV T3"
+{
+    fields
+    {
+        field(88858; "LT XOV E2"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+tableextension 88859 "LT XOV T3 E3" extends "LT XOV T3"
+{
+    fields
+    {
+        field(88859; "LT XOV E3"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+// "LT XOV T0" with six table extensions that add a field only.
+table 88860 "LT XOV T6"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + ' xf=' + xRec.GetFilters());
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    begin
+        Note := 'TRIG';
+        ReadX('I');
+        Validate(Aux, 7);
+    end;
+
+    trigger OnDelete()
+    begin
+        Note := 'TRIG';
+        ReadX('D');
+        Validate(Aux, 9);
+    end;
+
+    procedure ReadX(Tag: Text)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        Log.Add('P.' + Tag + ' x=' + xRec.Note + '/' + Format(xRec.Aux));
+    end;
+}
+
+tableextension 88861 "LT XOV T6 E1" extends "LT XOV T6"
+{
+    fields
+    {
+        field(88861; "LT XOV E1"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+tableextension 88862 "LT XOV T6 E2" extends "LT XOV T6"
+{
+    fields
+    {
+        field(88862; "LT XOV E2"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+tableextension 88863 "LT XOV T6 E3" extends "LT XOV T6"
+{
+    fields
+    {
+        field(88863; "LT XOV E3"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+tableextension 88864 "LT XOV T6 E4" extends "LT XOV T6"
+{
+    fields
+    {
+        field(88864; "LT XOV E4"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+tableextension 88865 "LT XOV T6 E5" extends "LT XOV T6"
+{
+    fields
+    {
+        field(88865; "LT XOV E5"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+tableextension 88866 "LT XOV T6 E6" extends "LT XOV T6"
+{
+    fields
+    {
+        field(88866; "LT XOV E6"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+// This app's extension of XApp A's "XA XOV DX" (XovXaObjects.al): a field only.
+tableextension 88851 "LT XOV DX E1" extends "XA XOV DX"
+{
+    fields
+    {
+        field(88851; "LT XOV DX E1"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+// This app's extension of XApp A's "XA XOV DR", which has no own OnInsert or OnDelete: its OnBeforeDelete sets Note, calls
+// the table procedure and validates Aux (as "LT XOV ER E1").
+tableextension 88852 "LT XOV DR E1" extends "XA XOV DR"
+{
+    fields
+    {
+        field(88852; "LT XOV DR E1"; Text[30]) { DataClassification = CustomerContent; }
+    }
+
+    trigger OnBeforeDelete()
+    begin
+        Note := 'TRIG';
+        ReadX('D');
+        Validate(Aux, 9);
     end;
 }
