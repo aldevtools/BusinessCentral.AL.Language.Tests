@@ -66,7 +66,7 @@ table 76519 "REC TFR3 TT_Bool Src"
     }
 }
 
-table 76524 "REC TFR3 TT_Int Src"
+table 76524 "REC TFR3 TB_Bool Src"
 {
     DataClassification = SystemMetadata;
 
@@ -82,7 +82,7 @@ table 76524 "REC TFR3 TT_Int Src"
     }
 }
 
-table 76528 "REC TFR3 TM_Int Src"
+table 76527 "REC TFR3 TT_Int Src"
 {
     DataClassification = SystemMetadata;
 
@@ -98,7 +98,7 @@ table 76528 "REC TFR3 TM_Int Src"
     }
 }
 
-table 76562 "REC TFR3 TT_Code Src"
+table 76562 "REC TFR3 TM_Int Src"
 {
     DataClassification = SystemMetadata;
 
@@ -114,7 +114,7 @@ table 76562 "REC TFR3 TT_Code Src"
     }
 }
 
-table 76566 "REC TFR3 TM_Code Src"
+table 76565 "REC TFR3 TB_Int Src"
 {
     DataClassification = SystemMetadata;
 
@@ -130,7 +130,7 @@ table 76566 "REC TFR3 TM_Code Src"
     }
 }
 
-table 76569 "REC TFR3 TT_Text Src"
+table 76568 "REC TFR3 TT_Code Src"
 {
     DataClassification = SystemMetadata;
 
@@ -146,7 +146,7 @@ table 76569 "REC TFR3 TT_Text Src"
     }
 }
 
-table 76573 "REC TFR3 TM_Text Src"
+table 76572 "REC TFR3 TM_Code Src"
 {
     DataClassification = SystemMetadata;
 
@@ -162,7 +162,7 @@ table 76573 "REC TFR3 TM_Text Src"
     }
 }
 
-table 76576 "REC TFR3 TT_Dec Src"
+table 76575 "REC TFR3 TB_Code Src"
 {
     DataClassification = SystemMetadata;
 
@@ -178,7 +178,7 @@ table 76576 "REC TFR3 TT_Dec Src"
     }
 }
 
-table 76588 "REC TFR3 TM_Dec Src"
+table 76578 "REC TFR3 TT_Text Src"
 {
     DataClassification = SystemMetadata;
 
@@ -194,7 +194,7 @@ table 76588 "REC TFR3 TM_Dec Src"
     }
 }
 
-table 76611 "REC TFR3 TT_Opt Src"
+table 76610 "REC TFR3 TM_Text Src"
 {
     DataClassification = SystemMetadata;
 
@@ -210,7 +210,7 @@ table 76611 "REC TFR3 TT_Opt Src"
     }
 }
 
-table 76615 "REC TFR3 TM_Opt Src"
+table 76613 "REC TFR3 TB_Text Src"
 {
     DataClassification = SystemMetadata;
 
@@ -226,7 +226,7 @@ table 76615 "REC TFR3 TM_Opt Src"
     }
 }
 
-table 76628 "REC TFR3 TT_Enum Src"
+table 76616 "REC TFR3 TT_Dec Src"
 {
     DataClassification = SystemMetadata;
 
@@ -242,7 +242,7 @@ table 76628 "REC TFR3 TT_Enum Src"
     }
 }
 
-table 76638 "REC TFR3 TM_Enum Src"
+table 76636 "REC TFR3 TM_Dec Src"
 {
     DataClassification = SystemMetadata;
 
@@ -258,7 +258,7 @@ table 76638 "REC TFR3 TM_Enum Src"
     }
 }
 
-table 76653 "REC TFR3 TT_Date Src"
+table 76639 "REC TFR3 TB_Dec Src"
 {
     DataClassification = SystemMetadata;
 
@@ -274,7 +274,7 @@ table 76653 "REC TFR3 TT_Date Src"
     }
 }
 
-table 76657 "REC TFR3 TM_Date Src"
+table 76654 "REC TFR3 TT_Opt Src"
 {
     DataClassification = SystemMetadata;
 
@@ -290,7 +290,7 @@ table 76657 "REC TFR3 TM_Date Src"
     }
 }
 
-table 76691 "REC TFR3 TT_DateTime Src"
+table 76658 "REC TFR3 TM_Opt Src"
 {
     DataClassification = SystemMetadata;
 
@@ -306,7 +306,151 @@ table 76691 "REC TFR3 TT_DateTime Src"
     }
 }
 
-table 76695 "REC TFR3 TM_DateTime Src"
+table 76692 "REC TFR3 TB_Opt Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76695 "REC TFR3 TT_Enum Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76699 "REC TFR3 TM_Enum Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76709 "REC TFR3 TB_Enum Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76726 "REC TFR3 TT_Date Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76738 "REC TFR3 TM_Date Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76743 "REC TFR3 TB_Date Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76746 "REC TFR3 TT_DateTime Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76750 "REC TFR3 TM_DateTime Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) {  }
+        field(9; Keep; Integer) {  }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 76753 "REC TFR3 TB_DateTime Src"
 {
     DataClassification = SystemMetadata;
 

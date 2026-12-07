@@ -82,7 +82,15 @@ table 76521 "REC TFR3 TT_Bool Tgt"
     }
 }
 
-table 76525 "REC TFR3 TT_Int Tgt"
+tableextension 76526 "REC TFR3 TB_Bool Src Ext" extends "REC TFR3 TB_Bool Src"
+{
+    fields
+    {
+        field(76526; X76526; Boolean) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+table 76528 "REC TFR3 TT_Int Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -98,7 +106,15 @@ table 76525 "REC TFR3 TT_Int Tgt"
     }
 }
 
-table 76563 "REC TFR3 TT_Code Tgt"
+tableextension 76567 "REC TFR3 TB_Int Src Ext" extends "REC TFR3 TB_Int Src"
+{
+    fields
+    {
+        field(76567; X76567; Integer) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+table 76569 "REC TFR3 TT_Code Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -114,7 +130,15 @@ table 76563 "REC TFR3 TT_Code Tgt"
     }
 }
 
-table 76570 "REC TFR3 TT_Text Tgt"
+tableextension 76577 "REC TFR3 TB_Code Src Ext" extends "REC TFR3 TB_Code Src"
+{
+    fields
+    {
+        field(76577; X76577; Code[10]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+table 76579 "REC TFR3 TT_Text Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -130,7 +154,15 @@ table 76570 "REC TFR3 TT_Text Tgt"
     }
 }
 
-table 76577 "REC TFR3 TT_Dec Tgt"
+tableextension 76615 "REC TFR3 TB_Text Src Ext" extends "REC TFR3 TB_Text Src"
+{
+    fields
+    {
+        field(76615; X76615; Text[30]) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+table 76627 "REC TFR3 TT_Dec Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -146,7 +178,15 @@ table 76577 "REC TFR3 TT_Dec Tgt"
     }
 }
 
-table 76612 "REC TFR3 TT_Opt Tgt"
+tableextension 76653 "REC TFR3 TB_Dec Src Ext" extends "REC TFR3 TB_Dec Src"
+{
+    fields
+    {
+        field(76653; X76653; Decimal) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+table 76655 "REC TFR3 TT_Opt Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -162,7 +202,15 @@ table 76612 "REC TFR3 TT_Opt Tgt"
     }
 }
 
-table 76629 "REC TFR3 TT_Enum Tgt"
+tableextension 76694 "REC TFR3 TB_Opt Src Ext" extends "REC TFR3 TB_Opt Src"
+{
+    fields
+    {
+        field(76694; X76694; Option) { OptionMembers = None,Alpha,Beta; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+table 76696 "REC TFR3 TT_Enum Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -178,7 +226,15 @@ table 76629 "REC TFR3 TT_Enum Tgt"
     }
 }
 
-table 76654 "REC TFR3 TT_Date Tgt"
+tableextension 76725 "REC TFR3 TB_Enum Src Ext" extends "REC TFR3 TB_Enum Src"
+{
+    fields
+    {
+        field(76725; X76725; Enum "REC TFR2 XA Kind") { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+table 76727 "REC TFR3 TT_Date Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -194,7 +250,15 @@ table 76654 "REC TFR3 TT_Date Tgt"
     }
 }
 
-table 76692 "REC TFR3 TT_DateTime Tgt"
+tableextension 76745 "REC TFR3 TB_Date Src Ext" extends "REC TFR3 TB_Date Src"
+{
+    fields
+    {
+        field(76745; X76745; Date) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+table 76747 "REC TFR3 TT_DateTime Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -207,5 +271,13 @@ table 76692 "REC TFR3 TT_DateTime Tgt"
     keys
     {
         key(PK; "No.") { Clustered = true; }
+    }
+}
+
+tableextension 76755 "REC TFR3 TB_DateTime Src Ext" extends "REC TFR3 TB_DateTime Src"
+{
+    fields
+    {
+        field(76755; X76755; DateTime) { ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
     }
 }

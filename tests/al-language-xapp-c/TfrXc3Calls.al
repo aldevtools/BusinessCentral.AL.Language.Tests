@@ -1,7 +1,7 @@
 // Call sites in cross-app fixture C for the third TransferFields probe (al-runner issue 6924): C depends on A, B and D, so it can name the tables of B and D, which the main test app cannot (it depends on A, B and C only).
 // local object: the call site and the owner apps are under test.
 
-codeunit 76751 "REC TFR3 XC Calls"
+codeunit 76941 "REC TFR3 XC Calls"
 {
     local procedure Dump(RecVariant: Variant; Nos: Text): Text
     var
