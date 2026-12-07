@@ -3849,6 +3849,626 @@ codeunit 97136 "GTF Text Field Tests"
         Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
     end;
 
+    [TryFunction]
+    local procedure T_gb_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.T);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.T);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
     [Test]
     procedure gb()
     var
@@ -3880,6 +4500,38 @@ codeunit 97136 "GTF Text Field Tests"
         Obs.Expect('range', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Obs.Expect('frne', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
         Obs.Expect('frgt', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_gb()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        if T_gb_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
         Obs.Verify();
     end;
 
@@ -3918,6 +4570,38 @@ codeunit 97136 "GTF Text Field Tests"
     end;
 
     [Test]
+    procedure Temp_hex32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        if T_hex32_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
     procedure low32()
     var
         Obs: Codeunit "Probe Observer";
@@ -3948,6 +4632,38 @@ codeunit 97136 "GTF Text Field Tests"
         Obs.Expect('range', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Obs.Expect('frne', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
         Obs.Expect('frgt', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_low32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        if T_low32_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
         Obs.Verify();
     end;
 
@@ -3986,6 +4702,38 @@ codeunit 97136 "GTF Text Field Tests"
     end;
 
     [Test]
+    procedure Temp_empty()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.T := '';
+        if T_empty_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [Test]
     procedure xy()
     var
         Obs: Codeunit "Probe Observer";
@@ -4016,6 +4764,38 @@ codeunit 97136 "GTF Text Field Tests"
         Obs.Expect('range', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('frne', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('frgt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_xy()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.T := 'XY';
+        if T_xy_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Verify();
     end;
 }
@@ -4289,6 +5069,626 @@ codeunit 97137 "GTF Code Field Tests"
         Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
     end;
 
+    [TryFunction]
+    local procedure T_gb_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_eq_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_gt_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_range_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, S.C);
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frne_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frgt_get_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frne_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frgt_open_temp(var R: Record "GTF Row"; var S: Record "GTF Src")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', S.C);
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
     [Test]
     procedure gb()
     var
@@ -4320,6 +5720,38 @@ codeunit 97137 "GTF Code Field Tests"
         Obs.Expect('range', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Obs.Expect('frne', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
         Obs.Expect('frgt', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_gb()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        if T_gb_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
         Obs.Verify();
     end;
 
@@ -4358,6 +5790,38 @@ codeunit 97137 "GTF Code Field Tests"
     end;
 
     [Test]
+    procedure Temp_hex32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        if T_hex32_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
     procedure low32()
     var
         Obs: Codeunit "Probe Observer";
@@ -4388,6 +5852,38 @@ codeunit 97137 "GTF Code Field Tests"
         Obs.Expect('range', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Obs.Expect('frne', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
         Obs.Expect('frgt', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_low32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        if T_low32_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
         Obs.Verify();
     end;
 
@@ -4426,6 +5922,38 @@ codeunit 97137 "GTF Code Field Tests"
     end;
 
     [Test]
+    procedure Temp_empty()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.C := '';
+        if T_empty_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [Test]
     procedure xy()
     var
         Obs: Codeunit "Probe Observer";
@@ -4456,6 +5984,38 @@ codeunit 97137 "GTF Code Field Tests"
         Obs.Expect('range', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('frne', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('frgt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_xy()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+        S: Record "GTF Src";
+    begin
+        S.C := 'XY';
+        if T_xy_eq_temp(R, S) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_gt_temp(R, S) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_range_temp(R, S) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frne_get_temp(R, S) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frgt_get_temp(R, S) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frne_open_temp(R, S) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frgt_open_temp(R, S) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Verify();
     end;
 }
@@ -4737,6 +6297,626 @@ codeunit 97138 "GTF Function Tests"
         Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
     end;
 
+    [TryFunction]
+    local procedure T_gb_eq_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_gt_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_range_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frne_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frgt_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frne_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frgt_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_eq_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_gt_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_range_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frne_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frgt_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frne_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frgt_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_eq_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_gt_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_range_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frne_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frgt_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frne_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frgt_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_eq_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_gt_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_range_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frne_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frgt_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frne_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frgt_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_eq_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_gt_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_range_temp(var R: Record "GTF Row")
+    var
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, Cur());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frne_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frgt_get_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frne_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('<>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frgt_open_temp(var R: Record "GTF Row")
+    var
+        RR: RecordRef;
+        F1: FieldRef;
+        F8: FieldRef;
+        Gd: Guid;
+    begin
+        RR.Open(97970, true);
+        F1 := RR.Field(1);
+        F8 := RR.Field(8);
+        RR.Init();
+        F1.Value := 1;
+        RR.Insert();
+        RR.Init();
+        F1.Value := 2;
+        Evaluate(Gd, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        F8.Value := Gd;
+        RR.Insert();
+        F8.SetFilter('>%1', Cur());
+        Error('FR:%1 n=%2', F8.GetFilter(), RR.Count());
+    end;
+
     [Test]
     procedure gb()
     var
@@ -4767,6 +6947,37 @@ codeunit 97138 "GTF Function Tests"
         Obs.Expect('range', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Obs.Expect('frne', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
         Obs.Expect('frgt', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_gb()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        CurValue := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        if T_gb_eq_temp(R) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_gt_temp(R) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_range_temp(R) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frne_get_temp(R) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frgt_get_temp(R) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frne_open_temp(R) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frgt_open_temp(R) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
         Obs.Verify();
     end;
 
@@ -4804,6 +7015,37 @@ codeunit 97138 "GTF Function Tests"
     end;
 
     [Test]
+    procedure Temp_hex32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        CurValue := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        if T_hex32_eq_temp(R) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_gt_temp(R) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_range_temp(R) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frne_get_temp(R) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frgt_get_temp(R) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frne_open_temp(R) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frgt_open_temp(R) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
     procedure low32()
     var
         Obs: Codeunit "Probe Observer";
@@ -4833,6 +7075,37 @@ codeunit 97138 "GTF Function Tests"
         Obs.Expect('range', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Obs.Expect('frne', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
         Obs.Expect('frgt', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_low32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        CurValue := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        if T_low32_eq_temp(R) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_gt_temp(R) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_range_temp(R) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frne_get_temp(R) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frgt_get_temp(R) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frne_open_temp(R) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frgt_open_temp(R) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_get', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_get', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('frne_open', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_open', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
         Obs.Verify();
     end;
 
@@ -4870,6 +7143,37 @@ codeunit 97138 "GTF Function Tests"
     end;
 
     [Test]
+    procedure Temp_empty()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        CurValue := '';
+        if T_empty_eq_temp(R) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_gt_temp(R) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_range_temp(R) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frne_get_temp(R) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frgt_get_temp(R) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frne_open_temp(R) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frgt_open_temp(R) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [Test]
     procedure xy()
     var
         Obs: Codeunit "Probe Observer";
@@ -4899,6 +7203,37 @@ codeunit 97138 "GTF Function Tests"
         Obs.Expect('range', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('frne', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('frgt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure Temp_xy()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        CurValue := 'XY';
+        if T_xy_eq_temp(R) then Obs.Observe('eq', 'noerr') else Obs.Observe('eq', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_gt_temp(R) then Obs.Observe('gt', 'noerr') else Obs.Observe('gt', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_range_temp(R) then Obs.Observe('range', 'noerr') else Obs.Observe('range', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frne_get_temp(R) then Obs.Observe('frne_get', 'noerr') else Obs.Observe('frne_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frgt_get_temp(R) then Obs.Observe('frgt_get', 'noerr') else Obs.Observe('frgt_get', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frne_open_temp(R) then Obs.Observe('frne_open', 'noerr') else Obs.Observe('frne_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frgt_open_temp(R) then Obs.Observe('frgt_open', 'noerr') else Obs.Observe('frgt_open', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_get', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_open', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Verify();
     end;
 }
@@ -5197,6 +7532,340 @@ codeunit 97139 "GTF FieldRef Value Tests"
     end;
 
     [TryFunction]
+    local procedure T_gb_eq_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_ne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_gt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_range_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_eq_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_ne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_gt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_range_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frgt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_gb_frgt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        S.C := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [Test]
+    procedure TempText_gb()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_gb_eq_t_temp(R) then Obs.Observe('eq_t', 'noerr') else Obs.Observe('eq_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_ne_t_temp(R) then Obs.Observe('ne_t', 'noerr') else Obs.Observe('ne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_gt_t_temp(R) then Obs.Observe('gt_t', 'noerr') else Obs.Observe('gt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_range_t_temp(R) then Obs.Observe('range_t', 'noerr') else Obs.Observe('range_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frne_t_temp(R) then Obs.Observe('frne_t', 'noerr') else Obs.Observe('frne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frgt_t_temp(R) then Obs.Observe('frgt_t', 'noerr') else Obs.Observe('frgt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_t', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('ne_t', 'TMP:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt_t', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range_t', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_t', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_t', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure TempCode_gb()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_gb_eq_c_temp(R) then Obs.Observe('eq_c', 'noerr') else Obs.Observe('eq_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_ne_c_temp(R) then Obs.Observe('ne_c', 'noerr') else Obs.Observe('ne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_gt_c_temp(R) then Obs.Observe('gt_c', 'noerr') else Obs.Observe('gt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_range_c_temp(R) then Obs.Observe('range_c', 'noerr') else Obs.Observe('range_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frne_c_temp(R) then Obs.Observe('frne_c', 'noerr') else Obs.Observe('frne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_gb_frgt_c_temp(R) then Obs.Observe('frgt_c', 'noerr') else Obs.Observe('frgt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_c', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('ne_c', 'TMP:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt_c', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range_c', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_c', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_c', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [TryFunction]
     local procedure T_hex32_eq_t(var R: Record "GTF Row")
     var
         S: Record "GTF Src";
@@ -5455,6 +8124,340 @@ codeunit 97139 "GTF FieldRef Value Tests"
         Obs.Expect('ne_c', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Obs.Expect('gt_c', 'ok: >{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0');
         Obs.Expect('range_c', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
+        Obs.Expect('frne_c', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_c', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_eq_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_ne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_gt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_range_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_eq_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_ne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_gt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_range_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frgt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_hex32_frgt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        S.C := '1F2E3D4C5B6A49788695A4B3C2D1E0F9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [Test]
+    procedure TempText_hex32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_hex32_eq_t_temp(R) then Obs.Observe('eq_t', 'noerr') else Obs.Observe('eq_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_ne_t_temp(R) then Obs.Observe('ne_t', 'noerr') else Obs.Observe('ne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_gt_t_temp(R) then Obs.Observe('gt_t', 'noerr') else Obs.Observe('gt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_range_t_temp(R) then Obs.Observe('range_t', 'noerr') else Obs.Observe('range_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frne_t_temp(R) then Obs.Observe('frne_t', 'noerr') else Obs.Observe('frne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frgt_t_temp(R) then Obs.Observe('frgt_t', 'noerr') else Obs.Observe('frgt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_t', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('ne_t', 'TMP:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt_t', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range_t', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_t', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_t', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure TempCode_hex32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_hex32_eq_c_temp(R) then Obs.Observe('eq_c', 'noerr') else Obs.Observe('eq_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_ne_c_temp(R) then Obs.Observe('ne_c', 'noerr') else Obs.Observe('ne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_gt_c_temp(R) then Obs.Observe('gt_c', 'noerr') else Obs.Observe('gt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_range_c_temp(R) then Obs.Observe('range_c', 'noerr') else Obs.Observe('range_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frne_c_temp(R) then Obs.Observe('frne_c', 'noerr') else Obs.Observe('frne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_hex32_frgt_c_temp(R) then Obs.Observe('frgt_c', 'noerr') else Obs.Observe('frgt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_c', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('ne_c', 'TMP:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt_c', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range_c', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
         Obs.Expect('frne_c', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
         Obs.Expect('frgt_c', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
         Obs.Verify();
@@ -5725,6 +8728,340 @@ codeunit 97139 "GTF FieldRef Value Tests"
     end;
 
     [TryFunction]
+    local procedure T_low32_eq_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_ne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_gt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_range_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_eq_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_ne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_gt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_range_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frgt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_low32_frgt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        S.C := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [Test]
+    procedure TempText_low32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_low32_eq_t_temp(R) then Obs.Observe('eq_t', 'noerr') else Obs.Observe('eq_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_ne_t_temp(R) then Obs.Observe('ne_t', 'noerr') else Obs.Observe('ne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_gt_t_temp(R) then Obs.Observe('gt_t', 'noerr') else Obs.Observe('gt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_range_t_temp(R) then Obs.Observe('range_t', 'noerr') else Obs.Observe('range_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frne_t_temp(R) then Obs.Observe('frne_t', 'noerr') else Obs.Observe('frne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frgt_t_temp(R) then Obs.Observe('frgt_t', 'noerr') else Obs.Observe('frgt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_t', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('ne_t', 'TMP:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt_t', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range_t', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_t', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_t', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure TempCode_low32()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_low32_eq_c_temp(R) then Obs.Observe('eq_c', 'noerr') else Obs.Observe('eq_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_ne_c_temp(R) then Obs.Observe('ne_c', 'noerr') else Obs.Observe('ne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_gt_c_temp(R) then Obs.Observe('gt_c', 'noerr') else Obs.Observe('gt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_range_c_temp(R) then Obs.Observe('range_c', 'noerr') else Obs.Observe('range_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frne_c_temp(R) then Obs.Observe('frne_c', 'noerr') else Obs.Observe('frne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_low32_frgt_c_temp(R) then Obs.Observe('frgt_c', 'noerr') else Obs.Observe('frgt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_c', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('ne_c', 'TMP:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('gt_c', 'TMP:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Expect('range_c', 'TMP:{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frne_c', 'FR:<>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1|Dialog');
+        Obs.Expect('frgt_c', 'FR:>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=0|Dialog');
+        Obs.Verify();
+    end;
+
+    [TryFunction]
     local procedure T_empty_eq_t(var R: Record "GTF Row")
     var
         S: Record "GTF Src";
@@ -5989,6 +9326,340 @@ codeunit 97139 "GTF FieldRef Value Tests"
     end;
 
     [TryFunction]
+    local procedure T_empty_eq_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_ne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_gt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_range_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_eq_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_ne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_gt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_range_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frgt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_empty_frgt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := '';
+        S.C := '';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [Test]
+    procedure TempText_empty()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_empty_eq_t_temp(R) then Obs.Observe('eq_t', 'noerr') else Obs.Observe('eq_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_ne_t_temp(R) then Obs.Observe('ne_t', 'noerr') else Obs.Observe('ne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_gt_t_temp(R) then Obs.Observe('gt_t', 'noerr') else Obs.Observe('gt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_range_t_temp(R) then Obs.Observe('range_t', 'noerr') else Obs.Observe('range_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frne_t_temp(R) then Obs.Observe('frne_t', 'noerr') else Obs.Observe('frne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frgt_t_temp(R) then Obs.Observe('frgt_t', 'noerr') else Obs.Observe('frgt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('ne_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure TempCode_empty()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_empty_eq_c_temp(R) then Obs.Observe('eq_c', 'noerr') else Obs.Observe('eq_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_ne_c_temp(R) then Obs.Observe('ne_c', 'noerr') else Obs.Observe('ne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_gt_c_temp(R) then Obs.Observe('gt_c', 'noerr') else Obs.Observe('gt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_range_c_temp(R) then Obs.Observe('range_c', 'noerr') else Obs.Observe('range_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frne_c_temp(R) then Obs.Observe('frne_c', 'noerr') else Obs.Observe('frne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_empty_frgt_c_temp(R) then Obs.Observe('frgt_c', 'noerr') else Obs.Observe('frgt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('ne_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [TryFunction]
     local procedure T_xy_eq_t(var R: Record "GTF Row")
     var
         S: Record "GTF Src";
@@ -6247,6 +9918,340 @@ codeunit 97139 "GTF FieldRef Value Tests"
         Obs.Expect('ne_c', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('gt_c', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('range_c', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [TryFunction]
+    local procedure T_xy_eq_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_ne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_gt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_range_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_eq_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_ne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '<>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_gt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetFilter(G, '>%1', FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_range_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        Tmp.SetRange(G, FR.Value());
+        Error('TMP:%1 n=%2', Tmp.GetFilter(G), Tmp.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frne_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frgt_t_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(2);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frne_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('<>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [TryFunction]
+    local procedure T_xy_frgt_c_temp(var R: Record "GTF Row")
+    var
+        S: Record "GTF Src";
+        SR: RecordRef;
+        FR: FieldRef;
+        Tmp: Record "GTF Row" temporary;
+        RR: RecordRef;
+        F: FieldRef;
+    begin
+        S.Id := 1;
+        S.T := 'XY';
+        S.C := 'XY';
+        SR.GetTable(S);
+        FR := SR.Field(3);
+        Tmp.Id := 1;
+        Tmp.Insert();
+        Tmp.Id := 2;
+        Evaluate(Tmp.G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Tmp.Insert();
+        RR.GetTable(Tmp);
+        F := RR.Field(8);
+        F.SetFilter('>%1', FR.Value());
+        Error('FR:%1 n=%2', F.GetFilter(), RR.Count());
+    end;
+
+    [Test]
+    procedure TempText_xy()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_xy_eq_t_temp(R) then Obs.Observe('eq_t', 'noerr') else Obs.Observe('eq_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_ne_t_temp(R) then Obs.Observe('ne_t', 'noerr') else Obs.Observe('ne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_gt_t_temp(R) then Obs.Observe('gt_t', 'noerr') else Obs.Observe('gt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_range_t_temp(R) then Obs.Observe('range_t', 'noerr') else Obs.Observe('range_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frne_t_temp(R) then Obs.Observe('frne_t', 'noerr') else Obs.Observe('frne_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frgt_t_temp(R) then Obs.Observe('frgt_t', 'noerr') else Obs.Observe('frgt_t', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('ne_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frne_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('frgt_t', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Verify();
+    end;
+
+    [Test]
+    procedure TempCode_xy()
+    var
+        Obs: Codeunit "Probe Observer";
+        R: Record "GTF Row";
+    begin
+        if T_xy_eq_c_temp(R) then Obs.Observe('eq_c', 'noerr') else Obs.Observe('eq_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_ne_c_temp(R) then Obs.Observe('ne_c', 'noerr') else Obs.Observe('ne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_gt_c_temp(R) then Obs.Observe('gt_c', 'noerr') else Obs.Observe('gt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_range_c_temp(R) then Obs.Observe('range_c', 'noerr') else Obs.Observe('range_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frne_c_temp(R) then Obs.Observe('frne_c', 'noerr') else Obs.Observe('frne_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        if T_xy_frgt_c_temp(R) then Obs.Observe('frgt_c', 'noerr') else Obs.Observe('frgt_c', GetLastErrorText() + '|' + GetLastErrorCode());
+        ClearLastError();
+        Obs.Expect('eq_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('ne_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('gt_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
+        Obs.Expect('range_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('frne_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Expect('frgt_c', 'Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits.|InvalidGuidFormat');
         Obs.Verify();
