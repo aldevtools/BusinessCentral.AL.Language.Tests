@@ -473,4 +473,118 @@ codeunit 97829 "LT SLR Tests"
         Observer.Expect('log', '');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure Unset_RunModalIdRec_Statement_WithRow_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLR Row";
+    begin
+        Initialize();
+        Row.Id := 7;
+        Row.Insert();
+        Log.Start('OK');
+        asserterror Page.RunModal(Page::"LT SLR List Unset", Row);
+        Observer.ObserveError('error');
+        Observer.Observe('log', Log.Dump());
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Unset_RunModalIdRec_InIf_WithRow_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLR Row";
+    begin
+        Initialize();
+        Row.Id := 7;
+        Row.Insert();
+        Log.Start('OK');
+        asserterror if Page.RunModal(Page::"LT SLR List Unset", Row) = Action::LookupOK then;
+        Observer.ObserveError('error');
+        Observer.Observe('log', Log.Dump());
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Unset_RunIdRec_WithRow_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLR Row";
+    begin
+        Initialize();
+        Row.Id := 7;
+        Row.Insert();
+        Log.Start('OK');
+        asserterror Page.Run(Page::"LT SLR List Unset", Row);
+        Observer.ObserveError('error');
+        Observer.Observe('log', Log.Dump());
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure False_RunModalIdRec_Statement_WithRow_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLR Row";
+    begin
+        Initialize();
+        Row.Id := 7;
+        Row.Insert();
+        Log.Start('OK');
+        asserterror Page.RunModal(Page::"LT SLR List False", Row);
+        Observer.ObserveError('error');
+        Observer.Observe('log', Log.Dump());
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure False_RunModalIdRec_InIf_WithRow_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLR Row";
+    begin
+        Initialize();
+        Row.Id := 7;
+        Row.Insert();
+        Log.Start('OK');
+        asserterror if Page.RunModal(Page::"LT SLR List False", Row) = Action::LookupOK then;
+        Observer.ObserveError('error');
+        Observer.Observe('log', Log.Dump());
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure False_RunIdRec_WithRow_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLR Row";
+    begin
+        Initialize();
+        Row.Id := 7;
+        Row.Insert();
+        Log.Start('OK');
+        asserterror Page.Run(Page::"LT SLR List False", Row);
+        Observer.ObserveError('error');
+        Observer.Observe('log', Log.Dump());
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
 }
