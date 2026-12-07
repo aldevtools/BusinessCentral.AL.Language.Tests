@@ -632,6 +632,68 @@ codeunit 77685 "PAG ModVarPR Tests"
         Observer.Verify();
     end;
 
+    // ---- OpenNew, one read each: which read inserts the new row ----
+
+    [Test]
+    procedure ModifyVariableControl_AfterPartReads_ListPlus_OpenNew_VisibleOfPartColumn()
+    begin
+        Initialize();
+        OpenNewOneRead(1, 'true', '2', '2');
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterPartReads_ListPlus_OpenNew_VisibleOfPart()
+    begin
+        Initialize();
+        OpenNewOneRead(2, 'true', '2', '2');
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterPartReads_ListPlus_OpenNew_VisibleOfHiddenExtensionPart()
+    begin
+        Initialize();
+        OpenNewOneRead(3, 'false', '2', '2');
+    end;
+
+    // One read on a page opened with OpenNew (1: Visible() of the ListPart's column, 2: of the ListPart, 3: of ExtCard), then
+    // the SetValue: the rows of the table right after the read, while the page is open, and after Close. The test calls Initialize().
+    local procedure OpenNewOneRead(Read: Integer; ReadValue: Text; RowsAfterRead: Text; RowsAfterClose: Text)
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPR ListPlus";
+    begin
+        InsertRow(Row);
+        InsertLines();
+        LP.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Row.Reset();
+        Observer.Observe('rows at open', Format(Row.Count()));
+        case Read of
+            1:
+                Observer.Observe('read', ReadAnswer(LP.Lines.Capacity.Visible()));
+            2:
+                Observer.Observe('read', ReadAnswer(LP.Lines.Visible()));
+            3:
+                Observer.Observe('read', ReadAnswer(LP.ExtCard.Visible()));
+        end;
+        Observer.Observe('after read', Log.Take());
+        Observer.Observe('rows after read', Format(Row.Count()));
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Expect('open', '');
+        Observer.Expect('rows at open', '1');
+        Observer.Expect('read', ReadValue);
+        Observer.Expect('after read', '');
+        Observer.Expect('rows after read', RowsAfterRead);
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', RowsAfterClose);
+        Observer.Verify();
+    end;
+
     [Test]
     procedure ModifyVariableControl_AfterPartReads_ListPlus_OpenEditNoRow()
     var
