@@ -26,7 +26,11 @@
 //   the Demand SetValue and WHEEL round 2 after the Demand Date SetValue; the test's filter finds SADDLE round 2 before
 //   either action and SADDLE round 3 after it, with Selected Yes when the test set it before the action and No otherwise;
 //   after Propose the filter on the other component finds WHEEL round 3, Selected No.
-// BC versions: 27, 28, 29
+// Not measured (a runner must refuse these, not serve them on this file's authority): the header cells on a static
+//   Page.Run(Id, Rec) behind Trap and on OpenView; the Round Card of PartRefillCardAction.al on a trapped route; a trapped
+//   Page variable Run() without SetTableView; Selected set to false; the test's filter on another field than Component No.;
+//   Next, or a field read, after the probe's last First.
+// BC versions: 27-29
 table 79084 "LT PFT Line"
 {
     DataClassification = CustomerContent;
@@ -709,6 +713,23 @@ codeunit 79088 "LT PFT Header Tests"
     begin
         Initialize();
         RunCardTrapped(Card);
+        Seen := 'open=' + Format(Card.Lines.First()) + ';';
+        Card.DemandQty.SetValue(5);
+        Seen += 'qty=' + Format(Card.Lines.First()) + ':' + Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value() + ';';
+        Card.DemandDate.SetValue(DMY2Date(1, 3, 2030));
+        Seen += 'date=' + Format(Card.Lines.First()) + ':' + Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value() + ';';
+        Card.Close();
+        Assert.AreEqual('open=No;qty=Yes:WHEEL:1;date=Yes:WHEEL:2;', Seen, 'the part after each header SetValue');
+    end;
+
+    [Test]
+    procedure OpenEdit_HeaderSetValues_ReadAtEachStep()
+    var
+        Card: TestPage "LT PFT Card";
+        Seen: Text;
+    begin
+        Initialize();
+        OpenCardForEdit(Card);
         Seen := 'open=' + Format(Card.Lines.First()) + ';';
         Card.DemandQty.SetValue(5);
         Seen += 'qty=' + Format(Card.Lines.First()) + ':' + Card.Lines."Component No.".Value() + ':' + Card.Lines.Round.Value() + ';';
