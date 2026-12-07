@@ -16,7 +16,7 @@
 // @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ';' expected
 // Each of these tables ends with a property (al-runner issue 10375). Table 1, with its keys section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Table 2, with its fieldgroups section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Table 3, with a trigger, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Table 4, with a var section, then a trigger, then a property: AL0104 '}' expected and AL0198 at the property's name. Table 5, with two var sections and a property right after the second: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Table 6, with a protected var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Alc skips to the next object keyword after a pair, so each object is judged on its own.
-// The compilers of BC 27, 28 and 29 (AL 16.4 on BC 27, AL 17.0 on BC 28, AL 18.0 on BC 29) give the same.
+// The compilers of BC 27, 28 and 29 (AL 16.4 on BC 27, AL 17.0 on BC 28, AL 18.0 on BC 29) give the same codes; BC 27's AL0107 text ends at 'identifier expected', so the case holds the start the three share.
 table 55300 "MNC LP4649 T1"
 {
     fields { field(1; Id; Integer) { } field(2; Name; Text[50]) { } }
