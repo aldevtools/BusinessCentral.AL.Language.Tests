@@ -86,6 +86,22 @@ codeunit 99242 "LT PS Cell"
         exit('ERROR[' + GetLastErrorCode() + '] ' + GetLastErrorText());
     end;
 
+    procedure Count(RoleId: Text; AppId: Guid; Scope: Integer; Depth: Integer): Integer
+    begin
+        exit(Helper.GetPermissionSetRelations(RoleId, AppId, Scope, Depth).Length);
+    end;
+
+    procedure Major(): Integer
+    var
+        Constants: Codeunit "Application System Constants";
+        Version: Text;
+        Result: Integer;
+    begin
+        Version := Constants.ApplicationVersion();
+        Evaluate(Result, CopyStr(Version, 1, StrPos(Version, '.') - 1));
+        exit(Result);
+    end;
+
     procedure NewTenantSet(RoleId: Code[20])
     var
         TenantSet: Record "Tenant Permission Set";
@@ -154,7 +170,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('depth 0', Cell.Safe('LTPS ROOT', Own(), 0, 0, 12, false));
-        Observer.Finish();
+        Observer.Expect('depth 0', 'n=4 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0 | LTPS ROOT/OWN/0>LTPS MID/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS ZLEAF/OWN/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -163,7 +180,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('depth 1', Cell.Safe('LTPS ROOT', Own(), 0, 1, 12, false));
-        Observer.Finish();
+        Observer.Expect('depth 1', 'n=7 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0 | LTPS EXCL/OWN/0>LTPS EXCLCHILD/OWN/0 t0 i1 | LTPS ROOT/OWN/0>LTPS MID/OWN/0 t0 i0 | LTPS MID/OWN/0>LTPS ALEAF/OWN/0 t0 i1 | LTPS MID/OWN/0>LTPS DEEP/OWN/0 t0 i1 | LTPS ROOT/OWN/0>LTPS ZLEAF/OWN/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -172,7 +190,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('depth 2', Cell.Safe('LTPS ROOT', Own(), 0, 2, 12, false));
-        Observer.Finish();
+        Observer.Expect('depth 2', 'n=8 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0 | LTPS EXCL/OWN/0>LTPS EXCLCHILD/OWN/0 t0 i1 | LTPS ROOT/OWN/0>LTPS MID/OWN/0 t0 i0 | LTPS MID/OWN/0>LTPS ALEAF/OWN/0 t0 i1 | LTPS MID/OWN/0>LTPS DEEP/OWN/0 t0 i1 | LTPS DEEP/OWN/0>D365 BASIC/BASE/0 t0 i2 | LTPS ROOT/OWN/0>LTPS ZLEAF/OWN/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -181,7 +200,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('depth 3', Cell.Safe('LTPS ROOT', Own(), 0, 3, 8, false));
-        Observer.Finish();
+        Observer.Expect('depth 3', 'n=10 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0 | LTPS EXCL/OWN/0>LTPS EXCLCHILD/OWN/0 t0 i1 | LTPS ROOT/OWN/0>LTPS MID/OWN/0 t0 i0 | LTPS MID/OWN/0>LTPS ALEAF/OWN/0 t0 i1 | LTPS MID/OWN/0>LTPS DEEP/OWN/0 t0 i1 | LTPS DEEP/OWN/0>D365 BASIC/BASE/0 t0 i2 | D365 BASIC/BASE/0>D365 AGENT/BASE/0 t0 i3');
+        Observer.Verify();
     end;
 
     [Test]
@@ -191,7 +211,9 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Observer.Observe('depth 4', Cell.Safe('LTPS ROOT', Own(), 0, 4, 4, false));
         Observer.Observe('depth max', Cell.Safe('LTPS ROOT', Own(), 0, 2147483647, 2, false));
-        Observer.Finish();
+        Observer.Expect('depth 4', 'n=11 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0 | LTPS EXCL/OWN/0>LTPS EXCLCHILD/OWN/0 t0 i1 | LTPS ROOT/OWN/0>LTPS MID/OWN/0 t0 i0');
+        Observer.Expect('depth max', 'n=469 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -201,7 +223,9 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Observer.Observe('depth -1', Cell.Safe('LTPS ROOT', Own(), 0, -1, 5, false));
         Observer.Observe('depth min', Cell.Safe('LTPS ROOT', Own(), 0, -2147483647, 5, false));
-        Observer.Finish();
+        Observer.Expect('depth -1', 'n=0');
+        Observer.Expect('depth min', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -213,7 +237,11 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer.Observe('unknown', Cell.Safe('LTPS NOPE', Own(), 0, 3, 5, false));
         Observer.Observe('lower case', Cell.Safe('ltps root', Own(), 0, 0, 5, false));
         Observer.Observe('empty', Cell.Safe('', Own(), 0, 3, 5, false));
-        Observer.Finish();
+        Observer.Expect('lone', 'n=0');
+        Observer.Expect('unknown', 'n=0');
+        Observer.Expect('lower case', 'n=4 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0 | LTPS ROOT/OWN/0>LTPS MID/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS ZLEAF/OWN/0 t0 i0');
+        Observer.Expect('empty', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -224,7 +252,10 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer.Observe('tenant scope', Cell.Safe('LTPS ROOT', Own(), 1, 0, 3, false));
         Observer.Observe('scope 2', Cell.Safe('LTPS ROOT', Own(), 2, 0, 3, false));
         Observer.Observe('scope -1', Cell.Safe('LTPS ROOT', Own(), -1, 0, 3, false));
-        Observer.Finish();
+        Observer.Expect('tenant scope', 'n=0');
+        Observer.Expect('scope 2', 'ERROR[DotNetInvoke:NotImplemented] A call to Microsoft.Dynamics.Nav.NavUserAccount.NavUserAccountHelper.GetPermissionSetRelations failed with this message: Scope');
+        Observer.Expect('scope -1', 'ERROR[DotNetInvoke:NotImplemented] A call to Microsoft.Dynamics.Nav.NavUserAccount.NavUserAccountHelper.GetPermissionSetRelations failed with this message: Scope');
+        Observer.Verify();
     end;
 
     [Test]
@@ -232,12 +263,36 @@ codeunit 99243 "LT PS Perm Set Relations"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('root null app', Cell.Safe('LTPS ROOT', Null(), 0, 0, 3, false));
-        Observer.Observe('root base app', Cell.Safe('LTPS ROOT', Base(), 0, 0, 3, false));
-        Observer.Observe('basic own app', Cell.Safe('D365 BASIC', Own(), 0, 0, 3, false));
-        Observer.Observe('basic null app', Cell.Safe('D365 BASIC', Null(), 0, 0, 3, false));
+        Observer.Observe('root own app', Cell.Safe('LTPS ROOT', Own(), 0, 0, 3, false));
+        Observer.Observe('basic base app', Cell.Safe('D365 BASIC', Base(), 0, 0, 3, false));
         Observer.Observe('super null app', Cell.Safe('SUPER', Null(), 0, 0, 3, false));
         Observer.Finish();
+    end;
+
+    // An App ID argument that is not the set's own app: 27.5 and 28.5 ignore it (the root items echo it), 29.0 answers n=0.
+    [Test]
+    procedure M_AppMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rows: Text;
+        Rows2: Text;
+    begin
+        if Cell.Major() >= 29 then begin
+            Rows := '0';
+            Rows2 := '0';
+        end else begin
+            Rows := '4';
+            Rows2 := '2';
+        end;
+        Observer.Expect('root null app n', Rows);
+        Observer.Expect('root base app n', Rows);
+        Observer.Expect('basic own app n', Rows2);
+        Observer.Expect('basic null app n', Rows2);
+        Observer.Observe('root null app n', Format(Cell.Count('LTPS ROOT', Null(), 0, 0)));
+        Observer.Observe('root base app n', Format(Cell.Count('LTPS ROOT', Base(), 0, 0)));
+        Observer.Observe('basic own app n', Format(Cell.Count('D365 BASIC', Own(), 0, 0)));
+        Observer.Observe('basic null app n', Format(Cell.Count('D365 BASIC', Null(), 0, 0)));
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +302,9 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Observer.Observe('basic 0', Cell.Safe('D365 BASIC', Base(), 0, 0, 12, false));
         Observer.Observe('basic 1', Cell.Safe('D365 BASIC', Base(), 0, 1, 4, false));
-        Observer.Finish();
+        Observer.Expect('basic 0', 'n=2 | D365 BASIC/BASE/0>D365 AGENT/BASE/0 t0 i0 | D365 BASIC/BASE/0>D365 BASIC - EDIT/BASE/0 t0 i0');
+        Observer.Expect('basic 1', 'n=3 | D365 BASIC/BASE/0>D365 AGENT/BASE/0 t0 i0 | D365 BASIC/BASE/0>D365 BASIC - EDIT/BASE/0 t0 i0 | D365 BASIC - EDIT/BASE/0>D365 BASIC - READ/BASE/0 t0 i1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -256,7 +313,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('super', Cell.Safe('SUPER', Null(), 0, 3, 6, false));
-        Observer.Finish();
+        Observer.Expect('super', 'n=3 | SUPER/NULL/0>APPLICATION OBJECTS - EXEC/SYSAPP/0 t0 i0 | SUPER/NULL/0>SUPER (DATA)/SYSAPP/0 t0 i0 | SUPER/NULL/0>SYSTEM OBJECTS - EXEC/SYSAPP/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -265,7 +323,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('extended', Cell.Safe('LTPS EXTBASE', Own(), 0, 1, 6, false));
-        Observer.Finish();
+        Observer.Expect('extended', 'n=2 | LTPS EXTBASE/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS EXTBASE/OWN/0>LTPS EXTADDED/OWN/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -274,7 +333,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('status', Cell.Safe('LTPS ROOT', Own(), 0, 1, 6, true));
-        Observer.Finish();
+        Observer.Expect('status', 'n=7 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 s2 xYes pNo | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0 s2 xYes pNo | LTPS EXCL/OWN/0>LTPS EXCLCHILD/OWN/0 t0 i1 s2 xYes pNo | LTPS ROOT/OWN/0>LTPS MID/OWN/0 t0 i0 s1 xNo pYes | LTPS MID/OWN/0>LTPS ALEAF/OWN/0 t0 i1 s2 xYes pNo | LTPS MID/OWN/0>LTPS DEEP/OWN/0 t0 i1 s1 xNo pYes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -293,7 +353,9 @@ codeunit 99243 "LT PS Perm Set Relations"
         Role := 'ltps root';
         Arr := Helper.GetPermissionSetRelations(Role, Own(), AccessControl.Scope::System, 0);
         Observer.Observe('code variable and field option', Format(Arr.Length));
-        Observer.Finish();
+        Observer.Expect('option variable', '4');
+        Observer.Expect('code variable and field option', '4');
+        Observer.Verify();
     end;
 }
 
@@ -350,7 +412,11 @@ codeunit 99244 "LT PS Tenant Relations"
         Observer.Observe('depth 1', Cell.Safe('LTPS T1A', Null(), 1, 1, 8, false));
         Observer.Observe('depth 2', Cell.Safe('LTPS T1A', Null(), 1, 2, 8, false));
         Observer.Observe('depth 9', Cell.Safe('LTPS T1A', Null(), 1, 9, 8, false));
-        Observer.Finish();
+        Observer.Expect('depth 0', 'n=3 | LTPS T1A/NULL/1>LTPS T1B/NULL/1 t0 i0 | LTPS T1A/NULL/1>LTPS T1C/NULL/1 t0 i0 | LTPS T1A/NULL/1>LTPS T1X/NULL/1 t1 i0');
+        Observer.Expect('depth 1', 'n=4 | LTPS T1A/NULL/1>LTPS T1B/NULL/1 t0 i0 | LTPS T1B/NULL/1>LTPS T1D/NULL/1 t0 i1 | LTPS T1A/NULL/1>LTPS T1C/NULL/1 t0 i0 | LTPS T1A/NULL/1>LTPS T1X/NULL/1 t1 i0');
+        Observer.Expect('depth 2', 'n=5 | LTPS T1A/NULL/1>LTPS T1B/NULL/1 t0 i0 | LTPS T1B/NULL/1>LTPS T1D/NULL/1 t0 i1 | LTPS T1D/NULL/1>LTPS ZLEAF/OWN/0 t0 i2 | LTPS T1A/NULL/1>LTPS T1C/NULL/1 t0 i0 | LTPS T1A/NULL/1>LTPS T1X/NULL/1 t1 i0');
+        Observer.Expect('depth 9', 'n=5 | LTPS T1A/NULL/1>LTPS T1B/NULL/1 t0 i0 | LTPS T1B/NULL/1>LTPS T1D/NULL/1 t0 i1 | LTPS T1D/NULL/1>LTPS ZLEAF/OWN/0 t0 i2 | LTPS T1A/NULL/1>LTPS T1C/NULL/1 t0 i0 | LTPS T1A/NULL/1>LTPS T1X/NULL/1 t1 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -360,7 +426,8 @@ codeunit 99244 "LT PS Tenant Relations"
     begin
         Chain();
         Observer.Observe('status', Cell.Safe('LTPS T1A', Null(), 1, 9, 8, true));
-        Observer.Finish();
+        Observer.Expect('status', 'n=5 | LTPS T1A/NULL/1>LTPS T1B/NULL/1 t0 i0 s0 xNo pNo | LTPS T1B/NULL/1>LTPS T1D/NULL/1 t0 i1 s0 xNo pNo | LTPS T1D/NULL/1>LTPS ZLEAF/OWN/0 t0 i2 s0 xNo pNo | LTPS T1A/NULL/1>LTPS T1C/NULL/1 t0 i0 s0 xNo pNo | LTPS T1A/NULL/1>LTPS T1X/NULL/1 t1 i0 s2 xYes pNo');
+        Observer.Verify();
     end;
 
     [Test]
@@ -373,7 +440,11 @@ codeunit 99244 "LT PS Tenant Relations"
         Observer.Observe('own app', Cell.Safe('LTPS T1A', Own(), 1, 1, 3, false));
         Observer.Observe('base app', Cell.Safe('LTPS T1A', Base(), 1, 1, 3, false));
         Observer.Observe('lower case', Cell.Safe('ltps t1a', Null(), 1, 0, 3, false));
-        Observer.Finish();
+        Observer.Expect('system scope', 'n=0');
+        Observer.Expect('own app', 'n=0');
+        Observer.Expect('base app', 'n=0');
+        Observer.Expect('lower case', 'n=3 | LTPS T1A/NULL/1>LTPS T1B/NULL/1 t0 i0 | LTPS T1A/NULL/1>LTPS T1C/NULL/1 t0 i0 | LTPS T1A/NULL/1>LTPS T1X/NULL/1 t1 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -386,7 +457,11 @@ codeunit 99244 "LT PS Tenant Relations"
         Observer.Observe('leaf', Cell.Safe('LTPS T1C', Null(), 1, 9, 4, false));
         Observer.Observe('excluded', Cell.Safe('LTPS T1X', Null(), 1, 9, 4, false));
         Observer.Observe('unknown', Cell.Safe('LTPS T1NOPE', Null(), 1, 9, 4, false));
-        Observer.Finish();
+        Observer.Expect('inner', 'n=2 | LTPS T1B/NULL/1>LTPS T1D/NULL/1 t0 i0 | LTPS T1D/NULL/1>LTPS ZLEAF/OWN/0 t0 i1');
+        Observer.Expect('leaf', 'n=0');
+        Observer.Expect('excluded', 'n=0');
+        Observer.Expect('unknown', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -396,7 +471,8 @@ codeunit 99244 "LT PS Tenant Relations"
     begin
         Cell.TenantRel('LTPS T2A', 'LTPS T2B', 0);
         Observer.Observe('relation without set rows', Cell.Safe('LTPS T2A', Null(), 1, 3, 4, false));
-        Observer.Finish();
+        Observer.Expect('relation without set rows', 'n=1 | LTPS T2A/NULL/1>LTPS T2B/NULL/1 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -409,7 +485,9 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.NewTenantSet('LTPS T3B');
         Observer.Observe('missing target', Cell.Safe('LTPS T3A', Null(), 1, 3, 4, false));
         Observer.Observe('no relations', Cell.Safe('LTPS T3B', Null(), 1, 3, 4, false));
-        Observer.Finish();
+        Observer.Expect('missing target', 'n=1 | LTPS T3A/NULL/1>LTPS T3MISS/NULL/1 t0 i0');
+        Observer.Expect('no relations', 'n=0');
+        Observer.Verify();
     end;
 
     // The order of siblings: tenant sets inserted Z, B; two sets of one Role ID in different scopes; a system set of another app.
@@ -429,7 +507,8 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.Rel('LTPS T4A', 'D365 BASIC', Base(), 0, 0);
         Cell.Rel('LTPS T4A', 'LTPS T4B', Own(), 0, 0);
         Observer.Observe('order', Cell.Safe('LTPS T4A', Null(), 1, 0, 10, false));
-        Observer.Finish();
+        Observer.Expect('order', 'n=6 | LTPS T4A/NULL/1>D365 BASIC/BASE/0 t0 i0 | LTPS T4A/NULL/1>LTPS T4B/NULL/1 t0 i0 | LTPS T4A/NULL/1>LTPS T4B/OWN/0 t0 i0 | LTPS T4A/NULL/1>LTPS T4Z/NULL/1 t0 i0 | LTPS T4A/NULL/1>LTPS ZLEAF/NULL/1 t0 i0 | LTPS T4A/NULL/1>LTPS ZLEAF/OWN/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -447,7 +526,11 @@ codeunit 99244 "LT PS Tenant Relations"
         Observer.Observe('two sets depth 3', Cell.Safe('LTPS T5A', Null(), 1, 3, 6, false));
         Observer.Observe('self depth 0', Cell.Safe('LTPS T5C', Null(), 1, 0, 6, false));
         Observer.Observe('self depth 2', Cell.Safe('LTPS T5C', Null(), 1, 2, 6, false));
-        Observer.Finish();
+        Observer.Expect('two sets depth 0', 'n=1 | LTPS T5A/NULL/1>LTPS T5B/NULL/1 t0 i0');
+        Observer.Expect('two sets depth 3', 'n=1 | LTPS T5A/NULL/1>LTPS T5B/NULL/1 t0 i0');
+        Observer.Expect('self depth 0', 'n=0');
+        Observer.Expect('self depth 2', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -464,7 +547,8 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.TenantRel('LTPS T6B', 'LTPS T6D', 0);
         Cell.TenantRel('LTPS T6C', 'LTPS T6D', 0);
         Observer.Observe('diamond', Cell.Safe('LTPS T6A', Null(), 1, 5, 8, false));
-        Observer.Finish();
+        Observer.Expect('diamond', 'n=4 | LTPS T6A/NULL/1>LTPS T6B/NULL/1 t0 i0 | LTPS T6B/NULL/1>LTPS T6D/NULL/1 t0 i1 | LTPS T6A/NULL/1>LTPS T6C/NULL/1 t0 i0 | LTPS T6C/NULL/1>LTPS T6D/NULL/1 t0 i1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -476,7 +560,9 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.Rel('LTPS T7A', 'D365 BASIC', Base(), 0, 0);
         Observer.Observe('depth 0', Cell.Safe('LTPS T7A', Null(), 1, 0, 4, false));
         Observer.Observe('depth 1', Cell.Safe('LTPS T7A', Null(), 1, 1, 4, false));
-        Observer.Finish();
+        Observer.Expect('depth 0', 'n=1 | LTPS T7A/NULL/1>D365 BASIC/BASE/0 t0 i0');
+        Observer.Expect('depth 1', 'n=3 | LTPS T7A/NULL/1>D365 BASIC/BASE/0 t0 i0 | D365 BASIC/BASE/0>D365 AGENT/BASE/0 t0 i1 | D365 BASIC/BASE/0>D365 BASIC - EDIT/BASE/0 t0 i1');
+        Observer.Verify();
     end;
 
     // A system relation needs a related App ID (the insert is refused otherwise); a tenant relation may carry one.
@@ -488,7 +574,8 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.NewTenantSet('LTPS T8A');
         Cell.Rel('LTPS T8A', 'LTPS LONE', Own(), 1, 0);
         Observer.Observe('tenant relation with an app id', Cell.Safe('LTPS T8A', Null(), 1, 2, 6, false));
-        Observer.Finish();
+        Observer.Expect('tenant relation with an app id', 'n=1 | LTPS T8A/NULL/1>LTPS LONE/OWN/1 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -502,7 +589,8 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.TenantRel('LTPS TDC', 'LTPS TDD', 0);
         Cell.TenantRel('LTPS TDD', 'LTPS TDE', 0);
         Observer.Observe('shared set with a child', Cell.Safe('LTPS TDA', Null(), 1, 9, 10, false));
-        Observer.Finish();
+        Observer.Expect('shared set with a child', 'n=6 | LTPS TDA/NULL/1>LTPS TDB/NULL/1 t0 i0 | LTPS TDB/NULL/1>LTPS TDD/NULL/1 t0 i1 | LTPS TDD/NULL/1>LTPS TDE/NULL/1 t0 i2 | LTPS TDA/NULL/1>LTPS TDC/NULL/1 t0 i0 | LTPS TDC/NULL/1>LTPS TDD/NULL/1 t0 i1 | LTPS TDD/NULL/1>LTPS TDE/NULL/1 t0 i2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -521,7 +609,10 @@ codeunit 99244 "LT PS Tenant Relations"
         Observer.Observe('three sets', Cell.Safe('LTPS TEA', Null(), 1, 9, 6, false));
         Observer.Observe('cycle below the root', Cell.Safe('LTPS TFA', Null(), 1, 9, 6, false));
         Observer.Observe('exclude then include back', Cell.Safe('LTPS TGA', Null(), 1, 9, 6, false));
-        Observer.Finish();
+        Observer.Expect('three sets', 'n=2 | LTPS TEA/NULL/1>LTPS TEB/NULL/1 t0 i0 | LTPS TEB/NULL/1>LTPS TEC/NULL/1 t0 i1');
+        Observer.Expect('cycle below the root', 'n=2 | LTPS TFA/NULL/1>LTPS TFB/NULL/1 t0 i0 | LTPS TFB/NULL/1>LTPS TFC/NULL/1 t0 i1');
+        Observer.Expect('exclude then include back', 'n=1 | LTPS TGA/NULL/1>LTPS TGB/NULL/1 t1 i0');
+        Observer.Verify();
     end;
 
     // The sort order of siblings whose names differ in a space, a hyphen, a dot, an underscore, a digit and a letter.
@@ -539,7 +630,8 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.TenantRel('LTPS TPA', 'LTPS TB(5)', 0);
         Cell.TenantRel('LTPS TPA', 'LTPS TB', 0);
         Observer.Observe('punctuation order', Cell.Safe('LTPS TPA', Null(), 1, 0, 10, false));
-        Observer.Finish();
+        Observer.Expect('punctuation order', 'n=8 | LTPS TPA/NULL/1>LTPS TB/NULL/1 t0 i0 | LTPS TPA/NULL/1>LTPS TB 2/NULL/1 t0 i0 | LTPS TPA/NULL/1>LTPS TB_3/NULL/1 t0 i0 | LTPS TPA/NULL/1>LTPS TB-1/NULL/1 t0 i0 | LTPS TPA/NULL/1>LTPS TB.4/NULL/1 t0 i0 | LTPS TPA/NULL/1>LTPS TB(5)/NULL/1 t0 i0 | LTPS TPA/NULL/1>LTPS TB1/NULL/1 t0 i0 | LTPS TPA/NULL/1>LTPS TBA/NULL/1 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -553,7 +645,8 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.TenantRel('LTPS T9A', 'LTPS T9B', 1);
         Cell.TenantRel('LTPS T9B', 'LTPS T9C', 0);
         Observer.Observe('excluded with children', Cell.Safe('LTPS T9A', Null(), 1, 3, 6, false));
-        Observer.Finish();
+        Observer.Expect('excluded with children', 'n=2 | LTPS T9A/NULL/1>LTPS T9B/NULL/1 t1 i0 | LTPS T9B/NULL/1>LTPS T9C/NULL/1 t0 i1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -564,6 +657,7 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.NewTenantSet('LTPS TAA');
         Cell.Rel('LTPS TAA', 'LTPS EXTBASE', Own(), 0, 0);
         Observer.Observe('system set with an extension', Cell.Safe('LTPS TAA', Null(), 1, 3, 6, false));
-        Observer.Finish();
+        Observer.Expect('system set with an extension', 'n=3 | LTPS TAA/NULL/1>LTPS EXTBASE/OWN/0 t0 i0 | LTPS EXTBASE/OWN/0>LTPS ALEAF/OWN/0 t0 i1 | LTPS EXTBASE/OWN/0>LTPS EXTADDED/OWN/0 t0 i1');
+        Observer.Verify();
     end;
 }
