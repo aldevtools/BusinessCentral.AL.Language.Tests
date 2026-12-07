@@ -55,7 +55,7 @@
 // @expect AL0124 | The property 'CaptionClass' cannot be used in this context
 // @expect AL0124 | The property 'ShowMandatory' cannot be used in this context
 // @expect AL0124 | The property 'ShowAsTree' cannot be used in this context
-// Property names a repeater, a cuegroup, a fixed, a grid, a field, a part, a systempart and a label do not take, each set to an expression instead of a literal: a page variable, a comparison of a Rec field, a name and a Rec field that do not exist, a negation and a procedure call; on the group, names whose literal values have a syntax of their own (a table view, a table relation, a page, a decimal range, an enum word) set to such expressions too. AL0124 at each and nothing else.
+// Property names a repeater, a cuegroup, a fixed, a grid, a field, a part, a systempart and a label do not take, each set to an expression instead of a literal: a page variable, a comparison of a Rec field, a name and a Rec field that do not exist, a negation and a procedure call; on the group, names whose literal values have a syntax of their own (a table view, a table relation, a page, a decimal range, an enum word) set to a page variable, a Rec field, a name that does not exist, a comparison or a procedure call. AL0124 at each and nothing else.
 table 54026 "MNC PM T"
 {
     fields
