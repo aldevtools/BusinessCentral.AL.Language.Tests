@@ -17,18 +17,20 @@
 //   Cells, each with one extension that gives ViewBy an OnAfterValidate and adds three CardParts: ExtCard (`Visible =` a
 //   variable of the extension, false), ExtShown (no Visible) and ExtExpr (`Visible =` an expression of that variable, true):
 //   - ListPlus page of this app with a ListPart of this app, OpenEdit, one read each: Visible() and Editable() of the ListPart's
-//     Capacity column, of the ListPart, of ExtCard and of ExtShown; Visible() of ExtExpr; Visible() of the column of a ListPart
-//     that shows no row; the reads between two SetValues.
+//     Capacity column, of the ListPart, of ExtCard, of ExtShown and of ExtExpr; Visible() of the column of a ListPart that
+//     shows no row; the reads between two SetValues.
 //   - The same page on the other routes (OpenView, OpenNew, OpenEdit on an empty table, Page.Run(Id, Rec) behind TestPage.Trap
 //     or under a PageHandler, Page.RunModal(Id, Rec) and Page.RunModal(Id) under a ModalPageHandler): Visible() and Editable()
-//     of the column and of the ListPart, Visible() of ExtCard and of ExtShown.
+//     of the column and of the ListPart, Visible() of ExtCard and of ExtShown. On OpenNew also one read each, with the rows of
+//     the table right after it: Visible() of the column, of the ListPart and of ExtCard.
 //   - XApp A's ListPlus page with XApp A's ListPart, extended by this app (the reported apps): OpenEdit with the same reads, and
 //     the reported sequence in a ModalPageHandler under Page.RunModal(Id, Rec): ViewAs's Value() and Editable(), its SetValue,
 //     Visible() of the column and of ExtCard, then the SetValue of ViewBy.
 //   In every cell the read runs no trigger and the SetValue runs the page's OnValidate, then the extension's OnAfterValidate.
 //   Visible() answers what the part declares (ExtCard false, the others true); Editable() answers true, also for the hidden
-//   ExtCard, except on OpenView, where the ListPart and its column answer false. On OpenNew a read of the parts inserts the new
-//   row (the table holds two rows after Close, where a SetValue without a part read inserts none: ModifyVariableControlPageTypes.al
+//   ExtCard and ExtExpr, except on OpenView, where the ListPart and its column answer false. On OpenNew any one of the reads
+//   inserts the new row, at the read: one row at the open, two right after a single Visible() of the column, of the ListPart or
+//   of the hidden ExtCard, two after Close (a SetValue without a part read inserts none: ModifyVariableControlPageTypes.al
 //   ModifyVariableControl_AfterReads_ListPlus_OpenNew); OpenEdit on an empty table inserts none.
 // Already pinned elsewhere: the SetValue after reads of the page's own variable-bound controls
 //   (ModifyVariableControlPageTypes.al).
@@ -501,6 +503,34 @@ codeunit 77685 "PAG ModVarPR Tests"
         LP.OpenEdit();
         Observer.Observe('open', Log.Take());
         Observer.Observe('read', ReadAnswer(LP.ExtExpr.Visible()));
+        Observer.Observe('after read', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('read', 'true');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Editable() of ExtExpr, whose Visible is that expression.
+    [Test]
+    procedure ModifyVariableControl_AfterPartReads_ListPlus_OpenEdit_EditableOfExtensionPartWithExpression()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPR ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        InsertLines();
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(LP.ExtExpr.Editable()));
         Observer.Observe('after read', Log.Take());
         LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
         Observer.Observe('set month', Log.Take());
