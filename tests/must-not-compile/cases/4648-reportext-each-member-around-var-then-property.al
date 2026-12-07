@@ -1,28 +1,28 @@
 // @expect AL0104 | Syntax error, ':' expected
-// @expect AL0107 | Syntax error, identifier expected. Provide a valid name (letters, digits, and underscores only).
+// @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ';' expected
 // @expect AL0104 | Syntax error, ':' expected
-// @expect AL0107 | Syntax error, identifier expected. Provide a valid name (letters, digits, and underscores only).
+// @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ';' expected
 // @expect AL0104 | Syntax error, ':' expected
-// @expect AL0107 | Syntax error, identifier expected. Provide a valid name (letters, digits, and underscores only).
+// @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ';' expected
 // @expect AL0104 | Syntax error, ':' expected
-// @expect AL0107 | Syntax error, identifier expected. Provide a valid name (letters, digits, and underscores only).
+// @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ';' expected
 // @expect AL0104 | Syntax error, ':' expected
-// @expect AL0107 | Syntax error, identifier expected. Provide a valid name (letters, digits, and underscores only).
+// @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ';' expected
 // @expect AL0104 | Syntax error, '}' expected
 // @expect AL0198 | Expected one of the application object keywords (table, tableextension, page, pageextension, pagecustomization, profile, profileextension, codeunit, report, reportextension, xmlport, query, controladdin, dotnet, enum, enumextension, interface, permissionset, permissionsetextension, entitlement)
 // @expect AL0104 | Syntax error, ':' expected
-// @expect AL0107 | Syntax error, identifier expected. Provide a valid name (letters, digits, and underscores only).
+// @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ';' expected
 // @expect AL0104 | Syntax error, ':' expected
-// @expect AL0107 | Syntax error, identifier expected. Provide a valid name (letters, digits, and underscores only).
+// @expect AL0107 | Syntax error, identifier expected
 // @expect AL0104 | Syntax error, ';' expected
 // Each of these report extensions ends with a property (al-runner issue 10375). Report extension 1, with its dataset section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report extension 2, with its requestpage section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report extension 3, with its rendering section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report extension 4, with its labels section, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report extension 5, with a trigger, then a var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report extension 6, with a var section, then a trigger, then a property: AL0104 '}' expected and AL0198 at the property's name. Report extension 7, with two var sections and a property right after the second: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Report extension 8, with a protected var section and a property right after it: AL0104 ':' expected, AL0107 and AL0104 ';' expected at its '='. Alc skips to the next object keyword after a pair, so each object is judged on its own.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// The compilers of BC 27, 28 and 29 (AL 16.4 on BC 27, AL 17.0 on BC 28, AL 18.0 on BC 29) give the same.
 table 55290 "MNC LP4648 T"
 {
     fields { field(1; Id; Integer) { } field(2; Name; Text[50]) { } }

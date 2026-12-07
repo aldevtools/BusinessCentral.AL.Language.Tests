@@ -1,6 +1,7 @@
+// @from 29
 // @expect AL0926 | The 'layout' section is not valid here. In a page object, the expected section order is: layout, actions, views, analysisviews. Metadata sections must appear before var declarations, triggers, and procedures.
 // A page with actions before layout, a field of the layout with a property after its trigger: AL0926 at layout only; the field's property is not flagged.
-// The AL 30.0 compiler gives the same on BC 27, 28 and 29.
+// BC 29's compiler (AL 18.0) gives this; BC 27 and 28: case 4907.
 table 54951 "MNC LP4388 T"
 {
     fields { field(1; Id; Integer) { } field(2; Name; Text[50]) { } }
