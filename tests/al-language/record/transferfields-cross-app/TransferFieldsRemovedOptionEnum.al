@@ -150,7 +150,7 @@ table 76997 "REC TFR4 EE Tgt"
     }
 }
 
-codeunit 76999 "REC TFR4 Removed Tests"
+codeunit 76990 "REC TFR4 Removed Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
