@@ -23,6 +23,9 @@
 //   - A twice on one record: Validate of Region and then of Val, whose triggers call the same table procedure;
 //   - A from a codeunit procedure that inserts the row with Insert(true), validates a field without trigger, then Region and Val;
 //   - A on an event with two subscribers in two codeunits: the first does nothing, the second hands on;
+//   - A on an event with three parameters (var Row, var IsHandled, CallingFieldNo: the Base Application shape) whose subscriber
+//     declares a leading part only: the first two (leaves out the trailing CallingFieldNo, sets IsHandled) or the first one
+//     (leaves out the var IsHandled and CallingFieldNo);
 //   - B on the extension field without trigger: after Insert, after Get, fresh, through a local table procedure, after an earlier
 //     Validate of a base field, and from OnBeforeValidateEvent;
 //   - B on the extension field with its own OnValidate trigger.
@@ -45,10 +48,14 @@ table 71734 "LT XHE Row"
                 Log: Codeunit "LT XHE Log";
             begin
                 Log.Site('T', xRec, Rec);
-                if Log.Mode() = 'two' then
-                    CheckProcTwo()
-                else
-                    CheckProc();
+                case Log.Mode() of
+                    'two':
+                        CheckProcTwo();
+                    'lead1', 'lead2':
+                        CheckProcLead();
+                    else
+                        CheckProc();
+                end;
                 Log.Site('T2', xRec, Rec);
             end;
         }
@@ -91,6 +98,16 @@ table 71734 "LT XHE Row"
         Log.Add('P2 x=' + Log.Fmt(xRec) + ' r=' + Log.Fmt(Rec) + ' h=' + Format(IsHandled, 0, 9));
     end;
 
+    procedure CheckProcLead()
+    var
+        Log: Codeunit "LT XHE Log";
+        IsHandled: Boolean;
+    begin
+        Log.Site('P', xRec, Rec);
+        OnBeforeCheckLead(Rec, IsHandled, CurrFieldNo);
+        Log.Add('P2 x=' + Log.Fmt(xRec) + ' r=' + Log.Fmt(Rec) + ' h=' + Format(IsHandled, 0, 9));
+    end;
+
     procedure TblRead(Tag: Text)
     var
         Log: Codeunit "LT XHE Log";
@@ -112,6 +129,12 @@ table 71734 "LT XHE Row"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeCheck(var Row: Record "LT XHE Row"; var IsHandled: Boolean)
+    begin
+    end;
+
+    // The Base Application shape: OnBeforeVATRegistrationValidation(var Vendor; var IsHandled; CurrFieldNo: Integer).
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeCheckLead(var Row: Record "LT XHE Row"; var IsHandled: Boolean; CallingFieldNo: Integer)
     begin
     end;
 
@@ -236,6 +259,29 @@ codeunit 71738 "LT XHE Subs"
     [EventSubscriber(ObjectType::Table, Database::"LT XHE Row", 'OnBeforeCheckTwo', '', false, false)]
     local procedure OnBeforeCheckTwo(var Row: Record "LT XHE Row"; var IsHandled: Boolean)
     begin
+    end;
+
+    // Declares the first two of the publisher's three parameters: leaves out the trailing CallingFieldNo.
+    [EventSubscriber(ObjectType::Table, Database::"LT XHE Row", 'OnBeforeCheckLead', '', false, false)]
+    local procedure OnBeforeCheckLeadOneLeftOut(var Row: Record "LT XHE Row"; var IsHandled: Boolean)
+    var
+        Log: Codeunit "LT XHE Log";
+    begin
+        if Log.Mode() <> 'lead1' then
+            exit;
+        Row.ExtHandOn('H');
+        IsHandled := true;
+    end;
+
+    // Declares only the first of the publisher's three parameters: leaves out the var IsHandled and the trailing CallingFieldNo.
+    [EventSubscriber(ObjectType::Table, Database::"LT XHE Row", 'OnBeforeCheckLead', '', false, false)]
+    local procedure OnBeforeCheckLeadTwoLeftOut(var Row: Record "LT XHE Row")
+    var
+        Log: Codeunit "LT XHE Log";
+    begin
+        if Log.Mode() <> 'lead2' then
+            exit;
+        Row.ExtHandOn('H');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"LT XHE Row", 'OnAfterValidateEvent', 'Ext Plain', false, false)]
@@ -629,6 +675,38 @@ codeunit 71741 "LT XHE Hand On Tests"
         Done(Row, Observer);
         Observer.Expect('log', S('XT', 'R1/OLD/BE/MID/0/0', 'R1/OLD/BE/MID/0/7') + S('A', 'R1/OLD/BE/MID/0/0', 'R1/OLD/BE/MID/0/7') + S('P', 'R1/OLD/BE/MID/0/0', 'R1/OLD/BE/MID/0/7') + S('X', 'R1/OLD/BE/MID/0/0', 'R1/OLD/BE/MID/0/7'));
         Observer.Expect('rec', 'R1/OLD/BE/MID/0/7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HandOn_SubscriberLeavesOutOneTrailingParam_CodeunitReadsTriggerXRec()
+    var
+        Row: Record "LT XHE Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Stored(Row);
+        Row.Name := 'MID';
+        Log.Reset('lead1');
+        Row.Validate(Val, 'NEW');
+        Done(Row, Observer);
+        Observer.Expect('log', ChainA('R1/OLD/BE/MID/0/0', 'R1/NEW/BE/MID/0/0', 'true'));
+        Observer.Expect('rec', 'R1/NEW/BE/MID/0/0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HandOn_SubscriberLeavesOutTwoTrailingParams_CodeunitReadsTriggerXRec()
+    var
+        Row: Record "LT XHE Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Stored(Row);
+        Row.Name := 'MID';
+        Log.Reset('lead2');
+        Row.Validate(Val, 'NEW');
+        Done(Row, Observer);
+        Observer.Expect('log', ChainA('R1/OLD/BE/MID/0/0', 'R1/NEW/BE/MID/0/0', 'false'));
+        Observer.Expect('rec', 'R1/NEW/BE/MID/0/0');
         Observer.Verify();
     end;
 }
