@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); own codeunit 69430 (walker and log), pages 69431 to 69433, test codeunit 69434
+//   "LT SF Day Host" (89311); own codeunit 69430 (walker and log), pages 69431 to 69433 and
+//   69435 to 69440, page extension 69441, test codeunit 69434
 // local object: the trigger shape of the part (OnFindRecord, OnNextRecord, OnAfterGetRecord over a temporary table, a procedure that
 //   empties it and calls CurrPage.Update(false)) and the host's variable control whose OnValidate calls that procedure are what the
 //   tests measure.
@@ -20,7 +21,14 @@
 //   to 10 on day 30 of 60 (not the start of a period: 21 and 31 are) and on day 31 (a start), back to 1 after 10; Length 2 on day
 //   100 of 200 (a window of rows after the new row and more than a window before it), on day 100 of 120 (fewer rows after) and on
 //   day 20 of 200 (fewer rows before); Next, Previous and First after the change, from few rows and from full windows; the
-//   procedure keeping the rows (no DeleteAll); the host without OnAfterGetRecord.
+//   procedure keeping the rows (no DeleteAll); the host without OnAfterGetRecord. Next to it (runner PR 10406 review), each step
+//   observed on its own (Script, the Drive procedures): CurrPage.Update(true) and two updates; the part's Next, a host control's
+//   read and a write of another host control before the change; after it a host read, a control read, a host write, Next twice,
+//   Next then Previous, First then Next, Last and the host's Next (OnAfterGetRecord asks the part's Update again, U(G/..));
+//   OnFindRecord('=>') that finds nothing (Walker.SetNoForward), and no row at all (SetNoRows); the routes TestPage.Trap with
+//   Page.Run(Id, Rec), Page.RunModal without a record and OpenView; hosts 69435 to 69440: a Card, one with OnQueryClosePage (Q)
+//   and OnClosePage (K), one with OnAfterGetCurrRecord (HC), one with a second part (69439, its reads S<code>), one whose control
+//   gets OnBeforeValidate (EB) and OnAfterValidate (EA) from page extension 69441.
 //   Results, the same on BC 27.5, 28.5 and 29.0: after the OnValidate the part reads the row it stands on (the one its Rec still
 //   holds after the DeleteAll), asks OnFindRecord('=>') and reads its rows from the row found as its open read does after its
 //   own Find: on with OnNextRecord(1) up to 20 rows or the end of the view, the first row again, back with OnNextRecord(-1) up to
@@ -28,11 +36,18 @@
 //   It shows the period that starts on or after the day it stood on. Next and Previous then move in the rows read and ask nothing;
 //   First moves to the top row read, or steps up from there to day 1 when the step back stopped. OK and Close read the row the
 //   part stands on when it read another row last. Keeping the rows, or a host without OnAfterGetRecord, changes nothing. OpenEdit
-//   reads the part twice at the open (the second time as after the SetValue: R30;F(=>)=Y:30;...), Page.RunModal once.
-//   Not measured: CurrPage.Update(true) and two updates in the OnValidate; a part with OnAfterGetCurrRecord; an editable part or
-//   one that allows insert or delete; a linked part (SubPageLink); a host control bound to a field of Rec, and other host page
-//   types; the host moving to another row after the change; the part moved before the change; OnFindRecord('=>') that finds no
-//   row; Last, a second move or a read of a host control after the change; a host with OnQueryClosePage or OnClosePage.
+//   and OpenView read the part twice at the open (the second time as after the SetValue: R30;F(=>)=Y:30;...), Page.RunModal and
+//   Page.Run once, and once OpenEdit of a host with OnAfterGetCurrRecord.
+//   Next to it: Update(true) and two updates refill once, as Update(false). A part moved before the change refills from the row
+//   it stands on; host reads and writes before change nothing. After the refill host reads and writes, control reads and the
+//   part's Next, Previous, First and Last read nothing (Last ends on the last row read). The host's Next refills the part the same
+//   way from the row it stands on. When '=>' finds nothing the part asks '=><' and reads from that row; when that finds nothing
+//   too it shows no row and the close reads nothing. Every route and host refills the same way; the close's read comes before
+//   OnQueryClosePage and OnClosePage, the refill after the extension's OnAfterValidate, the host's OnAfterGetCurrRecord and the
+//   second part are not read again.
+//   Not measured: a part with OnAfterGetCurrRecord; an editable part or one that allows insert or delete; a linked part
+//   (SubPageLink); a host control bound to a field of Rec, other host page types and OpenNew; the part's Previous, First or Last
+//   before the change; a host move before the change; three or more updates, or Update(true) and Update(false) together.
 // BC versions: 27-29
 
 codeunit 69430 "PAG RH Period Walker"
@@ -46,6 +61,8 @@ codeunit 69430 "PAG RH Period Walker"
         LastDayNo: Integer;
         StartDayNo: Integer;
         KeepRows: Boolean;
+        NoForward: Boolean;
+        NoRows: Boolean;
 
     procedure Add(Entry: Text)
     begin
@@ -66,6 +83,20 @@ codeunit 69430 "PAG RH Period Walker"
         LastDayNo := NewLastDayNo;
         StartDayNo := NewStartDayNo;
         KeepRows := false;
+        NoForward := false;
+        NoRows := false;
+    end;
+
+    // OnFindRecord's '>' finds nothing until SetDays runs again.
+    procedure SetNoForward()
+    begin
+        NoForward := true;
+    end;
+
+    // OnFindRecord finds nothing until SetDays runs again.
+    procedure SetNoRows()
+    begin
+        NoRows := true;
     end;
 
     // The part's procedure leaves the rows of its temporary table as they are (no DeleteAll) until SetDays runs again.
@@ -124,12 +155,12 @@ codeunit 69430 "PAG RH Period Walker"
             Pos := DayOf(StartDayNo);
         No := DayNo(Pos);
         for i := 1 to StrLen(Which) do
-            if not Found then
+            if (not Found) and (not NoRows) then
                 case Which[i] of
                     '=':
                         Found := IsStart(No, Length);
                     '>':
-                        if StartOf(No, Length) + Len(Length) <= LastStart(Length) then begin
+                        if (not NoForward) and (StartOf(No, Length) + Len(Length) <= LastStart(Length)) then begin
                             No := StartOf(No, Length) + Len(Length);
                             Found := true;
                         end;
@@ -255,11 +286,20 @@ page 69431 "PAG RH Period Part"
 
     procedure SetLength(Who: Text; NewLength: Integer)
     begin
+        SetLengthBy(Who, NewLength, false, 1);
+    end;
+
+    // The procedure with CurrPage.Update(Save) asked Updates times.
+    procedure SetLengthBy(Who: Text; NewLength: Integer; Save: Boolean; Updates: Integer)
+    var
+        i: Integer;
+    begin
         Walker.LogRefill(Who, NewLength, Pos);
         if not Walker.KeepsRows() then
             Rec.DeleteAll();
         Length := NewLength;
-        CurrPage.Update(false);
+        for i := 1 to Updates do
+            CurrPage.Update(Save);
     end;
 }
 
@@ -287,6 +327,27 @@ page 69432 "PAG RH Period Host"
                         CurrPage.Lines.Page.SetLength('V', Length);
                     end;
                 }
+                // The same procedure with CurrPage.Update(true), and with two CurrPage.Update(false).
+                field(SavedLength; Length)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.SetLengthBy('S', Length, true, 1);
+                    end;
+                }
+                field(TwiceLength; Length)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.SetLengthBy('T', Length, false, 2);
+                    end;
+                }
+                // A variable control without code.
+                field(Other; Other) { ApplicationArea = All; }
             }
             part(Lines; "PAG RH Period Part")
             {
@@ -302,6 +363,7 @@ page 69432 "PAG RH Period Host"
 
     var
         Length: Integer;
+        Other: Integer;
 }
 
 // The host above without OnAfterGetRecord: the part is never refilled before the SetValue.
@@ -350,6 +412,9 @@ codeunit 69434 "PAG RH Refill Tests"
         Steps: List of [Text];
         Lengths: List of [Integer];
         Move: Text;
+        Script: List of [Text];
+        TwoHostRows: Boolean;
+        ObserveOpen: Boolean;
 
     local procedure Initialize()
     var
@@ -362,6 +427,9 @@ codeunit 69434 "PAG RH Refill Tests"
         Clear(Steps);
         Clear(Lengths);
         Move := '';
+        Clear(Script);
+        TwoHostRows := false;
+        ObserveOpen := true;
     end;
 
     // Seeds the host row A, runs the host with A by Page.RunModal; the handler sets Length to each of Lengths in turn and
@@ -373,10 +441,17 @@ codeunit 69434 "PAG RH Refill Tests"
     begin
         HostRow.Code := 'A';
         HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+            HostRow.Get('A');
+        end;
         Log.Take();
-        HostRow.SetRange(Code, 'A');
+        if not TwoHostRows then
+            HostRow.SetRange(Code, 'A');
         Page.RunModal(HostId, HostRow);
         After := Log.Take();
+        HostRow.Reset();
         HostRow.DeleteAll();
     end;
 
@@ -750,4 +825,1630 @@ codeunit 69434 "PAG RH Refill Tests"
         Observer.Expect('close', 'R31;');
         Observer.Verify();
     end;
+
+    // Runs Script on the host: set<N>, save<N>, twice<N> (host 69432 only), other<N> set a control; code and length read one;
+    // next, prev, first and last move the part; hostnext moves the host; norows: OnFindRecord finds nothing. Each step: what it returned, what the part shows, the log.
+    // The open step is observed unless ObserveOpen is false (OpenEdit and OpenView: the double read is OpenEdit_Open_PartReadsTwice's).
+    local procedure DriveH(var Host: TestPage "PAG RH Period Host")
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+        Action: Text;
+        Got: Text;
+        Opened: Text;
+    begin
+        Opened := Host.Lines."Day No.".Value() + '|' + Walker.Take();
+        if ObserveOpen then
+            AddStep('open', Opened);
+        foreach Action in Script do begin
+            Got := '';
+            case true of
+                Action.StartsWith('set'):
+                    Host.Length.SetValue(CopyStr(Action, 4));
+                Action.StartsWith('save'):
+                    Host.SavedLength.SetValue(CopyStr(Action, 5));
+                Action.StartsWith('twice'):
+                    Host.TwiceLength.SetValue(CopyStr(Action, 6));
+                Action.StartsWith('other'):
+                    Host.Other.SetValue(CopyStr(Action, 6));
+                Action = 'code':
+                    Got := Host.Code.Value();
+                Action = 'length':
+                    Got := Host.Length.Value();
+                Action = 'next':
+                    Got := Format(Host.Lines.Next());
+                Action = 'prev':
+                    Got := Format(Host.Lines.Previous());
+                Action = 'first':
+                    Got := Format(Host.Lines.First());
+                Action = 'last':
+                    Got := Format(Host.Lines.Last());
+                Action = 'hostnext':
+                    Got := Format(Host.Next());
+                Action = 'norows':
+                    Walker.SetNoRows();
+            end;
+            AddStep(Action, Got + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure ScriptHHandler(var Host: TestPage "PAG RH Period Host")
+    begin
+        DriveH(Host);
+        Host.OK().Invoke();
+    end;
+
+    // Runs Script on the host: set<N>, save<N>, twice<N> (host 69432 only), other<N> set a control; code and length read one;
+    // next, prev, first and last move the part; hostnext moves the host; norows: OnFindRecord finds nothing. Each step: what it returned, what the part shows, the log.
+    // The open step is observed unless ObserveOpen is false (OpenEdit and OpenView: the double read is OpenEdit_Open_PartReadsTwice's).
+    local procedure DriveCard(var Host: TestPage "PAG RH Period Card Host")
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+        Action: Text;
+        Got: Text;
+        Opened: Text;
+    begin
+        Opened := Host.Lines."Day No.".Value() + '|' + Walker.Take();
+        if ObserveOpen then
+            AddStep('open', Opened);
+        foreach Action in Script do begin
+            Got := '';
+            case true of
+                Action.StartsWith('set'):
+                    Host.Length.SetValue(CopyStr(Action, 4));
+                Action.StartsWith('other'):
+                    Host.Other.SetValue(CopyStr(Action, 6));
+                Action = 'code':
+                    Got := Host.Code.Value();
+                Action = 'length':
+                    Got := Host.Length.Value();
+                Action = 'next':
+                    Got := Format(Host.Lines.Next());
+                Action = 'prev':
+                    Got := Format(Host.Lines.Previous());
+                Action = 'first':
+                    Got := Format(Host.Lines.First());
+                Action = 'last':
+                    Got := Format(Host.Lines.Last());
+                Action = 'hostnext':
+                    Got := Format(Host.Next());
+                Action = 'norows':
+                    Walker.SetNoRows();
+            end;
+            AddStep(Action, Got + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure ScriptCardHandler(var Host: TestPage "PAG RH Period Card Host")
+    begin
+        DriveCard(Host);
+        Host.OK().Invoke();
+    end;
+
+    // Runs Script on the host: set<N>, save<N>, twice<N> (host 69432 only), other<N> set a control; code and length read one;
+    // next, prev, first and last move the part; hostnext moves the host; norows: OnFindRecord finds nothing. Each step: what it returned, what the part shows, the log.
+    // The open step is observed unless ObserveOpen is false (OpenEdit and OpenView: the double read is OpenEdit_Open_PartReadsTwice's).
+    local procedure DriveClose(var Host: TestPage "PAG RH Period Close Host")
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+        Action: Text;
+        Got: Text;
+        Opened: Text;
+    begin
+        Opened := Host.Lines."Day No.".Value() + '|' + Walker.Take();
+        if ObserveOpen then
+            AddStep('open', Opened);
+        foreach Action in Script do begin
+            Got := '';
+            case true of
+                Action.StartsWith('set'):
+                    Host.Length.SetValue(CopyStr(Action, 4));
+                Action.StartsWith('other'):
+                    Host.Other.SetValue(CopyStr(Action, 6));
+                Action = 'code':
+                    Got := Host.Code.Value();
+                Action = 'length':
+                    Got := Host.Length.Value();
+                Action = 'next':
+                    Got := Format(Host.Lines.Next());
+                Action = 'prev':
+                    Got := Format(Host.Lines.Previous());
+                Action = 'first':
+                    Got := Format(Host.Lines.First());
+                Action = 'last':
+                    Got := Format(Host.Lines.Last());
+                Action = 'hostnext':
+                    Got := Format(Host.Next());
+                Action = 'norows':
+                    Walker.SetNoRows();
+            end;
+            AddStep(Action, Got + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure ScriptCloseHandler(var Host: TestPage "PAG RH Period Close Host")
+    begin
+        DriveClose(Host);
+        Host.OK().Invoke();
+    end;
+
+    // Runs Script on the host: set<N>, save<N>, twice<N> (host 69432 only), other<N> set a control; code and length read one;
+    // next, prev, first and last move the part; hostnext moves the host; norows: OnFindRecord finds nothing. Each step: what it returned, what the part shows, the log.
+    // The open step is observed unless ObserveOpen is false (OpenEdit and OpenView: the double read is OpenEdit_Open_PartReadsTwice's).
+    local procedure DriveCurr(var Host: TestPage "PAG RH Period Curr Host")
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+        Action: Text;
+        Got: Text;
+        Opened: Text;
+    begin
+        Opened := Host.Lines."Day No.".Value() + '|' + Walker.Take();
+        if ObserveOpen then
+            AddStep('open', Opened);
+        foreach Action in Script do begin
+            Got := '';
+            case true of
+                Action.StartsWith('set'):
+                    Host.Length.SetValue(CopyStr(Action, 4));
+                Action.StartsWith('other'):
+                    Host.Other.SetValue(CopyStr(Action, 6));
+                Action = 'code':
+                    Got := Host.Code.Value();
+                Action = 'length':
+                    Got := Host.Length.Value();
+                Action = 'next':
+                    Got := Format(Host.Lines.Next());
+                Action = 'prev':
+                    Got := Format(Host.Lines.Previous());
+                Action = 'first':
+                    Got := Format(Host.Lines.First());
+                Action = 'last':
+                    Got := Format(Host.Lines.Last());
+                Action = 'hostnext':
+                    Got := Format(Host.Next());
+                Action = 'norows':
+                    Walker.SetNoRows();
+            end;
+            AddStep(Action, Got + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure ScriptCurrHandler(var Host: TestPage "PAG RH Period Curr Host")
+    begin
+        DriveCurr(Host);
+        Host.OK().Invoke();
+    end;
+
+    // Runs Script on the host: set<N>, save<N>, twice<N> (host 69432 only), other<N> set a control; code and length read one;
+    // next, prev, first and last move the part; hostnext moves the host; norows: OnFindRecord finds nothing. Each step: what it returned, what the part shows, the log.
+    // The open step is observed unless ObserveOpen is false (OpenEdit and OpenView: the double read is OpenEdit_Open_PartReadsTwice's).
+    local procedure DriveTwoPart(var Host: TestPage "PAG RH Period Two Part Host")
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+        Action: Text;
+        Got: Text;
+        Opened: Text;
+    begin
+        Opened := Host.Lines."Day No.".Value() + '|' + Walker.Take();
+        if ObserveOpen then
+            AddStep('open', Opened);
+        foreach Action in Script do begin
+            Got := '';
+            case true of
+                Action.StartsWith('set'):
+                    Host.Length.SetValue(CopyStr(Action, 4));
+                Action.StartsWith('other'):
+                    Host.Other.SetValue(CopyStr(Action, 6));
+                Action = 'code':
+                    Got := Host.Code.Value();
+                Action = 'length':
+                    Got := Host.Length.Value();
+                Action = 'next':
+                    Got := Format(Host.Lines.Next());
+                Action = 'prev':
+                    Got := Format(Host.Lines.Previous());
+                Action = 'first':
+                    Got := Format(Host.Lines.First());
+                Action = 'last':
+                    Got := Format(Host.Lines.Last());
+                Action = 'hostnext':
+                    Got := Format(Host.Next());
+                Action = 'norows':
+                    Walker.SetNoRows();
+            end;
+            AddStep(Action, Got + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure ScriptTwoPartHandler(var Host: TestPage "PAG RH Period Two Part Host")
+    begin
+        DriveTwoPart(Host);
+        Host.OK().Invoke();
+    end;
+
+    // Runs Script on the host: set<N>, save<N>, twice<N> (host 69432 only), other<N> set a control; code and length read one;
+    // next, prev, first and last move the part; hostnext moves the host; norows: OnFindRecord finds nothing. Each step: what it returned, what the part shows, the log.
+    // The open step is observed unless ObserveOpen is false (OpenEdit and OpenView: the double read is OpenEdit_Open_PartReadsTwice's).
+    local procedure DriveExt(var Host: TestPage "PAG RH Period Ext Host")
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+        Action: Text;
+        Got: Text;
+        Opened: Text;
+    begin
+        Opened := Host.Lines."Day No.".Value() + '|' + Walker.Take();
+        if ObserveOpen then
+            AddStep('open', Opened);
+        foreach Action in Script do begin
+            Got := '';
+            case true of
+                Action.StartsWith('set'):
+                    Host.Length.SetValue(CopyStr(Action, 4));
+                Action.StartsWith('other'):
+                    Host.Other.SetValue(CopyStr(Action, 6));
+                Action = 'code':
+                    Got := Host.Code.Value();
+                Action = 'length':
+                    Got := Host.Length.Value();
+                Action = 'next':
+                    Got := Format(Host.Lines.Next());
+                Action = 'prev':
+                    Got := Format(Host.Lines.Previous());
+                Action = 'first':
+                    Got := Format(Host.Lines.First());
+                Action = 'last':
+                    Got := Format(Host.Lines.Last());
+                Action = 'hostnext':
+                    Got := Format(Host.Next());
+                Action = 'norows':
+                    Walker.SetNoRows();
+            end;
+            AddStep(Action, Got + '|' + Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure ScriptExtHandler(var Host: TestPage "PAG RH Period Ext Host")
+    begin
+        DriveExt(Host);
+        Host.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_UpdateTrue_RefillsAsUpdateFalse()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('save10');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('save10', '|31|U(S/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_TwoUpdates_RefillsOnce()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('twice10');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('twice10', '|31|U(T/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_PartNextBeforeSet_RefillReadsTheRowItStandsOn()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('next');
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('next', 'Yes|31|');
+        Observer.Expect('set10', '|31|U(V/10):10;R31;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_HostReadBeforeSet_SameRefill()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('code');
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('code', 'A|30|');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_HostWriteBeforeSet_SameRefill()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('other5');
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('other5', '|30|');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_HostReadAfterSet_ReadsNothing()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        Script.Add('code');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('code', 'A|31|');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_NextTwiceAfterSet_MovesInTheRowsRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        Script.Add('next');
+        Script.Add('next');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('next', 'Yes|41|');
+        Observer.Expect('next', 'Yes|51|');
+        Observer.Expect('after', 'R51;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_LastAfterSet_MovesToTheLastRowRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        Script.Add('last');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('last', 'Yes|51|');
+        Observer.Expect('after', 'R51;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_FindForwardFindsNothing_FindsAsTheOpenRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Walker.SetNoForward();
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|21|U(V/10):10;R30;F(=>)=N:30;F(=><)=Y:21;R21;N(1)=1:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R21;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_UpdateTrue_RefillsAsUpdateFalse()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('save10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('save10', '|31|U(S/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_TwoUpdates_RefillsOnce()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('twice10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('twice10', '|31|U(T/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_PartNextBeforeSet_RefillReadsTheRowItStandsOn()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('next');
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('next', 'Yes|31|');
+        Observer.Expect('set10', '|31|U(V/10):10;R31;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_HostReadBeforeSet_SameRefill()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('code');
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('code', 'A|30|');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_HostWriteBeforeSet_SameRefill()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('other5');
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('other5', '|30|');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_HostReadAfterSet_ReadsNothing()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        Script.Add('code');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('code', 'A|31|');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_NextTwiceAfterSet_MovesInTheRowsRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        Script.Add('next');
+        Script.Add('next');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('next', 'Yes|41|');
+        Observer.Expect('next', 'Yes|51|');
+        Observer.Expect('after', 'R51;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_LastAfterSet_MovesToTheLastRowRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        Script.Add('last');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('last', 'Yes|51|');
+        Observer.Expect('after', 'R51;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_FindForwardFindsNothing_FindsAsTheOpenRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Walker.SetNoForward();
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|21|U(V/10):10;R30;F(=>)=N:30;F(=><)=Y:21;R21;N(1)=1:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R21;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_HostNextAfterSet_HostReadRefillsThePart()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        TwoHostRows := true;
+        Script.Add('set10');
+        Script.Add('hostnext');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('hostnext', 'Yes|31|U(G/10):1;R31;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_HostNextAfterSet_HostReadRefillsThePart()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        TwoHostRows := true;
+        Script.Add('set10');
+        Script.Add('hostnext');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('hostnext', 'Yes|31|U(G/10):1;R31;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_ControlReadAfterSet_ReadsNothing()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        Script.Add('length');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('length', '10|31|');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_NextThenPreviousAfterSet_MovesInTheRowsRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        Script.Add('next');
+        Script.Add('prev');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('next', 'Yes|41|');
+        Observer.Expect('prev', 'Yes|31|');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_HostWriteAfterSet_ReadsNothing()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        Script.Add('other5');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('other5', '|31|');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_FirstThenNextAfterSet_MovesInTheRowsRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        Script.Add('first');
+        Script.Add('next');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('first', 'Yes|1|');
+        Observer.Expect('next', 'Yes|11|');
+        Observer.Expect('after', 'R11;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrapPageRun_LengthTen_PartShowsNextStart()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.Trap();
+        HostRow.SetRange(Code, 'A');
+        Page.Run(Page::"PAG RH Period Host", HostRow);
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModalNoRecord_LengthTen_PartShowsNextStart()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Page.RunModal(Page::"PAG RH Period Host");
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenView_LengthTen_PartShowsNextStart()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenView();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptHHandler')]
+    procedure RunModal_FindFindsNothing_PartShowsNoRow()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('norows');
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('norows', '|30|');
+        Observer.Expect('set10', '||U(V/10):10;R30;F(=>)=N:30;F(=><)=N:30;');
+        Observer.Expect('after', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_FindFindsNothing_PartShowsNoRow()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('norows');
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveH(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('norows', '|30|');
+        Observer.Expect('set10', '||U(V/10):10;R30;F(=>)=N:30;F(=><)=N:30;');
+        Observer.Expect('after', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptCardHandler')]
+    procedure RunModal_CardHost_LengthTen_PartShowsNextStart()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Card Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_CardHost_LengthTen_PartShowsNextStart()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Card Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveCard(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptCloseHandler')]
+    procedure RunModal_CloseHost_LengthTen_PartReadsBeforeTheCloseTriggers()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Close Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;Q;K;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_CloseHost_LengthTen_PartReadsBeforeTheCloseTriggers()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Close Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveClose(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;Q;K;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptCurrHandler')]
+    procedure RunModal_CurrHost_LengthTen_HostCurrRecordNotAsked()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Curr Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;HC;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_CurrHost_LengthTen_HostCurrRecordNotAsked()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Curr Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveCurr(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptTwoPartHandler')]
+    procedure RunModal_TwoPartHost_LengthTen_OtherPartNotRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Two Part Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;SA;');
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_TwoPartHost_LengthTen_OtherPartNotRead()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Two Part Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveTwoPart(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|U(V/10):10;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ScriptExtHandler')]
+    procedure RunModal_ExtHost_LengthTen_RefillAfterOnAfterValidate()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        After: Text;
+    begin
+        Initialize();
+        Script.Add('set10');
+        After := RunHostModal(Page::"PAG RH Period Ext Host");
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('open', '30|U(G/0):0;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Expect('set10', '|31|EB;U(V/10):10;EA;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenEdit_ExtHost_LengthTen_RefillAfterOnAfterValidate()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Ext Host";
+        After: Text;
+    begin
+        Initialize();
+        ObserveOpen := false;
+        Script.Add('set10');
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        if TwoHostRows then begin
+            HostRow.Code := 'B';
+            HostRow.Insert();
+        end;
+        Walker.Take();
+        Host.OpenEdit();
+        DriveExt(Host);
+        Host.Close();
+        After := Walker.Take();
+        HostRow.Reset();
+        HostRow.DeleteAll();
+        ObserveSteps();
+        Observer.Observe('after', After);
+        Observer.Expect('set10', '|31|EB;U(V/10):10;EA;R30;F(=>)=Y:31;R31;N(1)=1:41;R41;N(1)=1:51;R51;N(1)=0:51;R31;N(-1)=-1:21;R21;N(-1)=-1:11;R11;N(-1)=-1:1;R1;N(-1)=0:1;');
+        Observer.Expect('after', 'R31;');
+        Observer.Verify();
+    end;
+
+    // OpenEdit of the host with OnAfterGetCurrRecord reads the part once (OpenEdit_Open_PartReadsTwice: twice without it).
+    [Test]
+    procedure OpenEdit_CurrHost_Open_PartReadsOnce()
+    var
+        HostRow: Record "LT SF Day Host";
+        Walker: Codeunit "PAG RH Period Walker";
+        Host: TestPage "PAG RH Period Curr Host";
+    begin
+        Initialize();
+        HostRow.Code := 'A';
+        HostRow.Insert();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        HostRow.DeleteAll();
+        Observer.Expect('open', '30|U(G/0):0;HC;F(=><)=Y:30;R30;N(1)=1:31;R31;N(1)=1:32;R32;N(1)=1:33;R33;N(1)=1:34;R34;N(1)=1:35;R35;N(1)=1:36;R36;N(1)=1:37;R37;N(1)=1:38;R38;N(1)=1:39;R39;N(1)=1:40;R40;N(1)=1:41;R41;N(1)=1:42;R42;N(1)=1:43;R43;N(1)=1:44;R44;N(1)=1:45;R45;N(1)=1:46;R46;N(1)=1:47;R47;N(1)=1:48;R48;N(1)=1:49;R49;R30;N(-1)=-1:29;R29;N(-1)=-1:28;R28;N(-1)=-1:27;R27;N(-1)=-1:26;R26;N(-1)=-1:25;R25;N(-1)=-1:24;R24;N(-1)=-1:23;R23;N(-1)=-1:22;R22;N(-1)=-1:21;R21;N(-1)=-1:20;R20;N(-1)=-1:19;R19;N(-1)=-1:18;R18;N(-1)=-1:17;R17;N(-1)=-1:16;R16;N(-1)=-1:15;R15;N(-1)=-1:14;R14;N(-1)=-1:13;R13;N(-1)=-1:12;R12;N(-1)=-1:11;R11;N(-1)=-1:10;R10;');
+        Observer.Verify();
+    end;
+}
+
+// The host as a Card.
+page 69435 "PAG RH Period Card Host"
+{
+    PageType = Card;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(Length; Length)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.SetLength('V', Length);
+                    end;
+                }
+                field(Other; Other) { ApplicationArea = All; }
+            }
+            part(Lines; "PAG RH Period Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.SetLength('G', Length);
+    end;
+
+    var
+        Length: Integer;
+        Other: Integer;
+}
+
+// The host with OnQueryClosePage (Q) and OnClosePage (K).
+page 69436 "PAG RH Period Close Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(Length; Length)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.SetLength('V', Length);
+                    end;
+                }
+                field(Other; Other) { ApplicationArea = All; }
+            }
+            part(Lines; "PAG RH Period Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.SetLength('G', Length);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Walker.Add('Q');
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Walker.Add('K');
+    end;
+
+    var
+        Length: Integer;
+        Other: Integer;
+        Walker: Codeunit "PAG RH Period Walker";
+}
+
+// The host with OnAfterGetCurrRecord (HC).
+page 69437 "PAG RH Period Curr Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(Length; Length)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.SetLength('V', Length);
+                    end;
+                }
+                field(Other; Other) { ApplicationArea = All; }
+            }
+            part(Lines; "PAG RH Period Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.SetLength('G', Length);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Walker.Add('HC');
+    end;
+
+    var
+        Length: Integer;
+        Other: Integer;
+        Walker: Codeunit "PAG RH Period Walker";
+}
+
+// The host with a second part (page 69439, S<code>).
+page 69438 "PAG RH Period Two Part Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(Length; Length)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.SetLength('V', Length);
+                    end;
+                }
+                field(Other; Other) { ApplicationArea = All; }
+            }
+            part(Lines; "PAG RH Period Part")
+            {
+                ApplicationArea = All;
+            }
+            part(Side; "PAG RH Period Side Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.SetLength('G', Length);
+    end;
+
+    var
+        Length: Integer;
+        Other: Integer;
+}
+
+// The second part of host 69438: the host's own rows, logged S<code> by OnAfterGetRecord.
+page 69439 "PAG RH Period Side Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Host";
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Add('S' + Rec.Code);
+    end;
+
+    var
+        Walker: Codeunit "PAG RH Period Walker";
+}
+
+// The host whose control gets OnBeforeValidate (EB) and OnAfterValidate (EA) from page extension 69441.
+page 69440 "PAG RH Period Ext Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+                field(Length; Length)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Lines.Page.SetLength('V', Length);
+                    end;
+                }
+                field(Other; Other) { ApplicationArea = All; }
+            }
+            part(Lines; "PAG RH Period Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.SetLength('G', Length);
+    end;
+
+    var
+        Length: Integer;
+        Other: Integer;
+}
+
+pageextension 69441 "PAG RH Period Ext Host Ext" extends "PAG RH Period Ext Host"
+{
+    layout
+    {
+        modify(Length)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Walker.Add('EB');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Walker.Add('EA');
+            end;
+        }
+    }
+
+    var
+        Walker: Codeunit "PAG RH Period Walker";
 }
