@@ -55,7 +55,7 @@ codeunit 97971 "GTF Literal Tests"
 
     local procedure Err(): Text
     begin
-        exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        exit('E: ' + GetLastErrorText() + '|' + GetLastErrorCode());
     end;
 
     [TryFunction]
@@ -1262,7 +1262,7 @@ codeunit 97972 "GTF Text Var Tests"
 
     local procedure Err(): Text
     begin
-        exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        exit('E: ' + GetLastErrorText() + '|' + GetLastErrorCode());
     end;
 
     [TryFunction]
@@ -2526,7 +2526,7 @@ codeunit 97973 "GTF Label Tests"
 
     local procedure Err(): Text
     begin
-        exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        exit('E: ' + GetLastErrorText() + '|' + GetLastErrorCode());
     end;
 
     [TryFunction]
@@ -3733,7 +3733,7 @@ codeunit 97974 "GTF Code Var Tests"
 
     local procedure Err(): Text
     begin
-        exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        exit('E: ' + GetLastErrorText() + '|' + GetLastErrorCode());
     end;
 
     [TryFunction]
