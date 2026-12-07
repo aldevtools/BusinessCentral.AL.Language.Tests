@@ -404,6 +404,9 @@ codeunit 68520 "W7 XmlPort Probes"
     // Greek, Cyrillic, Japanese, registered, copyright, trade mark, OE ligature, a character outside the basic plane), per
     // declared TextEncoding: none, MSDOS, Windows, UTF8. One row per export (Id 1), default separators and delimiters.
     // XmlPortExport_BytesPerDeclaredEncoding above pins the same ports for a character code page 437 has (e acute).
+    // Measured on BC 27.5, 28.5 and 29.0, identical on all three. No TextEncoding and MSDOS write the same bytes, and they are
+    // not one code page 437 best fit: subscripts and Greek map to ASCII (32, 30, 61) but U+00B9 writes D8, euro B1, U+2019 C2,
+    // en dash C6, registered D3, copyright D1, trade mark C9, OE BC. Cyrillic, Hiragana and each surrogate write 3F.
     local procedure ExportOneChar(PortId: Integer; First: Integer; Second: Integer): Text
     var
         Row: Record "W7 XP Row";
@@ -452,19 +455,19 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer.Expect('U+2082 subscript two', '22 31 22 2C 22 78 32 22');
         Observer.Expect('U+2080 subscript zero', '22 31 22 2C 22 78 30 22');
         Observer.Expect('U+00B2 superscript two', '22 31 22 2C 22 78 FD 22');
-        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 31 22');
-        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 3F 22');
-        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 27 22');
-        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 2D 22');
+        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 D8 22');
+        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 B1 22');
+        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 C2 22');
+        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 C6 22');
         Observer.Expect('U+03B1 greek small alpha', '22 31 22 2C 22 78 61 22');
         Observer.Expect('U+0410 cyrillic capital A', '22 31 22 2C 22 78 3F 22');
         Observer.Expect('U+3042 hiragana A', '22 31 22 2C 22 78 3F 22');
-        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 52 22');
-        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 63 22');
-        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 54 22');
-        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 4F 22');
+        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 D3 22');
+        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 D1 22');
+        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 C9 22');
+        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 BC 22');
         Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -477,19 +480,19 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer.Expect('U+2082 subscript two', '22 31 22 2C 22 78 32 22');
         Observer.Expect('U+2080 subscript zero', '22 31 22 2C 22 78 30 22');
         Observer.Expect('U+00B2 superscript two', '22 31 22 2C 22 78 FD 22');
-        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 31 22');
-        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 3F 22');
-        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 27 22');
-        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 2D 22');
+        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 D8 22');
+        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 B1 22');
+        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 C2 22');
+        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 C6 22');
         Observer.Expect('U+03B1 greek small alpha', '22 31 22 2C 22 78 61 22');
         Observer.Expect('U+0410 cyrillic capital A', '22 31 22 2C 22 78 3F 22');
         Observer.Expect('U+3042 hiragana A', '22 31 22 2C 22 78 3F 22');
-        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 52 22');
-        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 63 22');
-        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 54 22');
-        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 4F 22');
+        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 D3 22');
+        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 D1 22');
+        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 C9 22');
+        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 BC 22');
         Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -514,7 +517,7 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 99 22');
         Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 8C 22');
         Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -539,6 +542,6 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer.Expect('U+2122 trade mark sign', 'EF BB BF 22 31 22 2C 22 78 E2 84 A2 22');
         Observer.Expect('U+0152 latin capital OE', 'EF BB BF 22 31 22 2C 22 78 C5 92 22');
         Observer.Expect('U+1F600 outside the basic plane', 'EF BB BF 22 31 22 2C 22 78 F0 9F 98 80 22');
-        Observer.Finish();
+        Observer.Verify();
     end;
 }
