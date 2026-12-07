@@ -1,0 +1,221 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
+// Scope: in-scope
+// Fixtures used: none (the test codeunit is in DeleteAllRowViewTests.al).
+// Objects of DeleteAllRowViewTests.al (al-runner issue 10441): "LT DRV Row" (62851), whose OnDelete logs Rec as each DeleteAll(true)
+// row's trigger sees it and then changes Rec's view or other rows by the row's Mode; "LT DRV Log" (62852, SingleInstance, used by
+// test codeunit 62856 only); "LT DRV Evt" (62853) with the table extension "LT DRV Evt Ext" (62854: OnBeforeDelete, OnAfterDelete)
+// and the subscribers "LT DRV Evt Subs" (62855: OnBeforeDeleteEvent, OnAfterDeleteEvent), which log and change Rec's view by Mode.
+// local object: the OnDelete trigger, the table extension's delete triggers and the delete event subscribers of the deleted table are
+// the thing under test, so the tables, the extension and the subscribers are own objects; the log records Rec inside those triggers.
+// Probe: measured on BC 27.5, 28.5 and 29.0 (BC on Linux, the corpus CI leg setup); the facts are in DeleteAllRowViewTests.al.
+// BC versions: 27, 28, 29
+
+table 62851 "LT DRV Row"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Grp; Integer) { }
+        field(4; Mode; Code[20]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+        key(GrpKey; Grp) { }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT DRV Log";
+        Other: Record "LT DRV Row";
+        Group: Integer;
+    begin
+        Log.Add('D ' + Format("Entry No.") + ' n=' + Note + ' f=' + GetFilters());
+        case Mode of
+            '':
+                exit;
+            'VIEW':
+                begin
+                    Log.Add('V ' + Format("Entry No.") + ' ' + GetView());
+                    exit;
+                end;
+            'FG2':
+                begin
+                    Group := FilterGroup();
+                    FilterGroup(2);
+                    Log.Add('G ' + Format("Entry No.") + ' fg=' + Format(Group) + ' g2=' + GetFilters());
+                    FilterGroup(Group);
+                    exit;
+                end;
+            'COUNT':
+                begin
+                    Log.Add('C ' + Format("Entry No.") + ' ' + Format(Count()));
+                    exit;
+                end;
+            'MARK':
+                begin
+                    Log.Add('M ' + Format("Entry No.") + ' mo=' + YesNo(MarkedOnly()) + ' mk=' + YesNo(Mark()));
+                    exit;
+                end;
+            'RANGE':
+                SetRange("Entry No.", 1);
+            'R3':
+                SetRange("Entry No.", 3);
+            'F19':
+                SetFilter("Entry No.", '1..9');
+            'RESET':
+                Reset();
+            'CLEAR':
+                SetRange("Entry No.");
+            'GRP10':
+                SetRange(Grp, 10);
+            'KEYGRP':
+                SetCurrentKey(Grp);
+            'DESC':
+                Ascending(false);
+            'ASC':
+                Ascending(true);
+            'MOD2':
+                begin
+                    Other.Get(2);
+                    Other.Note := 'NEW2';
+                    Other.Modify(false);
+                end;
+            'GONE2':
+                begin
+                    Other.Get(2);
+                    Other.Note := 'GONE';
+                    Other.Modify(false);
+                end;
+            'INS5':
+                begin
+                    Other.Init();
+                    Other."Entry No." := 5;
+                    Other.Note := 'ROW5';
+                    Other.Grp := 50;
+                    Other.Insert(false);
+                end;
+            'GET3':
+                Get(3);
+        end;
+        Log.Add('A ' + Format("Entry No.") + ' n=' + Note + ' f=' + GetFilters() + ' v=' + GetView());
+    end;
+
+    local procedure YesNo(Value: Boolean): Text
+    begin
+        if Value then
+            exit('y');
+        exit('n');
+    end;
+}
+
+table 62853 "LT DRV Evt"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Grp; Integer) { }
+        field(4; Mode; Code[20]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+        key(GrpKey; Grp) { }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT DRV Log";
+    begin
+        Log.Add('D ' + Format("Entry No.") + ' f=' + GetFilters());
+        if Mode = 'OWN' then
+            SetRange("Entry No.", 1);
+    end;
+}
+
+tableextension 62854 "LT DRV Evt Ext" extends "LT DRV Evt"
+{
+    trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT DRV Log";
+    begin
+        Log.Add('EB ' + Format("Entry No.") + ' f=' + GetFilters());
+        if Mode = 'EXTB' then
+            SetRange("Entry No.", 1);
+    end;
+
+    trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT DRV Log";
+    begin
+        Log.Add('EA ' + Format("Entry No.") + ' f=' + GetFilters());
+        if Mode = 'EXTA' then
+            SetRange("Entry No.", 1);
+    end;
+}
+
+codeunit 62852 "LT DRV Log"
+{
+    SingleInstance = true;
+
+    var
+        Lines: List of [Text];
+
+    procedure Reset()
+    begin
+        Clear(Lines);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        Lines.Add(Line);
+    end;
+
+    procedure Count(): Integer
+    begin
+        exit(Lines.Count());
+    end;
+
+    procedure Line(i: Integer): Text
+    begin
+        exit(Lines.Get(i));
+    end;
+}
+
+codeunit 62855 "LT DRV Evt Subs"
+{
+    [EventSubscriber(ObjectType::Table, Database::"LT DRV Evt", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure OnBeforeDeleteEvt(var Rec: Record "LT DRV Evt"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT DRV Log";
+    begin
+        Log.Add('SB ' + Format(Rec."Entry No.") + ' t=' + YesNo(RunTrigger) + ' f=' + Rec.GetFilters());
+        if Rec.Mode = 'SUBB' then
+            Rec.SetRange("Entry No.", 1);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT DRV Evt", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure OnAfterDeleteEvt(var Rec: Record "LT DRV Evt"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT DRV Log";
+    begin
+        Log.Add('SA ' + Format(Rec."Entry No.") + ' t=' + YesNo(RunTrigger) + ' f=' + Rec.GetFilters());
+        if Rec.Mode = 'SUBA' then
+            Rec.SetRange("Entry No.", 1);
+    end;
+
+    local procedure YesNo(Value: Boolean): Text
+    begin
+        if Value then
+            exit('y');
+        exit('n');
+    end;
+}
