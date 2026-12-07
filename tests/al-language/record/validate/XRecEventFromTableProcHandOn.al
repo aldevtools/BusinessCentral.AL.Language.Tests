@@ -31,9 +31,11 @@
 //   - B on the extension field with its own OnValidate trigger, from OnAfterValidateEvent and from OnBeforeValidateEvent;
 //   - A on the three-parameter event with a manually bound subscriber (EventSubscriberInstance = Manual, BindSubscription) that
 //     declares a leading part only (one or two trailing parameters left out), and the same subscriber not bound as control.
-// Facts: every expected value below is PREDICTED from the measured neighbors (the trigger's before-image at every site; an
-//   assignment to xRec shows in the trigger after the call). Not measured on BC yet: the CI of this pull request is the first
-//   compile and the first run; the header is updated to the measured values after it.
+// Facts (measured on BC 27.5, 28.5 and 29.0 by CI, identical): every site reads the before-image of the Validate that runs:
+//   the trigger, the table procedure, the subscriber, the table extension procedure and the codeunit that gets xRec by var
+//   all read the same record, not the stored row and not a copy of Rec. An assignment to xRec in that codeunit shows in the
+//   table procedure and in the trigger after the call. A subscriber that declares a leading part of the publisher's
+//   parameters runs (bound statically or manually); the same manual subscriber not bound does not.
 // BC versions: 27.5, 28.5, 29.0
 
 table 71734 "LT XHE Row"
