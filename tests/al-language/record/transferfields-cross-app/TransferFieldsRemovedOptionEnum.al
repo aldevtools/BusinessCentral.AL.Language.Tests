@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160)
 // Probe: al-runtime-rs issue 6924 (runner issue 10200, a lost pass): a removed Option source field into a live Enum target field of the same number, both tables in this app.
-// Area: Record.TransferFields with a source field declared ObsoleteState = Removed and a live target field of the same number holding a seeded value, source and target type Option or Enum (the shape of IC Outbox Transaction field 3 into Handled IC Outbox Trans. field 3). Every cell runs the four calls (default, (Src, false), (Src, true, true), (Src, false, true)) on fresh records.
+// Area: Record.TransferFields with a source field declared ObsoleteState = Removed and a live target field of the same number holding a seeded value, source and target type Option or Enum (the shape of IC Outbox Transaction field 3 into Handled IC Outbox Trans. field 3). Every cell runs the four calls (default, (Src, false), (Src, true, true), (Src, false, true)) on fresh records. Observed on a local BC 27.5, 28.5 and 29.0 (not the oracle): every cell is identical, nothing raises, and the target field keeps its value (Sales Document); the CI run of this pull request is the evidence.
 // local object: tables, enum and test codeunit of this file; the removed field and the live field are declared by the table of this app.
 // BC versions: 27.5, 28.5, 29.0 by CI
 
@@ -214,7 +214,11 @@ codeunit 76990 "REC TFR4 Removed Tests"
         Observer.Observe('mode 2', RunOE(2));
         Observer.Observe('mode 3', RunOE(3));
         Observer.Observe('mode 4', RunOE(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;3=2;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;3=2;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;3=2;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;3=2;9=3;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -259,7 +263,11 @@ codeunit 76990 "REC TFR4 Removed Tests"
         Observer.Observe('mode 2', RunEO(2));
         Observer.Observe('mode 3', RunEO(3));
         Observer.Observe('mode 4', RunEO(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;3=2;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;3=2;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;3=2;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;3=2;9=3;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -304,7 +312,11 @@ codeunit 76990 "REC TFR4 Removed Tests"
         Observer.Observe('mode 2', RunOO(2));
         Observer.Observe('mode 3', RunOO(3));
         Observer.Observe('mode 4', RunOO(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;3=2;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;3=2;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;3=2;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;3=2;9=3;');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -349,6 +361,10 @@ codeunit 76990 "REC TFR4 Removed Tests"
         Observer.Observe('mode 2', RunEE(2));
         Observer.Observe('mode 3', RunEE(3));
         Observer.Observe('mode 4', RunEE(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;3=2;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;3=2;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;3=2;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;3=2;9=3;');
+        Observer.Verify();
     end;
 }
