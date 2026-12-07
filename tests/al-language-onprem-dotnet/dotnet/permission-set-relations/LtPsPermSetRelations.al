@@ -479,16 +479,66 @@ codeunit 99244 "LT PS Tenant Relations"
         Observer.Finish();
     end;
 
+    // A system relation needs a related App ID (the insert is refused otherwise); a tenant relation may carry one.
     [Test]
-    procedure T_RelatedAppAndScope_NotMatching()
+    procedure T_RelatedTenantSetWithApp()
     var
         Observer: Codeunit "Probe Observer";
     begin
         Cell.NewTenantSet('LTPS T8A');
-        Cell.Rel('LTPS T8A', 'LTPS ZLEAF', Null(), 0, 0);
-        Cell.Rel('LTPS T8A', 'LTPS ALEAF', Base(), 0, 0);
         Cell.Rel('LTPS T8A', 'LTPS LONE', Own(), 1, 0);
-        Observer.Observe('wrong related apps', Cell.Safe('LTPS T8A', Null(), 1, 2, 6, false));
+        Observer.Observe('tenant relation with an app id', Cell.Safe('LTPS T8A', Null(), 1, 2, 6, false));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure T_DiamondWithChildren()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.TenantRel('LTPS TDA', 'LTPS TDB', 0);
+        Cell.TenantRel('LTPS TDA', 'LTPS TDC', 0);
+        Cell.TenantRel('LTPS TDB', 'LTPS TDD', 0);
+        Cell.TenantRel('LTPS TDC', 'LTPS TDD', 0);
+        Cell.TenantRel('LTPS TDD', 'LTPS TDE', 0);
+        Observer.Observe('shared set with a child', Cell.Safe('LTPS TDA', Null(), 1, 9, 10, false));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure T_CyclesBeyondTwo()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.TenantRel('LTPS TEA', 'LTPS TEB', 0);
+        Cell.TenantRel('LTPS TEB', 'LTPS TEC', 0);
+        Cell.TenantRel('LTPS TEC', 'LTPS TEA', 0);
+        Cell.TenantRel('LTPS TFA', 'LTPS TFB', 0);
+        Cell.TenantRel('LTPS TFB', 'LTPS TFC', 0);
+        Cell.TenantRel('LTPS TFC', 'LTPS TFB', 0);
+        Cell.TenantRel('LTPS TGA', 'LTPS TGB', 1);
+        Cell.TenantRel('LTPS TGB', 'LTPS TGA', 0);
+        Observer.Observe('three sets', Cell.Safe('LTPS TEA', Null(), 1, 9, 6, false));
+        Observer.Observe('cycle below the root', Cell.Safe('LTPS TFA', Null(), 1, 9, 6, false));
+        Observer.Observe('exclude then include back', Cell.Safe('LTPS TGA', Null(), 1, 9, 6, false));
+        Observer.Finish();
+    end;
+
+    // The sort order of siblings whose names differ in a space, a hyphen, a dot, an underscore, a digit and a letter.
+    [Test]
+    procedure T_OrderPunctuation()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.TenantRel('LTPS TPA', 'LTPS TB-1', 0);
+        Cell.TenantRel('LTPS TPA', 'LTPS TB 2', 0);
+        Cell.TenantRel('LTPS TPA', 'LTPS TB_3', 0);
+        Cell.TenantRel('LTPS TPA', 'LTPS TB1', 0);
+        Cell.TenantRel('LTPS TPA', 'LTPS TB.4', 0);
+        Cell.TenantRel('LTPS TPA', 'LTPS TBA', 0);
+        Cell.TenantRel('LTPS TPA', 'LTPS TB(5)', 0);
+        Cell.TenantRel('LTPS TPA', 'LTPS TB', 0);
+        Observer.Observe('punctuation order', Cell.Safe('LTPS TPA', Null(), 1, 0, 10, false));
         Observer.Finish();
     end;
 
