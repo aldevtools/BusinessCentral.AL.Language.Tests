@@ -45,7 +45,7 @@ codeunit 75014 "LT PW Helper"
 
 
 // Whole exponent, small bases
-codeunit 75015 "LT PW Wholeexponent"
+codeunit 75015 "LT PW Small Bases"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -300,7 +300,7 @@ codeunit 75015 "LT PW Wholeexponent"
 
 
 // Exponent steps and range
-codeunit 75016 "LT PW Exponentstepsandrange"
+codeunit 75016 "LT PW Steps And Range"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -533,7 +533,7 @@ codeunit 75016 "LT PW Exponentstepsandrange"
 
 
 // Limit of the Decimal range
-codeunit 75017 "LT PW LimitoftheDecimalrange"
+codeunit 75017 "LT PW Decimal Limit"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -696,7 +696,7 @@ codeunit 75017 "LT PW LimitoftheDecimalrange"
 
 
 // Negative, fractional, zero and underflow
-codeunit 75018 "LT PW Negative"
+codeunit 75018 "LT PW Not Whole Exponent"
 {
     Subtype = Test;
     TestPermissions = Disabled;
