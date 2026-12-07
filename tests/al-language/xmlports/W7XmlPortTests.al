@@ -398,4 +398,147 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer.Expect('run import|code', 'NotSupportedFileDialogProvider:NotSupportedFileDialogProvider');
         Observer.Verify();
     end;
+
+    // XmlPortExport_NonCp437Chars_*: the bytes a VariableText export writes for one Text field value 'x' followed by a character
+    // that code page 437 lacks or that only a best fit maps (subscript and superscript digits, euro, typographic quote and dash,
+    // Greek, Cyrillic, Japanese, registered, copyright, trade mark, OE ligature, a character outside the basic plane), per
+    // declared TextEncoding: none, MSDOS, Windows, UTF8. One row per export (Id 1), default separators and delimiters.
+    // XmlPortExport_BytesPerDeclaredEncoding above pins the same ports for a character code page 437 has (e acute).
+    local procedure ExportOneChar(PortId: Integer; First: Integer; Second: Integer): Text
+    var
+        Row: Record "W7 XP Row";
+        A: Text[1];
+        B: Text[1];
+    begin
+        A[1] := First;
+        Row.DeleteAll();
+        Row.Id := 1;
+        if Second = 0 then
+            Row.Txt := 'x' + A
+        else begin
+            B[1] := Second;
+            Row.Txt := 'x' + A + B;
+        end;
+        Row.Insert();
+        exit(ExportHead(PortId));
+    end;
+
+    local procedure ObserveNonCp437Chars(var Observer: Codeunit "Probe Observer"; PortId: Integer)
+    begin
+        Observer.Observe('U+2082 subscript two', ExportOneChar(PortId, 8322, 0));
+        Observer.Observe('U+2080 subscript zero', ExportOneChar(PortId, 8320, 0));
+        Observer.Observe('U+00B2 superscript two', ExportOneChar(PortId, 178, 0));
+        Observer.Observe('U+00B9 superscript one', ExportOneChar(PortId, 185, 0));
+        Observer.Observe('U+20AC euro sign', ExportOneChar(PortId, 8364, 0));
+        Observer.Observe('U+2019 right single quotation mark', ExportOneChar(PortId, 8217, 0));
+        Observer.Observe('U+2013 en dash', ExportOneChar(PortId, 8211, 0));
+        Observer.Observe('U+03B1 greek small alpha', ExportOneChar(PortId, 945, 0));
+        Observer.Observe('U+0410 cyrillic capital A', ExportOneChar(PortId, 1040, 0));
+        Observer.Observe('U+3042 hiragana A', ExportOneChar(PortId, 12354, 0));
+        Observer.Observe('U+00AE registered sign', ExportOneChar(PortId, 174, 0));
+        Observer.Observe('U+00A9 copyright sign', ExportOneChar(PortId, 169, 0));
+        Observer.Observe('U+2122 trade mark sign', ExportOneChar(PortId, 8482, 0));
+        Observer.Observe('U+0152 latin capital OE', ExportOneChar(PortId, 338, 0));
+        Observer.Observe('U+1F600 outside the basic plane', ExportOneChar(PortId, 55357, 56832));
+    end;
+
+    [Test]
+    procedure XmlPortExport_NonCp437Chars_NoTextEncoding()
+    // CLAIM: a VariableText export with no TextEncoding (the default) writes these bytes for each character.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNonCp437Chars(Observer, Xmlport::"W7 XP Enc Vt None");
+        Observer.Expect('U+2082 subscript two', '22 31 22 2C 22 78 32 22');
+        Observer.Expect('U+2080 subscript zero', '22 31 22 2C 22 78 30 22');
+        Observer.Expect('U+00B2 superscript two', '22 31 22 2C 22 78 FD 22');
+        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 31 22');
+        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 27 22');
+        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 2D 22');
+        Observer.Expect('U+03B1 greek small alpha', '22 31 22 2C 22 78 61 22');
+        Observer.Expect('U+0410 cyrillic capital A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+3042 hiragana A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 52 22');
+        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 63 22');
+        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 54 22');
+        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 4F 22');
+        Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XmlPortExport_NonCp437Chars_Msdos()
+    // CLAIM: a VariableText export with TextEncoding = MSDOS writes these bytes for each character.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNonCp437Chars(Observer, Xmlport::"W7 XP Enc Vt Msdos");
+        Observer.Expect('U+2082 subscript two', '22 31 22 2C 22 78 32 22');
+        Observer.Expect('U+2080 subscript zero', '22 31 22 2C 22 78 30 22');
+        Observer.Expect('U+00B2 superscript two', '22 31 22 2C 22 78 FD 22');
+        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 31 22');
+        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 27 22');
+        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 2D 22');
+        Observer.Expect('U+03B1 greek small alpha', '22 31 22 2C 22 78 61 22');
+        Observer.Expect('U+0410 cyrillic capital A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+3042 hiragana A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 52 22');
+        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 63 22');
+        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 54 22');
+        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 4F 22');
+        Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XmlPortExport_NonCp437Chars_Windows()
+    // CLAIM: a VariableText export with TextEncoding = Windows writes these bytes for each character.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNonCp437Chars(Observer, Xmlport::"W7 XP Enc Vt Windows");
+        Observer.Expect('U+2082 subscript two', '22 31 22 2C 22 78 32 22');
+        Observer.Expect('U+2080 subscript zero', '22 31 22 2C 22 78 30 22');
+        Observer.Expect('U+00B2 superscript two', '22 31 22 2C 22 78 B2 22');
+        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 B9 22');
+        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 80 22');
+        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 92 22');
+        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 96 22');
+        Observer.Expect('U+03B1 greek small alpha', '22 31 22 2C 22 78 61 22');
+        Observer.Expect('U+0410 cyrillic capital A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+3042 hiragana A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 AE 22');
+        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 A9 22');
+        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 99 22');
+        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 8C 22');
+        Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XmlPortExport_NonCp437Chars_Utf8()
+    // CLAIM: a VariableText export with TextEncoding = UTF8 writes these bytes for each character.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNonCp437Chars(Observer, Xmlport::"W7 XP Enc Vt Utf8");
+        Observer.Expect('U+2082 subscript two', 'EF BB BF 22 31 22 2C 22 78 E2 82 82 22');
+        Observer.Expect('U+2080 subscript zero', 'EF BB BF 22 31 22 2C 22 78 E2 82 80 22');
+        Observer.Expect('U+00B2 superscript two', 'EF BB BF 22 31 22 2C 22 78 C2 B2 22');
+        Observer.Expect('U+00B9 superscript one', 'EF BB BF 22 31 22 2C 22 78 C2 B9 22');
+        Observer.Expect('U+20AC euro sign', 'EF BB BF 22 31 22 2C 22 78 E2 82 AC 22');
+        Observer.Expect('U+2019 right single quotation mark', 'EF BB BF 22 31 22 2C 22 78 E2 80 99 22');
+        Observer.Expect('U+2013 en dash', 'EF BB BF 22 31 22 2C 22 78 E2 80 93 22');
+        Observer.Expect('U+03B1 greek small alpha', 'EF BB BF 22 31 22 2C 22 78 CE B1 22');
+        Observer.Expect('U+0410 cyrillic capital A', 'EF BB BF 22 31 22 2C 22 78 D0 90 22');
+        Observer.Expect('U+3042 hiragana A', 'EF BB BF 22 31 22 2C 22 78 E3 81 82 22');
+        Observer.Expect('U+00AE registered sign', 'EF BB BF 22 31 22 2C 22 78 C2 AE 22');
+        Observer.Expect('U+00A9 copyright sign', 'EF BB BF 22 31 22 2C 22 78 C2 A9 22');
+        Observer.Expect('U+2122 trade mark sign', 'EF BB BF 22 31 22 2C 22 78 E2 84 A2 22');
+        Observer.Expect('U+0152 latin capital OE', 'EF BB BF 22 31 22 2C 22 78 C5 92 22');
+        Observer.Expect('U+1F600 outside the basic plane', 'EF BB BF 22 31 22 2C 22 78 F0 9F 98 80 22');
+        Observer.Finish();
+    end;
 }
