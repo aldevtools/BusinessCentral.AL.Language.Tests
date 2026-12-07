@@ -449,6 +449,7 @@ codeunit 70929 "LT IHE Binary"
         Observer.Expect('binaryC s3 rb byte', 'M');
         Observer.Expect('binaryC s3 rb err|text', 'Invalid data encountered in stream, unable to read text.');
         Observer.Expect('binaryC s3 rb err|code', 'InvalidStreamData');
+        Observer.Expect('binaryC s3 d eos', 'Yes');
         Observer.Verify();
     end;
 
@@ -469,6 +470,7 @@ codeunit 70929 "LT IHE Binary"
         Observer.Expect('binaryP s3 rb byte', 'M');
         Observer.Expect('binaryP s3 rb err|text', 'Invalid data encountered in stream, unable to read text.');
         Observer.Expect('binaryP s3 rb err|code', 'InvalidStreamData');
+        Observer.Expect('binaryP s3 d eos', 'Yes');
         Observer.Verify();
     end;
 
