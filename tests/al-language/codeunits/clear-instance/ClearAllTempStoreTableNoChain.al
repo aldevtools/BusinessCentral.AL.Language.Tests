@@ -17,7 +17,7 @@
 //   chk and chk2, num and cnt.
 // Claims (predicted from ClearAllTempStoreOwnerTests.al and the cells of ClearAllTempStoreTableNoStore.al, the CI on BC 27.5,
 //   28.5 and 29.0 decides):
-//   - after Codeunit.Run(Rec) the nested codeunit's instance keeps the record it was run with in Rec;
+//   - after Codeunit.Run(Rec) the nested codeunit's instance keeps what its OnRun copied from Rec into its globals;
 //   - ClearAll in the owner keeps the rows of the temporary record; every nested codeunit of the chain and of the row goes
 //     back to its defaults, its Rec included; the Integers go back to 0.
 // Not measured: a nested codeunit that is SingleInstance or that another variable shares, a chain of three or more, temporary
@@ -32,11 +32,16 @@ codeunit 88049 "CTN Chain Inner"
     var
         N: Integer;
         T: Text[20];
+        RecNo: Integer;
+        RecTxt: Text[30];
 
     trigger OnRun()
     begin
         N := 3;
         T := 'IN';
+        // Rec is readable in OnRun only: keep what it holds for State()
+        RecNo := Rec."Entry No.";
+        RecTxt := Rec.Txt;
     end;
 
     procedure SetState(NewN: Integer; NewT: Text[20])
@@ -47,7 +52,7 @@ codeunit 88049 "CTN Chain Inner"
 
     procedure State(): Text
     begin
-        exit(Format(N) + '/' + T + ' irec=' + Format(Rec."Entry No.") + '/' + Rec.Txt);
+        exit(Format(N) + '/' + T + ' irec=' + Format(RecNo) + '/' + RecTxt);
     end;
 }
 
@@ -59,11 +64,16 @@ codeunit 88050 "CTN Chain Outer"
     var
         Inner: Codeunit "CTN Chain Inner";
         M: Integer;
+        RecNo: Integer;
+        RecTxt: Text[30];
 
     trigger OnRun()
     begin
         Inner.Run(Rec);
         M := 2;
+        // Rec is readable in OnRun only: keep what it holds for State()
+        RecNo := Rec."Entry No.";
+        RecTxt := Rec.Txt;
     end;
 
     procedure CallInner()
@@ -74,7 +84,7 @@ codeunit 88050 "CTN Chain Outer"
 
     procedure State(): Text
     begin
-        exit(Format(M) + '>' + Inner.State() + ' orec=' + Format(Rec."Entry No.") + '/' + Rec.Txt);
+        exit(Format(M) + '>' + Inner.State() + ' orec=' + Format(RecNo) + '/' + RecTxt);
     end;
 }
 
