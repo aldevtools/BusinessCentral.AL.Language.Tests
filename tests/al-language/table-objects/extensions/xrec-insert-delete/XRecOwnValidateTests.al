@@ -1516,6 +1516,36 @@ codeunit 88802 "LT XOV Tests"
         Observer.Verify();
     end;
 
+    // T1 under SetRange 1..2: with one extension that adds a field only, a row's copy in the table's own OnDelete holds the
+    // caller's filters (T1_DeleteAll_NoFilter sets none).
+    [Test]
+    procedure T1_DeleteAll_Range()
+    var
+        R: Record "LT XOV T1";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        R.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'P.D x=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
     // Rows 1 (ROW1, Aux 2) and 2 (ROW2, Aux 4) of "LT XOV TP" with Mode, deleted by DeleteAll(true) under SetRange 1..2.
     local procedure TPDeleteAllRange(Mode: Code[10])
     var
