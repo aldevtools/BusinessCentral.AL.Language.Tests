@@ -31,7 +31,9 @@
 //   RZG_View_G2After_B_G9_EmptyView repeat the last row, first row and empty view moves under OpenView (no new line).
 //   RZG_Edit_<mode>_B_G1_Group0Filter turn on the log mode 88915 (LT RZ Log Mgt.SetMode), so page 88915 adds the token
 //   `A:g0 <filter>` after A:done: Rec.GetFilter("Group Code") read in filter group 0, which shows which group holds the filter.
-//   Predicted; measuring with Observer.Finish.
+//   Measured on BC 27.5, 28.5 and 29.0 (identical values): the OpenView moves drop the row as the OpenEdit cells do; the empty view
+//   (G9) logs no C: token, so OnAfterGetCurrRecord does not run when the Update leaves no row; A:g0 shows G1 in the G0 modes and
+//   is empty in the G2 modes (the filter lives in filter group 2 there).
 // Object ids 88920 (writer RZ), page 88915 (writer RZG).
 // BC versions: 27, 28, 29
 
@@ -809,7 +811,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'E');
         Observer.Expect('first', 'Yes|A|C:A');
         Observer.Expect('rows', 'A,C,E,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // filter group 2 set AFTER CurrPage.Update(false) under OpenView; start row A (the first row), new filter G2.
@@ -822,7 +824,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'B');
         Observer.Expect('first', 'Yes|B|');
         Observer.Expect('rows', 'B,D,F,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // filter group 2 set AFTER CurrPage.Update(false) under OpenView; start row B, new filter G9 (no row).
@@ -831,11 +833,11 @@ codeunit 88920 "LT RZ Update From Validate"
     begin
         RzgCurrList(true, 3, 'B', 'G9');
         Observer.Expect('goto', 'Yes');
-        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B');
         Observer.Expect('current', '');
         Observer.Expect('first', 'No||');
         Observer.Expect('rows', '');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // mode G0Before with log mode 88915: the A:g0 token shows the Group Code filter as filter group 0 sees it.
@@ -848,7 +850,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
         Observer.Expect('rows', 'A,C,E,,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // mode G2Before with log mode 88915: the A:g0 token shows the Group Code filter as filter group 0 sees it.
@@ -861,7 +863,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
         Observer.Expect('rows', 'A,C,E,,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // mode G0After with log mode 88915: the A:g0 token shows the Group Code filter as filter group 0 sees it.
@@ -874,7 +876,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
         Observer.Expect('rows', 'A,C,E,,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // mode G2After with log mode 88915: the A:g0 token shows the Group Code filter as filter group 0 sees it.
@@ -887,7 +889,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
         Observer.Expect('rows', 'A,C,E,,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // RzgCurrList under OpenEdit with log mode 88915 on, so page 88915 logs A:g0 <filter>; the mode row is removed again before the
