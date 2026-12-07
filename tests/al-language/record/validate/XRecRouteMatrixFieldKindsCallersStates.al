@@ -803,6 +803,141 @@ codeunit 81124 "XRK K Tests"
         ValidateTwoArguments(R, 3);
         H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;');
     end;
+
+    // A temporary record after its own Insert and a Rename of its key (one or two), or a Modify, then Validate(Field, Value):
+    // the Rename and Modify cells of the temporary record next to State_*_Temporary (Insert, field assignment).
+
+    [Test]
+    procedure State_ExtPlain_Temporary_AfterRename()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Rename('Z');
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 1);
+        H.Expect('?');
+    end;
+
+    [Test]
+    procedure State_ExtTrig_Temporary_AfterRename()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Rename('Z');
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 2);
+        H.Expect('?');
+    end;
+
+    [Test]
+    procedure State_Plain_Temporary_AfterRename()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Rename('Z');
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 3);
+        H.Expect('?');
+    end;
+
+    [Test]
+    procedure State_ExtPlain_Temporary_AfterTwoRenames()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Rename('Z');
+        T.Rename('Y');
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 1);
+        H.Expect('?');
+    end;
+
+    [Test]
+    procedure State_ExtTrig_Temporary_AfterTwoRenames()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Rename('Z');
+        T.Rename('Y');
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 2);
+        H.Expect('?');
+    end;
+
+    [Test]
+    procedure State_Plain_Temporary_AfterTwoRenames()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Rename('Z');
+        T.Rename('Y');
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 3);
+        H.Expect('?');
+    end;
+
+    [Test]
+    procedure State_ExtPlain_Temporary_AfterModify()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Name := 'm1';
+        T.Modify();
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 1);
+        H.Expect('?');
+    end;
+
+    [Test]
+    procedure State_ExtTrig_Temporary_AfterModify()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Name := 'm1';
+        T.Modify();
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 2);
+        H.Expect('?');
+    end;
+
+    [Test]
+    procedure State_Plain_Temporary_AfterModify()
+    var
+        T: Record "XRK K Row" temporary;
+    begin
+        H.Fresh(T);
+        T.Insert();
+        T.Name := 'm1';
+        T.Modify();
+        T.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(T, 3);
+        H.Expect('?');
+    end;
 }
 
 // A table with a relation to the key of XRK K Row: a Rename of the row rewrites the related row.
