@@ -690,7 +690,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTInt(2));
         Observer.Observe('mode 3', RunTInt(3));
         Observer.Observe('mode 4', RunTInt(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=5;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=5;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=5;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=5;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -702,7 +706,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTCode(2));
         Observer.Observe('mode 3', RunTCode(3));
         Observer.Observe('mode 4', RunTCode(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=KEEP;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=KEEP;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=KEEP;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=KEEP;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -714,7 +722,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTText(2));
         Observer.Observe('mode 3', RunTText(3));
         Observer.Observe('mode 4', RunTText(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=keep text;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=keep text;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=keep text;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=keep text;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -726,7 +738,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTDec(2));
         Observer.Observe('mode 3', RunTDec(3));
         Observer.Observe('mode 4', RunTDec(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=5.5;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=5.5;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=5.5;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=5.5;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -738,7 +754,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTOpt(2));
         Observer.Observe('mode 3', RunTOpt(3));
         Observer.Observe('mode 4', RunTOpt(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=2;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=2;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=2;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=2;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -750,7 +770,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTEnum(2));
         Observer.Observe('mode 3', RunTEnum(3));
         Observer.Observe('mode 4', RunTEnum(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=2;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=2;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=2;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=2;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -762,7 +786,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTDate(2));
         Observer.Observe('mode 3', RunTDate(3));
         Observer.Observe('mode 4', RunTDate(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=2025-06-05;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=2025-06-05;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=2025-06-05;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=2025-06-05;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -774,7 +802,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTDateTime(2));
         Observer.Observe('mode 3', RunTDateTime(3));
         Observer.Observe('mode 4', RunTDateTime(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=2025-06-05T12:00:00Z;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=2025-06-05T12:00:00Z;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=2025-06-05T12:00:00Z;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=2025-06-05T12:00:00Z;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -786,7 +818,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunXaBool(2));
         Observer.Observe('mode 3', RunXaBool(3));
         Observer.Observe('mode 4', RunXaBool(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=true;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=true;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -798,7 +834,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunOneApp(2));
         Observer.Observe('mode 3', RunOneApp(3));
         Observer.Observe('mode 4', RunOneApp(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=true;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=true;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -810,7 +850,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunBtoA(2));
         Observer.Observe('mode 3', RunBtoA(3));
         Observer.Observe('mode 4', RunBtoA(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=true;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=true;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -822,7 +866,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunTwo(2));
         Observer.Observe('mode 3', RunTwo(3));
         Observer.Observe('mode 4', RunTwo(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;76542=true;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;76542=true;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;76542=true;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;76542=true;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -834,7 +882,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunMainExt(2));
         Observer.Observe('mode 3', RunMainExt(3));
         Observer.Observe('mode 4', RunMainExt(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;76549=true;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;76549=true;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;76549=true;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;76549=true;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -846,7 +898,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', RunSales(2));
         Observer.Observe('mode 3', RunSales(3));
         Observer.Observe('mode 4', RunSales(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 3=S1;720=true;');
+        Observer.Expect('mode 2', 'ok: 3=T1;720=true;');
+        Observer.Expect('mode 3', 'ok: 3=S1;720=true;');
+        Observer.Expect('mode 4', 'ok: 3=T1;720=true;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -859,7 +915,11 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', Calls.RunDtoB(2));
         Observer.Observe('mode 3', Calls.RunDtoB(3));
         Observer.Observe('mode 4', Calls.RunDtoB(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=true;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=true;9=3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -872,6 +932,10 @@ codeunit 76559 "REC TFR2 Removed XApp Tests"
         Observer.Observe('mode 2', Calls.RunBtoD(2));
         Observer.Observe('mode 3', Calls.RunBtoD(3));
         Observer.Observe('mode 4', Calls.RunBtoD(4));
-        Observer.Finish();
+        Observer.Expect('mode 1', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 2', 'ok: 1=T1;2=true;9=3;');
+        Observer.Expect('mode 3', 'ok: 1=S1;2=true;9=3;');
+        Observer.Expect('mode 4', 'ok: 1=T1;2=true;9=3;');
+        Observer.Verify();
     end;
 }
