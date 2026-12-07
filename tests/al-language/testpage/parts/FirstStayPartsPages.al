@@ -8,7 +8,7 @@
 // OnAfterGetCurrRecordEvent in codeunit 62521), a ListPart on ALT Child linked to the host row by SubPageLink (62511) and a
 // ListPart on ALT Universal without a link (62512). Hosts 62513..62517 carry all three parts, and so do 62533 and 62534, the
 // Worksheet host with InsertAllowed = false and with Editable = false; hosts 62518 and 62519 carry one part each. The log
-// codeunit (62520) is used by test codeunits 62522 and 62536; every page that declares it sits above the first codeunit here.
+// codeunit (62520) is used by test codeunit 62522 only; every page that declares it sits above the first codeunit of this file.
 
 // local object: a part without a SourceTable whose triggers are logged is the shape under test.
 page 62510 "TP FSP Info Part"
