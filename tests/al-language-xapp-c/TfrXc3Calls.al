@@ -21,7 +21,7 @@ codeunit 76751 "REC TFR3 XC Calls"
     end;
 
     [TryFunction]
-    local procedure TryUnrelDtoB_Bool(var Tgt: Record "REC TFR3 UnrelDtoB_Bool Tgt"; var Src: Record "REC TFR3 UnrelDtoB_Bool Src"; Mode: Integer)
+    local procedure TryUnDtoB(var Tgt: Record "REC TFR3 UnDtoB Tgt"; var Src: Record "REC TFR3 UnDtoB Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -35,10 +35,10 @@ codeunit 76751 "REC TFR3 XC Calls"
         end;
     end;
 
-    procedure RunUnrelDtoB_Bool(Mode: Integer): Text
+    procedure RunUnDtoB(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 UnrelDtoB_Bool Src";
-        Tgt: Record "REC TFR3 UnrelDtoB_Bool Tgt";
+        Src: Record "REC TFR3 UnDtoB Src";
+        Tgt: Record "REC TFR3 UnDtoB Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -48,13 +48,13 @@ codeunit 76751 "REC TFR3 XC Calls"
         Tgt.Keep := 1;
         Tgt.X76438 := true;
         ClearLastError();
-        if TryUnrelDtoB_Bool(Tgt, Src, Mode) then
+        if TryUnDtoB(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76438,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76438,9'));
     end;
 
     [TryFunction]
-    local procedure TryUnrelBtoD_Bool(var Tgt: Record "REC TFR3 UnrelBtoD_Bool Tgt"; var Src: Record "REC TFR3 UnrelBtoD_Bool Src"; Mode: Integer)
+    local procedure TryUnBtoD(var Tgt: Record "REC TFR3 UnBtoD Tgt"; var Src: Record "REC TFR3 UnBtoD Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -68,10 +68,10 @@ codeunit 76751 "REC TFR3 XC Calls"
         end;
     end;
 
-    procedure RunUnrelBtoD_Bool(Mode: Integer): Text
+    procedure RunUnBtoD(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 UnrelBtoD_Bool Src";
-        Tgt: Record "REC TFR3 UnrelBtoD_Bool Tgt";
+        Src: Record "REC TFR3 UnBtoD Src";
+        Tgt: Record "REC TFR3 UnBtoD Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -81,7 +81,7 @@ codeunit 76751 "REC TFR3 XC Calls"
         Tgt.Keep := 1;
         Tgt.X76517 := true;
         ClearLastError();
-        if TryUnrelBtoD_Bool(Tgt, Src, Mode) then
+        if TryUnBtoD(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76517,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76517,9'));
     end;

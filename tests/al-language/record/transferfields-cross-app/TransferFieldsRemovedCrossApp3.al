@@ -6,7 +6,7 @@
 // local object: the owner app of each table and field, and the state of the records, are under test.
 // BC versions: 27.5, 28.5, 29.0 by CI
 
-table 76529 "REC TFR3 TdsMainExt_Int Tgt"
+table 76529 "REC TFR3 TM_Int Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -23,7 +23,7 @@ table 76529 "REC TFR3 TdsMainExt_Int Tgt"
     }
 }
 
-tableextension 76561 "REC TFR3 TdsMainExt_Int Src Ext" extends "REC TFR3 TdsMainExt_Int Src"
+tableextension 76561 "REC TFR3 TM_Int Src Ext" extends "REC TFR3 TM_Int Src"
 {
     fields
     {
@@ -31,7 +31,7 @@ tableextension 76561 "REC TFR3 TdsMainExt_Int Src Ext" extends "REC TFR3 TdsMain
     }
 }
 
-table 76567 "REC TFR3 TdsMainExt_Code Tgt"
+table 76567 "REC TFR3 TM_Code Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -48,7 +48,7 @@ table 76567 "REC TFR3 TdsMainExt_Code Tgt"
     }
 }
 
-tableextension 76568 "REC TFR3 TdsMainExt_Code Src Ext" extends "REC TFR3 TdsMainExt_Code Src"
+tableextension 76568 "REC TFR3 TM_Code Src Ext" extends "REC TFR3 TM_Code Src"
 {
     fields
     {
@@ -56,7 +56,7 @@ tableextension 76568 "REC TFR3 TdsMainExt_Code Src Ext" extends "REC TFR3 TdsMai
     }
 }
 
-table 76574 "REC TFR3 TdsMainExt_Text Tgt"
+table 76574 "REC TFR3 TM_Text Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -73,7 +73,7 @@ table 76574 "REC TFR3 TdsMainExt_Text Tgt"
     }
 }
 
-tableextension 76575 "REC TFR3 TdsMainExt_Text Src Ext" extends "REC TFR3 TdsMainExt_Text Src"
+tableextension 76575 "REC TFR3 TM_Text Src Ext" extends "REC TFR3 TM_Text Src"
 {
     fields
     {
@@ -81,7 +81,7 @@ tableextension 76575 "REC TFR3 TdsMainExt_Text Src Ext" extends "REC TFR3 TdsMai
     }
 }
 
-table 76589 "REC TFR3 TdsMainExt_Dec Tgt"
+table 76589 "REC TFR3 TM_Dec Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -98,7 +98,7 @@ table 76589 "REC TFR3 TdsMainExt_Dec Tgt"
     }
 }
 
-tableextension 76610 "REC TFR3 TdsMainExt_Dec Src Ext" extends "REC TFR3 TdsMainExt_Dec Src"
+tableextension 76610 "REC TFR3 TM_Dec Src Ext" extends "REC TFR3 TM_Dec Src"
 {
     fields
     {
@@ -106,7 +106,7 @@ tableextension 76610 "REC TFR3 TdsMainExt_Dec Src Ext" extends "REC TFR3 TdsMain
     }
 }
 
-table 76616 "REC TFR3 TdsMainExt_Opt Tgt"
+table 76616 "REC TFR3 TM_Opt Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -123,7 +123,7 @@ table 76616 "REC TFR3 TdsMainExt_Opt Tgt"
     }
 }
 
-tableextension 76627 "REC TFR3 TdsMainExt_Opt Src Ext" extends "REC TFR3 TdsMainExt_Opt Src"
+tableextension 76627 "REC TFR3 TM_Opt Src Ext" extends "REC TFR3 TM_Opt Src"
 {
     fields
     {
@@ -131,7 +131,7 @@ tableextension 76627 "REC TFR3 TdsMainExt_Opt Src Ext" extends "REC TFR3 TdsMain
     }
 }
 
-table 76639 "REC TFR3 TdsMainExt_Enum Tgt"
+table 76639 "REC TFR3 TM_Enum Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -148,7 +148,7 @@ table 76639 "REC TFR3 TdsMainExt_Enum Tgt"
     }
 }
 
-tableextension 76652 "REC TFR3 TdsMainExt_Enum Src Ext" extends "REC TFR3 TdsMainExt_Enum Src"
+tableextension 76652 "REC TFR3 TM_Enum Src Ext" extends "REC TFR3 TM_Enum Src"
 {
     fields
     {
@@ -156,7 +156,7 @@ tableextension 76652 "REC TFR3 TdsMainExt_Enum Src Ext" extends "REC TFR3 TdsMai
     }
 }
 
-table 76658 "REC TFR3 TdsMainExt_Date Tgt"
+table 76658 "REC TFR3 TM_Date Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -173,7 +173,7 @@ table 76658 "REC TFR3 TdsMainExt_Date Tgt"
     }
 }
 
-tableextension 76659 "REC TFR3 TdsMainExt_Date Src Ext" extends "REC TFR3 TdsMainExt_Date Src"
+tableextension 76659 "REC TFR3 TM_Date Src Ext" extends "REC TFR3 TM_Date Src"
 {
     fields
     {
@@ -181,7 +181,7 @@ tableextension 76659 "REC TFR3 TdsMainExt_Date Src Ext" extends "REC TFR3 TdsMai
     }
 }
 
-table 76696 "REC TFR3 TdsMainExt_DateTime Tgt"
+table 76696 "REC TFR3 TM_DateTime Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -198,7 +198,7 @@ table 76696 "REC TFR3 TdsMainExt_DateTime Tgt"
     }
 }
 
-tableextension 76697 "REC TFR3 TdsMainExt_DateTime Src Ext" extends "REC TFR3 TdsMainExt_DateTime Src"
+tableextension 76697 "REC TFR3 TM_DateTime Src Ext" extends "REC TFR3 TM_DateTime Src"
 {
     fields
     {
@@ -246,7 +246,7 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryH1_BoolCode5(var Tgt: Record "REC TFR3 H1_BoolCode5 Tgt"; var Src: Record "REC TFR3 H1_BoolCode5 Src"; Mode: Integer)
+    local procedure TryH1BoolCode5(var Tgt: Record "REC TFR3 H1BoolCode5 Tgt"; var Src: Record "REC TFR3 H1BoolCode5 Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -260,10 +260,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunH1_BoolCode5(Mode: Integer): Text
+    procedure RunH1BoolCode5(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 H1_BoolCode5 Src";
-        Tgt: Record "REC TFR3 H1_BoolCode5 Tgt";
+        Src: Record "REC TFR3 H1BoolCode5 Src";
+        Tgt: Record "REC TFR3 H1BoolCode5 Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -273,13 +273,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76417 := 'KEEP';
         ClearLastError();
-        if TryH1_BoolCode5(Tgt, Src, Mode) then
+        if TryH1BoolCode5(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76417,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76417,9'));
     end;
 
     [TryFunction]
-    local procedure TrySdt_Bool(var Tgt: Record "REC TFR3 Sdt_Bool Tgt"; var Src: Record "REC TFR3 Sdt_Bool Src"; Mode: Integer)
+    local procedure TrySdtBool(var Tgt: Record "REC TFR3 SdtBool Tgt"; var Src: Record "REC TFR3 SdtBool Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -293,10 +293,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunSdt_Bool(Mode: Integer): Text
+    procedure RunSdtBool(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 Sdt_Bool Src";
-        Tgt: Record "REC TFR3 Sdt_Bool Tgt";
+        Src: Record "REC TFR3 SdtBool Src";
+        Tgt: Record "REC TFR3 SdtBool Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -306,13 +306,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76434 := true;
         ClearLastError();
-        if TrySdt_Bool(Tgt, Src, Mode) then
+        if TrySdtBool(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76434,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76434,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_Bool(var Tgt: Record "REC TFR3 TdsThird_Bool Tgt"; var Src: Record "REC TFR3 TdsThird_Bool Src"; Mode: Integer)
+    local procedure TryTT_Bool(var Tgt: Record "REC TFR3 TT_Bool Tgt"; var Src: Record "REC TFR3 TT_Bool Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -326,10 +326,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_Bool(Mode: Integer): Text
+    procedure RunTT_Bool(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_Bool Src";
-        Tgt: Record "REC TFR3 TdsThird_Bool Tgt";
+        Src: Record "REC TFR3 TT_Bool Src";
+        Tgt: Record "REC TFR3 TT_Bool Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -339,13 +339,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76522 := true;
         ClearLastError();
-        if TryTdsThird_Bool(Tgt, Src, Mode) then
+        if TryTT_Bool(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76522,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76522,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_Int(var Tgt: Record "REC TFR3 TdsThird_Int Tgt"; var Src: Record "REC TFR3 TdsThird_Int Src"; Mode: Integer)
+    local procedure TryTT_Int(var Tgt: Record "REC TFR3 TT_Int Tgt"; var Src: Record "REC TFR3 TT_Int Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -359,10 +359,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_Int(Mode: Integer): Text
+    procedure RunTT_Int(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_Int Src";
-        Tgt: Record "REC TFR3 TdsThird_Int Tgt";
+        Src: Record "REC TFR3 TT_Int Src";
+        Tgt: Record "REC TFR3 TT_Int Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -372,13 +372,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76526 := 5;
         ClearLastError();
-        if TryTdsThird_Int(Tgt, Src, Mode) then
+        if TryTT_Int(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76526,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76526,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsMainExt_Int(var Tgt: Record "REC TFR3 TdsMainExt_Int Tgt"; var Src: Record "REC TFR3 TdsMainExt_Int Src"; Mode: Integer)
+    local procedure TryTM_Int(var Tgt: Record "REC TFR3 TM_Int Tgt"; var Src: Record "REC TFR3 TM_Int Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -392,10 +392,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsMainExt_Int(Mode: Integer): Text
+    procedure RunTM_Int(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsMainExt_Int Src";
-        Tgt: Record "REC TFR3 TdsMainExt_Int Tgt";
+        Src: Record "REC TFR3 TM_Int Src";
+        Tgt: Record "REC TFR3 TM_Int Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -405,13 +405,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76561 := 5;
         ClearLastError();
-        if TryTdsMainExt_Int(Tgt, Src, Mode) then
+        if TryTM_Int(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76561,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76561,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_Code(var Tgt: Record "REC TFR3 TdsThird_Code Tgt"; var Src: Record "REC TFR3 TdsThird_Code Src"; Mode: Integer)
+    local procedure TryTT_Code(var Tgt: Record "REC TFR3 TT_Code Tgt"; var Src: Record "REC TFR3 TT_Code Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -425,10 +425,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_Code(Mode: Integer): Text
+    procedure RunTT_Code(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_Code Src";
-        Tgt: Record "REC TFR3 TdsThird_Code Tgt";
+        Src: Record "REC TFR3 TT_Code Src";
+        Tgt: Record "REC TFR3 TT_Code Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -438,13 +438,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76564 := 'KEEP';
         ClearLastError();
-        if TryTdsThird_Code(Tgt, Src, Mode) then
+        if TryTT_Code(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76564,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76564,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsMainExt_Code(var Tgt: Record "REC TFR3 TdsMainExt_Code Tgt"; var Src: Record "REC TFR3 TdsMainExt_Code Src"; Mode: Integer)
+    local procedure TryTM_Code(var Tgt: Record "REC TFR3 TM_Code Tgt"; var Src: Record "REC TFR3 TM_Code Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -458,10 +458,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsMainExt_Code(Mode: Integer): Text
+    procedure RunTM_Code(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsMainExt_Code Src";
-        Tgt: Record "REC TFR3 TdsMainExt_Code Tgt";
+        Src: Record "REC TFR3 TM_Code Src";
+        Tgt: Record "REC TFR3 TM_Code Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -471,13 +471,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76568 := 'KEEP';
         ClearLastError();
-        if TryTdsMainExt_Code(Tgt, Src, Mode) then
+        if TryTM_Code(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76568,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76568,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_Text(var Tgt: Record "REC TFR3 TdsThird_Text Tgt"; var Src: Record "REC TFR3 TdsThird_Text Src"; Mode: Integer)
+    local procedure TryTT_Text(var Tgt: Record "REC TFR3 TT_Text Tgt"; var Src: Record "REC TFR3 TT_Text Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -491,10 +491,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_Text(Mode: Integer): Text
+    procedure RunTT_Text(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_Text Src";
-        Tgt: Record "REC TFR3 TdsThird_Text Tgt";
+        Src: Record "REC TFR3 TT_Text Src";
+        Tgt: Record "REC TFR3 TT_Text Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -504,13 +504,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76571 := 'keep text';
         ClearLastError();
-        if TryTdsThird_Text(Tgt, Src, Mode) then
+        if TryTT_Text(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76571,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76571,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsMainExt_Text(var Tgt: Record "REC TFR3 TdsMainExt_Text Tgt"; var Src: Record "REC TFR3 TdsMainExt_Text Src"; Mode: Integer)
+    local procedure TryTM_Text(var Tgt: Record "REC TFR3 TM_Text Tgt"; var Src: Record "REC TFR3 TM_Text Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -524,10 +524,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsMainExt_Text(Mode: Integer): Text
+    procedure RunTM_Text(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsMainExt_Text Src";
-        Tgt: Record "REC TFR3 TdsMainExt_Text Tgt";
+        Src: Record "REC TFR3 TM_Text Src";
+        Tgt: Record "REC TFR3 TM_Text Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -537,13 +537,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76575 := 'keep text';
         ClearLastError();
-        if TryTdsMainExt_Text(Tgt, Src, Mode) then
+        if TryTM_Text(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76575,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76575,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_Dec(var Tgt: Record "REC TFR3 TdsThird_Dec Tgt"; var Src: Record "REC TFR3 TdsThird_Dec Src"; Mode: Integer)
+    local procedure TryTT_Dec(var Tgt: Record "REC TFR3 TT_Dec Tgt"; var Src: Record "REC TFR3 TT_Dec Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -557,10 +557,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_Dec(Mode: Integer): Text
+    procedure RunTT_Dec(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_Dec Src";
-        Tgt: Record "REC TFR3 TdsThird_Dec Tgt";
+        Src: Record "REC TFR3 TT_Dec Src";
+        Tgt: Record "REC TFR3 TT_Dec Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -570,13 +570,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76578 := 5.5;
         ClearLastError();
-        if TryTdsThird_Dec(Tgt, Src, Mode) then
+        if TryTT_Dec(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76578,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76578,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsMainExt_Dec(var Tgt: Record "REC TFR3 TdsMainExt_Dec Tgt"; var Src: Record "REC TFR3 TdsMainExt_Dec Src"; Mode: Integer)
+    local procedure TryTM_Dec(var Tgt: Record "REC TFR3 TM_Dec Tgt"; var Src: Record "REC TFR3 TM_Dec Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -590,10 +590,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsMainExt_Dec(Mode: Integer): Text
+    procedure RunTM_Dec(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsMainExt_Dec Src";
-        Tgt: Record "REC TFR3 TdsMainExt_Dec Tgt";
+        Src: Record "REC TFR3 TM_Dec Src";
+        Tgt: Record "REC TFR3 TM_Dec Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -603,13 +603,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76610 := 5.5;
         ClearLastError();
-        if TryTdsMainExt_Dec(Tgt, Src, Mode) then
+        if TryTM_Dec(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76610,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76610,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_Opt(var Tgt: Record "REC TFR3 TdsThird_Opt Tgt"; var Src: Record "REC TFR3 TdsThird_Opt Src"; Mode: Integer)
+    local procedure TryTT_Opt(var Tgt: Record "REC TFR3 TT_Opt Tgt"; var Src: Record "REC TFR3 TT_Opt Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -623,10 +623,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_Opt(Mode: Integer): Text
+    procedure RunTT_Opt(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_Opt Src";
-        Tgt: Record "REC TFR3 TdsThird_Opt Tgt";
+        Src: Record "REC TFR3 TT_Opt Src";
+        Tgt: Record "REC TFR3 TT_Opt Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -636,13 +636,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76613 := Tgt.X76613::Beta;
         ClearLastError();
-        if TryTdsThird_Opt(Tgt, Src, Mode) then
+        if TryTT_Opt(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76613,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76613,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsMainExt_Opt(var Tgt: Record "REC TFR3 TdsMainExt_Opt Tgt"; var Src: Record "REC TFR3 TdsMainExt_Opt Src"; Mode: Integer)
+    local procedure TryTM_Opt(var Tgt: Record "REC TFR3 TM_Opt Tgt"; var Src: Record "REC TFR3 TM_Opt Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -656,10 +656,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsMainExt_Opt(Mode: Integer): Text
+    procedure RunTM_Opt(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsMainExt_Opt Src";
-        Tgt: Record "REC TFR3 TdsMainExt_Opt Tgt";
+        Src: Record "REC TFR3 TM_Opt Src";
+        Tgt: Record "REC TFR3 TM_Opt Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -669,13 +669,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76627 := Tgt.X76627::Beta;
         ClearLastError();
-        if TryTdsMainExt_Opt(Tgt, Src, Mode) then
+        if TryTM_Opt(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76627,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76627,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_Enum(var Tgt: Record "REC TFR3 TdsThird_Enum Tgt"; var Src: Record "REC TFR3 TdsThird_Enum Src"; Mode: Integer)
+    local procedure TryTT_Enum(var Tgt: Record "REC TFR3 TT_Enum Tgt"; var Src: Record "REC TFR3 TT_Enum Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -689,10 +689,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_Enum(Mode: Integer): Text
+    procedure RunTT_Enum(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_Enum Src";
-        Tgt: Record "REC TFR3 TdsThird_Enum Tgt";
+        Src: Record "REC TFR3 TT_Enum Src";
+        Tgt: Record "REC TFR3 TT_Enum Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -702,13 +702,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76636 := "REC TFR2 XA Kind"::Beta;
         ClearLastError();
-        if TryTdsThird_Enum(Tgt, Src, Mode) then
+        if TryTT_Enum(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76636,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76636,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsMainExt_Enum(var Tgt: Record "REC TFR3 TdsMainExt_Enum Tgt"; var Src: Record "REC TFR3 TdsMainExt_Enum Src"; Mode: Integer)
+    local procedure TryTM_Enum(var Tgt: Record "REC TFR3 TM_Enum Tgt"; var Src: Record "REC TFR3 TM_Enum Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -722,10 +722,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsMainExt_Enum(Mode: Integer): Text
+    procedure RunTM_Enum(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsMainExt_Enum Src";
-        Tgt: Record "REC TFR3 TdsMainExt_Enum Tgt";
+        Src: Record "REC TFR3 TM_Enum Src";
+        Tgt: Record "REC TFR3 TM_Enum Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -735,13 +735,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76652 := "REC TFR2 XA Kind"::Beta;
         ClearLastError();
-        if TryTdsMainExt_Enum(Tgt, Src, Mode) then
+        if TryTM_Enum(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76652,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76652,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_Date(var Tgt: Record "REC TFR3 TdsThird_Date Tgt"; var Src: Record "REC TFR3 TdsThird_Date Src"; Mode: Integer)
+    local procedure TryTT_Date(var Tgt: Record "REC TFR3 TT_Date Tgt"; var Src: Record "REC TFR3 TT_Date Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -755,10 +755,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_Date(Mode: Integer): Text
+    procedure RunTT_Date(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_Date Src";
-        Tgt: Record "REC TFR3 TdsThird_Date Tgt";
+        Src: Record "REC TFR3 TT_Date Src";
+        Tgt: Record "REC TFR3 TT_Date Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -768,13 +768,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76655 := DMY2Date(5, 6, 2025);
         ClearLastError();
-        if TryTdsThird_Date(Tgt, Src, Mode) then
+        if TryTT_Date(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76655,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76655,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsMainExt_Date(var Tgt: Record "REC TFR3 TdsMainExt_Date Tgt"; var Src: Record "REC TFR3 TdsMainExt_Date Src"; Mode: Integer)
+    local procedure TryTM_Date(var Tgt: Record "REC TFR3 TM_Date Tgt"; var Src: Record "REC TFR3 TM_Date Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -788,10 +788,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsMainExt_Date(Mode: Integer): Text
+    procedure RunTM_Date(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsMainExt_Date Src";
-        Tgt: Record "REC TFR3 TdsMainExt_Date Tgt";
+        Src: Record "REC TFR3 TM_Date Src";
+        Tgt: Record "REC TFR3 TM_Date Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -801,13 +801,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76659 := DMY2Date(5, 6, 2025);
         ClearLastError();
-        if TryTdsMainExt_Date(Tgt, Src, Mode) then
+        if TryTM_Date(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76659,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76659,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsThird_DateTime(var Tgt: Record "REC TFR3 TdsThird_DateTime Tgt"; var Src: Record "REC TFR3 TdsThird_DateTime Src"; Mode: Integer)
+    local procedure TryTT_DateTime(var Tgt: Record "REC TFR3 TT_DateTime Tgt"; var Src: Record "REC TFR3 TT_DateTime Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -821,10 +821,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsThird_DateTime(Mode: Integer): Text
+    procedure RunTT_DateTime(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsThird_DateTime Src";
-        Tgt: Record "REC TFR3 TdsThird_DateTime Tgt";
+        Src: Record "REC TFR3 TT_DateTime Src";
+        Tgt: Record "REC TFR3 TT_DateTime Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -834,13 +834,13 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76693 := CreateDateTime(DMY2Date(5, 6, 2025), 120000T);
         ClearLastError();
-        if TryTdsThird_DateTime(Tgt, Src, Mode) then
+        if TryTT_DateTime(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76693,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76693,9'));
     end;
 
     [TryFunction]
-    local procedure TryTdsMainExt_DateTime(var Tgt: Record "REC TFR3 TdsMainExt_DateTime Tgt"; var Src: Record "REC TFR3 TdsMainExt_DateTime Src"; Mode: Integer)
+    local procedure TryTM_DateTime(var Tgt: Record "REC TFR3 TM_DateTime Tgt"; var Src: Record "REC TFR3 TM_DateTime Src"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -854,10 +854,10 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         end;
     end;
 
-    procedure RunTdsMainExt_DateTime(Mode: Integer): Text
+    procedure RunTM_DateTime(Mode: Integer): Text
     var
-        Src: Record "REC TFR3 TdsMainExt_DateTime Src";
-        Tgt: Record "REC TFR3 TdsMainExt_DateTime Tgt";
+        Src: Record "REC TFR3 TM_DateTime Src";
+        Tgt: Record "REC TFR3 TM_DateTime Tgt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -867,7 +867,7 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
         Tgt.Keep := 1;
         Tgt.X76697 := CreateDateTime(DMY2Date(5, 6, 2025), 120000T);
         ClearLastError();
-        if TryTdsMainExt_DateTime(Tgt, Src, Mode) then
+        if TryTM_DateTime(Tgt, Src, Mode) then
             exit('ok: ' + Dump(Tgt, '1,76697,9'));
         exit('error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode() + ' | ' + Dump(Tgt, '1,76697,9'));
     end;
@@ -984,256 +984,256 @@ codeunit 76750 "REC TFR3 Removed XApp Tests"
     end;
 
     [Test]
-    procedure H1_BoolCode5()
+    procedure H1BoolCode5()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunH1_BoolCode5(1));
-        Observer.Observe('mode 2', RunH1_BoolCode5(2));
-        Observer.Observe('mode 3', RunH1_BoolCode5(3));
-        Observer.Observe('mode 4', RunH1_BoolCode5(4));
+        Observer.Observe('mode 1', RunH1BoolCode5(1));
+        Observer.Observe('mode 2', RunH1BoolCode5(2));
+        Observer.Observe('mode 3', RunH1BoolCode5(3));
+        Observer.Observe('mode 4', RunH1BoolCode5(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure Sdt_Bool()
+    procedure SdtBool()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunSdt_Bool(1));
-        Observer.Observe('mode 2', RunSdt_Bool(2));
-        Observer.Observe('mode 3', RunSdt_Bool(3));
-        Observer.Observe('mode 4', RunSdt_Bool(4));
+        Observer.Observe('mode 1', RunSdtBool(1));
+        Observer.Observe('mode 2', RunSdtBool(2));
+        Observer.Observe('mode 3', RunSdtBool(3));
+        Observer.Observe('mode 4', RunSdtBool(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_Bool()
+    procedure TT_Bool()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_Bool(1));
-        Observer.Observe('mode 2', RunTdsThird_Bool(2));
-        Observer.Observe('mode 3', RunTdsThird_Bool(3));
-        Observer.Observe('mode 4', RunTdsThird_Bool(4));
+        Observer.Observe('mode 1', RunTT_Bool(1));
+        Observer.Observe('mode 2', RunTT_Bool(2));
+        Observer.Observe('mode 3', RunTT_Bool(3));
+        Observer.Observe('mode 4', RunTT_Bool(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_Int()
+    procedure TT_Int()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_Int(1));
-        Observer.Observe('mode 2', RunTdsThird_Int(2));
-        Observer.Observe('mode 3', RunTdsThird_Int(3));
-        Observer.Observe('mode 4', RunTdsThird_Int(4));
+        Observer.Observe('mode 1', RunTT_Int(1));
+        Observer.Observe('mode 2', RunTT_Int(2));
+        Observer.Observe('mode 3', RunTT_Int(3));
+        Observer.Observe('mode 4', RunTT_Int(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsMainExt_Int()
+    procedure TM_Int()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsMainExt_Int(1));
-        Observer.Observe('mode 2', RunTdsMainExt_Int(2));
-        Observer.Observe('mode 3', RunTdsMainExt_Int(3));
-        Observer.Observe('mode 4', RunTdsMainExt_Int(4));
+        Observer.Observe('mode 1', RunTM_Int(1));
+        Observer.Observe('mode 2', RunTM_Int(2));
+        Observer.Observe('mode 3', RunTM_Int(3));
+        Observer.Observe('mode 4', RunTM_Int(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_Code()
+    procedure TT_Code()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_Code(1));
-        Observer.Observe('mode 2', RunTdsThird_Code(2));
-        Observer.Observe('mode 3', RunTdsThird_Code(3));
-        Observer.Observe('mode 4', RunTdsThird_Code(4));
+        Observer.Observe('mode 1', RunTT_Code(1));
+        Observer.Observe('mode 2', RunTT_Code(2));
+        Observer.Observe('mode 3', RunTT_Code(3));
+        Observer.Observe('mode 4', RunTT_Code(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsMainExt_Code()
+    procedure TM_Code()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsMainExt_Code(1));
-        Observer.Observe('mode 2', RunTdsMainExt_Code(2));
-        Observer.Observe('mode 3', RunTdsMainExt_Code(3));
-        Observer.Observe('mode 4', RunTdsMainExt_Code(4));
+        Observer.Observe('mode 1', RunTM_Code(1));
+        Observer.Observe('mode 2', RunTM_Code(2));
+        Observer.Observe('mode 3', RunTM_Code(3));
+        Observer.Observe('mode 4', RunTM_Code(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_Text()
+    procedure TT_Text()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_Text(1));
-        Observer.Observe('mode 2', RunTdsThird_Text(2));
-        Observer.Observe('mode 3', RunTdsThird_Text(3));
-        Observer.Observe('mode 4', RunTdsThird_Text(4));
+        Observer.Observe('mode 1', RunTT_Text(1));
+        Observer.Observe('mode 2', RunTT_Text(2));
+        Observer.Observe('mode 3', RunTT_Text(3));
+        Observer.Observe('mode 4', RunTT_Text(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsMainExt_Text()
+    procedure TM_Text()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsMainExt_Text(1));
-        Observer.Observe('mode 2', RunTdsMainExt_Text(2));
-        Observer.Observe('mode 3', RunTdsMainExt_Text(3));
-        Observer.Observe('mode 4', RunTdsMainExt_Text(4));
+        Observer.Observe('mode 1', RunTM_Text(1));
+        Observer.Observe('mode 2', RunTM_Text(2));
+        Observer.Observe('mode 3', RunTM_Text(3));
+        Observer.Observe('mode 4', RunTM_Text(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_Dec()
+    procedure TT_Dec()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_Dec(1));
-        Observer.Observe('mode 2', RunTdsThird_Dec(2));
-        Observer.Observe('mode 3', RunTdsThird_Dec(3));
-        Observer.Observe('mode 4', RunTdsThird_Dec(4));
+        Observer.Observe('mode 1', RunTT_Dec(1));
+        Observer.Observe('mode 2', RunTT_Dec(2));
+        Observer.Observe('mode 3', RunTT_Dec(3));
+        Observer.Observe('mode 4', RunTT_Dec(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsMainExt_Dec()
+    procedure TM_Dec()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsMainExt_Dec(1));
-        Observer.Observe('mode 2', RunTdsMainExt_Dec(2));
-        Observer.Observe('mode 3', RunTdsMainExt_Dec(3));
-        Observer.Observe('mode 4', RunTdsMainExt_Dec(4));
+        Observer.Observe('mode 1', RunTM_Dec(1));
+        Observer.Observe('mode 2', RunTM_Dec(2));
+        Observer.Observe('mode 3', RunTM_Dec(3));
+        Observer.Observe('mode 4', RunTM_Dec(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_Opt()
+    procedure TT_Opt()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_Opt(1));
-        Observer.Observe('mode 2', RunTdsThird_Opt(2));
-        Observer.Observe('mode 3', RunTdsThird_Opt(3));
-        Observer.Observe('mode 4', RunTdsThird_Opt(4));
+        Observer.Observe('mode 1', RunTT_Opt(1));
+        Observer.Observe('mode 2', RunTT_Opt(2));
+        Observer.Observe('mode 3', RunTT_Opt(3));
+        Observer.Observe('mode 4', RunTT_Opt(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsMainExt_Opt()
+    procedure TM_Opt()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsMainExt_Opt(1));
-        Observer.Observe('mode 2', RunTdsMainExt_Opt(2));
-        Observer.Observe('mode 3', RunTdsMainExt_Opt(3));
-        Observer.Observe('mode 4', RunTdsMainExt_Opt(4));
+        Observer.Observe('mode 1', RunTM_Opt(1));
+        Observer.Observe('mode 2', RunTM_Opt(2));
+        Observer.Observe('mode 3', RunTM_Opt(3));
+        Observer.Observe('mode 4', RunTM_Opt(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_Enum()
+    procedure TT_Enum()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_Enum(1));
-        Observer.Observe('mode 2', RunTdsThird_Enum(2));
-        Observer.Observe('mode 3', RunTdsThird_Enum(3));
-        Observer.Observe('mode 4', RunTdsThird_Enum(4));
+        Observer.Observe('mode 1', RunTT_Enum(1));
+        Observer.Observe('mode 2', RunTT_Enum(2));
+        Observer.Observe('mode 3', RunTT_Enum(3));
+        Observer.Observe('mode 4', RunTT_Enum(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsMainExt_Enum()
+    procedure TM_Enum()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsMainExt_Enum(1));
-        Observer.Observe('mode 2', RunTdsMainExt_Enum(2));
-        Observer.Observe('mode 3', RunTdsMainExt_Enum(3));
-        Observer.Observe('mode 4', RunTdsMainExt_Enum(4));
+        Observer.Observe('mode 1', RunTM_Enum(1));
+        Observer.Observe('mode 2', RunTM_Enum(2));
+        Observer.Observe('mode 3', RunTM_Enum(3));
+        Observer.Observe('mode 4', RunTM_Enum(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_Date()
+    procedure TT_Date()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_Date(1));
-        Observer.Observe('mode 2', RunTdsThird_Date(2));
-        Observer.Observe('mode 3', RunTdsThird_Date(3));
-        Observer.Observe('mode 4', RunTdsThird_Date(4));
+        Observer.Observe('mode 1', RunTT_Date(1));
+        Observer.Observe('mode 2', RunTT_Date(2));
+        Observer.Observe('mode 3', RunTT_Date(3));
+        Observer.Observe('mode 4', RunTT_Date(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsMainExt_Date()
+    procedure TM_Date()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsMainExt_Date(1));
-        Observer.Observe('mode 2', RunTdsMainExt_Date(2));
-        Observer.Observe('mode 3', RunTdsMainExt_Date(3));
-        Observer.Observe('mode 4', RunTdsMainExt_Date(4));
+        Observer.Observe('mode 1', RunTM_Date(1));
+        Observer.Observe('mode 2', RunTM_Date(2));
+        Observer.Observe('mode 3', RunTM_Date(3));
+        Observer.Observe('mode 4', RunTM_Date(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsThird_DateTime()
+    procedure TT_DateTime()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsThird_DateTime(1));
-        Observer.Observe('mode 2', RunTdsThird_DateTime(2));
-        Observer.Observe('mode 3', RunTdsThird_DateTime(3));
-        Observer.Observe('mode 4', RunTdsThird_DateTime(4));
+        Observer.Observe('mode 1', RunTT_DateTime(1));
+        Observer.Observe('mode 2', RunTT_DateTime(2));
+        Observer.Observe('mode 3', RunTT_DateTime(3));
+        Observer.Observe('mode 4', RunTT_DateTime(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure TdsMainExt_DateTime()
+    procedure TM_DateTime()
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('mode 1', RunTdsMainExt_DateTime(1));
-        Observer.Observe('mode 2', RunTdsMainExt_DateTime(2));
-        Observer.Observe('mode 3', RunTdsMainExt_DateTime(3));
-        Observer.Observe('mode 4', RunTdsMainExt_DateTime(4));
+        Observer.Observe('mode 1', RunTM_DateTime(1));
+        Observer.Observe('mode 2', RunTM_DateTime(2));
+        Observer.Observe('mode 3', RunTM_DateTime(3));
+        Observer.Observe('mode 4', RunTM_DateTime(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure UnrelDtoB_Bool()
+    procedure UnDtoB()
     var
         Observer: Codeunit "Probe Observer";
         Calls: Codeunit "REC TFR3 XC Calls";
     begin
-        Observer.Observe('mode 1', Calls.RunUnrelDtoB_Bool(1));
-        Observer.Observe('mode 2', Calls.RunUnrelDtoB_Bool(2));
-        Observer.Observe('mode 3', Calls.RunUnrelDtoB_Bool(3));
-        Observer.Observe('mode 4', Calls.RunUnrelDtoB_Bool(4));
+        Observer.Observe('mode 1', Calls.RunUnDtoB(1));
+        Observer.Observe('mode 2', Calls.RunUnDtoB(2));
+        Observer.Observe('mode 3', Calls.RunUnDtoB(3));
+        Observer.Observe('mode 4', Calls.RunUnDtoB(4));
         Observer.Finish();
     end;
 
     [Test]
-    procedure UnrelBtoD_Bool()
+    procedure UnBtoD()
     var
         Observer: Codeunit "Probe Observer";
         Calls: Codeunit "REC TFR3 XC Calls";
     begin
-        Observer.Observe('mode 1', Calls.RunUnrelBtoD_Bool(1));
-        Observer.Observe('mode 2', Calls.RunUnrelBtoD_Bool(2));
-        Observer.Observe('mode 3', Calls.RunUnrelBtoD_Bool(3));
-        Observer.Observe('mode 4', Calls.RunUnrelBtoD_Bool(4));
+        Observer.Observe('mode 1', Calls.RunUnBtoD(1));
+        Observer.Observe('mode 2', Calls.RunUnBtoD(2));
+        Observer.Observe('mode 3', Calls.RunUnBtoD(3));
+        Observer.Observe('mode 4', Calls.RunUnBtoD(4));
         Observer.Finish();
     end;
 

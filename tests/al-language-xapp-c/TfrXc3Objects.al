@@ -2,7 +2,7 @@
 // Tests: tests/al-language/record/transferfields-cross-app/TransferFieldsRemovedCrossApp3.al.
 // local object: the owner app of the table and of the field are under test.
 
-tableextension 76434 "REC TFR3 Sdt_Bool Src Ext" extends "REC TFR3 Sdt_Bool Src"
+tableextension 76434 "REC TFR3 SdtBool Src Ext" extends "REC TFR3 SdtBool Src"
 {
     fields
     {
@@ -10,7 +10,7 @@ tableextension 76434 "REC TFR3 Sdt_Bool Src Ext" extends "REC TFR3 Sdt_Bool Src"
     }
 }
 
-tableextension 76435 "REC TFR3 Sdt_Bool Tgt Ext" extends "REC TFR3 Sdt_Bool Tgt"
+tableextension 76435 "REC TFR3 SdtBool Tgt Ext" extends "REC TFR3 SdtBool Tgt"
 {
     fields
     {
@@ -18,7 +18,7 @@ tableextension 76435 "REC TFR3 Sdt_Bool Tgt Ext" extends "REC TFR3 Sdt_Bool Tgt"
     }
 }
 
-tableextension 76438 "REC TFR3 UnrelDtoB_Bool Src Ext" extends "REC TFR3 UnrelDtoB_Bool Src"
+tableextension 76438 "REC TFR3 UnDtoB Src Ext" extends "REC TFR3 UnDtoB Src"
 {
     fields
     {
@@ -26,7 +26,7 @@ tableextension 76438 "REC TFR3 UnrelDtoB_Bool Src Ext" extends "REC TFR3 UnrelDt
     }
 }
 
-tableextension 76439 "REC TFR3 UnrelDtoB_Bool Tgt Ext" extends "REC TFR3 UnrelDtoB_Bool Tgt"
+tableextension 76439 "REC TFR3 UnDtoB Tgt Ext" extends "REC TFR3 UnDtoB Tgt"
 {
     fields
     {
@@ -34,7 +34,7 @@ tableextension 76439 "REC TFR3 UnrelDtoB_Bool Tgt Ext" extends "REC TFR3 UnrelDt
     }
 }
 
-tableextension 76517 "REC TFR3 UnrelBtoD_Bool Src Ext" extends "REC TFR3 UnrelBtoD_Bool Src"
+tableextension 76517 "REC TFR3 UnBtoD Src Ext" extends "REC TFR3 UnBtoD Src"
 {
     fields
     {
@@ -42,7 +42,7 @@ tableextension 76517 "REC TFR3 UnrelBtoD_Bool Src Ext" extends "REC TFR3 UnrelBt
     }
 }
 
-tableextension 76518 "REC TFR3 UnrelBtoD_Bool Tgt Ext" extends "REC TFR3 UnrelBtoD_Bool Tgt"
+tableextension 76518 "REC TFR3 UnBtoD Tgt Ext" extends "REC TFR3 UnBtoD Tgt"
 {
     fields
     {
@@ -50,7 +50,7 @@ tableextension 76518 "REC TFR3 UnrelBtoD_Bool Tgt Ext" extends "REC TFR3 UnrelBt
     }
 }
 
-tableextension 76522 "REC TFR3 TdsThird_Bool Src Ext" extends "REC TFR3 TdsThird_Bool Src"
+tableextension 76522 "REC TFR3 TT_Bool Src Ext" extends "REC TFR3 TT_Bool Src"
 {
     fields
     {
@@ -58,7 +58,7 @@ tableextension 76522 "REC TFR3 TdsThird_Bool Src Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76523 "REC TFR3 TdsThird_Bool Tgt Ext" extends "REC TFR3 TdsThird_Bool Tgt"
+tableextension 76523 "REC TFR3 TT_Bool Tgt Ext" extends "REC TFR3 TT_Bool Tgt"
 {
     fields
     {
@@ -66,7 +66,7 @@ tableextension 76523 "REC TFR3 TdsThird_Bool Tgt Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76526 "REC TFR3 TdsThird_Int Src Ext" extends "REC TFR3 TdsThird_Int Src"
+tableextension 76526 "REC TFR3 TT_Int Src Ext" extends "REC TFR3 TT_Int Src"
 {
     fields
     {
@@ -74,7 +74,7 @@ tableextension 76526 "REC TFR3 TdsThird_Int Src Ext" extends "REC TFR3 TdsThird_
     }
 }
 
-tableextension 76527 "REC TFR3 TdsThird_Int Tgt Ext" extends "REC TFR3 TdsThird_Int Tgt"
+tableextension 76527 "REC TFR3 TT_Int Tgt Ext" extends "REC TFR3 TT_Int Tgt"
 {
     fields
     {
@@ -82,7 +82,7 @@ tableextension 76527 "REC TFR3 TdsThird_Int Tgt Ext" extends "REC TFR3 TdsThird_
     }
 }
 
-tableextension 76564 "REC TFR3 TdsThird_Code Src Ext" extends "REC TFR3 TdsThird_Code Src"
+tableextension 76564 "REC TFR3 TT_Code Src Ext" extends "REC TFR3 TT_Code Src"
 {
     fields
     {
@@ -90,7 +90,7 @@ tableextension 76564 "REC TFR3 TdsThird_Code Src Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76565 "REC TFR3 TdsThird_Code Tgt Ext" extends "REC TFR3 TdsThird_Code Tgt"
+tableextension 76565 "REC TFR3 TT_Code Tgt Ext" extends "REC TFR3 TT_Code Tgt"
 {
     fields
     {
@@ -98,7 +98,7 @@ tableextension 76565 "REC TFR3 TdsThird_Code Tgt Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76571 "REC TFR3 TdsThird_Text Src Ext" extends "REC TFR3 TdsThird_Text Src"
+tableextension 76571 "REC TFR3 TT_Text Src Ext" extends "REC TFR3 TT_Text Src"
 {
     fields
     {
@@ -106,7 +106,7 @@ tableextension 76571 "REC TFR3 TdsThird_Text Src Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76572 "REC TFR3 TdsThird_Text Tgt Ext" extends "REC TFR3 TdsThird_Text Tgt"
+tableextension 76572 "REC TFR3 TT_Text Tgt Ext" extends "REC TFR3 TT_Text Tgt"
 {
     fields
     {
@@ -114,7 +114,7 @@ tableextension 76572 "REC TFR3 TdsThird_Text Tgt Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76578 "REC TFR3 TdsThird_Dec Src Ext" extends "REC TFR3 TdsThird_Dec Src"
+tableextension 76578 "REC TFR3 TT_Dec Src Ext" extends "REC TFR3 TT_Dec Src"
 {
     fields
     {
@@ -122,7 +122,7 @@ tableextension 76578 "REC TFR3 TdsThird_Dec Src Ext" extends "REC TFR3 TdsThird_
     }
 }
 
-tableextension 76579 "REC TFR3 TdsThird_Dec Tgt Ext" extends "REC TFR3 TdsThird_Dec Tgt"
+tableextension 76579 "REC TFR3 TT_Dec Tgt Ext" extends "REC TFR3 TT_Dec Tgt"
 {
     fields
     {
@@ -130,7 +130,7 @@ tableextension 76579 "REC TFR3 TdsThird_Dec Tgt Ext" extends "REC TFR3 TdsThird_
     }
 }
 
-tableextension 76613 "REC TFR3 TdsThird_Opt Src Ext" extends "REC TFR3 TdsThird_Opt Src"
+tableextension 76613 "REC TFR3 TT_Opt Src Ext" extends "REC TFR3 TT_Opt Src"
 {
     fields
     {
@@ -138,7 +138,7 @@ tableextension 76613 "REC TFR3 TdsThird_Opt Src Ext" extends "REC TFR3 TdsThird_
     }
 }
 
-tableextension 76614 "REC TFR3 TdsThird_Opt Tgt Ext" extends "REC TFR3 TdsThird_Opt Tgt"
+tableextension 76614 "REC TFR3 TT_Opt Tgt Ext" extends "REC TFR3 TT_Opt Tgt"
 {
     fields
     {
@@ -146,7 +146,7 @@ tableextension 76614 "REC TFR3 TdsThird_Opt Tgt Ext" extends "REC TFR3 TdsThird_
     }
 }
 
-tableextension 76636 "REC TFR3 TdsThird_Enum Src Ext" extends "REC TFR3 TdsThird_Enum Src"
+tableextension 76636 "REC TFR3 TT_Enum Src Ext" extends "REC TFR3 TT_Enum Src"
 {
     fields
     {
@@ -154,7 +154,7 @@ tableextension 76636 "REC TFR3 TdsThird_Enum Src Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76637 "REC TFR3 TdsThird_Enum Tgt Ext" extends "REC TFR3 TdsThird_Enum Tgt"
+tableextension 76637 "REC TFR3 TT_Enum Tgt Ext" extends "REC TFR3 TT_Enum Tgt"
 {
     fields
     {
@@ -162,7 +162,7 @@ tableextension 76637 "REC TFR3 TdsThird_Enum Tgt Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76655 "REC TFR3 TdsThird_Date Src Ext" extends "REC TFR3 TdsThird_Date Src"
+tableextension 76655 "REC TFR3 TT_Date Src Ext" extends "REC TFR3 TT_Date Src"
 {
     fields
     {
@@ -170,7 +170,7 @@ tableextension 76655 "REC TFR3 TdsThird_Date Src Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76656 "REC TFR3 TdsThird_Date Tgt Ext" extends "REC TFR3 TdsThird_Date Tgt"
+tableextension 76656 "REC TFR3 TT_Date Tgt Ext" extends "REC TFR3 TT_Date Tgt"
 {
     fields
     {
@@ -178,7 +178,7 @@ tableextension 76656 "REC TFR3 TdsThird_Date Tgt Ext" extends "REC TFR3 TdsThird
     }
 }
 
-tableextension 76693 "REC TFR3 TdsThird_DateTime Src Ext" extends "REC TFR3 TdsThird_DateTime Src"
+tableextension 76693 "REC TFR3 TT_DateTime Src Ext" extends "REC TFR3 TT_DateTime Src"
 {
     fields
     {
@@ -186,7 +186,7 @@ tableextension 76693 "REC TFR3 TdsThird_DateTime Src Ext" extends "REC TFR3 TdsT
     }
 }
 
-tableextension 76694 "REC TFR3 TdsThird_DateTime Tgt Ext" extends "REC TFR3 TdsThird_DateTime Tgt"
+tableextension 76694 "REC TFR3 TT_DateTime Tgt Ext" extends "REC TFR3 TT_DateTime Tgt"
 {
     fields
     {

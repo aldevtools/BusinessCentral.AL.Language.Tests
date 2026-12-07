@@ -2,7 +2,7 @@
 // Tests: tests/al-language/record/transferfields-cross-app/TransferFieldsRemovedCrossApp3.al.
 // local object: the owner app of the table and of the field are under test.
 
-tableextension 76417 "REC TFR3 H1_BoolCode5 Src Ext" extends "REC TFR3 H1_BoolCode5 Src"
+tableextension 76417 "REC TFR3 H1BoolCode5 Src Ext" extends "REC TFR3 H1BoolCode5 Src"
 {
     fields
     {
@@ -10,7 +10,7 @@ tableextension 76417 "REC TFR3 H1_BoolCode5 Src Ext" extends "REC TFR3 H1_BoolCo
     }
 }
 
-tableextension 76418 "REC TFR3 H1_BoolCode5 Tgt Ext" extends "REC TFR3 H1_BoolCode5 Tgt"
+tableextension 76418 "REC TFR3 H1BoolCode5 Tgt Ext" extends "REC TFR3 H1BoolCode5 Tgt"
 {
     fields
     {
@@ -18,7 +18,7 @@ tableextension 76418 "REC TFR3 H1_BoolCode5 Tgt Ext" extends "REC TFR3 H1_BoolCo
     }
 }
 
-table 76419 "REC TFR3 Sdt_Bool Src"
+table 76419 "REC TFR3 SdtBool Src"
 {
     DataClassification = SystemMetadata;
 
@@ -34,7 +34,7 @@ table 76419 "REC TFR3 Sdt_Bool Src"
     }
 }
 
-table 76437 "REC TFR3 UnrelDtoB_Bool Tgt"
+table 76437 "REC TFR3 UnDtoB Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -50,7 +50,7 @@ table 76437 "REC TFR3 UnrelDtoB_Bool Tgt"
     }
 }
 
-table 76515 "REC TFR3 UnrelBtoD_Bool Src"
+table 76515 "REC TFR3 UnBtoD Src"
 {
     DataClassification = SystemMetadata;
 
@@ -66,7 +66,7 @@ table 76515 "REC TFR3 UnrelBtoD_Bool Src"
     }
 }
 
-table 76521 "REC TFR3 TdsThird_Bool Tgt"
+table 76521 "REC TFR3 TT_Bool Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -82,7 +82,7 @@ table 76521 "REC TFR3 TdsThird_Bool Tgt"
     }
 }
 
-table 76525 "REC TFR3 TdsThird_Int Tgt"
+table 76525 "REC TFR3 TT_Int Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -98,7 +98,7 @@ table 76525 "REC TFR3 TdsThird_Int Tgt"
     }
 }
 
-table 76563 "REC TFR3 TdsThird_Code Tgt"
+table 76563 "REC TFR3 TT_Code Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -114,7 +114,7 @@ table 76563 "REC TFR3 TdsThird_Code Tgt"
     }
 }
 
-table 76570 "REC TFR3 TdsThird_Text Tgt"
+table 76570 "REC TFR3 TT_Text Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -130,7 +130,7 @@ table 76570 "REC TFR3 TdsThird_Text Tgt"
     }
 }
 
-table 76577 "REC TFR3 TdsThird_Dec Tgt"
+table 76577 "REC TFR3 TT_Dec Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -146,7 +146,7 @@ table 76577 "REC TFR3 TdsThird_Dec Tgt"
     }
 }
 
-table 76612 "REC TFR3 TdsThird_Opt Tgt"
+table 76612 "REC TFR3 TT_Opt Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -162,7 +162,7 @@ table 76612 "REC TFR3 TdsThird_Opt Tgt"
     }
 }
 
-table 76629 "REC TFR3 TdsThird_Enum Tgt"
+table 76629 "REC TFR3 TT_Enum Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -178,7 +178,7 @@ table 76629 "REC TFR3 TdsThird_Enum Tgt"
     }
 }
 
-table 76654 "REC TFR3 TdsThird_Date Tgt"
+table 76654 "REC TFR3 TT_Date Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -194,7 +194,7 @@ table 76654 "REC TFR3 TdsThird_Date Tgt"
     }
 }
 
-table 76692 "REC TFR3 TdsThird_DateTime Tgt"
+table 76692 "REC TFR3 TT_DateTime Tgt"
 {
     DataClassification = SystemMetadata;
 
