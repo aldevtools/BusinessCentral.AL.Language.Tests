@@ -554,7 +554,10 @@ codeunit 68520 "W7 XmlPort Probes"
     // Each observation key names its first two and last code point and the count; the characters run in this order:
     // A0..FF ascending, then 80 82 83 84 85 86 87 88 89 8A 8B 8C 8E 91 92 93 94 95 96 97 98 99 9A 9B 9C 9E 9F as 1252
     // maps them, then U+2591, U+03A3, U+2248.
-    // Predicted (code page 437, 3F for what it lacks); measuring with Observer.Finish.
+    // Measured on BC 27.5, 28.5 and 29.0: the same bytes on all three versions and for both ports (none and MSDOS).
+    // Not code page 437 alone: 437 characters keep their 437 byte, the 1252 characters 437 lacks take the free 437 slots
+    // (for example U+00A4 -> 0F, U+00A6 -> DD, U+20AC -> B1), U+2591 -> DD, U+03A3 -> 53 (S) and U+2248 -> C8, so
+    // the table is not one to one.
     local procedure ExportChars(PortId: Integer; Points: List of [Integer]): Text
     var
         Row: Record "W7 XP Row";
@@ -619,15 +622,15 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCodePageSweep(Observer, Xmlport::"W7 XP Enc Vt None");
-        Observer.Expect('U+00A0 U+00A1 ... U+00AF (16)', '22 31 22 2C 22 78 FF AD 9B 9C 3F 9D 3F 3F 3F 3F A6 AE AA 3F 3F 3F 22');
-        Observer.Expect('U+00B0 U+00B1 ... U+00BF (16)', '22 31 22 2C 22 78 F8 F1 FD 3F 3F E6 3F FA 3F 3F A7 AF AC AB 3F A8 22');
-        Observer.Expect('U+00C0 U+00C1 ... U+00CF (16)', '22 31 22 2C 22 78 3F 3F 3F 3F 8E 8F 92 80 3F 90 3F 3F 3F 3F 3F 3F 22');
-        Observer.Expect('U+00D0 U+00D1 ... U+00DF (16)', '22 31 22 2C 22 78 3F A5 3F 3F 3F 3F 99 3F 3F 3F 3F 3F 9A 3F 3F E1 22');
-        Observer.Expect('U+00E0 U+00E1 ... U+00EF (16)', '22 31 22 2C 22 78 85 A0 83 3F 84 86 91 87 8A 82 88 89 8D A1 8C 8B 22');
-        Observer.Expect('U+00F0 U+00F1 ... U+00FF (16)', '22 31 22 2C 22 78 3F A4 95 A2 93 3F 94 F6 3F 97 A3 96 81 3F 3F 98 22');
-        Observer.Expect('U+20AC U+201A ... U+201C (16)', '22 31 22 2C 22 78 3F 3F 9F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 22');
-        Observer.Expect('U+201D U+2022 ... U+2248 (14)', '22 31 22 2C 22 78 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F B0 E4 F7 22');
-        Observer.Finish();
+        Observer.Expect('U+00A0 U+00A1 ... U+00AF (16)', '22 31 22 2C 22 78 FF AD 9B 9C 0F 9D DD 15 D0 D1 A6 AE AA D2 D3 D4 22');
+        Observer.Expect('U+00B0 U+00B1 ... U+00BF (16)', '22 31 22 2C 22 78 F8 F1 FD D5 D6 E6 14 FA D7 D8 A7 AF AC AB D9 A8 22');
+        Observer.Expect('U+00C0 U+00C1 ... U+00CF (16)', '22 31 22 2C 22 78 DA DB DC DE 8E 8F 92 80 DF 90 E0 E2 E3 E4 E5 E7 22');
+        Observer.Expect('U+00D0 U+00D1 ... U+00DF (16)', '22 31 22 2C 22 78 E8 A5 E9 EA EB EC 99 ED EE EF F0 F2 9A F3 F4 E1 22');
+        Observer.Expect('U+00E0 U+00E1 ... U+00EF (16)', '22 31 22 2C 22 78 85 A0 83 F5 84 86 91 87 8A 82 88 89 8D A1 8C 8B 22');
+        Observer.Expect('U+00F0 U+00F1 ... U+00FF (16)', '22 31 22 2C 22 78 F7 A4 95 A2 93 F9 94 F6 FB 97 A3 96 81 FC FE 98 22');
+        Observer.Expect('U+20AC U+201A ... U+201C (16)', '22 31 22 2C 22 78 B1 B3 9F B4 B5 B6 B7 B8 B9 BA BB BC BE C1 C2 C3 22');
+        Observer.Expect('U+201D U+2022 ... U+2248 (14)', '22 31 22 2C 22 78 C4 C5 C6 C7 C8 C9 CA CB CC CE CF DD 53 C8 22');
+        Observer.Verify();
     end;
 
     [Test]
@@ -637,14 +640,14 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCodePageSweep(Observer, Xmlport::"W7 XP Enc Vt Msdos");
-        Observer.Expect('U+00A0 U+00A1 ... U+00AF (16)', '22 31 22 2C 22 78 FF AD 9B 9C 3F 9D 3F 3F 3F 3F A6 AE AA 3F 3F 3F 22');
-        Observer.Expect('U+00B0 U+00B1 ... U+00BF (16)', '22 31 22 2C 22 78 F8 F1 FD 3F 3F E6 3F FA 3F 3F A7 AF AC AB 3F A8 22');
-        Observer.Expect('U+00C0 U+00C1 ... U+00CF (16)', '22 31 22 2C 22 78 3F 3F 3F 3F 8E 8F 92 80 3F 90 3F 3F 3F 3F 3F 3F 22');
-        Observer.Expect('U+00D0 U+00D1 ... U+00DF (16)', '22 31 22 2C 22 78 3F A5 3F 3F 3F 3F 99 3F 3F 3F 3F 3F 9A 3F 3F E1 22');
-        Observer.Expect('U+00E0 U+00E1 ... U+00EF (16)', '22 31 22 2C 22 78 85 A0 83 3F 84 86 91 87 8A 82 88 89 8D A1 8C 8B 22');
-        Observer.Expect('U+00F0 U+00F1 ... U+00FF (16)', '22 31 22 2C 22 78 3F A4 95 A2 93 3F 94 F6 3F 97 A3 96 81 3F 3F 98 22');
-        Observer.Expect('U+20AC U+201A ... U+201C (16)', '22 31 22 2C 22 78 3F 3F 9F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 22');
-        Observer.Expect('U+201D U+2022 ... U+2248 (14)', '22 31 22 2C 22 78 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F 3F B0 E4 F7 22');
-        Observer.Finish();
+        Observer.Expect('U+00A0 U+00A1 ... U+00AF (16)', '22 31 22 2C 22 78 FF AD 9B 9C 0F 9D DD 15 D0 D1 A6 AE AA D2 D3 D4 22');
+        Observer.Expect('U+00B0 U+00B1 ... U+00BF (16)', '22 31 22 2C 22 78 F8 F1 FD D5 D6 E6 14 FA D7 D8 A7 AF AC AB D9 A8 22');
+        Observer.Expect('U+00C0 U+00C1 ... U+00CF (16)', '22 31 22 2C 22 78 DA DB DC DE 8E 8F 92 80 DF 90 E0 E2 E3 E4 E5 E7 22');
+        Observer.Expect('U+00D0 U+00D1 ... U+00DF (16)', '22 31 22 2C 22 78 E8 A5 E9 EA EB EC 99 ED EE EF F0 F2 9A F3 F4 E1 22');
+        Observer.Expect('U+00E0 U+00E1 ... U+00EF (16)', '22 31 22 2C 22 78 85 A0 83 F5 84 86 91 87 8A 82 88 89 8D A1 8C 8B 22');
+        Observer.Expect('U+00F0 U+00F1 ... U+00FF (16)', '22 31 22 2C 22 78 F7 A4 95 A2 93 F9 94 F6 FB 97 A3 96 81 FC FE 98 22');
+        Observer.Expect('U+20AC U+201A ... U+201C (16)', '22 31 22 2C 22 78 B1 B3 9F B4 B5 B6 B7 B8 B9 BA BB BC BE C1 C2 C3 22');
+        Observer.Expect('U+201D U+2022 ... U+2248 (14)', '22 31 22 2C 22 78 C4 C5 C6 C7 C8 C9 CA CB CC CE CF DD 53 C8 22');
+        Observer.Verify();
     end;
 }
