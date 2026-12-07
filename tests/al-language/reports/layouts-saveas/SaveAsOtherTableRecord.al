@@ -14,9 +14,12 @@
 //   Known neighbours: P136Report.al, RptFilters.al and CiReportRunLeads.al measure the same error text from Report.Run,
 //   SetTableView and Execute; SaveAsTriggerErrorsReportExt.al measures that the Boolean form of Report.SaveAs answers false on an
 //   error a report trigger raises. Neither measures Report.SaveAs with a record of another table.
-// Predicted (CI decides; first CI run: SaveAs_OtherTable_VariantOfRecord and both controls differed, now measuring): the statement form raises ReportNoDataItem 'The RXD Decl Word report does not have a DataItem that uses
-//   the table (Table 77380 SAE Blob) specified in the function SetTableView.' in every argument form and format; the Boolean form
-//   answers false with that code and text; the controls save a non-empty file in both forms.
+// Measured on BC 27.5, 28.5 and 29.0 (identical): with a RecordRef or a Variant holding a RecordRef of table B the statement form
+//   raises ReportNoDataItem 'The RXD Decl Word report does not have a DataItem that uses the table (Table 77380 SAE Blob) specified
+//   in the function SetTableView.' in both formats and the Boolean form answers false with that code and text. A Variant holding
+//   the Record (table A or B) raises TypeConversion 'NavIndirectValue cannot be type-converted to a NavRecordRef value' in both
+//   forms and formats, also from the Boolean form (a raise, not false). The RecordRef control over the empty table A: Pdf raises
+//   ReportResultEmpty (statement) or answers false with it (Boolean); Xml saves a non-empty file in both forms.
 // No row is written before a call: the Boolean result of Codeunit.Run is not allowed in a write transaction, so both tables stay as
 //   they are and the record arguments are unfiltered.
 // BC versions: 27, 28, 29 by CI
@@ -164,6 +167,9 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
     var
         RaisedOtherTxt: Label 'raised ReportNoDataItem/The RXD Decl Word report does not have a DataItem that uses the table (Table 77380 SAE Blob) specified in the function SetTableView.', Locked = true;
         FalseOtherTxt: Label 'false, last=ReportNoDataItem/The RXD Decl Word report does not have a DataItem that uses the table (Table 77380 SAE Blob) specified in the function SetTableView.', Locked = true;
+        TypeConvTxt: Label 'raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value.', Locked = true;
+        RaisedEmptyTxt: Label 'raised ReportResultEmpty/The report couldn’t be generated, because it was empty. Adjust your filters and try again.', Locked = true;
+        FalseEmptyTxt: Label 'false, last=ReportResultEmpty/The report couldn’t be generated, because it was empty. Adjust your filters and try again.', Locked = true;
 
     local procedure Cell(var Observer: Codeunit "Probe Observer"; ArgForm: Integer; OtherTable: Boolean)
     begin
@@ -198,10 +204,18 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer.Expect('Xml bool', FalseOtherTxt);
     end;
 
-    local procedure ExpectControl(var Observer: Codeunit "Probe Observer")
+    local procedure ExpectTypeConversion(var Observer: Codeunit "Probe Observer")
     begin
-        Observer.Expect('Pdf stmt', 'returned, nonempty=Yes');
-        Observer.Expect('Pdf bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Pdf stmt', TypeConvTxt);
+        Observer.Expect('Pdf bool', TypeConvTxt);
+        Observer.Expect('Xml stmt', TypeConvTxt);
+        Observer.Expect('Xml bool', TypeConvTxt);
+    end;
+
+    local procedure ExpectEmptyTableControl(var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Expect('Pdf stmt', RaisedEmptyTxt);
+        Observer.Expect('Pdf bool', FalseEmptyTxt);
         Observer.Expect('Xml stmt', 'returned, nonempty=Yes');
         Observer.Expect('Xml bool', 'true, nonempty=Yes, last=');
     end;
@@ -222,8 +236,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 2, true);
-        // Measuring: the first CI run differed from the prediction on all three versions; Finish logs every value.
-        Observer.Finish();
+        ExpectTypeConversion(Observer);
+        Observer.Verify();
     end;
 
     [Test]
@@ -242,8 +256,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 1, false);
-        // Measuring: the first CI run differed from the prediction on all three versions; Finish logs every value.
-        Observer.Finish();
+        ExpectEmptyTableControl(Observer);
+        Observer.Verify();
     end;
 
     [Test]
@@ -252,7 +266,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 2, false);
-        // Measuring: the first CI run differed from the prediction on all three versions; Finish logs every value.
-        Observer.Finish();
+        ExpectTypeConversion(Observer);
+        Observer.Verify();
     end;
 }
