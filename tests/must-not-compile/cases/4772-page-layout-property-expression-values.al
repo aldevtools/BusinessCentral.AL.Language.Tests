@@ -16,7 +16,7 @@
 // @expect AL0124 | The property 'HideValue' cannot be used in this context
 // @expect AL0124 | The property 'ShowMandatory' cannot be used in this context
 // @expect AL0124 | The property 'ShowCaption' cannot be used in this context
-// Property names an area, a group and a usercontrol do not take, each set to an expression instead of a literal: a page variable, a comparison of a Rec field, a name and a Rec field that do not exist, a negation and a procedure call. AL0124 at each and nothing else: the compiler does not bind the value of a property it rejects.
+// Property names an area, a group and a usercontrol do not take, each set to an expression instead of a literal: a page variable, a comparison of a Rec field, a name and a Rec field that do not exist, a negation and a procedure call (the usercontrol all six; the area all but the negation; the group a page variable, a comparison, a name that does not exist, a Rec field and a procedure call). AL0124 at each and nothing else: the compiler does not bind the value of a property it rejects.
 table 54026 "MNC PM T"
 {
     fields
