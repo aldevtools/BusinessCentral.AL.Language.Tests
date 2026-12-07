@@ -13,8 +13,8 @@
 //   on day 1, 1 + Length, 1 + 2 * Length, ...; Length 0 or 1 is a day per row) over days 1 to LastDayNo (day 1 = 2030-01-01), the
 //   first read on StartDayNo. Like the Date table it finds '=' only on the start of a period, '>' the next start and '<' the
 //   previous one.
-//   Log: U(<who>/<length>):<day the part stood on> for the procedure (who: G from the host's OnAfterGetRecord, V from the variable
-//   control's OnValidate), F(<which>)=<Y|N>:<day> for OnFindRecord, N(<steps>)=<moved>:<day> for OnNextRecord, R<day> for
+//   Log: U(<who>/<length>):<day of the row the part read last> for the procedure (who: G from the host's OnAfterGetRecord, V from
+//   the variable control's OnValidate; the day is the part's Pos, so 10 after the open read, which ends on its step back), F(<which>)=<Y|N>:<day> for OnFindRecord, N(<steps>)=<moved>:<day> for OnNextRecord, R<day> for
 //   OnAfterGetRecord. Each step of a test is observed apart: open, set<Length>, the move, and after (the log of OK and the close).
 //   Cells: the host run by Page.RunModal(Id, Rec) under a ModalPageHandler (the reported route) and opened by OpenEdit; Length set
 //   to 10 on day 30 of 60 (not the start of a period: 21 and 31 are) and on day 31 (a start), back to 1 after 10; Length 2 on day
@@ -29,6 +29,10 @@
 //   First moves to the top row read, or steps up from there to day 1 when the step back stopped. OK and Close read the row the
 //   part stands on when it read another row last. Keeping the rows, or a host without OnAfterGetRecord, changes nothing. OpenEdit
 //   reads the part twice at the open (the second time as after the SetValue: R30;F(=>)=Y:30;...), Page.RunModal once.
+//   Not measured: CurrPage.Update(true) and two updates in the OnValidate; a part with OnAfterGetCurrRecord; an editable part or
+//   one that allows insert or delete; a linked part (SubPageLink); a host control bound to a field of Rec, and other host page
+//   types; the host moving to another row after the change; the part moved before the change; OnFindRecord('=>') that finds no
+//   row; Last, a second move or a read of a host control after the change; a host with OnQueryClosePage or OnClosePage.
 // BC versions: 27-29
 
 codeunit 69430 "PAG RH Period Walker"
@@ -350,18 +354,17 @@ codeunit 69434 "PAG RH Refill Tests"
     local procedure Initialize()
     var
         HostRow: Record "LT SF Day Host";
-        Log: Codeunit "PAG RH Period Walker";
         Walker: Codeunit "PAG RH Period Walker";
     begin
         HostRow.DeleteAll();
-        Log.Take();
+        Walker.Take();
         Walker.SetDays(60, 30);
         Clear(Steps);
         Clear(Lengths);
         Move := '';
     end;
 
-    // Seeds the host rows A and B, runs the host with A by Page.RunModal; the handler sets Length to each of Lengths in turn and
+    // Seeds the host row A, runs the host with A by Page.RunModal; the handler sets Length to each of Lengths in turn and
     // then makes Move on the part. Returns the log after the run (OK and the close).
     local procedure RunHostModal(HostId: Integer) After: Text
     var
@@ -370,13 +373,10 @@ codeunit 69434 "PAG RH Refill Tests"
     begin
         HostRow.Code := 'A';
         HostRow.Insert();
-        HostRow.Code := 'B';
-        HostRow.Insert();
         Log.Take();
         HostRow.SetRange(Code, 'A');
         Page.RunModal(HostId, HostRow);
         After := Log.Take();
-        HostRow.Reset();
         HostRow.DeleteAll();
     end;
 
