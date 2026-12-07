@@ -1,13 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: none; own objects 81116..81124 (XRK K Row, the table extension, the log and subscriber codeunits, the page and XRK K Tests)
+// Fixtures used: none; own objects 81116..81125 (XRK K Row, the table extension, the log and subscriber codeunits, the page, XRK K Tests and XRK K Child)
 // local object: the field kinds, the subscribers and the callers of the Validate are what is under test.
 // Probe (al-runner issue 6924, risk 1 of the xRec work, round 1 of the review): the xRec an OnAfterValidateEvent subscriber and
 //   the table procedure it calls read, for three field kinds (a table extension field without OnValidate trigger, a table
 //   extension field with its own OnValidate trigger, a base field without OnValidate trigger), under five callers of the Validate
 //   (Validate(Field) after an assignment, FieldRef.Validate, the write of a TestPage control, a page action, a subscriber of
 //   OnAfterModifyEvent) and four record states (after Get, never inserted, temporary, after FindFirst), and the record after its own
-//   Insert and one or two plain Renames of its key. The controls are the
+//   Insert and one or two Renames of its key, with and without a related row of another table. The controls are the
 //   Validate(Field, Value) cells after Insert. Each cell logs 'A' the subscriber and 'X' the table procedure as
 //   x=<xRec> r=<Rec>, a record as Val/Name/Plain/"Ext Plain"/"Ext Trig" (Code:Val/... in the Rename cells).
 // Facts (measured on 29.0, 28.5 and 27.5, identical): see the Expect lines. The subscriber and the table procedure read the same
@@ -751,4 +751,66 @@ codeunit 81124 "XRK K Tests"
         ValidateTwoArguments(R, 3);
         H.Expect('A x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P1/E0/T0;X x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P1/E0/T0;');
     end;
+
+    // The same with a row of another table related to the key (TableRelation), which the Rename rewrites.
+    [Test]
+    procedure Rename_ExtPlain_AfterRenameWithRelatedRow()
+    var
+        R: Record "XRK K Row";
+        Child: Record "XRK K Child";
+    begin
+        H.Stored(R);
+        Child.DeleteAll();
+        Child.Parent := 'A';
+        Child.Insert();
+        R.Rename('Z');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 1);
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E1/T0;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E1/T0;');
+    end;
+
+    [Test]
+    procedure Rename_ExtTrig_AfterRenameWithRelatedRow()
+    var
+        R: Record "XRK K Row";
+        Child: Record "XRK K Child";
+    begin
+        H.Stored(R);
+        Child.DeleteAll();
+        Child.Parent := 'A';
+        Child.Insert();
+        R.Rename('Z');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 2);
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E0/T1;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E0/T1;');
+    end;
+
+    [Test]
+    procedure Rename_Plain_AfterRenameWithRelatedRow()
+    var
+        R: Record "XRK K Row";
+        Child: Record "XRK K Child";
+    begin
+        H.Stored(R);
+        Child.DeleteAll();
+        Child.Parent := 'A';
+        Child.Insert();
+        R.Rename('Z');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 3);
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;');
+    end;
+}
+
+// A table with a relation to the key of XRK K Row: a Rename of the row rewrites the related row.
+table 81125 "XRK K Child"
+{
+    fields
+    {
+        field(1; Parent; Code[20]) { TableRelation = "XRK K Row"."Code"; }
+    }
+    keys { key(PK; Parent) { Clustered = true; } }
 }
