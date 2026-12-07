@@ -6,9 +6,10 @@
 //   the table procedure it calls read, for three field kinds (a table extension field without OnValidate trigger, a table
 //   extension field with its own OnValidate trigger, a base field without OnValidate trigger), under five callers of the Validate
 //   (Validate(Field) after an assignment, FieldRef.Validate, the write of a TestPage control, a page action, a subscriber of
-//   OnAfterModifyEvent) and four record states (after Get, never inserted, temporary, after FindFirst). The controls are the
+//   OnAfterModifyEvent) and four record states (after Get, never inserted, temporary, after FindFirst), and the record after its own
+//   Insert and one or two plain Renames of its key. The controls are the
 //   Validate(Field, Value) cells after Insert. Each cell logs 'A' the subscriber and 'X' the table procedure as
-//   x=<xRec> r=<Rec>, a record as Val/Name/Plain/"Ext Plain"/"Ext Trig".
+//   x=<xRec> r=<Rec>, a record as Val/Name/Plain/"Ext Plain"/"Ext Trig" (Code:Val/... in the Rename cells).
 // Facts (measured on 29.0, 28.5 and 27.5, identical): see the Expect lines. The subscriber and the table procedure read the same
 //   xRec, the before-image of the Validate; the Validate(Field) of an assigned field shows the assigned value in xRec as well.
 // BC versions: 27.5, 28.5, 29.0
@@ -76,6 +77,8 @@ codeunit 81118 "XRK K Log"
 
     procedure Fmt(Row: Record "XRK K Row"): Text
     begin
+        if CurMode = 'rename' then
+            exit(Row."Code" + ':' + Row.Val + '/' + Row.Name + '/' + Row.Plain + '/' + Row."Ext Plain" + '/' + Row."Ext Trig");
         exit(Row.Val + '/' + Row.Name + '/' + Row.Plain + '/' + Row."Ext Plain" + '/' + Row."Ext Trig");
     end;
 }
@@ -664,5 +667,88 @@ codeunit 81124 "XRK K Tests"
         Log.Reset('');
         ValidateTwoArguments(Found, 3);
         H.Expect('A x=V0/mid/P0/E0/T0 r=V0/mid/P1/E0/T0;X x=V0/mid/P0/E0/T0 r=V0/mid/P1/E0/T0;');
+    end;
+
+    // A plain Rename of an own-inserted record, one or two, then Validate(Field, Value) from the test: the buffer after Insert
+    // (the C_* controls) with the key moved; 'rename' mode shows the primary key too (Code:Val/...).
+    [Test]
+    procedure Rename_ExtPlain_AfterRename()
+    var
+        R: Record "XRK K Row";
+    begin
+        H.Stored(R);
+        R.Rename('Z');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 1);
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E1/T0;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E1/T0;');
+    end;
+
+    [Test]
+    procedure Rename_ExtTrig_AfterRename()
+    var
+        R: Record "XRK K Row";
+    begin
+        H.Stored(R);
+        R.Rename('Z');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 2);
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E0/T1;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P0/E0/T1;');
+    end;
+
+    [Test]
+    procedure Rename_Plain_AfterRename()
+    var
+        R: Record "XRK K Row";
+    begin
+        H.Stored(R);
+        R.Rename('Z');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 3);
+        H.Expect('A x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;X x=Z:V0/mid/P0/E0/T0 r=Z:V0/mid/P1/E0/T0;');
+    end;
+
+    [Test]
+    procedure Rename_ExtPlain_AfterTwoRenames()
+    var
+        R: Record "XRK K Row";
+    begin
+        H.Stored(R);
+        R.Rename('Z');
+        R.Rename('Y');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 1);
+        H.Expect('A x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P0/E1/T0;X x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P0/E1/T0;');
+    end;
+
+    [Test]
+    procedure Rename_ExtTrig_AfterTwoRenames()
+    var
+        R: Record "XRK K Row";
+    begin
+        H.Stored(R);
+        R.Rename('Z');
+        R.Rename('Y');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 2);
+        H.Expect('A x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P0/E0/T1;X x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P0/E0/T1;');
+    end;
+
+    [Test]
+    procedure Rename_Plain_AfterTwoRenames()
+    var
+        R: Record "XRK K Row";
+    begin
+        H.Stored(R);
+        R.Rename('Z');
+        R.Rename('Y');
+        R.Name := 'mid';
+        Log.Reset('rename');
+        ValidateTwoArguments(R, 3);
+        H.Expect('A x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P1/E0/T0;X x=Y:V0/mid/P0/E0/T0 r=Y:V0/mid/P1/E0/T0;');
     end;
 }
