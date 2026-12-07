@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al (IncludeSender)
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 64730, part pages 64731 64734, host pages 64732 64735, holder codeunit 64733,
-//   test codeunit 64736
+//   test codeunit 64736; for F01-F16 the SingleInstance codeunit 99633 "PGA HE Subs" and pages 99633 to 99636 (end of this file)
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: a page held across test methods. A SingleInstance codeunit keeps the sender of an event that page "PGA HA
 //   Held" raises in OnAfterGetCurrRecord (a Page variable). A later test of the same codeunit opens another page ("PGA HA Other") whose
 //   FactBox runs, in OnAfterGetCurrRecord, a procedure of the SingleInstance codeunit that calls a procedure of the held page, which calls
@@ -378,9 +378,14 @@ codeunit 64736 "PGA HA Held Across Tests"
     //   of this file. The first test of a pair opens the host and leaves it open (or closes it: the control rows), the second test reads
     //   the log the end of the first one left behind (a.end), the gate flag, then opens "PGA HE Other Host" with the same factbox part
     //   and logs whether its factbox event reaches the held host's CurrPage.Fact.Page procedure (b.second), then calls that procedure
-    //   from the test body (b.direct). Values are PREDICTED until the corpus CI measures them. Measured on BC 27.5, 28.5 and 29.0:
+    //   from the test body (b.direct). Values measured on BC 27.5, 28.5 and 29.0 (the same on all three). Among them:
     //   when the host closes (end of test or TestPage.Close), the factbox part's OnClosePage runs right after OnQueryClosePage
     //   and its subscriber, before the host's own OnClosePage (f2.close;q1.close;sub.close).
+    // Not measured: an OnQueryClosePage trigger that asks a Confirm without a ConfirmHandler at the end of a test (it would fail the
+    //   first test after its body, which no assertion can pin), a factbox part hidden by a Visible expression (HeldSenderPartAccess.al
+    //   measures hidden and visible for the explicit close), Page.Run / RunModal hosts, a held host reached from a test codeunit other
+    //   than the one that opened it, a held host that is a page extension procedure, a second host page whose own subscribers turn
+    //   the flag on.
 
     // The shape of al-runner issue 6924: a host with OnQueryClosePage opened with OpenView, left open, the flag gate on.
     [Test]
@@ -636,7 +641,7 @@ codeunit 64736 "PGA HA Held Across Tests"
 //     (its answer comes from Subs.GetQcAnswer()), the plain host does not. Both log OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord,
 //     OnClosePage and raise OnHostGotRecord (IncludeSender) in OnAfterGetRecord.
 //   - "PGA HE Subs" (SingleInstance) holds the host from `sender` of OnHostGotRecord, sets Enabled true in the host's OnOpenPageEvent and
-//     OnAfterGetCurrRecordEvent subscribers and false (and Initialized false) in its OnQueryClosePageEvent subscriber, logs
+//     OnAfterGetCurrRecordEvent subscribers and false in its OnQueryClosePageEvent subscriber, logs
 //     OnClosePageEvent, and in the factbox's OnFactRecord subscriber leaves when gated and not Enabled, else calls the held host's
 //     UpdFact(), which does CurrPage.Fact.Page.RefreshPageData(), in a TryFunction (ret=<n> or err=<code>|<text>).
 //   - "PGA HE Other Host" is a second card page with the same factbox part and no subscribers of its own.
@@ -655,7 +660,6 @@ codeunit 99633 "PGA HE Subs"
         Gated: Boolean;
         QcAnswer: Boolean;
         Enabled: Boolean;
-        Initialized: Boolean;
         Counter: Integer;
         Log: Text;
         Saved: Text;
@@ -668,7 +672,6 @@ codeunit 99633 "PGA HE Subs"
         Gated := NewGated;
         QcAnswer := NewQcAnswer;
         Enabled := false;
-        Initialized := false;
         Counter := 0;
         Log := '';
         Saved := '';
@@ -763,7 +766,6 @@ codeunit 99633 "PGA HE Subs"
     begin
         Add('sub.qclose');
         Enabled := false;
-        Initialized := false;
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HE QC Host", OnClosePageEvent, '', false, false)]
@@ -791,7 +793,6 @@ codeunit 99633 "PGA HE Subs"
     begin
         Add('sub.qclose');
         Enabled := false;
-        Initialized := false;
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HE Plain Host", OnClosePageEvent, '', false, false)]
@@ -812,7 +813,6 @@ codeunit 99633 "PGA HE Subs"
             Add('ret=' + Format(Returned))
         else
             Add('err=' + GetLastErrorCode() + '|' + GetLastErrorText());
-        Initialized := true;
     end;
 }
 
