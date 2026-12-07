@@ -13,14 +13,14 @@
 //   cells 111-115 Next, First back to the first row, First on it again, on the List host with two, three and ten rows and on the
 //                 Card host with two and ten rows
 //   cells 116-129 cells 22, 63, 23, 47, 49, 50 and 48 with two and with ten rows
-// Facts: a part keeps the row the test moved it to with First, Last, Previous, GoToKey or GoToRecord when the host's First stays on
-//   its row, and runs nothing; the host runs what it runs in FirstStayParts.al. A First after earlier calls answers on two and ten
-//   rows as on three: a List or Worksheet host runs nothing, a Card, Document, ListPlus host or a host without a PageType runs
-//   OnAfterGetRecord and OnAfterGetCurrRecord; after a SetValue a Card, Document, ListPlus host and a host without a PageType save
-//   the row, a List and a Worksheet host do not.
+// Facts: a part keeps the row the test moved it to with First, Last, Previous, GoToKey or GoToRecord when the host's First
+//   stays on its row, and runs nothing; the host runs what it runs in FirstStayParts.al. A First that stays after earlier calls
+//   answers on two and ten rows as on three: a List or Worksheet host runs nothing, a Card, Document, ListPlus host or a host
+//   without a PageType runs OnAfterGetRecord and OnAfterGetCurrRecord; after a SetValue a Card, Document, ListPlus host and a
+//   host without a PageType save the row, a List and a Worksheet host do not.
 // Not measured: part moves on the Document, ListPlus and Worksheet host, with OpenEdit, or two different moves; a host the test
 //   opened other than with OpenView or OpenEdit.
-// BC versions: 29.1 on a local service tier.
+// BC versions: 29.1 on a local service tier; 27.5, 28.5 and 29.0 on local corpus legs (every cell on each).
 
 codeunit 62536 "TP FSP First Stay More"
 {

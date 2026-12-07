@@ -70,11 +70,11 @@
 //   nothing, opened with OpenEdit or OpenView; on a Card, Document or ListPlus host it saves the row (cells 22-23, 47-50). On the
 //   List host opened with OpenNew, a SetValue on the new line and First insert the line, which sorts first, and run nothing
 //   (cell 51).
-// Not measured: a part moved other than with Next (First, Last, Previous, GoToKey, GoToRecord on the part) before the host's
-//   First; a host opened with OpenNew other than in cells 39-41 and 51; a SetValue on a key field or on a field
-//   a link reads before First; a host whose part waits for a refresh; a part on a new line other than the linked ListPart after
-//   one New (cells 64-65); a part linked by a Provider; a part hidden other than by Visible; a TestPage the test traps instead of
-//   opens.
+// Not measured: a part moved other than with Next before the host's First (FirstStayPartsMore.al, codeunit 62536, measures
+//   First, Last, Previous, GoToKey, GoToRecord); a host opened with OpenNew other than in cells 39-41 and 51; a SetValue on a
+//   key field or on a field a link reads before First; a host whose part waits for a refresh; a part on a new line other than
+//   the linked ListPart after one New (cells 64-65); a part linked by a Provider; a part hidden other than by Visible; a
+//   TestPage the test traps instead of opens.
 // BC versions: 29.1 on a local service tier; 27.5, 28.5 and 29.0 on the corpus legs and in CI (every cell on each).
 
 codeunit 62522 "TP FSP First Stay Tests"
