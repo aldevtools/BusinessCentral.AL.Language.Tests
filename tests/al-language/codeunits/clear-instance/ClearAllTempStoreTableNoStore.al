@@ -225,7 +225,7 @@ codeunit 88042 "CTO Plain Reg Owner"
     end;
 }
 
-codeunit 88043 "CTO ClearAll TableNo Store Tests"
+codeunit 88043 "CTO ClearAll TableNo Tests"
 {
     Subtype = Test;
 
