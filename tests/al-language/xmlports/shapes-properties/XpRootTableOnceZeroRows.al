@@ -25,7 +25,7 @@
 //     without error, OnPostXmlPort does not run.
 //   - Skip, Break or Quit at the second or third row never fires (OnAfterGetRecord runs for the first row only): the first row is
 //     exported and OnPostXmlPort sees C2.
-//   - A write in the first OnAfterGetRecord (BC 27.5, 28.5 and 29.0 gave the same values): the exported row is the record as the body left it
+//   - A write in the first OnAfterGetRecord (BC 27.5, 28.5 and 29.0 gave the same values; the export is not inside a TryFunction): the exported row is the record as the body left it
 //     (Name := 'X' without Modify exports X; Modify of City exports and stores Changed; Delete of the current row still exports it; Get('C3')
 //     or Next() exports C3 or C2). The row OnPostXmlPort sees is read after the body, as the next row after the position the record holds
 //     then, from the table as the body left it: another variable's Modify of row 2 shows (post:C2:Other2); a Delete of row 2 gives
@@ -351,6 +351,11 @@ codeunit 75726 "XP ROR Tests"
 
     [TryFunction]
     local procedure TryExport(PortId: Integer; var Party: Record "XP ROZ Party"; var Data: Text)
+    begin
+        ExportData(PortId, Party, Data);
+    end;
+
+    local procedure ExportData(PortId: Integer; var Party: Record "XP ROZ Party"; var Data: Text)
     var
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
@@ -406,8 +411,12 @@ codeunit 75726 "XP ROR Tests"
         end;
         Log.Reset(StopKey, Mode);
         Name := Format(Rows) + ' rows ';
-        Observer.Observe(Name + 'export', Format(TryExport(PortId, Party, Data)));
-        Observer.ObserveError(Name + 'export');
+        // The write ports export outside a TryFunction: a Delete of a database row is not part of what the cell asks.
+        if Mode = 0 then begin
+            Observer.Observe(Name + 'export', Format(TryExport(PortId, Party, Data)));
+            Observer.ObserveError(Name + 'export');
+        end else
+            ExportData(PortId, Party, Data);
         Observer.Observe(Name + 'data', Data);
         Observer.Observe(Name + 'log', Log.GetLines());
         if Mode <> 0 then
@@ -659,21 +668,12 @@ codeunit 75726 "XP ROR Tests"
         ObserveRowsMode(Xmlport::"XP ROR Write", 1, '', 1);
         ObserveRowsMode(Xmlport::"XP ROR Write", 2, '', 1);
         ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 1);
-        Observer.Expect('1 rows export', 'Yes');
-        Observer.Expect('1 rows export|text', '');
-        Observer.Expect('1 rows export|code', '');
         Observer.Expect('1 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>X</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('1 rows log', 'agr:C1:First & Co|end:C1:X|post:C1:X');
         Observer.Expect('1 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
-        Observer.Expect('2 rows export', 'Yes');
-        Observer.Expect('2 rows export|text', '');
-        Observer.Expect('2 rows export|code', '');
         Observer.Expect('2 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>X</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('2 rows log', 'agr:C1:First & Co|end:C1:X|post:C2:Second');
         Observer.Expect('2 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
-        Observer.Expect('3 rows export', 'Yes');
-        Observer.Expect('3 rows export|text', '');
-        Observer.Expect('3 rows export|code', '');
         Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>X</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C1:X|post:C2:Second');
         Observer.Expect('3 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
@@ -686,21 +686,12 @@ codeunit 75726 "XP ROR Tests"
         ObserveRowsMode(Xmlport::"XP ROR Write", 1, '', 2);
         ObserveRowsMode(Xmlport::"XP ROR Write", 2, '', 2);
         ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 2);
-        Observer.Expect('1 rows export', 'Yes');
-        Observer.Expect('1 rows export|text', '');
-        Observer.Expect('1 rows export|code', '');
         Observer.Expect('1 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Changed</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('1 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C1:First & Co');
         Observer.Expect('1 rows table', 'C1:First & Co:Changed|C2:Second:|C3:Third:Paris');
-        Observer.Expect('2 rows export', 'Yes');
-        Observer.Expect('2 rows export|text', '');
-        Observer.Expect('2 rows export|code', '');
         Observer.Expect('2 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Changed</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('2 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C2:Second');
         Observer.Expect('2 rows table', 'C1:First & Co:Changed|C2:Second:|C3:Third:Paris');
-        Observer.Expect('3 rows export', 'Yes');
-        Observer.Expect('3 rows export|text', '');
-        Observer.Expect('3 rows export|code', '');
         Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Changed</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C2:Second');
         Observer.Expect('3 rows table', 'C1:First & Co:Changed|C2:Second:|C3:Third:Paris');
@@ -712,15 +703,9 @@ codeunit 75726 "XP ROR Tests"
     begin
         ObserveRowsMode(Xmlport::"XP ROR Write", 2, '', 3);
         ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 3);
-        Observer.Expect('2 rows export', 'Yes');
-        Observer.Expect('2 rows export|text', '');
-        Observer.Expect('2 rows export|code', '');
         Observer.Expect('2 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('2 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C2:Other2');
         Observer.Expect('2 rows table', 'C1:First & Co:Gent|C2:Other2:|C3:Third:Paris');
-        Observer.Expect('3 rows export', 'Yes');
-        Observer.Expect('3 rows export|text', '');
-        Observer.Expect('3 rows export|code', '');
         Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C2:Other2');
         Observer.Expect('3 rows table', 'C1:First & Co:Gent|C2:Other2:|C3:Third:Paris');
@@ -733,21 +718,12 @@ codeunit 75726 "XP ROR Tests"
         ObserveRowsMode(Xmlport::"XP ROR Write", 1, '', 4);
         ObserveRowsMode(Xmlport::"XP ROR Write", 2, '', 4);
         ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 4);
-        Observer.Expect('1 rows export', 'Yes');
-        Observer.Expect('1 rows export|text', '');
-        Observer.Expect('1 rows export|code', '');
         Observer.Expect('1 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('1 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C1:First & Co');
         Observer.Expect('1 rows table', 'C2:Second:|C3:Third:Paris');
-        Observer.Expect('2 rows export', 'Yes');
-        Observer.Expect('2 rows export|text', '');
-        Observer.Expect('2 rows export|code', '');
         Observer.Expect('2 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('2 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C2:Second');
         Observer.Expect('2 rows table', 'C2:Second:|C3:Third:Paris');
-        Observer.Expect('3 rows export', 'Yes');
-        Observer.Expect('3 rows export|text', '');
-        Observer.Expect('3 rows export|code', '');
         Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C2:Second');
         Observer.Expect('3 rows table', 'C2:Second:|C3:Third:Paris');
@@ -759,15 +735,9 @@ codeunit 75726 "XP ROR Tests"
     begin
         ObserveRowsMode(Xmlport::"XP ROR Write", 2, '', 5);
         ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 5);
-        Observer.Expect('2 rows export', 'Yes');
-        Observer.Expect('2 rows export|text', '');
-        Observer.Expect('2 rows export|code', '');
         Observer.Expect('2 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('2 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C1:First & Co');
         Observer.Expect('2 rows table', 'C1:First & Co:Gent|C3:Third:Paris');
-        Observer.Expect('3 rows export', 'Yes');
-        Observer.Expect('3 rows export|text', '');
-        Observer.Expect('3 rows export|code', '');
         Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C1</No>|  <Name>First &amp; Co</Name>|  <City>Gent</City>|  <CountryRegion>BE</CountryRegion>|</Party>');
         Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C1:First & Co|post:C3:Third');
         Observer.Expect('3 rows table', 'C1:First & Co:Gent|C3:Third:Paris');
@@ -778,9 +748,6 @@ codeunit 75726 "XP ROR Tests"
     procedure ROR_Write_GetThirdRow()
     begin
         ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 6);
-        Observer.Expect('3 rows export', 'Yes');
-        Observer.Expect('3 rows export|text', '');
-        Observer.Expect('3 rows export|code', '');
         Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C3</No>|  <Name>Third</Name>|  <City>Paris</City>|  <CountryRegion>FR</CountryRegion>|</Party>');
         Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C3:Third|post:C3:Third');
         Observer.Expect('3 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
@@ -791,9 +758,6 @@ codeunit 75726 "XP ROR Tests"
     procedure ROR_Write_NextInBody()
     begin
         ObserveRowsMode(Xmlport::"XP ROR Write", 3, '', 7);
-        Observer.Expect('3 rows export', 'Yes');
-        Observer.Expect('3 rows export|text', '');
-        Observer.Expect('3 rows export|code', '');
         Observer.Expect('3 rows data', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Party>|  <No>C2</No>|  <Name>Second</Name>|  <City />|  <CountryRegion>DE</CountryRegion>|</Party>');
         Observer.Expect('3 rows log', 'agr:C1:First & Co|end:C2:Second|post:C3:Third');
         Observer.Expect('3 rows table', 'C1:First & Co:Gent|C2:Second:|C3:Third:Paris');
