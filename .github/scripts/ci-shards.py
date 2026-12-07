@@ -3,6 +3,7 @@
 
     ci-shards.py measure --junit MAJOR=FILE ... --shards N [--shards-for MAJOR=N] [--sharded-by FILE] --app DIR [--range-start ID] [--source TEXT] --file FILE
     ci-shards.py plan --ci-yml FILE --versions JSON --file FILE --event NAME [--selection FILE] [--github]
+    ci-shards.py ranges --file FILE --app DIR --major N
     ci-shards.py merge --out FILE IN ...
 
 WHY. The "Run AL tests" step of the al-language legs ran about 53 minutes in one container (master run 41270764562:
@@ -26,6 +27,9 @@ each shard the selected codeunits of its range plus the sentinel; a shard with n
 app whose selection is its sentinel only (nothing in it is affected) gets no shard at all, and its leg reports success
 without starting BC. This holds for a pull request and for a dispatched subset run (select_codeunits, the CI batcher)
 alike.
+
+ranges: the shards of one app on one BC major as [{"n": "1 of 3", "range": "0..69518"}, ...], the same partition `plan`
+uses for a full run. The nightly Windows workflow (nightly-windows.yml) runs its corpus in these shards.
 
 merge: merges JUnit files into one, in the order given. A codeunit that appears again in a later file (the shard of a
 re-run) replaces the earlier result in place. The totals are summed again.
@@ -153,6 +157,13 @@ def cut(cost, n, start):
 
 # ---------- plan ----------
 
+def app_spans(conf, app, major):
+    """The shard id spans of one test app on one BC major: the major's entry in the file, else the newest major's, else one span."""
+    by_major = conf.get('apps', {}).get(app, {})
+    starts = by_major.get(major) or (by_major[max(by_major, key=int)] if by_major else None)
+    return shard_spans(starts) if starts else [(0, TOP)]
+
+
 def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX):
     out = {}
     subset = (sel or {}).get('mode') == 'subset'
@@ -163,9 +174,7 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX):
         for j in jobs:
             key = j['key'] or j['test_app_dirs'][0]
             job_range = spans(j['range'])
-            by_major = conf.get('apps', {}).get(key, {})
-            starts = by_major.get(major) or (by_major[max(by_major, key=int)] if by_major else None)
-            sp = shard_spans(starts) if starts else [(0, TOP)]
+            sp = app_spans(conf, key, major)
             n = len(sp)
             entry = sel['apps'].get(key) if subset else None
             shards = []
@@ -256,6 +265,10 @@ def main(argv=None):
     p.add_argument('--event', required=True)
     p.add_argument('--selection', help='select-tests.py --json output; missing or unreadable: a full run')
     p.add_argument('--github', action='store_true')
+    r = sub.add_parser('ranges')
+    r.add_argument('--file', required=True)
+    r.add_argument('--app', required=True)
+    r.add_argument('--major', required=True)
     g = sub.add_parser('merge')
     g.add_argument('--out', required=True)
     g.add_argument('inputs', nargs='+')
@@ -293,6 +306,9 @@ def main(argv=None):
                     f.write(text)
             with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
                 f.write('shards=%s\n' % json.dumps(out, separators=(',', ':')))
+    elif a.cmd == 'ranges':
+        sp = app_spans(json.load(open(a.file)), a.app, a.major)
+        print(json.dumps([{'i': i + 1, 'n': '%d of %d' % (i + 1, len(sp)), 'range': fmt([s])} for i, s in enumerate(sp)], separators=(',', ':')))
     else:
         merge(a.inputs, a.out)
     return 0

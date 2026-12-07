@@ -185,6 +185,43 @@ def main():
           and ci_text.count("shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]") == len(real),
           'uses/shards lines')
 
+    # ---- ranges (the nightly Windows corpus shards) ----
+    rconf = {'apps': {'tests/al-language': {'27': [50000, 60000, 70000, 80000], '28': [50000, 69519, 84650]}}}
+    r28 = [{'n': '%d of 3' % (i + 1), 'range': x} for i, x in enumerate(['0..69518', '69519..84649', '84650..2147483647'])]
+    check('ranges: major 28 gives its three shards', [dict(n=s['n'], range=cs.fmt([sp])) for s, sp in zip(r28, cs.app_spans(rconf, 'tests/al-language', '28'))] == r28)
+    check('ranges: an unlisted major takes the newest major', len(cs.app_spans(rconf, 'tests/al-language', '29')) == 3)
+    check('ranges: an app without entry is one span', cs.app_spans(rconf, 'tests/other', '28') == [(0, cs.TOP)])
+    real_sp = cs.app_spans(json.loads((HERE.parent / 'ci-shards.json').read_text()), 'tests/al-language', '28')
+    check('real: the shards of the nightly cover every id once',
+          real_sp[0][0] == 0 and real_sp[-1][1] == cs.TOP and all(real_sp[i][1] + 1 == real_sp[i + 1][0] for i in range(len(real_sp) - 1)), real_sp)
+
+    # ---- merge-nightly-results.py ----
+    mspec = importlib.util.spec_from_file_location('merge_nightly', HERE / 'merge-nightly-results.py')
+    mn = importlib.util.module_from_spec(mspec)
+    mspec.loader.exec_module(mn)
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        def put(rel, text):
+            f = d / 'parts' / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text)
+        put('nightly-windows-part-corpus-shard2-bc28.4-1/xunit-al-language-shard2.xml', '<assemblies><assembly name="60000 B"/></assemblies>')
+        put('nightly-windows-part-corpus-shard1-bc28.4-1/xunit-al-language-shard1.xml', '<assemblies><assembly name="50000 A"/></assemblies>')
+        put('nightly-windows-part-corpus-shard1-bc28.4-1/xunit-al-language-onprem-shard1.xml', '<assemblies><assembly name="61200 O"/></assemblies>')
+        put('nightly-windows-part-corpus-shard1-bc28.4-1/environment.json', '{"shard": 1}')
+        put('nightly-windows-part-corpus-shard2-bc28.4-1/environment.json', '{"shard": 2}')
+        put('nightly-windows-part-isolation-bc28.4-1/xunit-isolation-function.xml', '<assemblies/>')
+        put('nightly-windows-part-isolation-bc28.4-1/test-results/isolation-probe.md', 'rows')
+        rc = mn.main(['--parts', str(d / 'parts'), '--out', str(d / 'out')])
+        names = lambda f: [a.get('name') for a in ET.parse(d / 'out' / f).getroot().iter('assembly')]
+        check('merge-nightly: exits 0', rc == 0, rc)
+        check('merge-nightly: shards merged in shard order under the old name', names('xunit-al-language.xml') == ['50000 A', '60000 B'], names('xunit-al-language.xml'))
+        check('merge-nightly: onprem file keeps its name', names('xunit-al-language-onprem.xml') == ['61200 O'])
+        check('merge-nightly: isolation files and test-results keep their paths',
+              (d / 'out' / 'xunit-isolation-function.xml').exists() and (d / 'out' / 'test-results' / 'isolation-probe.md').exists())
+        check('merge-nightly: environment.json is the first shard\'s, no shard file is left over',
+              (d / 'out' / 'environment.json').read_text() == '{"shard": 1}' and not list((d / 'out').glob('*-shard*')))
+
     if FAILED:
         raise SystemExit('%d check(s) failed: %s' % (len(FAILED), FAILED))
     print('self-test OK')

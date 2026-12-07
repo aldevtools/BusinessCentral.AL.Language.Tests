@@ -137,6 +137,7 @@ jobs:
       should_run: ${{ steps.decide.outputs.should_run }}
       bc_version: ${{ steps.decide.outputs.bc_version }}
       head_sha: ${{ steps.decide.outputs.head_sha }}
+      shards: ${{ steps.shards.outputs.shards }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -182,6 +183,18 @@ jobs:
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The corpus runs in the shards of ci.yml's al-language leg (.github/ci-shards.json, the same id partition,
+      # .github/scripts/ci-shards.py ranges): one windows-container job per shard, in parallel.
+      - id: shards
+        name: Plan the corpus shards
+        env:
+          BC_VERSION: ${{ steps.decide.outputs.bc_version }}
+        run: |
+          set -euo pipefail
+          SHARDS=$(python3 .github/scripts/ci-shards.py ranges --file .github/ci-shards.json --app tests/al-language --major "${BC_VERSION%%.*}")
+          echo "shards=$SHARDS" >> "$GITHUB_OUTPUT"
+          echo "corpus shards: $SHARDS"
+
       - name: Summary
         run: |
           {
@@ -193,14 +206,20 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   windows-container:
-    name: BC ${{ needs.gate.outputs.bc_version }} on an official MS Windows container
+    name: BC ${{ needs.gate.outputs.bc_version }} on an official MS Windows container (corpus shard ${{ matrix.shard.n }})
     needs: gate
     if: needs.gate.outputs.should_run == 'true'
+    # One job per shard of the corpus. A shard needs about 40 min of setup plus its share of the 262 min the corpus took on
+    # 2026-12-07; the limit leaves room to grow. The first shard also runs al-language-onprem (5 min).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.gate.outputs.shards) }}
     # Set the repository variable NIGHTLY_WINDOWS_RUNNER to move this onto a self-hosted
     # Windows runner without editing the workflow -- the escape hatch if a GitHub-hosted
     # runner turns out not to have the disk for a BC image plus artifacts.
     runs-on: ${{ vars.NIGHTLY_WINDOWS_RUNNER || 'windows-latest' }}
-    timeout-minutes: 330
+    timeout-minutes: 240
     defaults:
       run:
         shell: pwsh
@@ -217,6 +236,8 @@ jobs:
       CULTURE: ${{ github.event.inputs.culture || 'en-US' }}
       TIMEZONE: 'UTC'
       CONTAINER_NAME: 'bcnightly'
+      SHARD_I: ${{ matrix.shard.i }}
+      SHARD_RANGE: ${{ matrix.shard.range }}
 
     steps:
       - uses: actions/checkout@v4
@@ -433,6 +454,18 @@ jobs:
             $others = @($allApps | Where-Object { $_.FullName -ne $app.FullName } | ForEach-Object { '--other'; $_.FullName })
             $info = & python $coverage ids --app $app.FullName @others | ConvertFrom-Json
             $expected = @($info.tests | ForEach-Object { [int]$_ })
+            # Shard of the corpus (.github/ci-shards.json): al-language runs the codeunits of this shard's id range, and
+            # al-language-onprem (5 min) runs in the first shard only. $all keeps every id so the range filter of a chunk
+            # still blocks the ids of the other shards.
+            $all = $expected
+            if ($s.name -eq 'al-language') {
+              $lo, $hi = [int64[]]($env:SHARD_RANGE -split '\.\.')
+              $expected = @($expected | Where-Object { $_ -ge $lo -and $_ -le $hi })
+            } elseif ($env:SHARD_I -ne '1') {
+              Write-Host "$($s.name): runs in shard 1, not in shard $env:SHARD_I"
+              continue
+            }
+            if ($expected.Count -eq 0) { throw "$($s.name): no test codeunit in the id range $env:SHARD_RANGE of this shard." }
             $blockedBase = [System.Collections.Generic.HashSet[int]]::new()
             foreach ($i in @($info.foreign) + @($info.no_methods)) { [void]$blockedBase.Add([int]$i) }
             Write-Host ("{0}: {1} test codeunits expected ({2}..{3})" -f $s.name, $expected.Count, $expected[0], $expected[-1])
@@ -459,7 +492,7 @@ jobs:
               $chunk = @($remaining | Select-Object -First $size)
               $chunkSet = [System.Collections.Generic.HashSet[int]]::new([int[]]$chunk)
               $blocked = [System.Collections.Generic.HashSet[int]]::new($blockedBase)
-              foreach ($i in $expected) { if (-not $chunkSet.Contains($i)) { [void]$blocked.Add($i) } }
+              foreach ($i in $all) { if (-not $chunkSet.Contains($i)) { [void]$blocked.Add($i) } }
               $filter = ConvertTo-RangeFilter $chunk ([int[]]@($blocked | Sort-Object))
               $part = Join-Path $partsDir ("part-{0:d3}.xml" -f $call)
               Write-Host ("call {0}: {1} codeunit(s) from {2}, filter {3}" -f $call, $chunk.Count, $chunk[0], $filter)
@@ -525,17 +558,6 @@ jobs:
           Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'xunit-*.xml') |
             ForEach-Object { Write-Host ("{0}: {1:n0} KB" -f $_.Name, ($_.Length/1KB)) }
 
-      - name: Compare against issue #213
-        if: always()
-        shell: bash
-        run: |
-          python .github/scripts/bc-test-results.py \
-            --xunit xunit-al-language.xml \
-            --xunit xunit-al-language-onprem.xml \
-            --baseline .github/expected-failures/issue-213-saas-sandbox.json \
-            --environment environment.json \
-            --outdir test-results
-
       # Fails the job, loudly, when a test codeunit is silently missing: neither reported nor
       # recorded as a runner stop. It
       # runs after the comparison and before the upload, so the partial results still land in
@@ -552,9 +574,10 @@ jobs:
           foreach ($line in Get-Content $list) {
             $name, $app = $line -split '=', 2
             $aborted = [Environment]::GetEnvironmentVariable("ABORTED_$($name -replace '-', '_')")
+            $only = if ($name -eq 'al-language') { $env:SHARD_RANGE } else { '' }
             & python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/codeunit-coverage.py') check `
               --app $app --xunit (Join-Path $env:GITHUB_WORKSPACE "xunit-$name.xml") --name $name `
-              --aborted "$aborted" --summary $env:GITHUB_STEP_SUMMARY
+              --aborted "$aborted" --only "$only" --summary $env:GITHUB_STEP_SUMMARY
             if ($LASTEXITCODE -ne 0) { $failed++ }
           }
           if ($failed) { throw "$failed test app(s) did not report every test codeunit." }
@@ -568,16 +591,24 @@ jobs:
               @{n='SizeGB';e={[math]::Round($_.Size/1GB,1)}},
               @{n='FreeGB';e={[math]::Round($_.FreeSpace/1GB,1)}} | Format-Table -AutoSize
 
+      # The shards write the same file names. Each part gets shard-numbered names; merge-results puts them together under
+      # the names the tools read (xunit-al-language.xml, xunit-al-language-onprem.xml).
+      - name: Name this shard's result files
+        if: always()
+        run: |
+          Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE 'xunit-al-language*.xml') | ForEach-Object {
+            Rename-Item -LiteralPath $_.FullName -NewName ($_.BaseName + "-shard$env:SHARD_I.xml")
+          }
+
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-windows-part-corpus-bc${{ needs.gate.outputs.bc_version }}-${{ github.run_id }}
+          name: nightly-windows-part-corpus-shard${{ matrix.shard.i }}-bc${{ needs.gate.outputs.bc_version }}-${{ github.run_id }}
           if-no-files-found: warn
-          retention-days: 90
+          retention-days: 7
           path: |
             xunit-*.xml
-            test-results/**
             environment.json
             license-information.txt
 
@@ -1012,7 +1043,7 @@ jobs:
         with:
           name: nightly-windows-part-isolation-bc${{ needs.gate.outputs.bc_version }}-${{ github.run_id }}
           if-no-files-found: warn
-          retention-days: 90
+          retention-days: 7
           path: |
             xunit-*.xml
             test-results/**
@@ -1032,19 +1063,56 @@ jobs:
           Import-Module BcContainerHelper -DisableNameChecking
           Remove-BcContainer -containerName $env:CONTAINER_NAME -ErrorAction SilentlyContinue
 
-  # The artifact name that tools read (record_windows_oracle.sh, checkin.py win_nightly) stays one artifact per run:
-  # nightly-windows-bc<version>-<run id>, holding the files of both jobs. Each job uploads a part; this job merges
-  # the parts under the old name and deletes them, so exactly one artifact is left.
+  # One artifact per run under the name the tools read (record_windows_oracle.sh, checkin.py win_nightly):
+  # nightly-windows-bc<version>-<run id>. The corpus shards and the isolation probe each upload a part; this job puts the
+  # shards' XUnit files together (merge-nightly-results.py), compares with issue 213 on the whole corpus, uploads the one
+  # artifact and deletes the parts.
   merge-results:
     name: Merge the result artifacts
     needs: [gate, windows-container, isolation-probe]
     if: always() && needs.gate.outputs.should_run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
     steps:
-      - uses: actions/upload-artifact/merge@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nightly-windows-part-*-${{ github.run_id }}
+          path: parts
+
+      - name: Merge the parts
+        if: always()
+        run: python3 .github/scripts/merge-nightly-results.py --parts parts --out merged
+
+      - name: Compare against issue #213
+        if: always()
+        shell: bash
+        run: |
+          python3 .github/scripts/bc-test-results.py \
+            --xunit merged/xunit-al-language.xml \
+            --xunit merged/xunit-al-language-onprem.xml \
+            --baseline .github/expected-failures/issue-213-saas-sandbox.json \
+            --environment merged/environment.json \
+            --outdir merged/test-results
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: nightly-windows-bc${{ needs.gate.outputs.bc_version }}-${{ github.run_id }}
-          pattern: nightly-windows-part-*-${{ github.run_id }}
-          delete-merged: true
+          if-no-files-found: warn
           retention-days: 90
+          path: merged
+
+      - name: Delete the parts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("nightly-windows-part-")) | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
