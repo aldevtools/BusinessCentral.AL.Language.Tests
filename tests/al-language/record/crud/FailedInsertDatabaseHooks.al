@@ -144,6 +144,57 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Source.TestField(Qty, 10);
     end;
 
+    [Test]
+    procedure Record_Modify_FailedInsertOnSuccessiveFindSetRows_WritesBothTargets()
+    // CLAIM: Next still supplies a usable buffer after the previous row wrote to the same table.
+    var
+        Seed: Record "REC Database Hook Row";
+        Source: Record "REC Database Hook Row";
+        Target: Record "REC Database Hook Row";
+        Events: Codeunit "REC Database Hook Observer";
+    begin
+        Initialize();
+        Seed.Id := 11;
+        Seed.Qty := 11;
+        Seed.Insert(false);
+        Seed.Id := 21;
+        Seed.Qty := 21;
+        Seed.Insert(false);
+        Commit();
+        Seed.Id := 30;
+        Seed.Qty := 30;
+        Seed.Insert(false);
+        Seed.Qty := 31;
+        Seed.Modify(false);
+        Events.Reset();
+
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('The first Insert should report a duplicate.');
+        Target.Modify(false);
+
+        if Source.Next() = 0 then
+            Error('The probe did not reach the next source row.');
+        Source.TestField(Id, 11);
+        Target := Source;
+        Target.Id := 21;
+        Target.Qty := 100;
+        if Target.Insert(false) then
+            Error('The second Insert should report a duplicate.');
+        Target.Modify(false);
+
+        if Events.ModifyCount() <> 2 then
+            Error('Expected two database modify callbacks.');
+        Target.Get(20);
+        Target.TestField(Qty, 99);
+        Target.Get(21);
+        Target.TestField(Qty, 100);
+    end;
+
     local procedure Initialize()
     var
         Row: Record "REC Database Hook Row";
