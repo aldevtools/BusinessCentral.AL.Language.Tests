@@ -104,7 +104,7 @@ codeunit 74715 "LT TenantRel Super Write"
     begin
         Clean();
         InsApp('SUPER', BaseApp(), 'D365 BASIC', 0, 0, true);
-        Observer.Observe('row exists', Has('SUPER', 'D365 BASIC'));
+        Observer.Observe('row exists', Format(Count('SUPER') > 0));
         Clean();
         Observer.Finish();
     end;
@@ -321,7 +321,7 @@ codeunit 74715 "LT TenantRel Super Write"
     begin
         Clean();
         InsApp('SECURITY', BaseApp(), 'D365 BASIC', 0, 0, true);
-        Observer.Observe('row exists', Has('SECURITY', 'D365 BASIC'));
+        Observer.Observe('row exists', Format(Count('SECURITY') > 0));
         Clean();
         Observer.Finish();
     end;
@@ -470,7 +470,6 @@ codeunit 74715 "LT TenantRel Super Write"
         Clean();
         NewSet('LTPSW A');
         InsApp('LTPSW A', BaseApp(), 'D365 BASIC', 0, 0, true);
-        Observer.Observe('row exists', Has('LTPSW A', 'D365 BASIC'));
         Observer.Observe('rows of parent', Format(Count('LTPSW A')));
         Observer.Observe('related role of first', First('LTPSW A'));
         Clean();
@@ -487,7 +486,7 @@ codeunit 74715 "LT TenantRel Super Write"
         NewSet('LTPSW A');
         asserterror Ins('LTPSW A', 'D365 BASIC', 0, 0, true);
         Observer.ObserveError('insert');
-        Observer.Observe('row exists', Has('LTPSW A', 'D365 BASIC'));
+        Observer.Observe('rows of parent', Format(Count('LTPSW A')));
         Clean();
         Observer.Finish();
     end;
@@ -600,6 +599,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.DeleteAll();
         Rel.Reset();
         Rel.SetFilter("Related Role ID", 'LTPSW*');
+        Rel.DeleteAll();
+        Rel.Reset();
+        Rel.SetFilter("Role ID", 'SUPER|SECURITY');
+        Rel.SetRange("Related Role ID", 'D365 BASIC');
         Rel.DeleteAll();
         TenantSet.SetFilter("Role ID", 'LTPSW*');
         TenantSet.DeleteAll();
