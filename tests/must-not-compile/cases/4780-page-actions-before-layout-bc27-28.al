@@ -8,7 +8,7 @@ table 50255 "MNC SO4780 T"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-page 50258 "MNC SO4780 P"
+page 59208 "MNC SO4780 P"
 {
     PageType = List;
     SourceTable = "MNC SO4780 T";
