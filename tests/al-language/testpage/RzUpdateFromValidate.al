@@ -32,8 +32,8 @@
 //   RZG_Edit_<mode>_B_G1_Group0Filter turn on the log mode 88915 (LT RZ Log Mgt.SetMode), so page 88915 adds the token
 //   `A:g0 <filter>` after A:done: Rec.GetFilter("Group Code") read in filter group 0, which shows which group holds the filter.
 //   Measured on BC 27.5, 28.5 and 29.0 (identical values): the OpenView moves drop the row as the OpenEdit cells do; the empty view
-//   (G9) logs no C: token, so OnAfterGetCurrRecord does not run when the Update leaves no row; A:g0 shows G1 in the G0 modes and
-//   is empty in the G2 modes (the filter lives in filter group 2 there).
+//   (G9) logs no C: token, so under OpenView OnAfterGetCurrRecord does not run when the Update leaves no row (the OpenEdit cell
+//   logs C:;C:); A:g0 shows G1 in the G0 modes and is empty in the G2 modes (the filter lives in filter group 2 there).
 // Object ids 88920 (writer RZ), page 88915 (writer RZG).
 // BC versions: 27, 28, 29
 
@@ -897,14 +897,21 @@ codeunit 88920 "LT RZ Update From Validate"
     local procedure RzgCurrListGroup0Token(Mode: Integer; StartNo: Code[20]; GroupCode: Code[20])
     begin
         Log.SetMode(88915);
-        RzgCurrList(false, Mode, StartNo, GroupCode);
+        RzgCurrListOpen(false, Mode, StartNo, GroupCode);
         Log.SetMode(0);
     end;
 
     // RZG helper: opens page 88915 (OpenView or OpenEdit), goes to StartNo, validates the header field of Mode (0 = FilterBefore,
     // 1 = FilterBeforeG2, 2 = FilterAfter, 3 = FilterAfterG2) with GroupCode, then observes the trigger log of that step, the row the
-    // page stands on, First() with the key read and the log of that move, and every row of the view.
+    // page stands on, First() with the key read and the log of that move, and every row of the view. It sets the log mode back to 0
+    // first, so a token cell that failed before its own reset does not change the cells after it.
     local procedure RzgCurrList(ViewMode: Boolean; Mode: Integer; StartNo: Code[20]; GroupCode: Code[20])
+    begin
+        Log.SetMode(0);
+        RzgCurrListOpen(ViewMode, Mode, StartNo, GroupCode);
+    end;
+
+    local procedure RzgCurrListOpen(ViewMode: Boolean; Mode: Integer; StartNo: Code[20]; GroupCode: Code[20])
     var
         Lst: TestPage "LT RZ Update List Curr";
         Result: Text;
