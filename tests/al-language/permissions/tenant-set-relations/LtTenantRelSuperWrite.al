@@ -4,6 +4,11 @@
 // Probe: al-runner issue 10493. Writes to the platform table Tenant Permission Set Rel. (2000000253) that relate a set to SUPER or SECURITY, as the
 //   related set (Related Role ID) and as the parent (Role ID): Insert (with and without trigger), Modify of a read row onto them, Rename onto them,
 //   in System and Tenant related scope, and ordinary tenant-set controls. Read-side relations: permissions/permission-sets and corpus PR 2029.
+//   Facts (BC 27.5, 28.5, 29.0 alike): Insert (with or without trigger, Include or Exclude, System or Tenant related scope, with or without a
+//   related App ID) of a row whose Related Role ID is SUPER or SECURITY raises "You cannot assign 'SUPER' or 'SECURITY' permission set to a permission
+//   set relation." and stores no row; Rename onto them raises the same text. Modify onto them is not a refusal of that kind: a changed key field is
+//   a missing record (DB:RecordNotFound), and a System related scope without an App ID raises "The field 'App ID' cannot be empty for permission
+//   sets of scope 'System'.". SUPER or SECURITY as the parent (Role ID) is accepted by Insert and Rename. Controls: ordinary tenant sets succeed.
 // local object: the test codeunit holds the write shapes under test; its tenant sets and relation rows use the role id prefix LTPSW and are deleted by every test
 // BC versions: 27.5+
 
