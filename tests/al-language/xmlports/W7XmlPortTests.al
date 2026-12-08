@@ -660,7 +660,9 @@ codeunit 68520 "W7 XmlPort Probes"
     // 9E A9 B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 BA BB BC BD BE BF C0 C1 C2 C3 C4 C5 C6 C7 C8 C9 CA CB CC CD CE CF D0 D1 D2 D3
     // D4 D5 D6 D7 D8 D9 DA DB DC DD DE DF E0 E2 E3 E4 E5 E7 E8 E9 EA EB EC ED EE EF F0 F2 F3 F4 F5 F7 F9 FB FC FE
     // U+2591, U+03A3 and U+2248 repeat the three of XmlPortExport_CodePageSweep_*.
-    // Predicted (the code page 437 byte of each character); measuring with Observer.Finish.
+    // Measured on BC 27.5, 28.5 and 29.0: no TextEncoding and MSDOS write the same bytes, and only U+258C keeps its code
+    // page 437 byte (DD); the other 73 get a single-byte replacement (box drawing to 2B or 2D, shades and blocks to DD,
+    // Greek letters and math signs to ASCII letters or signs, U+2248 to C8 and U+2219 to FA as in the 2033 sweep).
     local procedure ObserveCp437OnlySweep(var Observer: Codeunit "Probe Observer"; PortId: Integer)
     var
         Points: List of [Integer];
@@ -694,12 +696,12 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCp437OnlySweep(Observer, Xmlport::"W7 XP Enc Vt None");
-        Observer.Expect('U+20A7 U+2310 ... U+255C (16)', '22 31 22 2C 22 78 9E A9 B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 BA BB BC BD 22');
-        Observer.Expect('U+255B U+2510 ... U+2550 (16)', '22 31 22 2C 22 78 BE BF C0 C1 C2 C3 C4 C5 C6 C7 C8 C9 CA CB CC CD 22');
-        Observer.Expect('U+256C U+2567 ... U+258C (16)', '22 31 22 2C 22 78 CE CF D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD 22');
-        Observer.Expect('U+2590 U+2580 ... U+2229 (16)', '22 31 22 2C 22 78 DE DF E0 E2 E3 E4 E5 E7 E8 E9 EA EB EC ED EE EF 22');
-        Observer.Expect('U+2261 U+2265 ... U+25A0 (10)', '22 31 22 2C 22 78 F0 F2 F3 F4 F5 F7 F9 FB FC FE 22');
-        Observer.Finish();
+        Observer.Expect('U+20A7 U+2310 ... U+255C (16)', '22 31 22 2C 22 78 50 AA DD DD DD DD DD DD DD 2B 2B DD DD 2B 2B 2B 22');
+        Observer.Expect('U+255B U+2510 ... U+2550 (16)', '22 31 22 2C 22 78 2B 2B 2B 2D 2D 2B 2D 2B DD DD 2B 2B 2D 2D DD 2D 22');
+        Observer.Expect('U+256C U+2567 ... U+258C (16)', '22 31 22 2C 22 78 2B 2D 2D 2D 2D 2B 2B 2B 2B 2B 2B 2B 2B DD 5F DD 22');
+        Observer.Expect('U+2590 U+2580 ... U+2229 (16)', '22 31 22 2C 22 78 DD D4 61 47 70 53 73 74 46 54 4F 64 38 66 65 6E 22');
+        Observer.Expect('U+2261 U+2265 ... U+25A0 (10)', '22 31 22 2C 22 78 3D 3D 3D 28 29 C8 FA 76 6E DD 22');
+        Observer.Verify();
     end;
 
     [Test]
@@ -709,11 +711,11 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer: Codeunit "Probe Observer";
     begin
         ObserveCp437OnlySweep(Observer, Xmlport::"W7 XP Enc Vt Msdos");
-        Observer.Expect('U+20A7 U+2310 ... U+255C (16)', '22 31 22 2C 22 78 9E A9 B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 BA BB BC BD 22');
-        Observer.Expect('U+255B U+2510 ... U+2550 (16)', '22 31 22 2C 22 78 BE BF C0 C1 C2 C3 C4 C5 C6 C7 C8 C9 CA CB CC CD 22');
-        Observer.Expect('U+256C U+2567 ... U+258C (16)', '22 31 22 2C 22 78 CE CF D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 DA DB DC DD 22');
-        Observer.Expect('U+2590 U+2580 ... U+2229 (16)', '22 31 22 2C 22 78 DE DF E0 E2 E3 E4 E5 E7 E8 E9 EA EB EC ED EE EF 22');
-        Observer.Expect('U+2261 U+2265 ... U+25A0 (10)', '22 31 22 2C 22 78 F0 F2 F3 F4 F5 F7 F9 FB FC FE 22');
-        Observer.Finish();
+        Observer.Expect('U+20A7 U+2310 ... U+255C (16)', '22 31 22 2C 22 78 50 AA DD DD DD DD DD DD DD 2B 2B DD DD 2B 2B 2B 22');
+        Observer.Expect('U+255B U+2510 ... U+2550 (16)', '22 31 22 2C 22 78 2B 2B 2B 2D 2D 2B 2D 2B DD DD 2B 2B 2D 2D DD 2D 22');
+        Observer.Expect('U+256C U+2567 ... U+258C (16)', '22 31 22 2C 22 78 2B 2D 2D 2D 2D 2B 2B 2B 2B 2B 2B 2B 2B DD 5F DD 22');
+        Observer.Expect('U+2590 U+2580 ... U+2229 (16)', '22 31 22 2C 22 78 DD D4 61 47 70 53 73 74 46 54 4F 64 38 66 65 6E 22');
+        Observer.Expect('U+2261 U+2265 ... U+25A0 (10)', '22 31 22 2C 22 78 3D 3D 3D 28 29 C8 FA 76 6E DD 22');
+        Observer.Verify();
     end;
 }
