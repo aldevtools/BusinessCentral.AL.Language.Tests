@@ -318,7 +318,7 @@ codeunit 96695 "XP XTM Tests"
     // SetTableView of one header row (with and without line rows). Header text columns: HLbl (a constant) and HKey ('h' + Id);
     // line text columns: CKey ('c' + Id) and CHdr (the header element's Name). Each test records whether the export raised,
     // its data and the order of OnAfterGetRecord of both elements (h<Id>; c<Id>;).
-    // Predicted; measuring with Observer.Finish.
+    // Measured on BC 27.5, 28.5 and 29.0 (same values on all three).
     local procedure SeedTwoTables()
     var
         Child: Record "LT XTM Child";
@@ -448,9 +448,9 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export', 'Yes');
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
-        Observer.Expect('export data', 'HL,h1\r\n\r\nc10,Alpha\r\nc11,Alpha');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export data', 'HL,h1\r\nc10,Alpha\r\nc11,Alpha');
+        Observer.Expect('export log', 'h1;c10;c11;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -470,8 +470,8 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
         Observer.Expect('export data', 'HL,h3');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export log', 'h3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -490,9 +490,9 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export', 'Yes');
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
-        Observer.Expect('export data', 'HL,h1\r\n\r\nc10,Alpha\r\nc11,Alpha');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export data', 'HL,h1\r\nc20,Beta');
+        Observer.Expect('export log', 'h1;c20;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -512,8 +512,8 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
         Observer.Expect('export data', 'HL,h1\r\n\r\nc10,Alpha\r\nc11,Alpha');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export log', 'h1;c10;c11;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -532,9 +532,9 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export', 'Yes');
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
-        Observer.Expect('export data', 'HL,h1\r\nHL,h2\r\nHL,h3\r\n\r\n');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export data', 'HL,h1\r\nHL,h2\r\nHL,h3');
+        Observer.Expect('export log', 'h1;h2;h3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -553,9 +553,9 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export', 'Yes');
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
-        Observer.Expect('export data', 'HL,h1\r\n\r\n10,one\r\n11,uno');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export data', 'HL,h1\r\n10,one\r\n11,uno');
+        Observer.Expect('export log', 'h1;c10;c11;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -574,9 +574,9 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export', 'Yes');
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
-        Observer.Expect('export data', '1,Alpha\r\n\r\nc10,Alpha\r\nc11,Alpha');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export data', '1,Alpha\r\nc10,Alpha\r\nc11,Alpha');
+        Observer.Expect('export log', 'h1;c10;c11;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -595,9 +595,9 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export', 'Yes');
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
-        Observer.Expect('export data', 'HL,h1\r\n\r\nc10,Alpha\r\nc11,Alpha\r\nc20,Alpha');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export data', 'HL,h1\r\nc10,Alpha\r\nc11,Alpha\r\nc20,Alpha');
+        Observer.Expect('export log', 'h1;c10;c11;c20;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -616,9 +616,9 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export', 'Yes');
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
-        Observer.Expect('export data', 'h1,c10,Alpha\r\nh1,c11,Alpha\r\nh2,c20,Beta\r\nh3');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export data', 'HL,h1,c10,Alpha\r\nc11,Alpha\r\n\r\nHL,h2,c20,Beta\r\n\r\nHL,h3,\r\n');
+        Observer.Expect('export log', 'h1;c10;c11;h2;c20;h3;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -637,9 +637,9 @@ codeunit 96695 "XP XTM Tests"
         Observer.Expect('export', 'Yes');
         Observer.Expect('export|text', '');
         Observer.Expect('export|code', '');
-        Observer.Expect('export data', '"HL","h1"\r\n\r\n"c10","Alpha"\r\n"c11","Alpha"');
-        Observer.Expect('export log', '');
-        Observer.Finish();
+        Observer.Expect('export data', '"HL","h1"\r\n"c10","Alpha"\r\n"c11","Alpha"');
+        Observer.Expect('export log', 'h1;c10;c11;');
+        Observer.Verify();
     end;
 }
 
