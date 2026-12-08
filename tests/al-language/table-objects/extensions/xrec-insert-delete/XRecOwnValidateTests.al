@@ -63,11 +63,11 @@
 //     extension's OnBeforeDelete (OWN.OD r=TRIG/9) and before the extension's OnDelete (E1.OD r=OWN/2).
 //   - A subscriber of the row's OnBeforeDeleteEvent on DeleteAll(true) gets Rec as read, with the caller's filters (S r=ROW1/2
 //     rf=Entry No.: 1..2). What it writes to Rec stays in Rec for the own OnDelete (S0, S1: P.D r=SUBS, V r=TRIG/9/SUBS; Sales
-//     Header: SH.AD r=XOV51|SUBS), but xRec there stays the row as read, with the caller's filters: in the procedure (P.D) and in the
+//     Header: SH.AD r=XOV51|SUBS), but xRec there stays the row as read, with the caller's filters, in the procedure (P.D) and the
 //     OnValidate of the own OnDelete's Validate (x=ROW1/2, x=ROW1/2/ on S0 and S1; Sales Header x=XOV51|XOVA1| with an empty Your
-//     Reference), whether the subscriber assigned the field, validated it or only read Rec, with no extension and with one field-only
-//     extension (T0/T1, S0/S1, TV/TV1). In the OnValidate that the subscriber's own Validate runs, xRec is that row as read too (V
-//     r=ROW1/5 x=ROW1/2; SV r=ROW1/2/SUBS x=ROW1/2/; SH.YR r=XOV51|SUBS x=XOV51|XOVA1|), with the caller's filters.
+//     Reference), whether the subscriber assigned, validated or only read, with no extension and with one field-only extension
+//     (T0/T1, S0/S1, TV/TV1); on Sales Header too. In the OnValidate that the subscriber's own Validate runs, xRec is that row as
+//     read too (V r=ROW1/5 x=ROW1/2; SV r=ROW1/2/SUBS x=ROW1/2/; SH.YR r=XOV51|SUBS x=XOV51|XOVA1|), with the caller's filters.
 // Not measured: on this app's tables a DeleteAll row's Validate in a trigger of seven or more extensions or of an extension of
 //   another app on a table of this app; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (their
 //   OnDelete runs no Validate, by Microsoft's source), DeleteAll on a temporary Sales Header; Sales Header and Purchase Header with
@@ -2597,7 +2597,14 @@ codeunit 88802 "LT XOV Tests"
     begin
         Initialize();
         SBSalesHeaderDeleteAll('READ', Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'SH.S r=XOV51| rf=No.: XOV5*');
+        Observer.Expect('l2', 'SH.INC r=XOV51| x=XOV51|XOVA1| xf=No.: XOV5*');
+        Observer.Expect('l3', 'SH.AD r=XOV51|');
+        Observer.Expect('l4', 'SH.S r=XOV52| rf=No.: XOV5*');
+        Observer.Expect('l5', 'SH.INC r=XOV52| x=XOV52|XOVA2| xf=No.: XOV5*');
+        Observer.Expect('l6', 'SH.AD r=XOV52|');
+        Observer.Verify();
     end;
 
     [Test]
