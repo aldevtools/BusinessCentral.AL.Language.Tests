@@ -8,6 +8,14 @@
 //   The table extension reads xRec inline and passes xRec BY VALUE to a codeunit in its OnInsert and OnDelete. The DeleteDirect tests call
 //   Delete(true) on R right after the nested Validate, with no reset and no second insert.
 // Area: 8 write kinds x {Init, NoReset, Clear} (insert of row 2, then delete of row 2) + 8 write kinds DeleteDirect + 8 write kinds x {Init, no Init} FIRST Insert(true) of a record that was never inserted = 48 tests per layout.
+// Facts (measured on BC 27.5, 28.5 and 29.0; identical on all three, all 48 tests of this file):
+//   - In the extension OnInsert of the insert of row 2 xRec equals Rec as the caller passed it to Insert(true), inline and by value, in every
+//     write kind and every reset: the whole-record write inside the nested Validate leaves no trace in xRec.
+//   - Init() and Clear(R) give row 2 2||||D2| (the write is gone); with no reset row 2 carries the written values (Outer, Kind, No., Extra).
+//   - The FIRST Insert(true) of a record that was never inserted (with or without Init before the Validate): xRec equals Rec as at the call
+//     (the written values and Description D1), in OnInsert and in the OnDelete of the Delete(true) that follows.
+//   - Delete(true) on the variable right after the nested Validate: xRec equals Rec in the extension's OnDelete, the written values.
+//   - The control (PlainNested, no record write) shows the same results as every write kind.
 // Not measured: Modify(true) and Rename after the write, the table's own triggers, Insert(false), Delete(false) and DeleteAll(true) (other probes).
 // BC versions: 27, 28, 29
 
@@ -75,7 +83,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -99,7 +113,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2|T|T|NO-T|D2|EXTRA');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2|T|T|NO-T|D2|EXTRA x=2|T|T|NO-T|D2|EXTRA v=2|T|T|NO-T|D2|EXTRA');
+        Observer.Expect('l2', 'B.D r=2|T|T|NO-T|D2|EXTRA x=2|T|T|NO-T|D2|EXTRA v=2|T|T|NO-T|D2|EXTRA');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -124,7 +144,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -145,7 +171,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|T|T|NO-T|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|T|T|NO-T|D1|EXTRA x=1|T|T|NO-T|D1|EXTRA v=1|T|T|NO-T|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|T|T|NO-T|D1|EXTRA x=1|T|T|NO-T|D1|EXTRA v=1|T|T|NO-T|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -165,7 +197,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|T|T|NO-T|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|T|T|NO-T|D1|EXTRA x=1|T|T|NO-T|D1|EXTRA v=1|T|T|NO-T|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|T|T|NO-T|D1|EXTRA x=1|T|T|NO-T|D1|EXTRA v=1|T|T|NO-T|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -185,7 +223,10 @@ codeunit 54190 "LT XNV Other Tests"
         Log.Reset();
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.D r=1|T|T|NO-T|D1|EXTRA x=1|T|T|NO-T|D1|EXTRA v=1|T|T|NO-T|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -210,7 +251,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -234,7 +281,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2|N|N|NO-N|D2|EXTRA');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2|N|N|NO-N|D2|EXTRA x=2|N|N|NO-N|D2|EXTRA v=2|N|N|NO-N|D2|EXTRA');
+        Observer.Expect('l2', 'B.D r=2|N|N|NO-N|D2|EXTRA x=2|N|N|NO-N|D2|EXTRA v=2|N|N|NO-N|D2|EXTRA');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -259,7 +312,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -280,7 +339,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|N|N|NO-N|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|N|N|NO-N|D1|EXTRA x=1|N|N|NO-N|D1|EXTRA v=1|N|N|NO-N|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|N|N|NO-N|D1|EXTRA x=1|N|N|NO-N|D1|EXTRA v=1|N|N|NO-N|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -300,7 +365,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|N|N|NO-N|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|N|N|NO-N|D1|EXTRA x=1|N|N|NO-N|D1|EXTRA v=1|N|N|NO-N|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|N|N|NO-N|D1|EXTRA x=1|N|N|NO-N|D1|EXTRA v=1|N|N|NO-N|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -320,7 +391,10 @@ codeunit 54190 "LT XNV Other Tests"
         Log.Reset();
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.D r=1|N|N|NO-N|D1|EXTRA x=1|N|N|NO-N|D1|EXTRA v=1|N|N|NO-N|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -345,7 +419,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -369,7 +449,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2|V|V|NO-V|D2|EXTRA');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2|V|V|NO-V|D2|EXTRA x=2|V|V|NO-V|D2|EXTRA v=2|V|V|NO-V|D2|EXTRA');
+        Observer.Expect('l2', 'B.D r=2|V|V|NO-V|D2|EXTRA x=2|V|V|NO-V|D2|EXTRA v=2|V|V|NO-V|D2|EXTRA');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -394,7 +480,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -415,7 +507,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|V|V|NO-V|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|V|V|NO-V|D1|EXTRA x=1|V|V|NO-V|D1|EXTRA v=1|V|V|NO-V|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|V|V|NO-V|D1|EXTRA x=1|V|V|NO-V|D1|EXTRA v=1|V|V|NO-V|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -435,7 +533,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|V|V|NO-V|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|V|V|NO-V|D1|EXTRA x=1|V|V|NO-V|D1|EXTRA v=1|V|V|NO-V|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|V|V|NO-V|D1|EXTRA x=1|V|V|NO-V|D1|EXTRA v=1|V|V|NO-V|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -455,7 +559,10 @@ codeunit 54190 "LT XNV Other Tests"
         Log.Reset();
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.D r=1|V|V|NO-V|D1|EXTRA x=1|V|V|NO-V|D1|EXTRA v=1|V|V|NO-V|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -480,7 +587,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -504,7 +617,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2|F|F|NO-F|D2|EXTRA');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2|F|F|NO-F|D2|EXTRA x=2|F|F|NO-F|D2|EXTRA v=2|F|F|NO-F|D2|EXTRA');
+        Observer.Expect('l2', 'B.D r=2|F|F|NO-F|D2|EXTRA x=2|F|F|NO-F|D2|EXTRA v=2|F|F|NO-F|D2|EXTRA');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -529,7 +648,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -550,7 +675,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|F|F|NO-F|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|F|F|NO-F|D1|EXTRA x=1|F|F|NO-F|D1|EXTRA v=1|F|F|NO-F|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|F|F|NO-F|D1|EXTRA x=1|F|F|NO-F|D1|EXTRA v=1|F|F|NO-F|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -570,7 +701,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|F|F|NO-F|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|F|F|NO-F|D1|EXTRA x=1|F|F|NO-F|D1|EXTRA v=1|F|F|NO-F|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|F|F|NO-F|D1|EXTRA x=1|F|F|NO-F|D1|EXTRA v=1|F|F|NO-F|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -590,7 +727,10 @@ codeunit 54190 "LT XNV Other Tests"
         Log.Reset();
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.D r=1|F|F|NO-F|D1|EXTRA x=1|F|F|NO-F|D1|EXTRA v=1|F|F|NO-F|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -615,7 +755,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -639,7 +785,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2|S|S|NO-S|D2|EXTRA');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2|S|S|NO-S|D2|EXTRA x=2|S|S|NO-S|D2|EXTRA v=2|S|S|NO-S|D2|EXTRA');
+        Observer.Expect('l2', 'B.D r=2|S|S|NO-S|D2|EXTRA x=2|S|S|NO-S|D2|EXTRA v=2|S|S|NO-S|D2|EXTRA');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -664,7 +816,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -685,7 +843,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|S|S|NO-S|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|S|S|NO-S|D1|EXTRA x=1|S|S|NO-S|D1|EXTRA v=1|S|S|NO-S|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|S|S|NO-S|D1|EXTRA x=1|S|S|NO-S|D1|EXTRA v=1|S|S|NO-S|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -705,7 +869,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|S|S|NO-S|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|S|S|NO-S|D1|EXTRA x=1|S|S|NO-S|D1|EXTRA v=1|S|S|NO-S|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|S|S|NO-S|D1|EXTRA x=1|S|S|NO-S|D1|EXTRA v=1|S|S|NO-S|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -725,7 +895,10 @@ codeunit 54190 "LT XNV Other Tests"
         Log.Reset();
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.D r=1|S|S|NO-S|D1|EXTRA x=1|S|S|NO-S|D1|EXTRA v=1|S|S|NO-S|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -750,7 +923,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -774,7 +953,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2|SS|SS|NO-SS|D2|EXTRA');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2|SS|SS|NO-SS|D2|EXTRA x=2|SS|SS|NO-SS|D2|EXTRA v=2|SS|SS|NO-SS|D2|EXTRA');
+        Observer.Expect('l2', 'B.D r=2|SS|SS|NO-SS|D2|EXTRA x=2|SS|SS|NO-SS|D2|EXTRA v=2|SS|SS|NO-SS|D2|EXTRA');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -799,7 +984,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -820,7 +1011,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|SS|SS|NO-SS|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|SS|SS|NO-SS|D1|EXTRA x=1|SS|SS|NO-SS|D1|EXTRA v=1|SS|SS|NO-SS|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|SS|SS|NO-SS|D1|EXTRA x=1|SS|SS|NO-SS|D1|EXTRA v=1|SS|SS|NO-SS|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -840,7 +1037,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|SS|SS|NO-SS|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|SS|SS|NO-SS|D1|EXTRA x=1|SS|SS|NO-SS|D1|EXTRA v=1|SS|SS|NO-SS|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|SS|SS|NO-SS|D1|EXTRA x=1|SS|SS|NO-SS|D1|EXTRA v=1|SS|SS|NO-SS|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -860,7 +1063,10 @@ codeunit 54190 "LT XNV Other Tests"
         Log.Reset();
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.D r=1|SS|SS|NO-SS|D1|EXTRA x=1|SS|SS|NO-SS|D1|EXTRA v=1|SS|SS|NO-SS|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -885,7 +1091,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -909,7 +1121,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2|G|G|NO-G|D2|EXTRA');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2|G|G|NO-G|D2|EXTRA x=2|G|G|NO-G|D2|EXTRA v=2|G|G|NO-G|D2|EXTRA');
+        Observer.Expect('l2', 'B.D r=2|G|G|NO-G|D2|EXTRA x=2|G|G|NO-G|D2|EXTRA v=2|G|G|NO-G|D2|EXTRA');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -934,7 +1152,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -955,7 +1179,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|G|G|NO-G|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|G|G|NO-G|D1|EXTRA x=1|G|G|NO-G|D1|EXTRA v=1|G|G|NO-G|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|G|G|NO-G|D1|EXTRA x=1|G|G|NO-G|D1|EXTRA v=1|G|G|NO-G|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -975,7 +1205,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|G|G|NO-G|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|G|G|NO-G|D1|EXTRA x=1|G|G|NO-G|D1|EXTRA v=1|G|G|NO-G|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|G|G|NO-G|D1|EXTRA x=1|G|G|NO-G|D1|EXTRA v=1|G|G|NO-G|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -995,7 +1231,10 @@ codeunit 54190 "LT XNV Other Tests"
         Log.Reset();
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.D r=1|G|G|NO-G|D1|EXTRA x=1|G|G|NO-G|D1|EXTRA v=1|G|G|NO-G|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1020,7 +1259,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1044,7 +1289,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2|P|P|NO-P|D2|EXTRA');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2|P|P|NO-P|D2|EXTRA x=2|P|P|NO-P|D2|EXTRA v=2|P|P|NO-P|D2|EXTRA');
+        Observer.Expect('l2', 'B.D r=2|P|P|NO-P|D2|EXTRA x=2|P|P|NO-P|D2|EXTRA v=2|P|P|NO-P|D2|EXTRA');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1069,7 +1320,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1||||D1|');
+        Observer.Expect('row2', '2||||D2|');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('l2', 'B.D r=2||||D2| x=2||||D2| v=2||||D2|');
+        Observer.Expect('rows_after_delete', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1090,7 +1347,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|P|P|NO-P|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|P|P|NO-P|D1|EXTRA x=1|P|P|NO-P|D1|EXTRA v=1|P|P|NO-P|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|P|P|NO-P|D1|EXTRA x=1|P|P|NO-P|D1|EXTRA v=1|P|P|NO-P|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1110,7 +1373,13 @@ codeunit 54190 "LT XNV Other Tests"
         ObserveRows(Observer);
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('row1', '1|P|P|NO-P|D1|EXTRA');
+        Observer.Expect('row2', 'missing');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'B.I r=1|P|P|NO-P|D1|EXTRA x=1|P|P|NO-P|D1|EXTRA v=1|P|P|NO-P|D1|EXTRA');
+        Observer.Expect('l2', 'B.D r=1|P|P|NO-P|D1|EXTRA x=1|P|P|NO-P|D1|EXTRA v=1|P|P|NO-P|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1130,6 +1399,9 @@ codeunit 54190 "LT XNV Other Tests"
         Log.Reset();
         R.Delete(true);
         ObserveLog(Observer);
-        Observer.Finish();
+        Observer.Expect('lines', '1');
+        Observer.Expect('l1', 'B.D r=1|P|P|NO-P|D1|EXTRA x=1|P|P|NO-P|D1|EXTRA v=1|P|P|NO-P|D1|EXTRA');
+        Observer.Expect('rows_after_delete', '0');
+        Observer.Verify();
     end;
 }
