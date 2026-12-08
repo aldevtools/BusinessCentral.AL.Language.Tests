@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from XApp A (tests/al-language-xapp-a/ModVarPTXaObjects.al): table "XA ModVarPT Row",
 //   enum "XA ModVarPT Period", codeunit "XA ModVarPT Log" and page "XA ModVarPT ListPlus"
-// local object: the pages' controls and the page extensions' modify() triggers are under test (pages 77651-77667 and 77670,
-//   page extensions 77650-77668 and 77671).
+// local object: the pages' controls and the page extensions' modify() triggers are under test (pages 77651-77667, 77670, 77672
+//   and 77674, page extensions 77650-77668, 77671, 77673 and 77675).
 // Area: OnBeforeValidate and OnAfterValidate in a pageextension modify() of a control bound to a page VARIABLE, by page type and
 //   by the route that opened the page (al-runner issue 9956: page 99000887 "Work Center Load" of Base Application is a ListPlus
 //   page with a source table and the control `field(PeriodType; PeriodType)` over a protected page variable of an enum type with
@@ -22,12 +22,28 @@
 //   - A Card run by Page.Run(Id, Rec) under a PageHandler and by Page.RunModal(Id, Rec) under a ModalPageHandler.
 //   - A ListPlus page with one control of each further type (Boolean, Integer, Decimal, Date, Code, Option, and an Enum in a
 //     page variable that is not protected), each with an OnValidate of its own, one extension, OpenEdit (page 77670, last).
+//   - The cells above after Editable() and Visible() reads of a control bound to a page variable (al-runner issue 10254: the
+//     tests of an app that extends Work Center Load read a control's Editable() or Visible() before they set PeriodType): on
+//     the ListPlus page with OpenEdit, Editable() and Visible() of the other control and of the control set (one cell each),
+//     both reads between two SetValues, the Text control set after reads of the Enum control; Editable() and Visible() of a
+//     control before the SetValue on every other route and page type above and before each control of the control types page.
+//     Every read answers true (OpenView included) and runs no trigger.
+//   - The same reads of a control whose Editable or Visible is set (the reported extension of Work Center Load sets Editable on
+//     AmountType): Editable = false on the page, Editable = a page variable that OnOpenPage sets to false, Editable = false and
+//     Editable = an expression from the extension's modify(), Visible = false on the page, Visible = a variable of the
+//     extension from its modify() (ListPlus page 77672 and extension 77673, OpenEdit); and Editable() of the control that is
+//     set, which the extension's modify() makes not editable (page 77674 and extension 77675). Each such read answers false
+//     and runs no trigger, except Visible() of the control the page declares Visible = false: that control is not on the
+//     TestPage, and the read raises TestFieldNotFound. The SetValue after it runs the same triggers in every cell, the one on
+//     the control that is not editable included.
 //   Every cell gives the same answer: the extensions' OnBeforeValidate in extension order, the control's own OnValidate (and
 //   what it calls), the extensions' OnAfterValidate in extension order; every trigger reads the new value; OnAfterGetRecord
 //   does not run again; the control shows the new value; OpenView lets the variable control be set.
 // Already pinned elsewhere: a Card with a temporary source table opened with OpenEdit (pages/extensions/W2ExtModify.al,
 //   Validate_VariableControl) and a StandardDialog without a source table (pages/extensions/ModifyVariableControlOnDialog.al).
-// Skipped: a part as the page that holds the control (CardPart, ListPart), RoleCenter, HeadlinePart, API and PromptDialog
+// Skipped: Enabled(), HideValue(), ShowMandatory(), Caption() and the page's own Editable() before the SetValue, and a read of a
+//   control bound to a field of Rec, of a part's control or of an action (the reported tests read Editable() and Visible() of
+//   variable-bound controls); a part as the page that holds the control (CardPart, ListPart), RoleCenter, HeadlinePart, API and PromptDialog
 //   pages (no TestPage control to set or not the reported shape); other control types (Time, DateTime, BigInteger, Guid,
 //   Duration, a record or array element); an error in a trigger; SaveValues (Work Center Load sets it; it keeps a value
 //   between opens and is not this area). The values a Boolean, Decimal or Date control shows are not read: the test client
@@ -1141,6 +1157,848 @@ codeunit 77669 "PAG ModVarPT Tests"
         Observer.Expect('close', '');
         Observer.Verify();
     end;
+
+    // ---- The same SetValue after Editable() and Visible() reads of a control bound to a page variable (al-runner issue 10254:
+    // the tests of an app that extends Work Center Load read a control's Editable() or Visible() before they set PeriodType).
+    // Each cell is a cell above with the reads added; the reads run no trigger. ----
+
+    // The Boolean a TestField method answered, independent of the session's language.
+    local procedure ReadAnswer(Value: Boolean): Text
+    begin
+        if Value then
+            exit('true');
+        exit('false');
+    end;
+
+    // ---- The ListPlus page of this app, OpenEdit: one read before the SetValue ----
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenEdit_EditableOfOtherControl()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(LP.Note.Editable()));
+        Observer.Observe('after read', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenEdit_VisibleOfOtherControl()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note visible', ReadAnswer(LP.Note.Visible()));
+        Observer.Observe('after read', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenEdit_EditableOfSameControl()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(LP.ViewBy.Editable()));
+        Observer.Observe('after read', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('viewby editable', 'true');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenEdit_VisibleOfSameControl()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby visible', ReadAnswer(LP.ViewBy.Visible()));
+        Observer.Observe('after read', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('viewby visible', 'true');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Both reads between two SetValues of the Enum control.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenEdit_ReadsBetweenTwoSets()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(LP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(LP.Note.Visible()));
+        Observer.Observe('after reads', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Week);
+        Observer.Observe('set week', Log.Take());
+        Observer.Observe('value week', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('after reads', '');
+        Observer.Expect('set week', 'low.before.ViewBy(Week);page.ViewBy(Week);part.Show(Week);low.after.ViewBy(Week);high.after.ViewBy(Week);');
+        Observer.Expect('value week', 'Week');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // The Text control, which has no OnValidate of its own, set after Editable() and Visible() of the Enum control.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenEdit_TextControlWithoutOwnTrigger()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenEdit();
+        Log.Take();
+        Observer.Observe('viewby editable', ReadAnswer(LP.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(LP.ViewBy.Visible()));
+        LP.Note.SetValue('first');
+        Observer.Observe('set first', Log.Take());
+        Observer.Observe('value first', LP.Note.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('viewby editable', 'true');
+        Observer.Expect('viewby visible', 'true');
+        Observer.Expect('set first', 'low.before.Note(first);high.before.Note(first);low.after.Note(first);high.after.Note(first);');
+        Observer.Expect('value first', 'first');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // ---- The same ListPlus page on the other routes: Editable() and Visible() of the other control, then the SetValue ----
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenView()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenView();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(LP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(LP.Note.Visible()));
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenNew()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(LP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(LP.Note.Visible()));
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Observer.Expect('open', '');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenEditNoRow()
+    var
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(LP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(LP.Note.Visible()));
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_TrapRunWithRecord()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.Trap();
+        Page.Run(Page::"PAG ModVarPT ListPlus", Row);
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(LP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(LP.Note.Visible()));
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReadsListPlusPageHandler')]
+    procedure ModifyVariableControl_AfterReads_ListPlus_PageHandlerRunWithRecord()
+    var
+        Row: Record "XA ModVarPT Row";
+    begin
+        Initialize();
+        InsertRow(Row);
+        Page.Run(Page::"PAG ModVarPT ListPlus", Row);
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Work Center Load's reported route: Page.RunModal with the record after SetRecFilter, as a statement.
+    [Test]
+    [HandlerFunctions('ReadsListPlusModalHandler')]
+    procedure ModifyVariableControl_AfterReads_ListPlus_ModalHandlerRunModalWithRecord()
+    var
+        Row: Record "XA ModVarPT Row";
+    begin
+        Initialize();
+        InsertRow(Row);
+        Page.RunModal(Page::"PAG ModVarPT ListPlus", Row);
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReadsListPlusModalHandler')]
+    procedure ModifyVariableControl_AfterReads_ListPlus_ModalHandlerRunModalWithoutRecord()
+    var
+        Row: Record "XA ModVarPT Row";
+    begin
+        Initialize();
+        InsertRow(Row);
+        Page.RunModal(Page::"PAG ModVarPT ListPlus");
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnAfterGetRecord(Day);');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'low.before.ViewBy(Month);page.ViewBy(Month);part.Show(Month);low.after.ViewBy(Month);high.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // ---- The ListPlus page of XApp A, extended by this app ----
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_XAppListPlus_OpenEdit()
+    var
+        Row: Record "XA ModVarPT Row";
+        XP: TestPage "XA ModVarPT ListPlus";
+    begin
+        Initialize();
+        InsertRow(Row);
+        XP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(XP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(XP.Note.Visible()));
+        XP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', XP.ViewBy.Value());
+        XP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'xa.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReadsXAppListPlusModalHandler')]
+    procedure ModifyVariableControl_AfterReads_XAppListPlus_ModalHandlerRunModalWithRecord()
+    var
+        Row: Record "XA ModVarPT Row";
+    begin
+        Initialize();
+        InsertRow(Row);
+        Page.RunModal(Page::"XA ModVarPT ListPlus", Row);
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('note editable', 'true');
+        Observer.Expect('note visible', 'true');
+        Observer.Expect('set month', 'xa.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // ---- Other page types, opened with OpenEdit on a row: Editable() and Visible() of the control set ----
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_List_OpenEdit()
+    var
+        Row: Record "XA ModVarPT Row";
+        P: TestPage "PAG ModVarPT List";
+    begin
+        Initialize();
+        InsertRow(Row);
+        P.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(P.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(P.ViewBy.Visible()));
+        P.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', P.ViewBy.Value());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterReadsOtherPageType();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Document_OpenEdit()
+    var
+        Row: Record "XA ModVarPT Row";
+        P: TestPage "PAG ModVarPT Document";
+    begin
+        Initialize();
+        InsertRow(Row);
+        P.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(P.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(P.ViewBy.Visible()));
+        P.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', P.ViewBy.Value());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterReadsOtherPageType();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Worksheet_OpenEdit()
+    var
+        Row: Record "XA ModVarPT Row";
+        P: TestPage "PAG ModVarPT Worksheet";
+    begin
+        Initialize();
+        InsertRow(Row);
+        P.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(P.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(P.ViewBy.Visible()));
+        P.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', P.ViewBy.Value());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterReadsOtherPageType();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_NavigatePage_OpenEdit()
+    var
+        Row: Record "XA ModVarPT Row";
+        P: TestPage "PAG ModVarPT Navigate";
+    begin
+        Initialize();
+        InsertRow(Row);
+        P.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(P.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(P.ViewBy.Visible()));
+        P.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', P.ViewBy.Value());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterReadsOtherPageType();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ConfirmationDialog_OpenEdit()
+    var
+        Row: Record "XA ModVarPT Row";
+        P: TestPage "PAG ModVarPT Confirm";
+    begin
+        Initialize();
+        InsertRow(Row);
+        P.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(P.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(P.ViewBy.Visible()));
+        P.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', P.ViewBy.Value());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterReadsOtherPageType();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_StandardDialogWithSource_OpenEdit()
+    var
+        Row: Record "XA ModVarPT Row";
+        P: TestPage "PAG ModVarPT Dialog";
+    begin
+        Initialize();
+        InsertRow(Row);
+        P.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(P.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(P.ViewBy.Visible()));
+        P.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', P.ViewBy.Value());
+        P.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterReadsOtherPageType();
+    end;
+
+    // ---- A Card, run under a handler ----
+
+    [Test]
+    [HandlerFunctions('ReadsCardPageHandler')]
+    procedure ModifyVariableControl_AfterReads_Card_PageHandlerRunWithRecord()
+    var
+        Row: Record "XA ModVarPT Row";
+    begin
+        Initialize();
+        InsertRow(Row);
+        Page.Run(Page::"PAG ModVarPT Card", Row);
+        Observer.Observe('close', Log.Take());
+        ExpectAfterReadsOtherPageType();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReadsCardModalHandler')]
+    procedure ModifyVariableControl_AfterReads_Card_ModalHandlerRunModalWithRecord()
+    var
+        Row: Record "XA ModVarPT Row";
+    begin
+        Initialize();
+        InsertRow(Row);
+        Page.RunModal(Page::"PAG ModVarPT Card", Row);
+        Observer.Observe('close', Log.Take());
+        ExpectAfterReadsOtherPageType();
+    end;
+
+    // ---- The control types page, OpenEdit: Editable() and Visible() of each control before it is set ----
+
+    [Test]
+    procedure ModifyVariableControl_AfterReads_ListPlus_OpenEdit_ControlTypes()
+    var
+        Row: Record "XA ModVarPT Row";
+        TP: TestPage "PAG ModVarPT Types";
+    begin
+        Initialize();
+        InsertRow(Row);
+        TP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('flag reads', ReadAnswer(TP.FlagCtl.Editable()) + ReadAnswer(TP.FlagCtl.Visible()));
+        TP.FlagCtl.SetValue(true);
+        Observer.Observe('flag', Log.Take());
+        Observer.Observe('count reads', ReadAnswer(TP.CountCtl.Editable()) + ReadAnswer(TP.CountCtl.Visible()));
+        TP.CountCtl.SetValue(7);
+        Observer.Observe('count', Log.Take());
+        Observer.Observe('amount reads', ReadAnswer(TP.AmountCtl.Editable()) + ReadAnswer(TP.AmountCtl.Visible()));
+        TP.AmountCtl.SetValue(2.5);
+        Observer.Observe('amount', Log.Take());
+        Observer.Observe('day reads', ReadAnswer(TP.DayCtl.Editable()) + ReadAnswer(TP.DayCtl.Visible()));
+        TP.DayCtl.SetValue(DMY2Date(3, 2, 2025));
+        Observer.Observe('day', Log.Take());
+        Observer.Observe('code reads', ReadAnswer(TP.CodeCtl.Editable()) + ReadAnswer(TP.CodeCtl.Visible()));
+        TP.CodeCtl.SetValue('ab');
+        Observer.Observe('code', Log.Take());
+        Observer.Observe('option reads', ReadAnswer(TP.OptCtl.Editable()) + ReadAnswer(TP.OptCtl.Visible()));
+        TP.OptCtl.SetValue('Beta');
+        Observer.Observe('option', Log.Take());
+        Observer.Observe('plain reads', ReadAnswer(TP.PlainCtl.Editable()) + ReadAnswer(TP.PlainCtl.Visible()));
+        TP.PlainCtl.SetValue(Enum::"XA ModVarPT Period"::Week);
+        Observer.Observe('plain', Log.Take());
+        Observer.Observe('plain value', TP.PlainCtl.Value());
+        TP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('flag reads', 'truetrue');
+        Observer.Expect('flag', 'ext.before.FlagCtl(Yes);page.FlagCtl(Yes);ext.after.FlagCtl(Yes);');
+        Observer.Expect('count reads', 'truetrue');
+        Observer.Expect('count', 'ext.before.CountCtl(7);page.CountCtl(7);ext.after.CountCtl(7);');
+        Observer.Expect('amount reads', 'truetrue');
+        Observer.Expect('amount', 'ext.before.AmountCtl(2.5);page.AmountCtl(2.5);ext.after.AmountCtl(2.5);');
+        Observer.Expect('day reads', 'truetrue');
+        Observer.Expect('day', 'ext.before.DayCtl(02/03/25);page.DayCtl(02/03/25);ext.after.DayCtl(02/03/25);');
+        Observer.Expect('code reads', 'truetrue');
+        Observer.Expect('code', 'ext.before.CodeCtl(AB);page.CodeCtl(AB);ext.after.CodeCtl(AB);');
+        Observer.Expect('option reads', 'truetrue');
+        Observer.Expect('option', 'ext.before.OptCtl(Beta);page.OptCtl(Beta);ext.after.OptCtl(Beta);');
+        Observer.Expect('plain reads', 'truetrue');
+        Observer.Expect('plain', 'ext.before.PlainCtl;page.PlainCtl(Week);ext.after.PlainCtl;');
+        Observer.Expect('plain value', 'Week');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // ---- Reads of a control whose Editable or Visible is set, on the page or by the extension's modify(), as the reported
+    // extension of Work Center Load sets Editable on AmountType (page 77672, its extension 77673, OpenEdit) ----
+
+    // Editable = false on the page.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_EditableFalseOnPage()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.LockedNote.Editable()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
+        PP.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
+    end;
+
+    // Editable = a page variable that OnOpenPage sets to false.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_EditableVariableSetInOnOpenPage()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.GatedNote.Editable()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
+        PP.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
+    end;
+
+    // Editable = false from the extension's modify().
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_EditableFalseFromModify()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.ExtLockedNote.Editable()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
+        PP.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
+    end;
+
+    // Editable = ViewBy = ViewBy::Week from the extension's modify(); ViewBy holds Day.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_EditableExpressionFromModify()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.ExtExprNote.Editable()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
+        PP.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
+    end;
+
+    // Visible = false on the page: the control is not on the TestPage, so Visible() raises TestFieldNotFound; the SetValue after it
+    // still runs the triggers it runs without the read.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_VisibleFalseOnPage()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+        Answer: Boolean;
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        asserterror Answer := PP.HiddenNote.Visible();
+        Observer.ObserveError('read');
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
+        PP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', 'page.OnOpenPage;');
+        Observer.Expect('read|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('read|code', 'TestFieldNotFound');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'ext.before.ViewBy(Month);page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // Visible = a variable of the extension, false, from the extension's modify().
+    [Test]
+    procedure ModifyVariableControl_AfterReads_Props_VisibleVariableFromModify()
+    var
+        Row: Record "XA ModVarPT Row";
+        PP: TestPage "PAG ModVarPT Props";
+    begin
+        Initialize();
+        InsertRow(Row);
+        PP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(PP.ExtHiddenNote.Visible()));
+        Observer.Observe('after read', Log.Take());
+        PP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', PP.ViewBy.Value());
+        PP.Close();
+        Observer.Observe('close', Log.Take());
+        ExpectAfterPropertyRead();
+    end;
+
+    // What the other cells of page 77672 observe: the read answers false and runs no trigger; the SetValue runs the triggers it
+    // runs without the read.
+    local procedure ExpectAfterPropertyRead()
+    begin
+        Observer.Expect('open', 'page.OnOpenPage;');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'ext.before.ViewBy(Month);page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // The control that is set has Editable = false from the extension's modify() (page 77674, its extension 77675, OpenEdit):
+    // Editable() answers false, and the SetValue still runs the triggers and sets the value.
+    [Test]
+    procedure ModifyVariableControl_AfterReads_EditableFalseFromModifyOnTheControlSet()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "PAG ModVarPT Locked";
+    begin
+        Initialize();
+        InsertRow(Row);
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', ReadAnswer(LP.ViewBy.Editable()));
+        Observer.Observe('after read', Log.Take());
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Expect('open', '');
+        Observer.Expect('read', 'false');
+        Observer.Expect('after read', '');
+        Observer.Expect('set month', 'ext.before.ViewBy(Month);page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    // What the cells of the other page types and the Card observe.
+    local procedure ExpectAfterReadsOtherPageType()
+    begin
+        Observer.Expect('open', '');
+        Observer.Expect('viewby editable', 'true');
+        Observer.Expect('viewby visible', 'true');
+        Observer.Expect('set month', 'ext.before.ViewBy(Month);page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('close', '');
+        Observer.Verify();
+    end;
+
+    [PageHandler]
+    procedure ReadsListPlusPageHandler(var LP: TestPage "PAG ModVarPT ListPlus")
+    begin
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(LP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(LP.Note.Visible()));
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+    end;
+
+    [ModalPageHandler]
+    procedure ReadsListPlusModalHandler(var LP: TestPage "PAG ModVarPT ListPlus")
+    begin
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(LP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(LP.Note.Visible()));
+        LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', LP.ViewBy.Value());
+    end;
+
+    [ModalPageHandler]
+    procedure ReadsXAppListPlusModalHandler(var XP: TestPage "XA ModVarPT ListPlus")
+    begin
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('note editable', ReadAnswer(XP.Note.Editable()));
+        Observer.Observe('note visible', ReadAnswer(XP.Note.Visible()));
+        XP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', XP.ViewBy.Value());
+    end;
+
+    [PageHandler]
+    procedure ReadsCardPageHandler(var P: TestPage "PAG ModVarPT Card")
+    begin
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(P.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(P.ViewBy.Visible()));
+        P.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', P.ViewBy.Value());
+    end;
+
+    [ModalPageHandler]
+    procedure ReadsCardModalHandler(var P: TestPage "PAG ModVarPT Card")
+    begin
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('viewby editable', ReadAnswer(P.ViewBy.Editable()));
+        Observer.Observe('viewby visible', ReadAnswer(P.ViewBy.Visible()));
+        P.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
+        Observer.Observe('set month', Log.Take());
+        Observer.Observe('value month', P.ViewBy.Value());
+    end;
 }
 
 // The control types of ModifyVariableControl_ListPlus_OpenEdit_ControlTypes_BeforePageAfter.
@@ -1323,6 +2181,175 @@ pageextension 77671 "PAG ModVarPT Types Ext" extends "PAG ModVarPT Types"
             trigger OnAfterValidate()
             begin
                 Log.Add('ext.after.PlainCtl');
+            end;
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+}
+
+// The page of the ModifyVariableControl_AfterReads_Props_* cells: ViewBy as on page 77651, and one control bound to a page
+// variable for each way the cells give a control Editable or Visible. Extension 77673 sets the rest.
+page 77672 "PAG ModVarPT Props"
+{
+    PageType = ListPlus;
+    SourceTable = "XA ModVarPT Row";
+    UsageCategory = None;
+    Caption = 'PAG ModVarPT Props';
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(ViewBy; ViewBy)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.ViewBy(' + Format(ViewBy) + ')');
+                    end;
+                }
+                field(LockedNote; LockedText)
+                {
+                    ApplicationArea = All;
+                    Editable = false;
+                }
+                field(GatedNote; GatedText)
+                {
+                    ApplicationArea = All;
+                    Editable = GatedEditable;
+                }
+                field(ExtLockedNote; ExtLockedText)
+                {
+                    ApplicationArea = All;
+                }
+                field(ExtExprNote; ExtExprText)
+                {
+                    ApplicationArea = All;
+                }
+                field(HiddenNote; HiddenText)
+                {
+                    ApplicationArea = All;
+                    Visible = false;
+                }
+                field(ExtHiddenNote; ExtHiddenText)
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        GatedEditable := false;
+        Log.Add('page.OnOpenPage');
+    end;
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+        GatedEditable: Boolean;
+
+    protected var
+        ViewBy: Enum "XA ModVarPT Period";
+        LockedText: Text;
+        GatedText: Text;
+        ExtLockedText: Text;
+        ExtExprText: Text;
+        HiddenText: Text;
+        ExtHiddenText: Text;
+}
+
+pageextension 77673 "PAG ModVarPT Props Ext" extends "PAG ModVarPT Props"
+{
+    layout
+    {
+        modify(ViewBy)
+        {
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.ViewBy(' + Format(ViewBy) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.ViewBy(' + Format(ViewBy) + ')');
+            end;
+        }
+        modify(ExtLockedNote)
+        {
+            Editable = false;
+        }
+        modify(ExtExprNote)
+        {
+            Editable = ViewBy = ViewBy::Week;
+        }
+        modify(ExtHiddenNote)
+        {
+            Visible = ShowExtHidden;
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+        ShowExtHidden: Boolean;
+}
+
+// The page of ModifyVariableControl_AfterReads_EditableFalseFromModifyOnTheControlSet: ViewBy as on page 77651; extension 77675
+// makes it not editable and wraps its validate.
+page 77674 "PAG ModVarPT Locked"
+{
+    PageType = ListPlus;
+    SourceTable = "XA ModVarPT Row";
+    UsageCategory = None;
+    Caption = 'PAG ModVarPT Locked';
+
+    layout
+    {
+        area(Content)
+        {
+            group(Options)
+            {
+                field(ViewBy; ViewBy)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Log.Add('page.ViewBy(' + Format(ViewBy) + ')');
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        Log: Codeunit "XA ModVarPT Log";
+
+    protected var
+        ViewBy: Enum "XA ModVarPT Period";
+}
+
+pageextension 77675 "PAG ModVarPT Locked Ext" extends "PAG ModVarPT Locked"
+{
+    layout
+    {
+        modify(ViewBy)
+        {
+            Editable = false;
+
+            trigger OnBeforeValidate()
+            begin
+                Log.Add('ext.before.ViewBy(' + Format(ViewBy) + ')');
+            end;
+
+            trigger OnAfterValidate()
+            begin
+                Log.Add('ext.after.ViewBy(' + Format(ViewBy) + ')');
             end;
         }
     }

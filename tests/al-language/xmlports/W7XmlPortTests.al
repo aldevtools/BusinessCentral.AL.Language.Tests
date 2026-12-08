@@ -398,4 +398,259 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer.Expect('run import|code', 'NotSupportedFileDialogProvider:NotSupportedFileDialogProvider');
         Observer.Verify();
     end;
+
+    // XmlPortExport_NonCp437Chars_*: the bytes a VariableText export writes for one Text field value 'x' followed by a character
+    // that code page 437 lacks or that only a best fit maps (subscript and superscript digits, euro, typographic quote and dash,
+    // Greek, Cyrillic, Japanese, registered, copyright, trade mark, OE ligature, a character outside the basic plane), per
+    // declared TextEncoding: none, MSDOS, Windows, UTF8. One row per export (Id 1), default separators and delimiters.
+    // XmlPortExport_BytesPerDeclaredEncoding above pins the same ports for a character code page 437 has (e acute).
+    // Measured on BC 27.5, 28.5 and 29.0, identical on all three. No TextEncoding and MSDOS write the same bytes, and they are
+    // not one code page 437 best fit: subscripts and Greek map to ASCII (32, 30, 61) but U+00B9 writes D8, euro B1, U+2019 C2,
+    // en dash C6, registered D3, copyright D1, trade mark C9, OE BC. Cyrillic, Hiragana and each surrogate write 3F.
+    // Not measured: FixedText ports, TextEncoding = UTF16, and field types other than Text (Code, BigText, a Blob through a
+    // stream); the import direction (the export table is not one to one, so import cannot be read from it); the five code
+    // points code page 1252 leaves undefined (U+0081, U+008D, U+008F, U+0090, U+009D).
+    local procedure ExportOneChar(PortId: Integer; First: Integer; Second: Integer): Text
+    var
+        Row: Record "W7 XP Row";
+        A: Text[1];
+        B: Text[1];
+    begin
+        A[1] := First;
+        Row.DeleteAll();
+        Row.Id := 1;
+        if Second = 0 then
+            Row.Txt := 'x' + A
+        else begin
+            B[1] := Second;
+            Row.Txt := 'x' + A + B;
+        end;
+        Row.Insert();
+        exit(ExportHead(PortId));
+    end;
+
+    local procedure ObserveNonCp437Chars(var Observer: Codeunit "Probe Observer"; PortId: Integer)
+    begin
+        Observer.Observe('U+2082 subscript two', ExportOneChar(PortId, 8322, 0));
+        Observer.Observe('U+2080 subscript zero', ExportOneChar(PortId, 8320, 0));
+        Observer.Observe('U+00B2 superscript two', ExportOneChar(PortId, 178, 0));
+        Observer.Observe('U+00B9 superscript one', ExportOneChar(PortId, 185, 0));
+        Observer.Observe('U+20AC euro sign', ExportOneChar(PortId, 8364, 0));
+        Observer.Observe('U+2019 right single quotation mark', ExportOneChar(PortId, 8217, 0));
+        Observer.Observe('U+2013 en dash', ExportOneChar(PortId, 8211, 0));
+        Observer.Observe('U+03B1 greek small alpha', ExportOneChar(PortId, 945, 0));
+        Observer.Observe('U+0410 cyrillic capital A', ExportOneChar(PortId, 1040, 0));
+        Observer.Observe('U+3042 hiragana A', ExportOneChar(PortId, 12354, 0));
+        Observer.Observe('U+00AE registered sign', ExportOneChar(PortId, 174, 0));
+        Observer.Observe('U+00A9 copyright sign', ExportOneChar(PortId, 169, 0));
+        Observer.Observe('U+2122 trade mark sign', ExportOneChar(PortId, 8482, 0));
+        Observer.Observe('U+0152 latin capital OE', ExportOneChar(PortId, 338, 0));
+        Observer.Observe('U+1F600 outside the basic plane', ExportOneChar(PortId, 55357, 56832));
+    end;
+
+    [Test]
+    procedure XmlPortExport_NonCp437Chars_NoTextEncoding()
+    // CLAIM: a VariableText export with no TextEncoding (the default) writes these bytes for each character.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNonCp437Chars(Observer, Xmlport::"W7 XP Enc Vt None");
+        Observer.Expect('U+2082 subscript two', '22 31 22 2C 22 78 32 22');
+        Observer.Expect('U+2080 subscript zero', '22 31 22 2C 22 78 30 22');
+        Observer.Expect('U+00B2 superscript two', '22 31 22 2C 22 78 FD 22');
+        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 D8 22');
+        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 B1 22');
+        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 C2 22');
+        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 C6 22');
+        Observer.Expect('U+03B1 greek small alpha', '22 31 22 2C 22 78 61 22');
+        Observer.Expect('U+0410 cyrillic capital A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+3042 hiragana A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 D3 22');
+        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 D1 22');
+        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 C9 22');
+        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 BC 22');
+        Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPortExport_NonCp437Chars_Msdos()
+    // CLAIM: a VariableText export with TextEncoding = MSDOS writes these bytes for each character.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNonCp437Chars(Observer, Xmlport::"W7 XP Enc Vt Msdos");
+        Observer.Expect('U+2082 subscript two', '22 31 22 2C 22 78 32 22');
+        Observer.Expect('U+2080 subscript zero', '22 31 22 2C 22 78 30 22');
+        Observer.Expect('U+00B2 superscript two', '22 31 22 2C 22 78 FD 22');
+        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 D8 22');
+        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 B1 22');
+        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 C2 22');
+        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 C6 22');
+        Observer.Expect('U+03B1 greek small alpha', '22 31 22 2C 22 78 61 22');
+        Observer.Expect('U+0410 cyrillic capital A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+3042 hiragana A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 D3 22');
+        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 D1 22');
+        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 C9 22');
+        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 BC 22');
+        Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPortExport_NonCp437Chars_Windows()
+    // CLAIM: a VariableText export with TextEncoding = Windows writes these bytes for each character.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNonCp437Chars(Observer, Xmlport::"W7 XP Enc Vt Windows");
+        Observer.Expect('U+2082 subscript two', '22 31 22 2C 22 78 32 22');
+        Observer.Expect('U+2080 subscript zero', '22 31 22 2C 22 78 30 22');
+        Observer.Expect('U+00B2 superscript two', '22 31 22 2C 22 78 B2 22');
+        Observer.Expect('U+00B9 superscript one', '22 31 22 2C 22 78 B9 22');
+        Observer.Expect('U+20AC euro sign', '22 31 22 2C 22 78 80 22');
+        Observer.Expect('U+2019 right single quotation mark', '22 31 22 2C 22 78 92 22');
+        Observer.Expect('U+2013 en dash', '22 31 22 2C 22 78 96 22');
+        Observer.Expect('U+03B1 greek small alpha', '22 31 22 2C 22 78 61 22');
+        Observer.Expect('U+0410 cyrillic capital A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+3042 hiragana A', '22 31 22 2C 22 78 3F 22');
+        Observer.Expect('U+00AE registered sign', '22 31 22 2C 22 78 AE 22');
+        Observer.Expect('U+00A9 copyright sign', '22 31 22 2C 22 78 A9 22');
+        Observer.Expect('U+2122 trade mark sign', '22 31 22 2C 22 78 99 22');
+        Observer.Expect('U+0152 latin capital OE', '22 31 22 2C 22 78 8C 22');
+        Observer.Expect('U+1F600 outside the basic plane', '22 31 22 2C 22 78 3F 3F 22');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPortExport_NonCp437Chars_Utf8()
+    // CLAIM: a VariableText export with TextEncoding = UTF8 writes these bytes for each character.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveNonCp437Chars(Observer, Xmlport::"W7 XP Enc Vt Utf8");
+        Observer.Expect('U+2082 subscript two', 'EF BB BF 22 31 22 2C 22 78 E2 82 82 22');
+        Observer.Expect('U+2080 subscript zero', 'EF BB BF 22 31 22 2C 22 78 E2 82 80 22');
+        Observer.Expect('U+00B2 superscript two', 'EF BB BF 22 31 22 2C 22 78 C2 B2 22');
+        Observer.Expect('U+00B9 superscript one', 'EF BB BF 22 31 22 2C 22 78 C2 B9 22');
+        Observer.Expect('U+20AC euro sign', 'EF BB BF 22 31 22 2C 22 78 E2 82 AC 22');
+        Observer.Expect('U+2019 right single quotation mark', 'EF BB BF 22 31 22 2C 22 78 E2 80 99 22');
+        Observer.Expect('U+2013 en dash', 'EF BB BF 22 31 22 2C 22 78 E2 80 93 22');
+        Observer.Expect('U+03B1 greek small alpha', 'EF BB BF 22 31 22 2C 22 78 CE B1 22');
+        Observer.Expect('U+0410 cyrillic capital A', 'EF BB BF 22 31 22 2C 22 78 D0 90 22');
+        Observer.Expect('U+3042 hiragana A', 'EF BB BF 22 31 22 2C 22 78 E3 81 82 22');
+        Observer.Expect('U+00AE registered sign', 'EF BB BF 22 31 22 2C 22 78 C2 AE 22');
+        Observer.Expect('U+00A9 copyright sign', 'EF BB BF 22 31 22 2C 22 78 C2 A9 22');
+        Observer.Expect('U+2122 trade mark sign', 'EF BB BF 22 31 22 2C 22 78 E2 84 A2 22');
+        Observer.Expect('U+0152 latin capital OE', 'EF BB BF 22 31 22 2C 22 78 C5 92 22');
+        Observer.Expect('U+1F600 outside the basic plane', 'EF BB BF 22 31 22 2C 22 78 F0 9F 98 80 22');
+        Observer.Verify();
+    end;
+
+    // XmlPortExport_CodePageSweep_*: the bytes a VariableText export writes for one Text field value 'x' followed by 16
+    // characters (the last observation 14), for every character code page 1252 has above 7F: U+00A0 to U+00FF and the 27
+    // characters at 80 to 9F, then U+2591, U+03A3 and U+2248 (code page 437 has them, 1252 lacks them). Per declared
+    // TextEncoding: none and MSDOS, the two that XmlPortExport_NonCp437Chars_* found to follow no named code page.
+    // Each observation key names its first two and last code point and the count; the characters run in this order:
+    // A0..FF ascending, then 80 82 83 84 85 86 87 88 89 8A 8B 8C 8E 91 92 93 94 95 96 97 98 99 9A 9B 9C 9E 9F as 1252
+    // maps them, then U+2591, U+03A3, U+2248.
+    // Measured on BC 27.5, 28.5 and 29.0: the same bytes on all three versions and for both ports (none and MSDOS).
+    // Not code page 437 alone: 437 characters keep their 437 byte, and the 1252 characters 437 lacks write bytes that 437 gives
+    // to characters 1252 lacks (U+00F0 writes F7, which is U+2248 in 437, while U+2248 itself writes C8; U+00A6 writes DD,
+    // which is U+258C in 437; also U+00A4 -> 0F, U+20AC -> B1). The three 437-only characters follow no one rule:
+    // U+2591 -> DD (not B0), U+03A3 -> 53 (S), U+2248 -> C8 (not F7), so the table is not one to one and the other 437-only
+    // characters (box drawing, U+2592, U+2593, Greek, math signs) cannot be derived from it.
+    local procedure ExportChars(PortId: Integer; Points: List of [Integer]): Text
+    var
+        Row: Record "W7 XP Row";
+        C: Text[1];
+        S: Text;
+        P: Integer;
+    begin
+        S := 'x';
+        foreach P in Points do begin
+            C[1] := P;
+            S += C;
+        end;
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Txt := CopyStr(S, 1, MaxStrLen(Row.Txt));
+        Row.Insert();
+        exit(ExportHead(PortId));
+    end;
+
+    local procedure ObserveCodePageSweep(var Observer: Codeunit "Probe Observer"; PortId: Integer)
+    var
+        Points: List of [Integer];
+    begin
+        Clear(Points);
+        Points.Add(160); Points.Add(161); Points.Add(162); Points.Add(163); Points.Add(164); Points.Add(165); Points.Add(166); Points.Add(167);
+        Points.Add(168); Points.Add(169); Points.Add(170); Points.Add(171); Points.Add(172); Points.Add(173); Points.Add(174); Points.Add(175);
+        Observer.Observe('U+00A0 U+00A1 ... U+00AF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(176); Points.Add(177); Points.Add(178); Points.Add(179); Points.Add(180); Points.Add(181); Points.Add(182); Points.Add(183);
+        Points.Add(184); Points.Add(185); Points.Add(186); Points.Add(187); Points.Add(188); Points.Add(189); Points.Add(190); Points.Add(191);
+        Observer.Observe('U+00B0 U+00B1 ... U+00BF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(192); Points.Add(193); Points.Add(194); Points.Add(195); Points.Add(196); Points.Add(197); Points.Add(198); Points.Add(199);
+        Points.Add(200); Points.Add(201); Points.Add(202); Points.Add(203); Points.Add(204); Points.Add(205); Points.Add(206); Points.Add(207);
+        Observer.Observe('U+00C0 U+00C1 ... U+00CF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(208); Points.Add(209); Points.Add(210); Points.Add(211); Points.Add(212); Points.Add(213); Points.Add(214); Points.Add(215);
+        Points.Add(216); Points.Add(217); Points.Add(218); Points.Add(219); Points.Add(220); Points.Add(221); Points.Add(222); Points.Add(223);
+        Observer.Observe('U+00D0 U+00D1 ... U+00DF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(224); Points.Add(225); Points.Add(226); Points.Add(227); Points.Add(228); Points.Add(229); Points.Add(230); Points.Add(231);
+        Points.Add(232); Points.Add(233); Points.Add(234); Points.Add(235); Points.Add(236); Points.Add(237); Points.Add(238); Points.Add(239);
+        Observer.Observe('U+00E0 U+00E1 ... U+00EF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(240); Points.Add(241); Points.Add(242); Points.Add(243); Points.Add(244); Points.Add(245); Points.Add(246); Points.Add(247);
+        Points.Add(248); Points.Add(249); Points.Add(250); Points.Add(251); Points.Add(252); Points.Add(253); Points.Add(254); Points.Add(255);
+        Observer.Observe('U+00F0 U+00F1 ... U+00FF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(8364); Points.Add(8218); Points.Add(402); Points.Add(8222); Points.Add(8230); Points.Add(8224); Points.Add(8225); Points.Add(710);
+        Points.Add(8240); Points.Add(352); Points.Add(8249); Points.Add(338); Points.Add(381); Points.Add(8216); Points.Add(8217); Points.Add(8220);
+        Observer.Observe('U+20AC U+201A ... U+201C (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(8221); Points.Add(8226); Points.Add(8211); Points.Add(8212); Points.Add(732); Points.Add(8482); Points.Add(353); Points.Add(8250);
+        Points.Add(339); Points.Add(382); Points.Add(376); Points.Add(9617); Points.Add(931); Points.Add(8776);
+        Observer.Observe('U+201D U+2022 ... U+2248 (14)', ExportChars(PortId, Points));
+    end;
+
+    [Test]
+    procedure XmlPortExport_CodePageSweep_NoTextEncoding()
+    // CLAIM: a VariableText export with no TextEncoding (the default) writes these bytes for every code page 1252 character above 7F.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCodePageSweep(Observer, Xmlport::"W7 XP Enc Vt None");
+        Observer.Expect('U+00A0 U+00A1 ... U+00AF (16)', '22 31 22 2C 22 78 FF AD 9B 9C 0F 9D DD 15 D0 D1 A6 AE AA D2 D3 D4 22');
+        Observer.Expect('U+00B0 U+00B1 ... U+00BF (16)', '22 31 22 2C 22 78 F8 F1 FD D5 D6 E6 14 FA D7 D8 A7 AF AC AB D9 A8 22');
+        Observer.Expect('U+00C0 U+00C1 ... U+00CF (16)', '22 31 22 2C 22 78 DA DB DC DE 8E 8F 92 80 DF 90 E0 E2 E3 E4 E5 E7 22');
+        Observer.Expect('U+00D0 U+00D1 ... U+00DF (16)', '22 31 22 2C 22 78 E8 A5 E9 EA EB EC 99 ED EE EF F0 F2 9A F3 F4 E1 22');
+        Observer.Expect('U+00E0 U+00E1 ... U+00EF (16)', '22 31 22 2C 22 78 85 A0 83 F5 84 86 91 87 8A 82 88 89 8D A1 8C 8B 22');
+        Observer.Expect('U+00F0 U+00F1 ... U+00FF (16)', '22 31 22 2C 22 78 F7 A4 95 A2 93 F9 94 F6 FB 97 A3 96 81 FC FE 98 22');
+        Observer.Expect('U+20AC U+201A ... U+201C (16)', '22 31 22 2C 22 78 B1 B3 9F B4 B5 B6 B7 B8 B9 BA BB BC BE C1 C2 C3 22');
+        Observer.Expect('U+201D U+2022 ... U+2248 (14)', '22 31 22 2C 22 78 C4 C5 C6 C7 C8 C9 CA CB CC CE CF DD 53 C8 22');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPortExport_CodePageSweep_Msdos()
+    // CLAIM: a VariableText export with TextEncoding = MSDOS writes these bytes for every code page 1252 character above 7F.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCodePageSweep(Observer, Xmlport::"W7 XP Enc Vt Msdos");
+        Observer.Expect('U+00A0 U+00A1 ... U+00AF (16)', '22 31 22 2C 22 78 FF AD 9B 9C 0F 9D DD 15 D0 D1 A6 AE AA D2 D3 D4 22');
+        Observer.Expect('U+00B0 U+00B1 ... U+00BF (16)', '22 31 22 2C 22 78 F8 F1 FD D5 D6 E6 14 FA D7 D8 A7 AF AC AB D9 A8 22');
+        Observer.Expect('U+00C0 U+00C1 ... U+00CF (16)', '22 31 22 2C 22 78 DA DB DC DE 8E 8F 92 80 DF 90 E0 E2 E3 E4 E5 E7 22');
+        Observer.Expect('U+00D0 U+00D1 ... U+00DF (16)', '22 31 22 2C 22 78 E8 A5 E9 EA EB EC 99 ED EE EF F0 F2 9A F3 F4 E1 22');
+        Observer.Expect('U+00E0 U+00E1 ... U+00EF (16)', '22 31 22 2C 22 78 85 A0 83 F5 84 86 91 87 8A 82 88 89 8D A1 8C 8B 22');
+        Observer.Expect('U+00F0 U+00F1 ... U+00FF (16)', '22 31 22 2C 22 78 F7 A4 95 A2 93 F9 94 F6 FB 97 A3 96 81 FC FE 98 22');
+        Observer.Expect('U+20AC U+201A ... U+201C (16)', '22 31 22 2C 22 78 B1 B3 9F B4 B5 B6 B7 B8 B9 BA BB BC BE C1 C2 C3 22');
+        Observer.Expect('U+201D U+2022 ... U+2248 (14)', '22 31 22 2C 22 78 C4 C5 C6 C7 C8 C9 CA CB CC CE CF DD 53 C8 22');
+        Observer.Verify();
+    end;
 }

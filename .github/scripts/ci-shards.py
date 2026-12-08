@@ -4,6 +4,7 @@
     ci-shards.py measure --junit MAJOR=FILE ... --shards N [--shards-for MAJOR=N] [--sharded-by FILE] --app DIR [--range-start ID] [--source TEXT] --file FILE
     ci-shards.py plan --ci-yml FILE --versions JSON --file FILE --event NAME [--selection FILE] [--github]
     ci-shards.py merge --out FILE IN ...
+    ci-shards.py company --app DIR ...
 
 WHY. The "Run AL tests" step of the al-language legs ran about 53 minutes in one container (master run 41270764562:
 3051 s on 27.5, 2494 s on 28.5, 3175 s on 29.0), and the run waited for the slowest leg. The codeunits are independent
@@ -27,14 +28,30 @@ app whose selection is its sentinel only (nothing in it is affected) gets no sha
 without starting BC. This holds for a pull request and for a dispatched subset run (select_codeunits, the CI batcher)
 alike.
 
+COMPANY SHARDS (issue 1919). A test codeunit that copies, creates, renames, deletes or locks a company (COMPANY_OP,
+directly or through any object of tests/ it names) runs in a "company" shard of its own, never beside the other
+codeunits. Why: company operations create or drop a table per table of the app in one transaction (100 to 600 s
+each in CI). They failed at random with "Transaction was rolled back by the server", "An unexpected error occurred
+after a database command was cancelled" and "a record in table 'Company' is being updated in a transaction done by
+another session", and they made up half of each leg's test time (70 to 85 of 130 to 147 minutes in master run
+47311509807), which pushed the shards holding them to the 100-minute job limit. A shard runs one test session at a
+time, so the other session is a session left over in the same container: a background session an earlier codeunit
+started (StartSession, background tasks), or the server session of a codeunit the runner's 10-minute watchdog gave
+up on, which keeps the Company row locked until the server stops it. The company shards are found from the source on
+every run, so a new company test cannot land in a normal shard; their boundaries are under "company" in FILE.
+
+company: prints the company codeunits of the test apps given, one "id<TAB>name<TAB>file" per line.
+
 merge: merges JUnit files into one, in the order given. A codeunit that appears again in a later file (the shard of a
 re-run) replaces the earlier result in place. The totals are summed again.
 """
 import argparse
 import datetime
+import functools
 import importlib.util
 import json
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -64,6 +81,57 @@ def parse_ci(text):
     return _select_tests().parse_ci(text)
 
 
+# ---------- company codeunits ----------
+
+# An object runs a company operation when its code calls CopyCompany, runs the Copy Company report, or inserts,
+# modifies, renames, deletes or locks a Record Company variable that is not temporary.
+COMPANY_DIRECT = re.compile(r'\bCopyCompany\s*\(|\bReport\s*::\s*(?:"Copy Company"|357\b)|\bReport\s+"Copy Company"', re.I)
+COMPANY_VAR = re.compile(r'(\w+|"[^"]+")\s*:\s*Record\s+(?:"Company"|Company)\s*(?!temporary)[;)]', re.I)
+COMPANY_WRITE = r'(?<![\w"])%s\s*\.\s*(?:Insert|Modify|ModifyAll|Rename|Delete|DeleteAll|LockTable)\s*\('
+
+
+def company_op(text):
+    if COMPANY_DIRECT.search(text):
+        return True
+    return any(re.search(COMPANY_WRITE % re.escape(v), text, re.I) for v in set(COMPANY_VAR.findall(text)))
+
+
+def _al_objects(root):
+    st = _select_tests()
+    objs = []
+    for d, _, files in os.walk(root):
+        for f in sorted(files):
+            if f.endswith('.al'):
+                path = os.path.join(d, f)
+                with open(path, encoding='utf-8-sig', errors='replace') as fh:
+                    objs += [o for o in st.parse_al(path, fh.read()) if o.kind and o.name]
+    return objs
+
+
+@functools.lru_cache(maxsize=None)
+def _company_objects(tests_root):
+    """The objects of tests_root and the names of those that run a company operation, directly or through others."""
+    objs = _al_objects(tests_root)
+    hot = {o.name for o in objs if company_op(o.text)}
+    grown = True
+    while grown:
+        grown = False
+        for o in objs:
+            if o.name not in hot and o.tokens & hot:
+                hot.add(o.name)
+                grown = True
+    return objs, hot
+
+
+def company_codeunits(app_dirs, tests_root='tests'):
+    """{id: (name, file)} of the test codeunits in app_dirs that run a company operation themselves or through an
+    object of tests_root they name (by name, as select-tests.py reads a use), at any depth."""
+    objs, hot = _company_objects(os.path.normpath(tests_root))
+    dirs = [os.path.normpath(a) + os.sep for a in app_dirs]
+    return {int(o.id): (o.name, o.path) for o in objs
+            if o.subtype == 'test' and o.id and o.name in hot and any(os.path.normpath(o.path).startswith(x) for x in dirs)}
+
+
 # ---------- id spans ----------
 
 def spans(expr):
@@ -88,6 +156,19 @@ def norm(sp):
 
 def intersect(a, b):
     return [(max(x, y), min(p, q)) for x, p in a for y, q in b if max(x, y) <= min(p, q)]
+
+
+def subtract(sp, ids):
+    """The spans sp without the ids."""
+    out = []
+    for lo, hi in norm(sp):
+        for i in sorted(x for x in set(ids) if lo <= x <= hi):
+            if lo < i:
+                out.append((lo, i - 1))
+            lo = i + 1
+        if lo <= hi:
+            out.append((lo, hi))
+    return out
 
 
 def fmt(sp):
@@ -153,7 +234,9 @@ def cut(cost, n, start):
 
 # ---------- plan ----------
 
-def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX):
+def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=None):
+    """company: {test app key: set of company codeunit ids} (company_codeunits); they run in the app's company shards
+    (boundaries conf["company"][key][major], one shard when the app has none) and in no other shard."""
     out = {}
     subset = (sel or {}).get('mode') == 'subset'
     for v in versions.get('include', []):
@@ -163,23 +246,26 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX):
         for j in jobs:
             key = j['key'] or j['test_app_dirs'][0]
             job_range = spans(j['range'])
-            by_major = conf.get('apps', {}).get(key, {})
-            starts = by_major.get(major) or (by_major[max(by_major, key=int)] if by_major else None)
-            sp = shard_spans(starts) if starts else [(0, TOP)]
+            sp = shard_spans(_starts(conf.get('apps', {}).get(key, {}), major) or [0])
             n = len(sp)
+            csp = shard_spans(_starts(conf.get('company', {}).get(key, {}), major) or [0])
+            cids = sorted(i for i in (company or {}).get(key, ()) if intersect(job_range, [(i, i)]))
             entry = sel['apps'].get(key) if subset else None
             shards = []
             if entry is None:
                 for i, s in enumerate(sp):
-                    r = intersect(job_range, [s])
+                    r = subtract(intersect(job_range, [s]), cids)
                     if r:
                         shards.append({'n': '%d of %d' % (i + 1, n), 'range': fmt(r)})
+                shards += _company_shards(cids, csp, [])
             elif entry.get('sentinel'):
                 shards = []  # nothing in this app is affected: the leg reports success without starting BC
             else:
                 cus = entry.get('codeunits', [])
                 sentinels = sorted({c['id'] for c in cus if c.get('sentinel')})
-                own = sorted({c['id'] for c in cus if not c.get('sentinel')})
+                picked = {c['id'] for c in cus if not c.get('sentinel')}
+                own = sorted(picked - set(cids))
+                mine_c = sorted(picked & set(cids))
                 if own and len(own) <= single_max:
                     shards = [{'n': '1 of 1', 'range': ','.join(map(str, sorted(set(own) | set(sentinels))))}]
                 for i, (lo, hi) in enumerate(sp if not shards else []):
@@ -187,12 +273,31 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX):
                     if mine:
                         ids = sorted(set(mine) | set(sentinels))
                         shards.append({'n': '%d of %d' % (i + 1, n), 'range': ','.join(map(str, ids))})
-                if not shards and sentinels:
-                    i = next(i for i, (lo, hi) in enumerate(sp) if lo <= sentinels[0] <= hi)
-                    shards.append({'n': '%d of %d' % (i + 1, n), 'range': ','.join(map(str, sentinels))})
+                if not shards and mine_c:
+                    shards = _company_shards(mine_c, csp, sentinels)  # the sentinel rides along: no container for it alone
+                else:
+                    if not shards and sentinels:
+                        i = next(i for i, (lo, hi) in enumerate(sp) if lo <= sentinels[0] <= hi)
+                        shards.append({'n': '%d of %d' % (i + 1, n), 'range': ','.join(map(str, sentinels))})
+                    shards += _company_shards(mine_c, csp, [])
                 if not shards:  # an empty selection: run the full range rather than nothing
-                    shards = [{'n': '1 of 1', 'range': fmt(job_range)}]
+                    shards = [{'n': '1 of 1', 'range': fmt(subtract(job_range, cids))}] + _company_shards(cids, csp, [])
             legs[key] = shards
+    return out
+
+
+def _starts(by_major, major):
+    return by_major.get(major) or (by_major[max(by_major, key=int)] if by_major else None)
+
+
+def _company_shards(ids, csp, extra):
+    """The company shards that hold any of ids, each with its ids; extra (the sentinel) joins the first."""
+    out = []
+    for i, (lo, hi) in enumerate(csp):
+        mine = [c for c in ids if lo <= c <= hi]
+        if mine:
+            out.append({'n': 'company %d of %d' % (i + 1, len(csp)), 'range': ','.join(map(str, sorted(set(mine) | set(extra))))})
+            extra = []
     return out
 
 
@@ -248,6 +353,8 @@ def main(argv=None):
     m.add_argument('--range-start', type=int, default=50000)
     m.add_argument('--sharded-by', help='the ci-shards.json the measured run used, when it ran in shards')
     m.add_argument('--source', default='')
+    m.add_argument('--company-shards', type=int, default=1, help='shards for the company codeunits of the app')
+    m.add_argument('--company-shards-for', action='append', default=[], help='MAJOR=N: another company shard count')
     m.add_argument('--file', required=True)
     p = sub.add_parser('plan')
     p.add_argument('--ci-yml', required=True)
@@ -259,18 +366,26 @@ def main(argv=None):
     g = sub.add_parser('merge')
     g.add_argument('--out', required=True)
     g.add_argument('inputs', nargs='+')
+    c = sub.add_parser('company')
+    c.add_argument('--app', action='append', required=True)
     a = ap.parse_args(argv)
 
     if a.cmd == 'measure':
         conf = json.load(open(a.file)) if os.path.exists(a.file) else {}
         used = json.load(open(a.sharded_by))['apps'].get(a.app, {}) if a.sharded_by else {}
-        app = {}
+        app, comp = {}, {}
         counts = {k: int(v) for k, _, v in (x.partition('=') for x in a.shards_for)}
+        ccounts = {k: int(v) for k, _, v in (x.partition('=') for x in a.company_shards_for)}
+        cids = set(company_codeunits([a.app]))
         for spec in a.junit:
             major, _, path = spec.partition('=')
             groups = shard_spans(used[major]) if major in used else None
-            app[major] = cut(wall_costs(path, groups), counts.get(major, a.shards), a.range_start)
+            cost = wall_costs(path, groups)
+            app[major] = cut({k: c for k, c in cost.items() if k not in cids}, counts.get(major, a.shards), a.range_start)
+            comp[major] = cut({k: c for k, c in cost.items() if k in cids}, ccounts.get(major, a.company_shards), 0)
         conf.setdefault('apps', {})[a.app] = app
+        if cids:
+            conf.setdefault('company', {})[a.app] = comp
         if a.source:
             conf.setdefault('source', {})[a.app] = a.source
         with open(a.file, 'w') as f:
@@ -284,7 +399,9 @@ def main(argv=None):
                 sel = json.load(open(a.selection))
             except (OSError, ValueError) as e:
                 print('selection %s not readable (%s): a full run' % (a.selection, e))
-        out = plan(sel, parse_ci(open(a.ci_yml).read()), json.loads(a.versions), json.load(open(a.file)), a.event)
+        jobs = parse_ci(open(a.ci_yml).read())
+        company = {j['key'] or j['test_app_dirs'][0]: set(company_codeunits(j['test_app_dirs'])) for j in jobs}
+        out = plan(sel, jobs, json.loads(a.versions), json.load(open(a.file)), a.event, company=company)
         text = summary(out)
         print(text)
         if a.github:
@@ -293,6 +410,9 @@ def main(argv=None):
                     f.write(text)
             with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
                 f.write('shards=%s\n' % json.dumps(out, separators=(',', ':')))
+    elif a.cmd == 'company':
+        for cid, (name, path) in sorted(company_codeunits(a.app).items()):
+            print('%d\t%s\t%s' % (cid, name, path))
     else:
         merge(a.inputs, a.out)
     return 0
