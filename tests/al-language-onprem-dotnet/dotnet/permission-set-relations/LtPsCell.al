@@ -42,6 +42,14 @@ codeunit 99242 "LT PS Cell"
         exit(Id);
     end;
 
+    procedure FixtureAppId(): Guid
+    var
+        Id: Guid;
+    begin
+        Evaluate(Id, 'cd6a4292-f27b-4af9-89bc-15a5956f5c71');
+        exit(Id);
+    end;
+
     // Removes the rows of an earlier test: the tenant sets and relations of this probe (Role ID LTPS..., empty App ID), nothing else.
     procedure Initialize()
     var
@@ -67,6 +75,8 @@ codeunit 99242 "LT PS Cell"
             exit('OWN');
         if Id = BaseAppId() then
             exit('BASE');
+        if Id = FixtureAppId() then
+            exit('FIXA');
         if Id = '63ca2fa4-4f03-4f2b-a480-172fef340d3f' then
             exit('SYSAPP');
         exit(Format(Id));
