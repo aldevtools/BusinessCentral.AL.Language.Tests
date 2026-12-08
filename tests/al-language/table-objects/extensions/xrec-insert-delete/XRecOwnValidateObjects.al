@@ -9,9 +9,13 @@
 // OnBeforeDelete; "LT XOV Lock Subs" (LockTable on Rec in G/L Budget Entry's OnInsert); "LT XOV TP", whose OnDelete validates with
 // and without a procedure first; "LT XOV EO", "ES", "E3"-"E5", without own triggers, whose one to five extensions validate in delete
 // triggers (E3-E5: in any place); "LT XOV EW", whose OnDelete validates nothing and its extension in OnBeforeDelete or OnDelete;
-// "LT XOV T3" and "LT XOV T6" (T0's code, three and six field-only extensions); "LT XOV TV" and "LT XOV TV1" (no extension, one
-// field-only), whose OnDelete changes Rec's view by Mode before the Validate; extensions of XApp A's "XA XOV DX" (a field only) and
-// "XA XOV DR" (OnBeforeDelete runs ER's code).
+// each delete trigger of ES, EO, EW and E3-E5 that runs logs a tag (<extension>.BD, .OD, .AD; EW's own OnDelete OWN.OD) with Rec's
+// Note/Aux as it enters; "LT XOV T3" and "LT XOV T6" (T0's code, three and six field-only extensions); "LT XOV TV" and "LT XOV TV1"
+// (no extension, one field-only), whose OnDelete changes Rec's view by Mode before the Validate; "LT XOV TK" (a two-field key; its
+// OnDelete filters the second field by Mode before the Validate, for the caller-filter cells); extensions of XApp A's "XA XOV DX"
+// (a field only) and "XA XOV DR" (OnBeforeDelete runs ER's code); "LT XOV S0" and "LT XOV S1" (T0's code with a field Sub that
+// the own trigger does not write; no extension, one field-only) and "LT XOV Del Subs" (OnBeforeDeleteEvent subscribers of T0, T1,
+// TV, TV1, S0, S1 and Sales Header that assign, validate or only read a field of Rec while a test switches them on).
 // local object: the tables' own OnInsert and OnDelete, the number of their extensions and the OnValidate that reads xRec are the
 // thing under test, so the tables and extensions are own objects; the log and the subscribers record xRec inside those triggers.
 
@@ -701,24 +705,33 @@ tableextension 88824 "LT XOV ES E1" extends "LT XOV ES"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTPROC' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             ValidateAuxE1(9);
         end;
     end;
 
     trigger OnDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTONDEL' then begin
+            Log.Add('E1.OD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
     end;
 
     trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTAFTER' then begin
+            Log.Add('E1.AD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -738,8 +751,11 @@ tableextension 88825 "LT XOV ES E2" extends "LT XOV ES"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'SECOND' then begin
+            Log.Add('E2.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -782,24 +798,33 @@ tableextension 88827 "LT XOV EO E1" extends "LT XOV EO"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTPROC' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             ValidateAuxE1(9);
         end;
     end;
 
     trigger OnDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTONDEL' then begin
+            Log.Add('E1.OD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
     end;
 
     trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTAFTER' then begin
+            Log.Add('E1.AD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -839,7 +864,10 @@ table 88828 "LT XOV EW"
     }
 
     trigger OnDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
+        Log.Add('OWN.OD r=' + Note + '/' + Format(Aux));
         Note := 'OWN';
     end;
 }
@@ -852,16 +880,22 @@ tableextension 88829 "LT XOV EW E1" extends "LT XOV EW"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTBEFORE' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
     end;
 
     trigger OnDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTONDEL' then begin
+            Log.Add('E1.OD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -904,28 +938,38 @@ tableextension 88831 "LT XOV E3 E1" extends "LT XOV E3"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = '' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
         if Mode = 'EXTPROC' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             ValidateAuxE1(9);
         end;
     end;
 
     trigger OnDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTONDEL' then begin
+            Log.Add('E1.OD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
     end;
 
     trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTAFTER' then begin
+            Log.Add('E1.AD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -945,8 +989,11 @@ tableextension 88832 "LT XOV E3 E2" extends "LT XOV E3"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'MIDDLE' then begin
+            Log.Add('E2.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -961,8 +1008,11 @@ tableextension 88833 "LT XOV E3 E3" extends "LT XOV E3"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'LAST' then begin
+            Log.Add('E3.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -1005,28 +1055,38 @@ tableextension 88835 "LT XOV E4 E1" extends "LT XOV E4"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = '' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
         if Mode = 'EXTPROC' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             ValidateAuxE1(9);
         end;
     end;
 
     trigger OnDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTONDEL' then begin
+            Log.Add('E1.OD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
     end;
 
     trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTAFTER' then begin
+            Log.Add('E1.AD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -1046,8 +1106,11 @@ tableextension 88836 "LT XOV E4 E2" extends "LT XOV E4"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'MIDDLE' then begin
+            Log.Add('E2.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -1070,8 +1133,11 @@ tableextension 88838 "LT XOV E4 E4" extends "LT XOV E4"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'LAST' then begin
+            Log.Add('E4.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -1114,28 +1180,38 @@ tableextension 88840 "LT XOV E5 E1" extends "LT XOV E5"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = '' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
         if Mode = 'EXTPROC' then begin
+            Log.Add('E1.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             ValidateAuxE1(9);
         end;
     end;
 
     trigger OnDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTONDEL' then begin
+            Log.Add('E1.OD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
     end;
 
     trigger OnAfterDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'EXTAFTER' then begin
+            Log.Add('E1.AD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -1163,8 +1239,11 @@ tableextension 88842 "LT XOV E5 E3" extends "LT XOV E5"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'MIDDLE' then begin
+            Log.Add('E3.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -1187,8 +1266,11 @@ tableextension 88844 "LT XOV E5 E5" extends "LT XOV E5"
     }
 
     trigger OnBeforeDelete()
+    var
+        Log: Codeunit "LT XOV Log";
     begin
         if Mode = 'LAST' then begin
+            Log.Add('E5.BD r=' + Note + '/' + Format(Aux));
             Note := 'TRIG';
             Validate(Aux, 9);
         end;
@@ -1527,5 +1609,268 @@ table 88867 "LT XOV TK"
                 SetFilter("Line No.", '1..9');
         end;
         Validate(Aux, 9);
+    end;
+}
+
+// T0's OnDelete with a field Sub that the own trigger does not write, for the SB cells: the subscriber of "LT XOV Del Subs"
+// assigns or validates Sub, so r= shows whether its write is in Rec at the own trigger's Validate and x= whether xRec has it.
+// Sub's OnValidate logs SV; ReadX logs Rec's Sub (r=) beside xRec. No table extension.
+table 88869 "LT XOV S0"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + '/' + Sub + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + '/' + xRec.Sub +
+                  ' xf=' + xRec.GetFilters());
+            end;
+        }
+        field(4; Sub; Text[30])
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('SV r=' + Note + '/' + Format(Aux) + '/' + Sub + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + '/' + xRec.Sub +
+                  ' xf=' + xRec.GetFilters());
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    begin
+        Note := 'TRIG';
+        ReadX('D');
+        Validate(Aux, 9);
+    end;
+
+    procedure ReadX(Tag: Text)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        Log.Add('P.' + Tag + ' r=' + Sub + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + '/' + xRec.Sub);
+    end;
+}
+
+// "LT XOV S0" with one table extension that adds a field only.
+table 88872 "LT XOV S1"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Aux; Integer)
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('V r=' + Note + '/' + Format(Aux) + '/' + Sub + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + '/' + xRec.Sub +
+                  ' xf=' + xRec.GetFilters());
+            end;
+        }
+        field(4; Sub; Text[30])
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "LT XOV Log";
+            begin
+                Log.Add('SV r=' + Note + '/' + Format(Aux) + '/' + Sub + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + '/' + xRec.Sub +
+                  ' xf=' + xRec.GetFilters());
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    begin
+        Note := 'TRIG';
+        ReadX('D');
+        Validate(Aux, 9);
+    end;
+
+    procedure ReadX(Tag: Text)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        Log.Add('P.' + Tag + ' r=' + Sub + ' x=' + xRec.Note + '/' + Format(xRec.Aux) + '/' + xRec.Sub);
+    end;
+}
+
+tableextension 88873 "LT XOV S1 E1" extends "LT XOV S1"
+{
+    fields
+    {
+        field(88873; "LT XOV E1"; Text[30]) { DataClassification = CustomerContent; }
+    }
+}
+
+// OnBeforeDeleteEvent subscribers of "LT XOV T0", "LT XOV T1", "LT XOV TV", "LT XOV TV1", "LT XOV S0", "LT XOV S1" and Sales Header
+// (rows XOV.. only) for the SB cells of XRecOwnValidateTests.al. They act only while a test has set Act (SetAct; the test sets it
+// back to '' after its DeleteAll): each logs Rec as it gets it (S r=, rf= Rec's filters), then by Act assigns Aux := 5 (S0, S1: Sub
+// := SUBS; Sales Header: Your Reference := SUBS) (ASSIGN), validates the same (VALIDATE) or does nothing more (READ). While Act is
+// set, SH.YR logs xRec in Your Reference's OnAfterValidateEvent and SH.AD Rec in Sales Header's OnAfterDeleteEvent.
+codeunit 88868 "LT XOV Del Subs"
+{
+    SingleInstance = true;
+
+    var
+        Act: Code[10];
+
+    procedure SetAct(NewAct: Code[10])
+    begin
+        Act := NewAct;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XOV T0", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure T0OnBeforeDeleteEvent(var Rec: Record "LT XOV T0"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if Act = '' then
+            exit;
+        Log.Add('S r=' + Rec.Note + '/' + Format(Rec.Aux) + ' rf=' + Rec.GetFilters());
+        case Act of
+            'ASSIGN':
+                Rec.Aux := 5;
+            'VALIDATE':
+                Rec.Validate(Aux, 5);
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XOV T1", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure T1OnBeforeDeleteEvent(var Rec: Record "LT XOV T1"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if Act = '' then
+            exit;
+        Log.Add('S r=' + Rec.Note + '/' + Format(Rec.Aux) + ' rf=' + Rec.GetFilters());
+        case Act of
+            'ASSIGN':
+                Rec.Aux := 5;
+            'VALIDATE':
+                Rec.Validate(Aux, 5);
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XOV TV", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure TVOnBeforeDeleteEvent(var Rec: Record "LT XOV TV"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if Act = '' then
+            exit;
+        Log.Add('S r=' + Rec.Note + '/' + Format(Rec.Aux) + ' rf=' + Rec.GetFilters());
+        case Act of
+            'ASSIGN':
+                Rec.Aux := 5;
+            'VALIDATE':
+                Rec.Validate(Aux, 5);
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XOV TV1", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure TV1OnBeforeDeleteEvent(var Rec: Record "LT XOV TV1"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if Act = '' then
+            exit;
+        Log.Add('S r=' + Rec.Note + '/' + Format(Rec.Aux) + ' rf=' + Rec.GetFilters());
+        case Act of
+            'ASSIGN':
+                Rec.Aux := 5;
+            'VALIDATE':
+                Rec.Validate(Aux, 5);
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XOV S0", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure S0OnBeforeDeleteEvent(var Rec: Record "LT XOV S0"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if Act = '' then
+            exit;
+        Log.Add('S r=' + Rec.Note + '/' + Format(Rec.Aux) + '/' + Rec.Sub + ' rf=' + Rec.GetFilters());
+        case Act of
+            'ASSIGN':
+                Rec.Sub := 'SUBS';
+            'VALIDATE':
+                Rec.Validate(Sub, 'SUBS');
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT XOV S1", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure S1OnBeforeDeleteEvent(var Rec: Record "LT XOV S1"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if Act = '' then
+            exit;
+        Log.Add('S r=' + Rec.Note + '/' + Format(Rec.Aux) + '/' + Rec.Sub + ' rf=' + Rec.GetFilters());
+        case Act of
+            'ASSIGN':
+                Rec.Sub := 'SUBS';
+            'VALIDATE':
+                Rec.Validate(Sub, 'SUBS');
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Header", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure SHOnBeforeDeleteEvent(var Rec: Record "Sales Header"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if (Act = '') or (CopyStr(Rec."No.", 1, 3) <> 'XOV') then
+            exit;
+        Log.Add('SH.S r=' + Rec."No." + '|' + Rec."Your Reference" + ' rf=' + Rec.GetFilters());
+        case Act of
+            'ASSIGN':
+                Rec."Your Reference" := 'SUBS';
+            'VALIDATE':
+                Rec.Validate("Your Reference", 'SUBS');
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Header", 'OnAfterValidateEvent', 'Your Reference', false, false)]
+    local procedure SHYourReference(var Rec: Record "Sales Header"; var xRec: Record "Sales Header")
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if (Act = '') or (CopyStr(Rec."No.", 1, 3) <> 'XOV') then
+            exit;
+        Log.Add('SH.YR r=' + Rec."No." + '|' + Rec."Your Reference" + ' x=' + xRec."No." + '|' + xRec."Applies-to ID" + '|' +
+          xRec."Your Reference" + ' xf=' + xRec.GetFilters());
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Header", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure SHOnAfterDeleteEvent(var Rec: Record "Sales Header"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT XOV Log";
+    begin
+        if (Act = '') or (CopyStr(Rec."No.", 1, 3) <> 'XOV') then
+            exit;
+        Log.Add('SH.AD r=' + Rec."No." + '|' + Rec."Your Reference");
     end;
 }

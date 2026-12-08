@@ -1,12 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88844, 88851-88867) and of
-//   XApp A's XovXaObjects.al (88845-88850: "XA XOV Log" and tables D0, DX, DS, DR, whose rows the tests delete); the table extensions of
-//   Sales Header and Purchase Header of XRecMsTablesObjects.al and of XApps B, C and D (corpus PR 1829), of Job in this app; Base
-//   Application tables Sales Header, Purchase Header, Job, G/L Budget Entry, G/L Budget Name, Bank Acc. Reconciliation and Bank Acc.
-//   Reconciliation Line (rows with codes XOV.. or LTXOV only, written inside the tests and deleted with DeleteAll(false) at the start
-//   and the end of each test; archives of Sales Header and Purchase Header with No. XOV.. too; Job_Insert and Job_Insert_Temporary
-//   take one number each of the Job number series). Initialize() and the ER_* tests delete the rows of this app's tables first.
+// Fixtures used: Probe Observer (69160); the objects of XRecOwnValidateObjects.al (88794-88801, 88803-88844, 88851-88869,
+//   88872-88873) and of XApp A's XovXaObjects.al (88845-88850: "XA XOV Log" and tables D0, DX, DS, DR, whose rows the tests
+//   delete); the table extensions of Sales Header and Purchase Header of XRecMsTablesObjects.al and of XApps B, C and D (corpus PR
+//   1829), of Job in this app; Base Application tables Sales Header, Purchase Header, Job, G/L Budget Entry, G/L Budget Name, Bank
+//   Acc. Reconciliation and Bank Acc. Reconciliation Line (rows with codes XOV.. or LTXOV only, written inside the tests and
+//   deleted with DeleteAll(false) at the start and the end of each test; archives of Sales Header and Purchase Header with No.
+//   XOV.. too; Job_Insert and Job_Insert_Temporary take one number each of the Job number series). Every test calls Initialize()
+//   first, which deletes the rows of every table of this app and of XApp A that the codeunit uses.
 // Writes to Microsoft tables: the thing under test is the Microsoft tables' own OnInsert and OnDelete, which only a write runs (as in
 //   XRecMsTablesTests.al).
 // Probe (al-runner issue 10402): what xRec holds in the OnValidate of a field that the table's own OnInsert or OnDelete validates
@@ -18,10 +19,17 @@
 //   ES, E3-E5: the first, a middle, the last) and beside an own OnDelete (EW); on DeleteAll an own OnDelete with three, five and six
 //   field-only extensions (T3, T5, T6), one that changes Rec's view before the Validate (TV, TV1: SetRange to 1, SetFilter 1..9, a
 //   Validate before and after SetRange) and XApp A's tables (D0 none, DX one of this app, DS one of XApp A, DR this app's extension
-//   validating in OnBeforeDelete); temporary records; LockTable on G/L Budget Entry's Rec
-//   in an OnInsert subscriber; the caller's filters: none, SetRange to a value and 1..2, SetFilter XOV5* and 1|2. A log line: the
-//   reader's tag, r= (Rec in the OnValidate), x= (xRec there or in the procedure; on this app's tables Note/Aux, on Microsoft tables
-//   the key, a field the caller set without Modify and whether the own trigger's field is still empty), xf= (xRec.GetFilters()).
+//   validating in OnBeforeDelete); on DeleteAll the caller's filter on another field than the one the own OnDelete filters: the first
+//   field of a two-field key (TK) and a field outside the key (TV under SetRange(Mode)), and no caller's filter (TV); on DeleteAll an
+//   OnBeforeDeleteEvent subscriber of the row's table that assigns a field of Rec, validates it or only reads Rec before the own
+//   OnDelete (SB cells: T0 and S0 with no extension, T1 and S1 with one field-only extension, all with a procedure before the
+//   Validate; TV and TV1 validating directly; Sales Header); temporary records; LockTable on G/L Budget Entry's Rec in an OnInsert
+//   subscriber; the caller's filters: none, SetRange to a value and 1..2, SetFilter XOV5* and 1|2. A log line: the reader's tag, r=
+//   (Rec in the OnValidate), x= (xRec there or in the procedure; on this app's tables Note/Aux, S0 and S1 Note/Aux/Sub, on Microsoft
+//   tables the key, a field the caller set without Modify and whether the own trigger's field is still empty), xf=
+//   (xRec.GetFilters()), rf= (Rec.GetFilters()). ES, EO, EW and E3-E5 log a tag line with Rec's Note/Aux as each delete trigger that
+//   validates enters (E1.BD, E1.OD, E1.AD, E2.BD, ...; EW's own OnDelete OWN.OD); the SB subscriber logs S (SH.S) with Rec as it gets
+//   it, Sub's OnValidate SV, Sales Header's OnAfterValidateEvent of Your Reference SH.YR and its OnAfterDeleteEvent SH.AD.
 // Facts:
 //   - On Insert(true) and Delete(true), the OnValidate of a field the table's own OnInsert or OnDelete validates, after the trigger
 //     changed Rec, gets in xRec the record as the caller passed it, not Rec before the Validate: on this app's tables CALL/1 and
@@ -46,12 +54,28 @@
 //   - xRec's filters there are Rec's at the Validate: after SetRange("Entry No.", 1) or SetFilter 1..9 in the own OnDelete xf= shows
 //     them (rf= too), while x= stays the row as read, also for a second Validate after the first changed Aux (TV, TV1). A SetRange in
 //     the own OnDelete narrows the rows DeleteAll(true) goes on to delete (row 2 stays), and the caller's record keeps its filters.
+//   - Rec in that OnDelete carries the caller's filters, so xf= and rf= show the caller's filter beside the trigger's: under a filter
+//     on the first field of a two-field key while the trigger writes the second (TK: "Doc No.: 1, Line No.: 1" and ".. 1..9"), under
+//     a filter on a field outside the key (TV: "Entry No.: 1, Mode: RANGE"); with no caller's filter the trigger's alone. x= is the
+//     row as read in each, and the rows run and left are as in TV.
+//   - The tag lines: in ES, EO and E3-E5 each Validate runs in the trigger the Mode names (E1.OD, E1.AD, E1.BD for the procedure, the
+//     middle or last extension's BD), entered with the row as read in Rec (r=ROW1/2). In EW the own OnDelete runs after the
+//     extension's OnBeforeDelete (OWN.OD r=TRIG/9) and before the extension's OnDelete (E1.OD r=OWN/2).
+//   - A subscriber of the row's OnBeforeDeleteEvent on DeleteAll(true) gets Rec as read, with the caller's filters (S r=ROW1/2
+//     rf=Entry No.: 1..2). What it writes to Rec stays in Rec for the own OnDelete (S0, S1: P.D r=SUBS, V r=TRIG/9/SUBS; Sales
+//     Header: SH.AD r=XOV51|SUBS), but xRec there stays the row as read, with the caller's filters: in the procedure (P.D) and in the
+//     OnValidate of the own OnDelete's Validate (x=ROW1/2, x=ROW1/2/ on S0 and S1; Sales Header x=XOV51|XOVA1| with an empty Your
+//     Reference), whether the subscriber assigned the field, validated it or only read Rec, with no extension and with one field-only
+//     extension (T0/T1, S0/S1, TV/TV1). In the OnValidate that the subscriber's own Validate runs, xRec is that row as read too (V
+//     r=ROW1/5 x=ROW1/2; SV r=ROW1/2/SUBS x=ROW1/2/; SH.YR r=XOV51|SUBS x=XOV51|XOVA1|), with the caller's filters.
 // Not measured: on this app's tables a DeleteAll row's Validate in a trigger of seven or more extensions or of an extension of
-//   another app on a table of this app; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (their OnDelete runs
-//   no Validate, by Microsoft's source), DeleteAll on a temporary Sales Header; Sales Header and Purchase Header with field-only
-//   extensions alone (the corpus app already extends them, corpus PR 1829; al-runner issue 10402 has a standalone repro, and T1
-//   against T1D shows the one extension's triggers do not change the result); a Validate after other record methods on Rec than
-//   LockTable and FieldNo in G/L Budget Entry's OnInsert; Rename and Modify.
+//   another app on a table of this app; Delete and DeleteAll on Job, G/L Budget Entry and Bank Acc. Reconciliation Line (their
+//   OnDelete runs no Validate, by Microsoft's source), DeleteAll on a temporary Sales Header; Sales Header and Purchase Header with
+//   field-only extensions alone (the corpus app already extends them, corpus PR 1829; al-runner issue 10402 has a standalone repro,
+//   and T1 against T1D shows the one extension's triggers do not change the result); a Validate after other record methods on Rec
+//   than LockTable and FieldNo in G/L Budget Entry's OnInsert; Rename and Modify; a subscriber's write before the own trigger on
+//   Insert(true) and Delete(true) of this app's tables, on a temporary record, on Purchase Header, from subscribers of other events
+//   than OnBeforeDeleteEvent, and on a table with two or more extensions.
 // BC versions: 27, 28, 29
 
 codeunit 88802 "LT XOV Tests"
@@ -70,6 +94,25 @@ codeunit 88802 "LT XOV Tests"
         T4: Record "LT XOV T4";
         T5: Record "LT XOV T5";
         T1D: Record "LT XOV T1D";
+        T3: Record "LT XOV T3";
+        T6: Record "LT XOV T6";
+        ER: Record "LT XOV ER";
+        TP: Record "LT XOV TP";
+        ES: Record "LT XOV ES";
+        EO: Record "LT XOV EO";
+        EW: Record "LT XOV EW";
+        E3: Record "LT XOV E3";
+        E4: Record "LT XOV E4";
+        E5: Record "LT XOV E5";
+        TV: Record "LT XOV TV";
+        TV1: Record "LT XOV TV1";
+        TK: Record "LT XOV TK";
+        D0: Record "XA XOV D0";
+        DX: Record "XA XOV DX";
+        DS: Record "XA XOV DS";
+        DR: Record "XA XOV DR";
+        S0: Record "LT XOV S0";
+        S1: Record "LT XOV S1";
     begin
         T0.DeleteAll(false);
         T1.DeleteAll(false);
@@ -77,6 +120,25 @@ codeunit 88802 "LT XOV Tests"
         T4.DeleteAll(false);
         T5.DeleteAll(false);
         T1D.DeleteAll(false);
+        T3.DeleteAll(false);
+        T6.DeleteAll(false);
+        ER.DeleteAll(false);
+        TP.DeleteAll(false);
+        ES.DeleteAll(false);
+        EO.DeleteAll(false);
+        EW.DeleteAll(false);
+        E3.DeleteAll(false);
+        E4.DeleteAll(false);
+        E5.DeleteAll(false);
+        TV.DeleteAll(false);
+        TV1.DeleteAll(false);
+        TK.DeleteAll(false);
+        D0.DeleteAll(false);
+        DX.DeleteAll(false);
+        DS.DeleteAll(false);
+        DR.DeleteAll(false);
+        S0.DeleteAll(false);
+        S1.DeleteAll(false);
         CleanMicrosoftRows();
         Log.Reset();
     end;
@@ -1008,7 +1070,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R.Init();
         R.SetRange("Entry No.", 1);
         R."Entry No." := 1;
@@ -1031,7 +1092,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW';
         R.Aux := 2;
@@ -1056,7 +1116,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1083,6 +1142,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         TPDeleteAllRange('PROC');
         ObserveLog(Observer);
         Observer.Expect('lines', '2');
@@ -1096,6 +1156,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         TPDeleteAllRange('DIRECT');
         ObserveLog(Observer);
         Observer.Expect('lines', '2');
@@ -1109,11 +1170,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         ESDeleteAllRange('EXTONDEL');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.OD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.OD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1122,11 +1186,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         ESDeleteAllRange('EXTAFTER');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.AD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.AD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1135,11 +1202,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         ESDeleteAllRange('EXTPROC');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1148,11 +1218,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         ESDeleteAllRange('SECOND');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E2.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E2.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1161,11 +1234,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         EODeleteAllRange('EXTONDEL');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.OD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.OD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1174,11 +1250,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         EODeleteAllRange('EXTAFTER');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.AD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.AD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1187,11 +1266,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         EODeleteAllRange('EXTPROC');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1200,11 +1282,16 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         EWDeleteAllRange('EXTBEFORE');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'OWN.OD r=TRIG/9');
+        Observer.Expect('l4', 'E1.BD r=ROW2/4');
+        Observer.Expect('l5', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('l6', 'OWN.OD r=TRIG/9');
         Observer.Verify();
     end;
 
@@ -1213,11 +1300,16 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         EWDeleteAllRange('EXTONDEL');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'OWN.OD r=ROW1/2');
+        Observer.Expect('l2', 'E1.OD r=OWN/2');
+        Observer.Expect('l3', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'OWN.OD r=ROW2/4');
+        Observer.Expect('l5', 'E1.OD r=OWN/4');
+        Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1228,7 +1320,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1242,9 +1333,11 @@ codeunit 88802 "LT XOV Tests"
         R.Note := 'CALL';
         R.DeleteAll(true);
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1255,7 +1348,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1269,9 +1361,11 @@ codeunit 88802 "LT XOV Tests"
         R.Note := 'CALL';
         R.DeleteAll(true);
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1282,7 +1376,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1296,9 +1389,11 @@ codeunit 88802 "LT XOV Tests"
         R.Note := 'CALL';
         R.DeleteAll(true);
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1309,7 +1404,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1336,11 +1430,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E3DeleteAllRange('EXTONDEL');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.OD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.OD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1349,11 +1446,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E3DeleteAllRange('EXTAFTER');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.AD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.AD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1362,11 +1462,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E3DeleteAllRange('EXTPROC');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1375,11 +1478,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E3DeleteAllRange('MIDDLE');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E2.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E2.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1388,11 +1494,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E3DeleteAllRange('LAST');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E3.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E3.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1401,11 +1510,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E4DeleteAllRange('EXTONDEL');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.OD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.OD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1414,11 +1526,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E4DeleteAllRange('EXTAFTER');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.AD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.AD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1427,11 +1542,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E4DeleteAllRange('EXTPROC');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1440,11 +1558,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E4DeleteAllRange('MIDDLE');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E2.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E2.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1453,11 +1574,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E4DeleteAllRange('LAST');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E4.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E4.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1466,11 +1590,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E5DeleteAllRange('EXTONDEL');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.OD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.OD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1479,11 +1606,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E5DeleteAllRange('EXTAFTER');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.AD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.AD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1492,11 +1622,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E5DeleteAllRange('EXTPROC');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E1.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E1.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1505,11 +1638,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E5DeleteAllRange('MIDDLE');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E3.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E3.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1518,11 +1654,14 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         E5DeleteAllRange('LAST');
         ObserveLog(Observer);
-        Observer.Expect('lines', '2');
-        Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
-        Observer.Expect('l2', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'E5.BD r=ROW1/2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'E5.BD r=ROW2/4');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
         Observer.Verify();
     end;
 
@@ -1562,6 +1701,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         TVDeleteAllRange('RANGE', Observer);
         Observer.Expect('lines', '1');
         Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1 rf=Entry No.: 1');
@@ -1576,6 +1716,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         TVDeleteAllRange('FILTER', Observer);
         Observer.Expect('lines', '2');
         Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..9 rf=Entry No.: 1..9');
@@ -1591,6 +1732,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         TVDeleteAllRange('TWICE', Observer);
         Observer.Expect('lines', '2');
         Observer.Expect('l1', 'V r=TRIG/8 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
@@ -1606,6 +1748,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         TV1DeleteAllRange('RANGE', Observer);
         Observer.Expect('lines', '1');
         Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1 rf=Entry No.: 1');
@@ -1620,6 +1763,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         TV1DeleteAllRange('FILTER', Observer);
         Observer.Expect('lines', '2');
         Observer.Expect('l1', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..9 rf=Entry No.: 1..9');
@@ -1635,6 +1779,7 @@ codeunit 88802 "LT XOV Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         TV1DeleteAllRange('TWICE', Observer);
         Observer.Expect('lines', '2');
         Observer.Expect('l1', 'V r=TRIG/8 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
@@ -1652,7 +1797,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1682,7 +1826,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1712,7 +1855,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1743,7 +1885,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1774,7 +1915,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1805,7 +1945,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1836,7 +1975,6 @@ codeunit 88802 "LT XOV Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1863,8 +2001,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV TP";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1885,8 +2021,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV ES";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1907,8 +2041,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV EO";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1929,8 +2061,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV EW";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1951,8 +2081,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV E3";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1973,8 +2101,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV E4";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -1995,8 +2121,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV E5";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -2028,8 +2152,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV TV";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -2054,8 +2176,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV TV1";
     begin
-        Initialize();
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -2178,7 +2298,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV TK";
     begin
-        R.DeleteAll(false);
         R."Doc No." := 1;
         R."Line No." := 1;
         R.Note := 'ROW1';
@@ -2205,7 +2324,6 @@ codeunit 88802 "LT XOV Tests"
     var
         R: Record "LT XOV TV";
     begin
-        R.DeleteAll(false);
         R."Entry No." := 1;
         R.Note := 'ROW1';
         R.Aux := 2;
@@ -2224,5 +2342,511 @@ codeunit 88802 "LT XOV Tests"
         Observer.Observe('cf', R.GetFilters());
         R.Reset();
         Observer.Observe('left', Format(R.Count()));
+    end;
+
+    // SB cells: an OnBeforeDeleteEvent subscriber of the row's table ("LT XOV Del Subs") acts on Rec before the own OnDelete of
+    // each DeleteAll(true) row: it assigns Aux := 5 (Assigns), validates Aux to 5 (Validates; its OnValidate logs V r=../5) or only
+    // reads Rec (Reads). T0 (no extension) and T1 (one field-only extension) call ReadX (P.D) before their Validate; TV and TV1
+    // (Mode empty) validate directly; S0 and S1 run T0's code, and the subscriber writes Sub, which the own trigger leaves, so r=
+    // shows the write in Rec (SV: Sub's OnValidate). Sales Header: the subscriber assigns or validates Your Reference := SUBS;
+    // SH.INC as in SalesHeader_DeleteAll, SH.YR is Your Reference's OnAfterValidateEvent, SH.AD Rec in OnAfterDeleteEvent.
+    [Test]
+    procedure T0_DeleteAll_Range_SubscriberAssigns()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBT0DeleteAllRange('ASSIGN', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'P.D x=ROW1/2');
+        Observer.Expect('l3', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'P.D x=ROW2/4');
+        Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T0_DeleteAll_Range_SubscriberValidates()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBT0DeleteAllRange('VALIDATE', Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=ROW1/5 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW1/2');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l5', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l6', 'V r=ROW2/5 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('l7', 'P.D x=ROW2/4');
+        Observer.Expect('l8', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T0_DeleteAll_Range_SubscriberReads()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBT0DeleteAllRange('READ', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'P.D x=ROW1/2');
+        Observer.Expect('l3', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'P.D x=ROW2/4');
+        Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1_DeleteAll_Range_SubscriberAssigns()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBT1DeleteAllRange('ASSIGN', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'P.D x=ROW1/2');
+        Observer.Expect('l3', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'P.D x=ROW2/4');
+        Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1_DeleteAll_Range_SubscriberValidates()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBT1DeleteAllRange('VALIDATE', Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=ROW1/5 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D x=ROW1/2');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l5', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l6', 'V r=ROW2/5 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Expect('l7', 'P.D x=ROW2/4');
+        Observer.Expect('l8', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T1_DeleteAll_Range_SubscriberReads()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBT1DeleteAllRange('READ', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'P.D x=ROW1/2');
+        Observer.Expect('l3', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'P.D x=ROW2/4');
+        Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TV_DeleteAll_Range_SubscriberAssigns()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBTVDeleteAllRange('ASSIGN', Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l3', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TV_DeleteAll_Range_SubscriberValidates()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBTVDeleteAllRange('VALIDATE', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=ROW1/5 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l3', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'V r=ROW2/5 x=ROW2/4 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TV_DeleteAll_Range_SubscriberReads()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBTVDeleteAllRange('READ', Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l3', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TV1_DeleteAll_Range_SubscriberAssigns()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBTV1DeleteAllRange('ASSIGN', Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l3', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TV1_DeleteAll_Range_SubscriberValidates()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBTV1DeleteAllRange('VALIDATE', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=ROW1/5 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l3', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'V r=ROW2/5 x=ROW2/4 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l6', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TV1_DeleteAll_Range_SubscriberReads()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBTV1DeleteAllRange('READ', Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'S r=ROW1/2 rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'V r=TRIG/9 x=ROW1/2 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Expect('l3', 'S r=ROW2/4 rf=Entry No.: 1..2');
+        Observer.Expect('l4', 'V r=TRIG/9 x=ROW2/4 xf=Entry No.: 1..2 rf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_DeleteAll_SubscriberAssigns()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBSalesHeaderDeleteAll('ASSIGN', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'SH.S r=XOV51| rf=No.: XOV5*');
+        Observer.Expect('l2', 'SH.INC r=XOV51| x=XOV51|XOVA1| xf=No.: XOV5*');
+        Observer.Expect('l3', 'SH.AD r=XOV51|SUBS');
+        Observer.Expect('l4', 'SH.S r=XOV52| rf=No.: XOV5*');
+        Observer.Expect('l5', 'SH.INC r=XOV52| x=XOV52|XOVA2| xf=No.: XOV5*');
+        Observer.Expect('l6', 'SH.AD r=XOV52|SUBS');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SalesHeader_DeleteAll_SubscriberValidates()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBSalesHeaderDeleteAll('VALIDATE', Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'SH.S r=XOV51| rf=No.: XOV5*');
+        Observer.Expect('l2', 'SH.YR r=XOV51|SUBS x=XOV51|XOVA1| xf=No.: XOV5*');
+        Observer.Expect('l3', 'SH.INC r=XOV51| x=XOV51|XOVA1| xf=No.: XOV5*');
+        Observer.Expect('l4', 'SH.AD r=XOV51|SUBS');
+        Observer.Expect('l5', 'SH.S r=XOV52| rf=No.: XOV5*');
+        Observer.Expect('l6', 'SH.YR r=XOV52|SUBS x=XOV52|XOVA2| xf=No.: XOV5*');
+        Observer.Expect('l7', 'SH.INC r=XOV52| x=XOV52|XOVA2| xf=No.: XOV5*');
+        Observer.Expect('l8', 'SH.AD r=XOV52|SUBS');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S0_DeleteAll_Range_SubscriberAssigns()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBS0DeleteAllRange('ASSIGN', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2/ rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'P.D r=SUBS x=ROW1/2/');
+        Observer.Expect('l3', 'V r=TRIG/9/SUBS x=ROW1/2/ xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4/ rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'P.D r=SUBS x=ROW2/4/');
+        Observer.Expect('l6', 'V r=TRIG/9/SUBS x=ROW2/4/ xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S0_DeleteAll_Range_SubscriberValidates()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBS0DeleteAllRange('VALIDATE', Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S r=ROW1/2/ rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'SV r=ROW1/2/SUBS x=ROW1/2/ xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D r=SUBS x=ROW1/2/');
+        Observer.Expect('l4', 'V r=TRIG/9/SUBS x=ROW1/2/ xf=Entry No.: 1..2');
+        Observer.Expect('l5', 'S r=ROW2/4/ rf=Entry No.: 1..2');
+        Observer.Expect('l6', 'SV r=ROW2/4/SUBS x=ROW2/4/ xf=Entry No.: 1..2');
+        Observer.Expect('l7', 'P.D r=SUBS x=ROW2/4/');
+        Observer.Expect('l8', 'V r=TRIG/9/SUBS x=ROW2/4/ xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S0_DeleteAll_Range_SubscriberReads()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBS0DeleteAllRange('READ', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2/ rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'P.D r= x=ROW1/2/');
+        Observer.Expect('l3', 'V r=TRIG/9/ x=ROW1/2/ xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4/ rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'P.D r= x=ROW2/4/');
+        Observer.Expect('l6', 'V r=TRIG/9/ x=ROW2/4/ xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S1_DeleteAll_Range_SubscriberAssigns()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBS1DeleteAllRange('ASSIGN', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2/ rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'P.D r=SUBS x=ROW1/2/');
+        Observer.Expect('l3', 'V r=TRIG/9/SUBS x=ROW1/2/ xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4/ rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'P.D r=SUBS x=ROW2/4/');
+        Observer.Expect('l6', 'V r=TRIG/9/SUBS x=ROW2/4/ xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S1_DeleteAll_Range_SubscriberValidates()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBS1DeleteAllRange('VALIDATE', Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'S r=ROW1/2/ rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'SV r=ROW1/2/SUBS x=ROW1/2/ xf=Entry No.: 1..2');
+        Observer.Expect('l3', 'P.D r=SUBS x=ROW1/2/');
+        Observer.Expect('l4', 'V r=TRIG/9/SUBS x=ROW1/2/ xf=Entry No.: 1..2');
+        Observer.Expect('l5', 'S r=ROW2/4/ rf=Entry No.: 1..2');
+        Observer.Expect('l6', 'SV r=ROW2/4/SUBS x=ROW2/4/ xf=Entry No.: 1..2');
+        Observer.Expect('l7', 'P.D r=SUBS x=ROW2/4/');
+        Observer.Expect('l8', 'V r=TRIG/9/SUBS x=ROW2/4/ xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure S1_DeleteAll_Range_SubscriberReads()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBS1DeleteAllRange('READ', Observer);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'S r=ROW1/2/ rf=Entry No.: 1..2');
+        Observer.Expect('l2', 'P.D r= x=ROW1/2/');
+        Observer.Expect('l3', 'V r=TRIG/9/ x=ROW1/2/ xf=Entry No.: 1..2');
+        Observer.Expect('l4', 'S r=ROW2/4/ rf=Entry No.: 1..2');
+        Observer.Expect('l5', 'P.D r= x=ROW2/4/');
+        Observer.Expect('l6', 'V r=TRIG/9/ x=ROW2/4/ xf=Entry No.: 1..2');
+        Observer.Verify();
+    end;
+
+    // Rows 1 (ROW1, Aux 2) and 2 (ROW2, Aux 4) of "LT XOV T0", deleted by DeleteAll(true) under SetRange 1..2 while the subscriber acts by Act;
+    // then the log.
+    local procedure SBT0DeleteAllRange(Act: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV T0";
+        Subs: Codeunit "LT XOV Del Subs";
+    begin
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        Subs.SetAct(Act);
+        R.DeleteAll(true);
+        Subs.SetAct('');
+        ObserveLog(Observer);
+    end;
+
+    // The same rows of "LT XOV T1".
+    local procedure SBT1DeleteAllRange(Act: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV T1";
+        Subs: Codeunit "LT XOV Del Subs";
+    begin
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        Subs.SetAct(Act);
+        R.DeleteAll(true);
+        Subs.SetAct('');
+        ObserveLog(Observer);
+    end;
+
+    // The same rows of "LT XOV TV".
+    local procedure SBTVDeleteAllRange(Act: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV TV";
+        Subs: Codeunit "LT XOV Del Subs";
+    begin
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        Subs.SetAct(Act);
+        R.DeleteAll(true);
+        Subs.SetAct('');
+        ObserveLog(Observer);
+    end;
+
+    // The same rows of "LT XOV TV1".
+    local procedure SBTV1DeleteAllRange(Act: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV TV1";
+        Subs: Codeunit "LT XOV Del Subs";
+    begin
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        Subs.SetAct(Act);
+        R.DeleteAll(true);
+        Subs.SetAct('');
+        ObserveLog(Observer);
+    end;
+
+    // The same rows of "LT XOV S0" (Sub empty).
+    local procedure SBS0DeleteAllRange(Act: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV S0";
+        Subs: Codeunit "LT XOV Del Subs";
+    begin
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        Subs.SetAct(Act);
+        R.DeleteAll(true);
+        Subs.SetAct('');
+        ObserveLog(Observer);
+    end;
+
+    // The same rows of "LT XOV S1" (Sub empty).
+    local procedure SBS1DeleteAllRange(Act: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT XOV S1";
+        Subs: Codeunit "LT XOV Del Subs";
+    begin
+        R."Entry No." := 1;
+        R.Note := 'ROW1';
+        R.Aux := 2;
+        R.Insert(false);
+        R."Entry No." := 2;
+        R.Note := 'ROW2';
+        R.Aux := 4;
+        R.Insert(false);
+        Log.Reset();
+        R.SetRange("Entry No.", 1, 2);
+        R.Note := 'CALL';
+        Subs.SetAct(Act);
+        R.DeleteAll(true);
+        Subs.SetAct('');
+        ObserveLog(Observer);
+    end;
+
+    // Sales orders XOV51 (Applies-to ID XOVA1) and XOV52 (XOVA2), deleted by DeleteAll(true) under SetFilter XOV5* while the
+    // subscriber acts by Act; then the log.
+    local procedure SBSalesHeaderDeleteAll(Act: Code[10]; var Observer: Codeunit "Probe Observer")
+    var
+        SH: Record "Sales Header";
+        Subs: Codeunit "LT XOV Del Subs";
+    begin
+        NewSalesOrder('XOV51', 'XOVA1');
+        NewSalesOrder('XOV52', 'XOVA2');
+        Log.Reset();
+        SH.SetFilter("No.", 'XOV5*');
+        SH."Your Reference" := 'CALLD';
+        Subs.SetAct(Act);
+        SH.DeleteAll(true);
+        Subs.SetAct('');
+        ObserveLog(Observer);
+        CleanMicrosoftRows();
     end;
 }
