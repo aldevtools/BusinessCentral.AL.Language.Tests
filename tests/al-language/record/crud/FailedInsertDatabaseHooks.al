@@ -126,7 +126,8 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         asserterror Target.Modify(false);
         Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
         Target.Get(20);
@@ -149,12 +150,14 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Seed.Insert(false);
         Events.Reset();
         Source.FindSet();
-        Assert.AreEqual(1, Source.Next(), 'Scan reached the next source row.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the next source row.');
         Source.TestField(Id, 10);
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -186,7 +189,8 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -225,18 +229,21 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
         Assert.AreEqual(1, Events.InsertCount(), 'Database Insert callbacks for the duplicate attempt.');
         Assert.AreEqual(1, Events.ModifyCount(), 'Database Modify callbacks for the save.');
-        Assert.AreEqual(1, Source.Next(), 'Scan reached the second source row.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the second source row.');
         Source.TestField(Id, 11);
         Target := Source;
         Target.Id := 21;
         Target.Qty := 100;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(21);
         Target.TestField(Qty, 100);
@@ -261,12 +268,14 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Seed.Insert(false);
         Events.Reset();
         Source.FindSet();
-        Assert.AreEqual(1, Source.Next(), 'Scan reached the next source row.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the next source row.');
         Source.TestField(Id, 10);
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -296,7 +305,8 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -326,7 +336,8 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -358,7 +369,8 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -385,7 +397,8 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -408,7 +421,8 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         asserterror Target.Modify(false);
         Assert.AreEqual('DB:RecordChanged', GetLastErrorCode(), 'Reading before a table write leaves the copied version stale.');
         Target.Get(20);
@@ -431,12 +445,14 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Seed.Insert(false);
         Events.Reset();
         Source.FindSet();
-        Assert.AreEqual(1, Source.Next(), 'Scan reached the next source row.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the next source row.');
         Source.TestField(Id, 10);
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -459,12 +475,14 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Seed.Insert(false);
         Events.Reset();
         Source.FindSet();
-        Assert.AreEqual(1, Source.Next(), 'Scan reached the next source row.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the next source row.');
         Source.TestField(Id, 10);
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
@@ -487,12 +505,14 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Seed.Insert(false);
         Events.Reset();
         Source.FindSet();
-        Assert.AreEqual(1, Source.Next(), 'Scan reached the next source row.');
+        if Source.Next() <> 1 then
+            Error('Scan reached the next source row.');
         Source.TestField(Id, 10);
         Target := Source;
         Target.Id := 20;
         Target.Qty := 99;
-        Assert.IsFalse(Target.Insert(false), 'The target key already exists.');
+        if Target.Insert(false) then
+            Error('The target key already exists.');
         Target.Modify(false);
         Target.Get(20);
         Target.TestField(Qty, 99);
