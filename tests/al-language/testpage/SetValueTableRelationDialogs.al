@@ -100,6 +100,33 @@ table 74375 "LT SVD NumML"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
+codeunit 74371 "LT SVD Held"
+{
+    SingleInstance = true;
+
+    var
+        Armed: Boolean;
+        ArmedControl: Integer;
+        ArmedText: Text;
+
+    procedure Arm(C: Integer; V: Text)
+    begin
+        Armed := true;
+        ArmedControl := C;
+        ArmedText := V;
+    end;
+
+    procedure Take(var C: Integer; var V: Text): Boolean
+    begin
+        if not Armed then
+            exit(false);
+        Armed := false;
+        C := ArmedControl;
+        V := ArmedText;
+        exit(true);
+    end;
+}
+
 page 74370 "LT SVD Confirm"
 {
     PageType = ConfirmationDialog;
@@ -202,6 +229,16 @@ page 74370 "LT SVD Confirm"
     procedure ReadBack(): Text
     begin
         exit(ProjectFilter);
+    end;
+
+    trigger OnOpenPage()
+    var
+        Box: Codeunit "LT SVD Held";
+        BoxControl: Integer;
+        BoxText: Text;
+    begin
+        if Box.Take(BoxControl, BoxText) then
+            SetHeld(BoxControl, BoxText);
     end;
 
     procedure SetHeld(C: Integer; V: Text)
@@ -337,6 +374,16 @@ page 74371 "LT SVD Standard"
         exit(ProjectFilter);
     end;
 
+    trigger OnOpenPage()
+    var
+        Box: Codeunit "LT SVD Held";
+        BoxControl: Integer;
+        BoxText: Text;
+    begin
+        if Box.Take(BoxControl, BoxText) then
+            SetHeld(BoxControl, BoxText);
+    end;
+
     procedure SetHeld(C: Integer; V: Text)
     begin
         case C of
@@ -470,6 +517,16 @@ page 74372 "LT SVD Navigate"
         exit(ProjectFilter);
     end;
 
+    trigger OnOpenPage()
+    var
+        Box: Codeunit "LT SVD Held";
+        BoxControl: Integer;
+        BoxText: Text;
+    begin
+        if Box.Take(BoxControl, BoxText) then
+            SetHeld(BoxControl, BoxText);
+    end;
+
     procedure SetHeld(C: Integer; V: Text)
     begin
         case C of
@@ -601,6 +658,16 @@ page 74373 "LT SVD Card"
     procedure ReadBack(): Text
     begin
         exit(ProjectFilter);
+    end;
+
+    trigger OnOpenPage()
+    var
+        Box: Codeunit "LT SVD Held";
+        BoxControl: Integer;
+        BoxText: Text;
+    begin
+        if Box.Take(BoxControl, BoxText) then
+            SetHeld(BoxControl, BoxText);
     end;
 
     procedure SetHeld(C: Integer; V: Text)
@@ -853,10 +920,14 @@ codeunit 74370 "LT SVD Tests"
     local procedure OpenModeConfirm(Mode: Integer; Control: Integer; Entry: Text): Text
     var
         TP: TestPage "LT SVD Confirm";
+        Box: Codeunit "LT SVD Held";
     begin
         Seed();
         Ctl := Control;
         Typed := Entry;
+        if HeldOn then
+            Box.Arm(Control, HeldText);
+        HeldOn := false;
         case Mode of
             0:
                 TP.OpenEdit();
@@ -1514,6 +1585,23 @@ codeunit 74370 "LT SVD Tests"
     end;
 
     [Test]
+    procedure OpenConfirm_NewHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('Prefix', OpenModeConfirm(2, 0, 'PRJ'));
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('NoRow', OpenModeConfirm(2, 0, 'ZZZ'));
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('Empty', OpenModeConfirm(2, 0, ''));
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenConfirm_ReadOnly()
     var
         Observer: Codeunit "Probe Observer";
@@ -1691,10 +1779,14 @@ codeunit 74370 "LT SVD Tests"
     local procedure OpenModeStandard(Mode: Integer; Control: Integer; Entry: Text): Text
     var
         TP: TestPage "LT SVD Standard";
+        Box: Codeunit "LT SVD Held";
     begin
         Seed();
         Ctl := Control;
         Typed := Entry;
+        if HeldOn then
+            Box.Arm(Control, HeldText);
+        HeldOn := false;
         case Mode of
             0:
                 TP.OpenEdit();
@@ -2352,6 +2444,23 @@ codeunit 74370 "LT SVD Tests"
     end;
 
     [Test]
+    procedure OpenStandard_NewHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('Prefix', OpenModeStandard(2, 0, 'PRJ'));
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('NoRow', OpenModeStandard(2, 0, 'ZZZ'));
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('Empty', OpenModeStandard(2, 0, ''));
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenStandard_ReadOnly()
     var
         Observer: Codeunit "Probe Observer";
@@ -2529,10 +2638,14 @@ codeunit 74370 "LT SVD Tests"
     local procedure OpenModeNavigate(Mode: Integer; Control: Integer; Entry: Text): Text
     var
         TP: TestPage "LT SVD Navigate";
+        Box: Codeunit "LT SVD Held";
     begin
         Seed();
         Ctl := Control;
         Typed := Entry;
+        if HeldOn then
+            Box.Arm(Control, HeldText);
+        HeldOn := false;
         case Mode of
             0:
                 TP.OpenEdit();
@@ -3190,6 +3303,23 @@ codeunit 74370 "LT SVD Tests"
     end;
 
     [Test]
+    procedure OpenNavigate_NewHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('Prefix', OpenModeNavigate(2, 0, 'PRJ'));
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('NoRow', OpenModeNavigate(2, 0, 'ZZZ'));
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('Empty', OpenModeNavigate(2, 0, ''));
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenNavigate_ReadOnly()
     var
         Observer: Codeunit "Probe Observer";
@@ -3218,6 +3348,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
         Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
         Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenNewCard(var TP: TestPage "LT SVD Card")
+    begin
+        TP.OpenNew();
     end;
 
     [TryFunction]
@@ -3367,17 +3503,25 @@ codeunit 74370 "LT SVD Tests"
     local procedure OpenModeCard(Mode: Integer; Control: Integer; Entry: Text): Text
     var
         TP: TestPage "LT SVD Card";
+        Box: Codeunit "LT SVD Held";
     begin
         Seed();
         Ctl := Control;
         Typed := Entry;
+        if HeldOn then
+            Box.Arm(Control, HeldText);
+        HeldOn := false;
         case Mode of
             0:
                 TP.OpenEdit();
             1:
                 TP.OpenView();
             2:
-                TP.OpenNew();
+                begin
+                    ClearLastError();
+                    if not TryOpenNewCard(TP) then
+                        exit('open=E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+                end;
         end;
         ClearLastError();
         Seen := 'set=' + Outcome(TryCard(TP)) + ' value=[' + ReadCard(TP) + '] validated=' + TP.ValidatedCtl.Value();
@@ -4006,6 +4150,36 @@ codeunit 74370 "LT SVD Tests"
         Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
         Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure OpenCard_New()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeCard(2, 0, ''));
+        Observer.Observe('Exact', OpenModeCard(2, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeCard(2, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeCard(2, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeCard(2, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenCard_NewHeld()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('Prefix', OpenModeCard(2, 0, 'PRJ'));
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('NoRow', OpenModeCard(2, 0, 'ZZZ'));
+        HeldOn := true;
+        HeldText := 'HELD';
+        Observer.Observe('Empty', OpenModeCard(2, 0, ''));
+        Observer.Finish();
     end;
 
     [Test]
