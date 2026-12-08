@@ -4187,17 +4187,18 @@ codeunit 73874 "LT PnF Find List Moves"
     end;
 
     // The added control after the refill (day 30), after 20 Previous (days 29 to 10), Previous on the top row held (day 10)
-    // and three Next (days 11 to 13): the value OnAfterGetRecord of the extension gave the row the cursor stands on.
+    // and three Next (days 11 to 13): the value OnAfterGetRecord of the extension gave the row the cursor stands on, as the
+    // control shows a Decimal (two decimals).
     local procedure WD_ExtFieldWalk() Result: Text
     var
         Day: Integer;
     begin
-        Result := '30,';
+        Result := '30.00,';
         for Day := 29 downto 10 do
-            Result += Format(Day) + ',';
-        Result += '10,';
+            Result += Format(Day) + '.00,';
+        Result += '10.00,';
         for Day := 11 to 13 do
-            Result += Format(Day) + ',';
+            Result += Format(Day) + '.00,';
     end;
 
     local procedure WD_FieldHostWalk(var Host: TestPage "TP FL Wide Day Field Host")
