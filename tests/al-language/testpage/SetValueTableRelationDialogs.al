@@ -12,6 +12,12 @@
 //   - KeyField: the relation to the key field by name; Filtered: one where(Field = const(x)) on a Boolean field, inside,
 //     inside in lower case, a prefix inside, and an exact key outside the filter; NonKey: the relation to a field in no key;
 //   - IntegerKey: a key with SQLDataType = Integer; CaptionML: a table with CaptionML = ENU.
+//   The later cells repeat these on the other ways of reaching a control: a control that holds a value (_Held, _Held2 to
+//   _Held4, _HeldMore, _HeldMore2, _HeldInt, _HeldKey), a Text filter (_TextFilter, _TextFilter2), an Integer entry
+//   (_IntegerValue), the table and key captions (_Captions, _KeyCaptionML, _IntKeyCaptionML), a variable shorter than the
+//   text or the key (_ShortVar, _ShortVar2), entries of spaces and padded entries (_Spaces, _Spaces2, _IntKeyPadded,
+//   _CaptionMLPadded, _PaddedShapes), a control that is not editable (_ReadOnly, Open*_ReadOnly), OpenView (Open*_View),
+//   OpenNew (OpenConfirm_New, OpenStandard_New, OpenNavigate_New) and Page.Run with a PageHandler (Run*_Page).
 //   Each cell records: set = "ok" or "E: <GetLastErrorText> | <GetLastErrorCode>"; value = the control's Value() afterwards;
 //   validated = how often the control's OnValidate ran; readback = the page variable's value after the dialog.
 //   Measured on a local BC 27.5, 28.5 and 29.0 (Linux, W1, en-US session) by the observation form of this file; the three
@@ -1056,7 +1062,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyPrefix', RunHeldConfirm(1, 'HELD', 'PRJ'));
         Observer.Observe('KeyNoRow', RunHeldConfirm(1, 'HELD', 'ZZZ'));
         Observer.Observe('FiltPrefix', RunHeldConfirm(2, 'HELD', 'PRJ-00'));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Empty', 'set=ok value=[] validated=1 readback=[]');
+        Observer.Expect('KeyPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('KeyNoRow', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('FiltPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1072,7 +1085,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('CapPrefix', RunHeldConfirm(5, 'HELD', 'ML'));
         Observer.Observe('CapNoRow', RunHeldConfirm(5, 'HELD', 'ZZZ'));
         Observer.Observe('TFiltPrefix', RunHeldConfirm(6, 'HELD', 'PRJ-00'));
-        Observer.Finish();
+        Observer.Expect('FiltNoRow', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('NameExact', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('SqlNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapPrefix', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('CapNoRow', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('TFiltPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1088,7 +1108,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyMLNoRow', RunHeldConfirm(8, 'HELD', 'ZZZ'));
         Observer.Observe('ShortPrefix', RunHeldConfirm(9, 'HELD', 'PRJ'));
         Observer.Observe('ShortNoRow', RunHeldConfirm(9, 'HELD', 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('TFiltNoRow', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapsPrefix', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('CapsNoRow', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('KeyMLPrefix', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('KeyMLNoRow', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('ShortPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('ShortNoRow', 'set=E: Validation error for Field: ShortCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1099,7 +1126,9 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('NumMLPrefix', RunHeldConfirm(10, 'HELD', '1'));
         Observer.Observe('NumMLNoRow', RunHeldConfirm(10, 'HELD', '9'));
-        Observer.Finish();
+        Observer.Expect('NumMLPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('NumMLNoRow', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1115,7 +1144,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('SpaceOne', RunHeldConfirm(0, 'HELD', ' '));
         Observer.Observe('Lower', RunHeldConfirm(0, 'HELD', 'prj-001'));
         Observer.Observe('TFiltLower', RunHeldConfirm(6, 'HELD', 'prj-001'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''PRJ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('SpaceOne', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Lower', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('TFiltLower', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1129,7 +1165,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('CapPadLead', RunHeldConfirm(5, 'HELD', ' ML1'));
         Observer.Observe('ShortKeyLonger', RunHeldConfirm(9, 'HELD', 'LONGK'));
         Observer.Observe('ShortTypedLonger', RunHeldConfirm(9, 'HELD', 'PRJ-0012345'));
-        Observer.Finish();
+        Observer.Expect('SqlPadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('SqlBlank', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapPadLead', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('ShortKeyLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('ShortTypedLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: PRJ-0012345'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1142,7 +1183,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('ProjPrefix', RunIntHeldConfirm(0, 12));
         Observer.Observe('ProjNoRow', RunIntHeldConfirm(0, 99));
         Observer.Observe('SqlPrefix', RunIntHeldConfirm(4, 1));
-        Observer.Finish();
+        Observer.Expect('ProjExact', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjPrefix', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''99'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1155,7 +1200,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('NoRow', RunHeldConfirm(0, 'ABC', 'ZZZ'));
         Observer.Observe('Same', RunHeldConfirm(0, 'ABC', 'ABC'));
         Observer.Observe('Lower', RunHeldConfirm(0, 'ABC', 'abc'));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[ABC] validated=0 readback=[ABC]');
+        Observer.Expect('Same', 'set=ok value=[ABC] validated=1 readback=[ABC]');
+        Observer.Expect('Lower', 'set=ok value=[ABC] validated=2 readback=[ABC]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1171,7 +1220,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('OutsideLower', RunConfirm(6, 'abc'));
         Observer.Observe('OutsidePrefix', RunConfirm(6, 'AB'));
         Observer.Observe('NoRow', RunConfirm(6, 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('Inside', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('InsideLower', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('PrefixInside', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('OutsideExact', 'set=ok value=[ABC] validated=0 readback=[]');
+        Observer.Expect('OutsideLower', 'set=ok value=[abc] validated=0 readback=[]');
+        Observer.Expect('OutsidePrefix', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''AB'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1182,7 +1238,9 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('Empty', RunConfirm(6, ''));
         Observer.Observe('Blank', RunConfirm(6, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1197,7 +1255,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('SqlExact', RunIntConfirm(4, 5));
         Observer.Observe('SqlPrefix', RunIntConfirm(4, 1));
         Observer.Observe('SqlNoRow', RunIntConfirm(4, 9));
-        Observer.Finish();
+        Observer.Expect('ProjExact', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjPrefix', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''99'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('SqlExact', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('SqlNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1212,7 +1276,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunConfirm(7, 'CP'));
         Observer.Observe('NoRow', RunConfirm(7, 'ZZZ'));
         Observer.Observe('Blank', RunConfirm(7, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('Lower', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1226,7 +1296,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Lower', RunConfirm(8, 'km1'));
         Observer.Observe('Prefix', RunConfirm(8, 'KM'));
         Observer.Observe('NoRow', RunConfirm(8, 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('Lower', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1242,7 +1317,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('TypedLonger', RunConfirm(9, 'PRJ-0012345'));
         Observer.Observe('TypedLongerExact', RunConfirm(9, 'LONGKEY-0001'));
         Observer.Observe('KeyLonger', RunConfirm(9, 'LONGK'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ShortCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('TypedLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: PRJ-0012345'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('TypedLongerExact', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeyLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1252,7 +1334,8 @@ codeunit 74370 "LT SVD Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('TooLongForKey', RunConfirm(9, 'PRJ-001XXXXXXXXXXXXXXXXXXXXX'));
-        Observer.Finish();
+        Observer.Expect('TooLongForKey', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 28, but it must be less than or equal to 10 characters. Value: PRJ-001XXXXXXXXXXXXXXXXXXXXX'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1268,7 +1351,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('NameBlank', RunConfirm(3, '  '));
         Observer.Observe('NameSpaceOne', RunConfirm(3, ' '));
         Observer.Observe('SqlBlank', RunConfirm(4, '  '));
-        Observer.Finish();
+        Observer.Expect('KeyBlank', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeySpaceOne', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('FiltBlank', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('FiltSpaceOne', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NameBlank', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NameSpaceOne', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('SqlBlank', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1283,7 +1373,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyMLBlank', RunConfirm(8, '  '));
         Observer.Observe('NumMLBlank', RunConfirm(10, '  '));
         Observer.Observe('NumMLSpaceOne', RunConfirm(10, ' '));
-        Observer.Finish();
+        Observer.Expect('SqlSpaceOne', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('CapBlank', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('CapSpaceOne', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeyMLBlank', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NumMLBlank', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NumMLSpaceOne', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1298,7 +1394,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('PadNoRow', RunConfirm(4, ' 9'));
         Observer.Observe('PadPrefix', RunConfirm(4, ' 1'));
         Observer.Observe('PadLeadZero', RunConfirm(4, ' 05'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadTrail', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadBoth', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''1'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadLeadZero', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''05'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1311,7 +1413,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('PadTrail', RunConfirm(5, 'ML1 '));
         Observer.Observe('PadNoRow', RunConfirm(5, ' ZZZ'));
         Observer.Observe('PadPrefix', RunConfirm(5, ' ML'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('PadTrail', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ML'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1324,7 +1430,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('FiltPadLead', RunConfirm(2, ' PRJ-001'));
         Observer.Observe('TFiltPadLead', RunConfirm(6, ' PRJ-001'));
         Observer.Observe('KeyMLPadLead', RunConfirm(8, ' KM1'));
-        Observer.Finish();
+        Observer.Expect('KeyPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('FiltPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('TFiltPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('KeyMLPadLead', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1340,7 +1450,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('LeadZero', RunConfirm(10, '05'));
         Observer.Observe('Letters', RunConfirm(10, 'a'));
         Observer.Observe('PadLead', RunConfirm(10, ' 5'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('LeadZero', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''05'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Letters', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''A'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1353,7 +1470,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunConfirm(11, 'PRJ'));
         Observer.Observe('NoRow', RunConfirm(11, 'ZZZ'));
         Observer.Observe('Empty', RunConfirm(11, ''));
-        Observer.Finish();
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: RoCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1366,7 +1487,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', OpenModeConfirm(1, 0, 'PRJ'));
         Observer.Observe('NoRow', OpenModeConfirm(1, 0, 'ZZZ'));
         Observer.Observe('Blank', OpenModeConfirm(1, 0, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1379,7 +1505,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', OpenModeConfirm(2, 0, 'PRJ'));
         Observer.Observe('NoRow', OpenModeConfirm(2, 0, 'ZZZ'));
         Observer.Observe('Blank', OpenModeConfirm(2, 0, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1390,7 +1521,10 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('EditExact', OpenModeConfirm(0, 11, 'PRJ-001'));
         Observer.Observe('EditNoRow', OpenModeConfirm(0, 11, 'ZZZ'));
         Observer.Observe('ViewExact', OpenModeConfirm(1, 11, 'PRJ-001'));
-        Observer.Finish();
+        Observer.Expect('EditExact', 'set=ok value=[PRJ-001] validated=0');
+        Observer.Expect('EditNoRow', 'set=E: Validation error for Field: RoCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('ViewExact', 'set=ok value=[PRJ-001] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1403,7 +1537,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunPageConfirm(0, 'PRJ'));
         Observer.Observe('NoRow', RunPageConfirm(0, 'ZZZ'));
         Observer.Observe('Blank', RunPageConfirm(0, '  '));
-        Observer.Finish();
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -1762,7 +1900,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyPrefix', RunHeldStandard(1, 'HELD', 'PRJ'));
         Observer.Observe('KeyNoRow', RunHeldStandard(1, 'HELD', 'ZZZ'));
         Observer.Observe('FiltPrefix', RunHeldStandard(2, 'HELD', 'PRJ-00'));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Empty', 'set=ok value=[] validated=1 readback=[]');
+        Observer.Expect('KeyPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('KeyNoRow', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('FiltPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1778,7 +1923,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('CapPrefix', RunHeldStandard(5, 'HELD', 'ML'));
         Observer.Observe('CapNoRow', RunHeldStandard(5, 'HELD', 'ZZZ'));
         Observer.Observe('TFiltPrefix', RunHeldStandard(6, 'HELD', 'PRJ-00'));
-        Observer.Finish();
+        Observer.Expect('FiltNoRow', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('NameExact', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('SqlNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapPrefix', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('CapNoRow', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('TFiltPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1794,7 +1946,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyMLNoRow', RunHeldStandard(8, 'HELD', 'ZZZ'));
         Observer.Observe('ShortPrefix', RunHeldStandard(9, 'HELD', 'PRJ'));
         Observer.Observe('ShortNoRow', RunHeldStandard(9, 'HELD', 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('TFiltNoRow', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapsPrefix', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('CapsNoRow', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('KeyMLPrefix', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('KeyMLNoRow', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('ShortPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('ShortNoRow', 'set=E: Validation error for Field: ShortCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1805,7 +1964,9 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('NumMLPrefix', RunHeldStandard(10, 'HELD', '1'));
         Observer.Observe('NumMLNoRow', RunHeldStandard(10, 'HELD', '9'));
-        Observer.Finish();
+        Observer.Expect('NumMLPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('NumMLNoRow', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1821,7 +1982,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('SpaceOne', RunHeldStandard(0, 'HELD', ' '));
         Observer.Observe('Lower', RunHeldStandard(0, 'HELD', 'prj-001'));
         Observer.Observe('TFiltLower', RunHeldStandard(6, 'HELD', 'prj-001'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''PRJ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('SpaceOne', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Lower', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('TFiltLower', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1835,7 +2003,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('CapPadLead', RunHeldStandard(5, 'HELD', ' ML1'));
         Observer.Observe('ShortKeyLonger', RunHeldStandard(9, 'HELD', 'LONGK'));
         Observer.Observe('ShortTypedLonger', RunHeldStandard(9, 'HELD', 'PRJ-0012345'));
-        Observer.Finish();
+        Observer.Expect('SqlPadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('SqlBlank', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapPadLead', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('ShortKeyLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('ShortTypedLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: PRJ-0012345'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1848,7 +2021,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('ProjPrefix', RunIntHeldStandard(0, 12));
         Observer.Observe('ProjNoRow', RunIntHeldStandard(0, 99));
         Observer.Observe('SqlPrefix', RunIntHeldStandard(4, 1));
-        Observer.Finish();
+        Observer.Expect('ProjExact', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjPrefix', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''99'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1861,7 +2038,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('NoRow', RunHeldStandard(0, 'ABC', 'ZZZ'));
         Observer.Observe('Same', RunHeldStandard(0, 'ABC', 'ABC'));
         Observer.Observe('Lower', RunHeldStandard(0, 'ABC', 'abc'));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[ABC] validated=0 readback=[ABC]');
+        Observer.Expect('Same', 'set=ok value=[ABC] validated=1 readback=[ABC]');
+        Observer.Expect('Lower', 'set=ok value=[ABC] validated=2 readback=[ABC]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1877,7 +2058,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('OutsideLower', RunStandard(6, 'abc'));
         Observer.Observe('OutsidePrefix', RunStandard(6, 'AB'));
         Observer.Observe('NoRow', RunStandard(6, 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('Inside', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('InsideLower', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('PrefixInside', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('OutsideExact', 'set=ok value=[ABC] validated=0 readback=[]');
+        Observer.Expect('OutsideLower', 'set=ok value=[abc] validated=0 readback=[]');
+        Observer.Expect('OutsidePrefix', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''AB'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1888,7 +2076,9 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('Empty', RunStandard(6, ''));
         Observer.Observe('Blank', RunStandard(6, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1903,7 +2093,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('SqlExact', RunIntStandard(4, 5));
         Observer.Observe('SqlPrefix', RunIntStandard(4, 1));
         Observer.Observe('SqlNoRow', RunIntStandard(4, 9));
-        Observer.Finish();
+        Observer.Expect('ProjExact', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjPrefix', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''99'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('SqlExact', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('SqlNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1918,7 +2114,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunStandard(7, 'CP'));
         Observer.Observe('NoRow', RunStandard(7, 'ZZZ'));
         Observer.Observe('Blank', RunStandard(7, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('Lower', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1932,7 +2134,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Lower', RunStandard(8, 'km1'));
         Observer.Observe('Prefix', RunStandard(8, 'KM'));
         Observer.Observe('NoRow', RunStandard(8, 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('Lower', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1948,7 +2155,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('TypedLonger', RunStandard(9, 'PRJ-0012345'));
         Observer.Observe('TypedLongerExact', RunStandard(9, 'LONGKEY-0001'));
         Observer.Observe('KeyLonger', RunStandard(9, 'LONGK'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ShortCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('TypedLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: PRJ-0012345'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('TypedLongerExact', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeyLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1958,7 +2172,8 @@ codeunit 74370 "LT SVD Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('TooLongForKey', RunStandard(9, 'PRJ-001XXXXXXXXXXXXXXXXXXXXX'));
-        Observer.Finish();
+        Observer.Expect('TooLongForKey', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 28, but it must be less than or equal to 10 characters. Value: PRJ-001XXXXXXXXXXXXXXXXXXXXX'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1974,7 +2189,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('NameBlank', RunStandard(3, '  '));
         Observer.Observe('NameSpaceOne', RunStandard(3, ' '));
         Observer.Observe('SqlBlank', RunStandard(4, '  '));
-        Observer.Finish();
+        Observer.Expect('KeyBlank', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeySpaceOne', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('FiltBlank', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('FiltSpaceOne', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NameBlank', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NameSpaceOne', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('SqlBlank', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1989,7 +2211,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyMLBlank', RunStandard(8, '  '));
         Observer.Observe('NumMLBlank', RunStandard(10, '  '));
         Observer.Observe('NumMLSpaceOne', RunStandard(10, ' '));
-        Observer.Finish();
+        Observer.Expect('SqlSpaceOne', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('CapBlank', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('CapSpaceOne', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeyMLBlank', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NumMLBlank', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NumMLSpaceOne', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2004,7 +2232,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('PadNoRow', RunStandard(4, ' 9'));
         Observer.Observe('PadPrefix', RunStandard(4, ' 1'));
         Observer.Observe('PadLeadZero', RunStandard(4, ' 05'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadTrail', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadBoth', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''1'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadLeadZero', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''05'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2017,7 +2251,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('PadTrail', RunStandard(5, 'ML1 '));
         Observer.Observe('PadNoRow', RunStandard(5, ' ZZZ'));
         Observer.Observe('PadPrefix', RunStandard(5, ' ML'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('PadTrail', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ML'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2030,7 +2268,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('FiltPadLead', RunStandard(2, ' PRJ-001'));
         Observer.Observe('TFiltPadLead', RunStandard(6, ' PRJ-001'));
         Observer.Observe('KeyMLPadLead', RunStandard(8, ' KM1'));
-        Observer.Finish();
+        Observer.Expect('KeyPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('FiltPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('TFiltPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('KeyMLPadLead', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2046,7 +2288,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('LeadZero', RunStandard(10, '05'));
         Observer.Observe('Letters', RunStandard(10, 'a'));
         Observer.Observe('PadLead', RunStandard(10, ' 5'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('LeadZero', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''05'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Letters', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''A'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2059,7 +2308,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunStandard(11, 'PRJ'));
         Observer.Observe('NoRow', RunStandard(11, 'ZZZ'));
         Observer.Observe('Empty', RunStandard(11, ''));
-        Observer.Finish();
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: RoCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2072,7 +2325,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', OpenModeStandard(1, 0, 'PRJ'));
         Observer.Observe('NoRow', OpenModeStandard(1, 0, 'ZZZ'));
         Observer.Observe('Blank', OpenModeStandard(1, 0, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2085,7 +2343,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', OpenModeStandard(2, 0, 'PRJ'));
         Observer.Observe('NoRow', OpenModeStandard(2, 0, 'ZZZ'));
         Observer.Observe('Blank', OpenModeStandard(2, 0, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2096,7 +2359,10 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('EditExact', OpenModeStandard(0, 11, 'PRJ-001'));
         Observer.Observe('EditNoRow', OpenModeStandard(0, 11, 'ZZZ'));
         Observer.Observe('ViewExact', OpenModeStandard(1, 11, 'PRJ-001'));
-        Observer.Finish();
+        Observer.Expect('EditExact', 'set=ok value=[PRJ-001] validated=0');
+        Observer.Expect('EditNoRow', 'set=E: Validation error for Field: RoCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('ViewExact', 'set=ok value=[PRJ-001] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2109,7 +2375,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunPageStandard(0, 'PRJ'));
         Observer.Observe('NoRow', RunPageStandard(0, 'ZZZ'));
         Observer.Observe('Blank', RunPageStandard(0, '  '));
-        Observer.Finish();
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -2468,7 +2738,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyPrefix', RunHeldNavigate(1, 'HELD', 'PRJ'));
         Observer.Observe('KeyNoRow', RunHeldNavigate(1, 'HELD', 'ZZZ'));
         Observer.Observe('FiltPrefix', RunHeldNavigate(2, 'HELD', 'PRJ-00'));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Empty', 'set=ok value=[] validated=1 readback=[]');
+        Observer.Expect('KeyPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('KeyNoRow', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('FiltPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2484,7 +2761,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('CapPrefix', RunHeldNavigate(5, 'HELD', 'ML'));
         Observer.Observe('CapNoRow', RunHeldNavigate(5, 'HELD', 'ZZZ'));
         Observer.Observe('TFiltPrefix', RunHeldNavigate(6, 'HELD', 'PRJ-00'));
-        Observer.Finish();
+        Observer.Expect('FiltNoRow', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('NameExact', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('SqlNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapPrefix', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('CapNoRow', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('TFiltPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2500,7 +2784,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyMLNoRow', RunHeldNavigate(8, 'HELD', 'ZZZ'));
         Observer.Observe('ShortPrefix', RunHeldNavigate(9, 'HELD', 'PRJ'));
         Observer.Observe('ShortNoRow', RunHeldNavigate(9, 'HELD', 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('TFiltNoRow', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapsPrefix', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('CapsNoRow', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('KeyMLPrefix', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('KeyMLNoRow', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('ShortPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('ShortNoRow', 'set=E: Validation error for Field: ShortCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2511,7 +2802,9 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('NumMLPrefix', RunHeldNavigate(10, 'HELD', '1'));
         Observer.Observe('NumMLNoRow', RunHeldNavigate(10, 'HELD', '9'));
-        Observer.Finish();
+        Observer.Expect('NumMLPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('NumMLNoRow', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2527,7 +2820,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('SpaceOne', RunHeldNavigate(0, 'HELD', ' '));
         Observer.Observe('Lower', RunHeldNavigate(0, 'HELD', 'prj-001'));
         Observer.Observe('TFiltLower', RunHeldNavigate(6, 'HELD', 'prj-001'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''PRJ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('SpaceOne', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Lower', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('TFiltLower', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2541,7 +2841,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('CapPadLead', RunHeldNavigate(5, 'HELD', ' ML1'));
         Observer.Observe('ShortKeyLonger', RunHeldNavigate(9, 'HELD', 'LONGK'));
         Observer.Observe('ShortTypedLonger', RunHeldNavigate(9, 'HELD', 'PRJ-0012345'));
-        Observer.Finish();
+        Observer.Expect('SqlPadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('SqlBlank', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapPadLead', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('ShortKeyLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('ShortTypedLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: PRJ-0012345'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2554,7 +2859,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('ProjPrefix', RunIntHeldNavigate(0, 12));
         Observer.Observe('ProjNoRow', RunIntHeldNavigate(0, 99));
         Observer.Observe('SqlPrefix', RunIntHeldNavigate(4, 1));
-        Observer.Finish();
+        Observer.Expect('ProjExact', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjPrefix', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''99'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2567,7 +2876,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('NoRow', RunHeldNavigate(0, 'ABC', 'ZZZ'));
         Observer.Observe('Same', RunHeldNavigate(0, 'ABC', 'ABC'));
         Observer.Observe('Lower', RunHeldNavigate(0, 'ABC', 'abc'));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[ABC] validated=0 readback=[ABC]');
+        Observer.Expect('Same', 'set=ok value=[ABC] validated=1 readback=[ABC]');
+        Observer.Expect('Lower', 'set=ok value=[ABC] validated=2 readback=[ABC]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2583,7 +2896,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('OutsideLower', RunNavigate(6, 'abc'));
         Observer.Observe('OutsidePrefix', RunNavigate(6, 'AB'));
         Observer.Observe('NoRow', RunNavigate(6, 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('Inside', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('InsideLower', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('PrefixInside', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('OutsideExact', 'set=ok value=[ABC] validated=0 readback=[]');
+        Observer.Expect('OutsideLower', 'set=ok value=[abc] validated=0 readback=[]');
+        Observer.Expect('OutsidePrefix', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''AB'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2594,7 +2914,9 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('Empty', RunNavigate(6, ''));
         Observer.Observe('Blank', RunNavigate(6, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2609,7 +2931,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('SqlExact', RunIntNavigate(4, 5));
         Observer.Observe('SqlPrefix', RunIntNavigate(4, 1));
         Observer.Observe('SqlNoRow', RunIntNavigate(4, 9));
-        Observer.Finish();
+        Observer.Expect('ProjExact', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjPrefix', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''99'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('SqlExact', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('SqlNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2624,7 +2952,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunNavigate(7, 'CP'));
         Observer.Observe('NoRow', RunNavigate(7, 'ZZZ'));
         Observer.Observe('Blank', RunNavigate(7, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('Lower', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2638,7 +2972,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Lower', RunNavigate(8, 'km1'));
         Observer.Observe('Prefix', RunNavigate(8, 'KM'));
         Observer.Observe('NoRow', RunNavigate(8, 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('Lower', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2654,7 +2993,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('TypedLonger', RunNavigate(9, 'PRJ-0012345'));
         Observer.Observe('TypedLongerExact', RunNavigate(9, 'LONGKEY-0001'));
         Observer.Observe('KeyLonger', RunNavigate(9, 'LONGK'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ShortCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('TypedLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: PRJ-0012345'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('TypedLongerExact', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeyLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2664,7 +3010,8 @@ codeunit 74370 "LT SVD Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('TooLongForKey', RunNavigate(9, 'PRJ-001XXXXXXXXXXXXXXXXXXXXX'));
-        Observer.Finish();
+        Observer.Expect('TooLongForKey', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 28, but it must be less than or equal to 10 characters. Value: PRJ-001XXXXXXXXXXXXXXXXXXXXX'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2680,7 +3027,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('NameBlank', RunNavigate(3, '  '));
         Observer.Observe('NameSpaceOne', RunNavigate(3, ' '));
         Observer.Observe('SqlBlank', RunNavigate(4, '  '));
-        Observer.Finish();
+        Observer.Expect('KeyBlank', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeySpaceOne', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('FiltBlank', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('FiltSpaceOne', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NameBlank', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NameSpaceOne', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('SqlBlank', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2695,7 +3049,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyMLBlank', RunNavigate(8, '  '));
         Observer.Observe('NumMLBlank', RunNavigate(10, '  '));
         Observer.Observe('NumMLSpaceOne', RunNavigate(10, ' '));
-        Observer.Finish();
+        Observer.Expect('SqlSpaceOne', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('CapBlank', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('CapSpaceOne', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeyMLBlank', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NumMLBlank', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NumMLSpaceOne', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2710,7 +3070,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('PadNoRow', RunNavigate(4, ' 9'));
         Observer.Observe('PadPrefix', RunNavigate(4, ' 1'));
         Observer.Observe('PadLeadZero', RunNavigate(4, ' 05'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadTrail', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadBoth', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''1'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadLeadZero', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''05'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2723,7 +3089,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('PadTrail', RunNavigate(5, 'ML1 '));
         Observer.Observe('PadNoRow', RunNavigate(5, ' ZZZ'));
         Observer.Observe('PadPrefix', RunNavigate(5, ' ML'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('PadTrail', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ML'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2736,7 +3106,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('FiltPadLead', RunNavigate(2, ' PRJ-001'));
         Observer.Observe('TFiltPadLead', RunNavigate(6, ' PRJ-001'));
         Observer.Observe('KeyMLPadLead', RunNavigate(8, ' KM1'));
-        Observer.Finish();
+        Observer.Expect('KeyPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('FiltPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('TFiltPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('KeyMLPadLead', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2752,7 +3126,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('LeadZero', RunNavigate(10, '05'));
         Observer.Observe('Letters', RunNavigate(10, 'a'));
         Observer.Observe('PadLead', RunNavigate(10, ' 5'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('LeadZero', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''05'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Letters', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''A'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2765,7 +3146,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunNavigate(11, 'PRJ'));
         Observer.Observe('NoRow', RunNavigate(11, 'ZZZ'));
         Observer.Observe('Empty', RunNavigate(11, ''));
-        Observer.Finish();
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: RoCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2778,7 +3163,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', OpenModeNavigate(1, 0, 'PRJ'));
         Observer.Observe('NoRow', OpenModeNavigate(1, 0, 'ZZZ'));
         Observer.Observe('Blank', OpenModeNavigate(1, 0, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2791,7 +3181,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', OpenModeNavigate(2, 0, 'PRJ'));
         Observer.Observe('NoRow', OpenModeNavigate(2, 0, 'ZZZ'));
         Observer.Observe('Blank', OpenModeNavigate(2, 0, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2802,7 +3197,10 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('EditExact', OpenModeNavigate(0, 11, 'PRJ-001'));
         Observer.Observe('EditNoRow', OpenModeNavigate(0, 11, 'ZZZ'));
         Observer.Observe('ViewExact', OpenModeNavigate(1, 11, 'PRJ-001'));
-        Observer.Finish();
+        Observer.Expect('EditExact', 'set=ok value=[PRJ-001] validated=0');
+        Observer.Expect('EditNoRow', 'set=E: Validation error for Field: RoCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('ViewExact', 'set=ok value=[PRJ-001] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2815,7 +3213,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunPageNavigate(0, 'PRJ'));
         Observer.Observe('NoRow', RunPageNavigate(0, 'ZZZ'));
         Observer.Observe('Blank', RunPageNavigate(0, '  '));
-        Observer.Finish();
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [TryFunction]
@@ -3173,7 +3575,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyPrefix', RunHeldCard(1, 'HELD', 'PRJ'));
         Observer.Observe('KeyNoRow', RunHeldCard(1, 'HELD', 'ZZZ'));
         Observer.Observe('FiltPrefix', RunHeldCard(2, 'HELD', 'PRJ-00'));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Empty', 'set=ok value=[] validated=1 readback=[]');
+        Observer.Expect('KeyPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('KeyNoRow', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('FiltPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3189,7 +3598,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('CapPrefix', RunHeldCard(5, 'HELD', 'ML'));
         Observer.Observe('CapNoRow', RunHeldCard(5, 'HELD', 'ZZZ'));
         Observer.Observe('TFiltPrefix', RunHeldCard(6, 'HELD', 'PRJ-00'));
-        Observer.Finish();
+        Observer.Expect('FiltNoRow', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('NameExact', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('SqlNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapPrefix', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('CapNoRow', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('TFiltPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3205,7 +3621,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyMLNoRow', RunHeldCard(8, 'HELD', 'ZZZ'));
         Observer.Observe('ShortPrefix', RunHeldCard(9, 'HELD', 'PRJ'));
         Observer.Observe('ShortNoRow', RunHeldCard(9, 'HELD', 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('TFiltNoRow', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapsPrefix', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('CapsNoRow', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('KeyMLPrefix', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('KeyMLNoRow', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('ShortPrefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('ShortNoRow', 'set=E: Validation error for Field: ShortCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3216,7 +3639,9 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('NumMLPrefix', RunHeldCard(10, 'HELD', '1'));
         Observer.Observe('NumMLNoRow', RunHeldCard(10, 'HELD', '9'));
-        Observer.Finish();
+        Observer.Expect('NumMLPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('NumMLNoRow', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3232,7 +3657,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('SpaceOne', RunHeldCard(0, 'HELD', ' '));
         Observer.Observe('Lower', RunHeldCard(0, 'HELD', 'prj-001'));
         Observer.Observe('TFiltLower', RunHeldCard(6, 'HELD', 'prj-001'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''PRJ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('SpaceOne', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('Lower', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('TFiltLower', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3246,7 +3678,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('CapPadLead', RunHeldCard(5, 'HELD', ' ML1'));
         Observer.Observe('ShortKeyLonger', RunHeldCard(9, 'HELD', 'LONGK'));
         Observer.Observe('ShortTypedLonger', RunHeldCard(9, 'HELD', 'PRJ-0012345'));
-        Observer.Finish();
+        Observer.Expect('SqlPadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('SqlBlank', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('CapPadLead', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('ShortKeyLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Expect('ShortTypedLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: PRJ-0012345'' | TestValidation value=[HELD] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3259,7 +3696,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('ProjPrefix', RunIntHeldCard(0, 12));
         Observer.Observe('ProjNoRow', RunIntHeldCard(0, 99));
         Observer.Observe('SqlPrefix', RunIntHeldCard(4, 1));
-        Observer.Finish();
+        Observer.Expect('ProjExact', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjPrefix', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''99'''' | TestValidation value=[HELD] validated=0 readback=[HELD]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3272,7 +3713,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('NoRow', RunHeldCard(0, 'ABC', 'ZZZ'));
         Observer.Observe('Same', RunHeldCard(0, 'ABC', 'ABC'));
         Observer.Observe('Lower', RunHeldCard(0, 'ABC', 'abc'));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1 readback=[PRJ-001]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[ABC] validated=0 readback=[ABC]');
+        Observer.Expect('Same', 'set=ok value=[ABC] validated=1 readback=[ABC]');
+        Observer.Expect('Lower', 'set=ok value=[ABC] validated=2 readback=[ABC]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3288,7 +3733,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('OutsideLower', RunCard(6, 'abc'));
         Observer.Observe('OutsidePrefix', RunCard(6, 'AB'));
         Observer.Observe('NoRow', RunCard(6, 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('Inside', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('InsideLower', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('PrefixInside', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('OutsideExact', 'set=ok value=[ABC] validated=0 readback=[]');
+        Observer.Expect('OutsideLower', 'set=ok value=[abc] validated=0 readback=[]');
+        Observer.Expect('OutsidePrefix', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''AB'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3299,7 +3751,9 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('Empty', RunCard(6, ''));
         Observer.Observe('Blank', RunCard(6, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: TFiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3314,7 +3768,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('SqlExact', RunIntCard(4, 5));
         Observer.Observe('SqlPrefix', RunIntCard(4, 1));
         Observer.Observe('SqlNoRow', RunIntCard(4, 9));
-        Observer.Finish();
+        Observer.Expect('ProjExact', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjPrefix', 'set=ok value=[1234] validated=1 readback=[1234]');
+        Observer.Expect('ProjNoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''99'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('SqlExact', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('SqlPrefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('SqlNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3329,7 +3789,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunCard(7, 'CP'));
         Observer.Observe('NoRow', RunCard(7, 'ZZZ'));
         Observer.Observe('Blank', RunCard(7, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('Lower', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[CP1] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: CapsCtl,  Message = ''The Book does not exist. Identification fields and values: Ident='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3343,7 +3809,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Lower', RunCard(8, 'km1'));
         Observer.Observe('Prefix', RunCard(8, 'KM'));
         Observer.Observe('NoRow', RunCard(8, 'ZZZ'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('Lower', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3359,7 +3830,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('TypedLonger', RunCard(9, 'PRJ-0012345'));
         Observer.Observe('TypedLongerExact', RunCard(9, 'LONGKEY-0001'));
         Observer.Observe('KeyLonger', RunCard(9, 'LONGK'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ShortCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('TypedLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: PRJ-0012345'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('TypedLongerExact', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeyLonger', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 12, but it must be less than or equal to 10 characters. Value: LONGKEY-0001'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3369,7 +3847,8 @@ codeunit 74370 "LT SVD Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('TooLongForKey', RunCard(9, 'PRJ-001XXXXXXXXXXXXXXXXXXXXX'));
-        Observer.Finish();
+        Observer.Expect('TooLongForKey', 'set=E: Validation error for Field: ShortCtl,  Message = ''The length of the string is 28, but it must be less than or equal to 10 characters. Value: PRJ-001XXXXXXXXXXXXXXXXXXXXX'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3385,7 +3864,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('NameBlank', RunCard(3, '  '));
         Observer.Observe('NameSpaceOne', RunCard(3, ' '));
         Observer.Observe('SqlBlank', RunCard(4, '  '));
-        Observer.Finish();
+        Observer.Expect('KeyBlank', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeySpaceOne', 'set=E: Validation error for Field: KeyCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('FiltBlank', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('FiltSpaceOne', 'set=E: Validation error for Field: FiltCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NameBlank', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NameSpaceOne', 'set=E: Validation error for Field: NameCtl,  Message = ''The following field must be included into the table''s primary key: Field: Name Table: LT SVD Project'' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('SqlBlank', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3400,7 +3886,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('KeyMLBlank', RunCard(8, '  '));
         Observer.Observe('NumMLBlank', RunCard(10, '  '));
         Observer.Observe('NumMLSpaceOne', RunCard(10, ' '));
-        Observer.Finish();
+        Observer.Expect('SqlSpaceOne', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('CapBlank', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('CapSpaceOne', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('KeyMLBlank', 'set=E: Validation error for Field: KeyMLCtl,  Message = ''The LT SVD KeyML does not exist. Identification fields and values: Code ML='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NumMLBlank', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('NumMLSpaceOne', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3415,7 +3907,13 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('PadNoRow', RunCard(4, ' 9'));
         Observer.Observe('PadPrefix', RunCard(4, ' 1'));
         Observer.Observe('PadLeadZero', RunCard(4, ' 05'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadTrail', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadBoth', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''1'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadLeadZero', 'set=E: Validation error for Field: SqlCtl,  Message = ''The LT SVD Num does not exist. Identification fields and values: Code=''05'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3428,7 +3926,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('PadTrail', RunCard(5, 'ML1 '));
         Observer.Observe('PadNoRow', RunCard(5, ' ZZZ'));
         Observer.Observe('PadPrefix', RunCard(5, ' ML'));
-        Observer.Finish();
+        Observer.Expect('PadLead', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('PadTrail', 'set=ok value=[ML1] validated=0 readback=[]');
+        Observer.Expect('PadNoRow', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadPrefix', 'set=E: Validation error for Field: CapCtl,  Message = ''The Book ML does not exist. Identification fields and values: Code=''ML'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3441,7 +3943,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('FiltPadLead', RunCard(2, ' PRJ-001'));
         Observer.Observe('TFiltPadLead', RunCard(6, ' PRJ-001'));
         Observer.Observe('KeyMLPadLead', RunCard(8, ' KM1'));
-        Observer.Finish();
+        Observer.Expect('KeyPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('FiltPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('TFiltPadLead', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('KeyMLPadLead', 'set=ok value=[KM1] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3457,7 +3963,14 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('LeadZero', RunCard(10, '05'));
         Observer.Observe('Letters', RunCard(10, 'a'));
         Observer.Observe('PadLead', RunCard(10, ' 5'));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Expect('Exact', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[12] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''9'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('LeadZero', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''05'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Letters', 'set=E: Validation error for Field: NumMLCtl,  Message = ''The Number ML does not exist. Identification fields and values: Code=''A'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('PadLead', 'set=ok value=[5] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3470,7 +3983,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunCard(11, 'PRJ'));
         Observer.Observe('NoRow', RunCard(11, 'ZZZ'));
         Observer.Observe('Empty', RunCard(11, ''));
-        Observer.Finish();
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=0 readback=[]');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: RoCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0 readback=[]');
+        Observer.Expect('Empty', 'set=ok value=[] validated=0 readback=[]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3483,7 +4000,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', OpenModeCard(1, 0, 'PRJ'));
         Observer.Observe('NoRow', OpenModeCard(1, 0, 'ZZZ'));
         Observer.Observe('Blank', OpenModeCard(1, 0, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3494,7 +4016,10 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('EditExact', OpenModeCard(0, 11, 'PRJ-001'));
         Observer.Observe('EditNoRow', OpenModeCard(0, 11, 'ZZZ'));
         Observer.Observe('ViewExact', OpenModeCard(1, 11, 'PRJ-001'));
-        Observer.Finish();
+        Observer.Expect('EditExact', 'set=ok value=[PRJ-001] validated=0');
+        Observer.Expect('EditNoRow', 'set=E: Validation error for Field: RoCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('ViewExact', 'set=ok value=[PRJ-001] validated=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3507,7 +4032,11 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', RunPageCard(0, 'PRJ'));
         Observer.Observe('NoRow', RunPageCard(0, 'ZZZ'));
         Observer.Observe('Blank', RunPageCard(0, '  '));
-        Observer.Finish();
+        Observer.Expect('Exact', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
+        Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
+        Observer.Verify();
     end;
 
 }
