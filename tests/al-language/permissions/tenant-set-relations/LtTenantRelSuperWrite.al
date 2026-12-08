@@ -471,6 +471,8 @@ codeunit 74715 "LT TenantRel Super Write"
         NewSet('LTPSW A');
         InsApp('LTPSW A', BaseApp(), 'D365 BASIC', 0, 0, true);
         Observer.Observe('row exists', Has('LTPSW A', 'D365 BASIC'));
+        Observer.Observe('rows of parent', Format(Count('LTPSW A')));
+        Observer.Observe('related role of first', First('LTPSW A'));
         Clean();
         Observer.Finish();
     end;
@@ -561,6 +563,24 @@ codeunit 74715 "LT TenantRel Super Write"
         NullGuid: Guid;
     begin
         exit(NullGuid);
+    end;
+
+    local procedure Count(RoleId: Code[20]): Integer
+    var
+        Rel: Record "Tenant Permission Set Rel.";
+    begin
+        Rel.SetRange("Role ID", RoleId);
+        exit(Rel.Count());
+    end;
+
+    local procedure First(RoleId: Code[20]): Text
+    var
+        Rel: Record "Tenant Permission Set Rel.";
+    begin
+        Rel.SetRange("Role ID", RoleId);
+        if Rel.FindFirst() then
+            exit(Rel."Related Role ID" + '/' + Format(Rel."Related Scope") + '/' + Format(Rel."Related App ID" = BaseApp()));
+        exit('none');
     end;
 
     local procedure BaseApp(): Guid
