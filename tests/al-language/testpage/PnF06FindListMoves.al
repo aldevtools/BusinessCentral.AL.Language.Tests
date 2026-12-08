@@ -3196,8 +3196,9 @@ codeunit 73874 "LT PnF Find List Moves"
     // refills a period part. The ReadHost cells add a page extension's OnAfterGetRecord to the part (XR after each read of a
     // row) and a page extension's OnAfterValidate of the refill control and OnClosePage to the host. The Query and OnClose pages
     // declare one close trigger only. The close list cells after them close from each state Previous on the top row held leaves,
-    // and close by OK on the list, by Cancel in the modal handler of the host, and by the end of a procedure that leaves the list
-    // open. The BothCloseHost cells close a host with its own OnQueryClosePage and OnClosePage over the part with its own.
+    // and close by OK on the list and by the end of a procedure that leaves the list open. Cancel in the modal handler of the
+    // host raises an error: the host run by Page.RunModal has no Cancel. The BothCloseHost cells close a host with its own
+    // OnQueryClosePage and OnClosePage over the part with its own: the part's triggers run first (`R10;PQ;HQ;PC;HC;`).
     // Not measured: an OnQueryClosePage that answers false, a page extension's OnQueryClosePage, a subscriber of the close
     // events, the list page 89326 run by Page.RunModal, and the close of a page left open at the end of a test method.
 
@@ -3600,13 +3601,19 @@ codeunit 73874 "LT PnF Find List Moves"
         Observer.Verify();
     end;
 
+    // The host run by Page.RunModal (not in lookup mode) has no Cancel: Cancel in the handler raises an error.
     [Test]
     [HandlerFunctions('WD_DayCloseHostHandler')]
-    procedure WD_DayCloseHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Cancel()
+    procedure WD_DayCloseHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_CancelNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
         WD_SeedHostRows(WD_Repeat('P', 21), '');
         WdCancel := true;
-        Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        asserterror Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        Observer.Observe('error', GetLastErrorText());
+        Observer.Expect('error', 'The built-in action = Cancel is not found on the page.');
+        Observer.Verify();
         WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;HC;');
     end;
 
@@ -3713,7 +3720,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Page.Run(Page::"TP FL Wide Day Both Close Host", WD_HostRowA());
         WD_BothCloseHostWalk(Host);
         Host.Close();
-        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;PQ;HC;PC;');
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PQ;HQ;PC;HC;');
     end;
 
     [Test]
@@ -3722,7 +3729,7 @@ codeunit 73874 "LT PnF Find List Moves"
     begin
         WD_SeedHostRows(WD_Repeat('P', 21), '');
         Page.RunModal(Page::"TP FL Wide Day Both Close Host", WD_HostRowA());
-        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;PQ;HC;PC;');
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PQ;HQ;PC;HC;');
     end;
 
     local procedure WD_BothCloseHostWalk(var Host: TestPage "TP FL Wide Day Both Close Host")
