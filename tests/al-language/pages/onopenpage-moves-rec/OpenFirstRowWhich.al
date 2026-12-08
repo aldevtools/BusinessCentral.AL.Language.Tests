@@ -15,9 +15,10 @@
 //   Every cell opens and closes the page once first: the reads of an open that is not the first one of the page in the session start with
 //   a find (pages/list-order/AiListOrderTests.al, OpenOnRow_SetPositionInOnOpenPage_LastRow_OpenLog).
 //   A cell observes 'open' (the log of the open) and 'current' (the row the page shows after the open).
-// Result (27.5, 28.5, 29.0 alike) of the FindFirst, SecondRow and NoFind cells: the first OnFindRecord of the open gets '=>' on every
-//   route and in the part, also with Rec left on the first row: F:=>=Yes, then the rows from R1 down and back up to R1, which the page
-//   shows. With Rec left on R2 the reads start at R2, and with Rec on R3 (no find) at R3; each page then shows the row Rec was left on.
+// Result (27.5, 28.5, 29.0 alike): the first OnFindRecord of the open gets '=>' on every route and in the part, also with Rec left on
+//   the first row: F:=>=Yes, then the rows from R1 down and back up to R1, which the page shows. The same when Rec reached R1 by
+//   Get('R1') instead of a find, and over the normal table. With Rec left on R2 the reads start at R2, and with Rec on R3 (no find) at R3;
+//   in the view filtered to R2..R3, Rec on its first row R2 reads R2, R3 and back up to R2. Each page then shows the row Rec was left on.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -440,7 +441,9 @@ codeunit 68775 "LT OFR Tests"
     begin
         Initialize();
         OpenViewObserved(Mode::GetFirst);
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -448,7 +451,9 @@ codeunit 68775 "LT OFR Tests"
     begin
         Initialize();
         OpenViewObserved(Mode::Filtered);
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -467,6 +472,8 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 }
