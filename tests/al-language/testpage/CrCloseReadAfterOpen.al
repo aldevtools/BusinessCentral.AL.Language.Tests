@@ -3,8 +3,10 @@
 // Fixtures used: Probe Observer (codeunit 69160); table 89310 "LT SF Day Row" of testpage/PnF06FindListMoves.al; codeunit 89350
 //   (this file) and local copies of the log, day walker and day list of writer WD in that file: codeunits 89351 and 89352, page
 //   89353 (a SingleInstance codeunit is not shared between test codeunits)
-// Probe: first look. Each test observes what TestPage.Close() reads of a list served by OnFindRecord, OnNextRecord and
-//   OnAfterGetRecord (a copy of the day list of writer WD), after the open and after a few moves. The values are recorded, not asserted yet.
+// Probe: each test asserts what TestPage.Close() reads of a list served by OnFindRecord, OnNextRecord and OnAfterGetRecord (a
+//   copy of the day list of writer WD), after the open and after a few moves. Observed on BC 27.5, 28.5 and 29.0 by the CI of the
+//   first round, then asserted. Close reads the row the cursor stands on (R<day>), except on a list that opened on its first row
+//   and stands there again.
 // Facts: the log of the walker (F: OnFindRecord, N: OnNextRecord, R<day>: OnAfterGetRecord) between the last step and the end of
 //   Close. The list holds days 1 to 60 and opens on day 30 (its open read steps back over a full window of 20 rows above, and
 //   stops), on day 21 (the step back reaches day 1 with a full window), on day 15 (the step back reaches day 1 before a full
@@ -19,49 +21,49 @@ codeunit 89350 "LT CR Close Read After Open"
     [Test]
     procedure CR_DayList_OpensOnDayThirty_NoMove_Close()
     begin
-        CR_ObserveClose(30, '');
+        CR_VerifyClose(30, '', '30', '', 'R30;');
     end;
 
     [Test]
     procedure CR_DayList_OpensOnDayTwentyOne_NoMove_Close()
     begin
-        CR_ObserveClose(21, '');
+        CR_VerifyClose(21, '', '21', '', 'R21;');
     end;
 
     [Test]
     procedure CR_DayList_OpensOnDayFifteen_NoMove_Close()
     begin
-        CR_ObserveClose(15, '');
+        CR_VerifyClose(15, '', '15', '', 'R15;');
     end;
 
     [Test]
     procedure CR_DayList_OpensOnDayOne_NoMove_Close()
     begin
-        CR_ObserveClose(1, '');
+        CR_VerifyClose(1, '', '1', '', '');
     end;
 
     [Test]
     procedure CR_DayList_OpensOnDayThirty_Next_Close()
     begin
-        CR_ObserveClose(30, 'N');
+        CR_VerifyClose(30, 'N', '31', 'NYes:31[],', 'R31;');
     end;
 
     [Test]
     procedure CR_DayList_OpensOnDayThirty_Previous_Close()
     begin
-        CR_ObserveClose(30, 'P');
+        CR_VerifyClose(30, 'P', '29', 'PYes:29[],', 'R29;');
     end;
 
     [Test]
     procedure CR_DayList_OpensOnDayThirty_NextAndPrevious_Close()
     begin
-        CR_ObserveClose(30, 'NP');
+        CR_VerifyClose(30, 'NP', '30', 'NYes:31[],PYes:30[],', 'R30;');
     end;
 
     [Test]
     procedure CR_DayList_OpensOnDayOne_NextAndPrevious_Close()
     begin
-        CR_ObserveClose(1, 'NP');
+        CR_VerifyClose(1, 'NP', '1', 'NYes:2[],PYes:1[],', '');
     end;
 
     local procedure Initialize(StartDayNo: Integer)
@@ -73,9 +75,9 @@ codeunit 89350 "LT CR Close Read After Open"
         Walker.SetDays(60, StartDayNo);
     end;
 
-    // Opens the day list on day StartDayNo of 60 by OpenView, moves by Moves (N: Next, P: Previous), then closes it. Observes the
-    // day the list shows before the close, the log of the moves and the log of the close.
-    local procedure CR_ObserveClose(StartDayNo: Integer; Moves: Text)
+    // Opens the day list on day StartDayNo of 60 by OpenView, moves by Moves (N: Next, P: Previous), then closes it. Verifies the
+    // day the list shows before the close (ExpectedDay), the log of the moves (ExpectedWalk) and the log of the close (ExpectedClose).
+    local procedure CR_VerifyClose(StartDayNo: Integer; Moves: Text; ExpectedDay: Text; ExpectedWalk: Text; ExpectedClose: Text)
     var
         List: TestPage "LT CR Day List";
         Log: Codeunit "LT CR Log";
@@ -84,6 +86,9 @@ codeunit 89350 "LT CR Close Read After Open"
         I: Integer;
         Walk: Text;
     begin
+        Observer.Expect('day', ExpectedDay);
+        Observer.Expect('walk', ExpectedWalk);
+        Observer.Expect('close', ExpectedClose);
         Initialize(StartDayNo);
         List.OpenView();
         Log.Take();
@@ -97,7 +102,7 @@ codeunit 89350 "LT CR Close Read After Open"
         List.Close();
         Observer.Observe('close', Log.Take());
         Walker.SetDays(0, 0);
-        Observer.Finish();
+        Observer.Verify();
     end;
 }
 
