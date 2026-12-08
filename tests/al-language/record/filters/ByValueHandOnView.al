@@ -2582,6 +2582,271 @@ codeunit 89853 "BVH Hand On Tests"
         Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
         Observer.Verify();
     end;
+
+    // ---- Group A, more cells for the Validate in the helper codeunit (al-runner issue 10500) ----
+    // Same helper, same reads. New shapes of the caller before the Validate: SetFilter instead of SetRange (*_SetFilter*), the row read by Get
+    // (*_GetRow*), Reset or Clear of the record before the Validate (*_ResetBefore*, *_ClearBefore*), a Validate of another field before
+    // the one that hands Rec on (*_SecondValidate*), rows read by FindSet and Next with the Validate inside the loop (*_FindSet*), and a
+    // TestField in the OnValidate before the hand-on call (A_Validate_Proc_OwnTable_TestField*, table BVH Own Row, Mode 4).
+    // What BC does: the copy handed on is the fresh view of the table in every one of these cells (gs={} grp=0 key=Id asc=Yes, Count of the
+    // whole table, view VERSION(1) SORTING(Id)), also in each pass of a FindSet loop and with SetFilter. Rec in the trigger and the caller
+    // afterwards hold the caller's view: after SetFilter the filter text of the expression ('Id: 3|4'), after Get the filter of the
+    // caller if it had one, and none if it had none. Reset and Clear(R) before the Validate remove the caller's own view too (no filter,
+    // key Id; after Clear also Id 0 and an empty Name), so Rec and the copy agree there. A Validate of another field before the hand-on
+    // Validate changes nothing in the view. A FindSet(true) loop gives Rec the isolation UpdLock in the trigger and for the caller; the
+    // copy has Default. TestField before the hand-on call changes nothing either.
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_SetFilterGroup0()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.SetFilterGroup0(1, false);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_SetFilterKeyExpression()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.SetFilterGroup0(1, true);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Id: 3|4;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(3|4))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Id: 3|4;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Id=FILTER(3|4))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_GetRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.GetRow(1, false);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_GetRowGroup0Filter()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.GetRow(1, true);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_ResetBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.ResetBefore(1, false);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_ClearBefore()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.ResetBefore(1, true);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=0 name= total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_SecondValidateNameFailedFindInit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.SecondValidate(1, 1, 1);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=9 name=NEW-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Name: NEW-NAME;} grp=0 n=0 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=9 name=NEW-NAME total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Name=FILTER(NEW-NAME))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Name: NEW-NAME;} grp=0 n=0 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=9 name=NEW-NAME total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Name=FILTER(NEW-NAME))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_SecondValidateCodeFailedFindInit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.SecondValidate(1, 2, 1);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=9 name= total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Name: NEW-NAME;} grp=0 n=0 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=9 name= total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Name=FILTER(NEW-NAME))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Name: NEW-NAME;} grp=0 n=0 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=9 name= total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Name=FILTER(NEW-NAME))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_SecondValidateNameGroup0FindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.SecondValidate(1, 1, 2);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=NEW-NAME total=15');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=NEW-NAME total=15');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=NEW-NAME total=15');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_FindSetLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.FindSetLoop(1, false, false);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_FindSetForUpdateLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.FindSetLoop(1, true, false);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Id asc=Yes iso=UpdLock mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_HelperCodeunit_FindSetSecondaryKeyLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Validate Helper";
+    begin
+        Seed();
+        Helper.FindSetLoop(1, false, true);
+        ObserveValidate(Observer);
+        Observer.Expect('copy', 'ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={} grp=0 n=4 key=Id asc=Yes iso=Default mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id) | VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Name asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Name asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Name asc=Yes iso=Default mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Name) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Name) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Name asc=Yes iso=Default mo=No m=0 ff={} cf={} id=3 name=A-NAME total=0 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Name asc=Yes iso=Default mo=No m=0 ff={} cf={} id=1 name=C-NAME total=15 | ld=Yes temp=No same=Yes gs={0:Status: Open;} grp=0 n=3 key=Name asc=Yes iso=Default mo=No m=0 ff={} cf={} id=4 name=D-NAME total=0');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Name) WHERE(Status=FILTER(Open)) | VERSION(1) SORTING(Name) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_OwnTable_TestFieldFailedFindInit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Own Helper";
+    begin
+        SeedOwn();
+        Helper.FailedFindInit(4);
+        ObserveOwn(Observer, false);
+        Observer.Expect('copy', 'ld=Yes temp=No gs={} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=9 name=NEW-NAME');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No gs={0:Name: NEW-NAME;} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=9 name=NEW-NAME');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Name=FILTER(NEW-NAME))');
+        Observer.Expect('caller after', 'ld=Yes temp=No gs={0:Name: NEW-NAME;} grp=0 n=0 key=Id asc=Yes iso=Default mo=No id=9 name=NEW-NAME');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Name=FILTER(NEW-NAME))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure A_Validate_Proc_OwnTable_TestFieldGroup0FindFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+        Helper: Codeunit "BVH Own Helper";
+    begin
+        SeedOwn();
+        Helper.Group0FindFirst(4);
+        ObserveOwn(Observer, false);
+        Observer.Expect('copy', 'ld=Yes temp=No gs={} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
+        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
+        Observer.Expect('trigger rec', 'ld=Yes temp=No gs={0:Status: Open;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
+        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Expect('caller after', 'ld=Yes temp=No gs={0:Status: Open;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
+        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
+        Observer.Verify();
+    end;
 }
 
 // Validates Code of BVH Row (whose OnValidate hands Rec on by value) from a codeunit that is not a test codeunit, after the views of
@@ -2851,6 +3116,86 @@ codeunit 67863 "BVH Validate Helper"
         ValidateCode(R, Mode);
     end;
 
+    // SetFilter instead of SetRange: a filter on the option with a %1 placeholder, or an expression on the key ('3|4').
+    procedure SetFilterGroup0(Mode: Integer; Expression: Boolean)
+    var
+        R: Record "BVH Row";
+    begin
+        if Expression then
+            R.SetFilter(Id, '3|4')
+        else
+            R.SetFilter(Status, '%1', R.Status::Open);
+        R.FindFirst();
+        ValidateCode(R, Mode);
+    end;
+
+    // The row is read by Get (with or without a group-0 filter) before the Validate.
+    procedure GetRow(Mode: Integer; Filtered: Boolean)
+    var
+        R: Record "BVH Row";
+    begin
+        if Filtered then
+            R.SetRange(Status, R.Status::Open);
+        R.Get(3);
+        ValidateCode(R, Mode);
+    end;
+
+    // Reset (or Clear of the record) after the filters were set and the row was read, then the Validate.
+    procedure ResetBefore(Mode: Integer; ClearRec: Boolean)
+    var
+        R: Record "BVH Row";
+    begin
+        R.SetCurrentKey(Name);
+        R.SetRange(Status, R.Status::Open);
+        R.FindFirst();
+        if ClearRec then
+            Clear(R)
+        else
+            R.Reset();
+        ValidateCode(R, Mode);
+    end;
+
+    // A second Validate before the one that hands Rec on (Base App's Item Attribute Value: "Attribute ID", then Value). Second 1: the
+    // field Name (no trigger), 2: Code with Mode 0 (its OnValidate runs and hands nothing on). Shape 1: the failed FindFirst + Init of
+    // FailedFindInit, 2: a group-0 FindFirst.
+    procedure SecondValidate(Mode: Integer; Second: Integer; Shape: Integer)
+    var
+        R: Record "BVH Row";
+    begin
+        if Shape = 1 then begin
+            R.SetRange(Name, 'NEW-NAME');
+            if R.FindFirst() then
+                exit;
+            R.Init();
+            R.Id := 9;
+        end else begin
+            R.SetRange(Status, R.Status::Open);
+            R.FindFirst();
+        end;
+        if Second = 1 then
+            R.Validate(Name, 'NEW-NAME')
+        else begin
+            R.Mode := 0;
+            R.Validate(Code, 'Y');
+        end;
+        ValidateCode(R, Mode);
+    end;
+
+    // The rows are read by FindSet (ForUpdate: FindSet(true)) over a group-0 filter, in the primary key or the key Name, and the Validate
+    // is on the current row inside the loop (rows 1, 3, 4 in the key Id; 3, 1, 4 in the key Name).
+    procedure FindSetLoop(Mode: Integer; ForUpdate: Boolean; SecondaryKey: Boolean)
+    var
+        R: Record "BVH Row";
+    begin
+        if SecondaryKey then
+            R.SetCurrentKey(Name);
+        R.SetRange(Status, R.Status::Open);
+        if R.FindSet(ForUpdate) then
+            repeat
+                ValidateCode(R, Mode);
+            until R.Next() = 0;
+    end;
+
     local procedure ValidateCode(var R: Record "BVH Row"; Mode: Integer)
     begin
         R.Mode := Mode;
@@ -2925,6 +3270,8 @@ table 67866 "BVH Own Row"
             begin
                 if Mode = 0 then
                     exit;
+                if Mode = 4 then
+                    TestField(Name);
                 if Mode = 3 then begin
                     CheckValue(xRec, 'copy');
                     Reader.Record('trigger xrec', xRec);
