@@ -18,9 +18,10 @@
 //   Readings: in the subscriber, the copy before and after its SetRange (GetFilters, Count, the current row's key fields) and the var
 //   record after the subscriber's SetRange; in the publisher after the raise, its line and its total record (GetFilters, Count,
 //   current row's key fields). Rows: five, three of document type 1 'D1' (Alt No, Yes, No), one of 1 'D2', one of 2 'D1'.
-// Predicted (CI decides), from ByValueSubscriberView.al and ByValueHandOnView.al: the by-value copy holds the row's fields and the
-//   view of a fresh record (no filters, Count 5), its SetRange filters only the copy (Count 3, current row kept), and neither
-//   publisher record changes; in the controls the var record and the publisher's total carry the third filter (Count 2).
+// Measured on BC 27.5, 28.5 and 29.0 (identical values, corpus CI run 47850546222; the prediction from ByValueSubscriberView.al and
+//   ByValueHandOnView.al held): the by-value copy holds the row's fields and the view of a fresh record (no filters, Count 5),
+//   its SetRange filters only the copy (Count 3, current row kept), and neither publisher record changes; in the controls the var
+//   record and the publisher's total carry the third filter (Count 2).
 // Not measured: SetFilter, SetCurrentKey, Reset or a find on the copy; a temporary publisher record; a by-value parameter of another
 //   table next to the var one.
 // BC versions: 27, 28, 29 by CI
