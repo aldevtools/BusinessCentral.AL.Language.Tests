@@ -5,7 +5,8 @@
 //   MID includes DEEP and ALEAF (ALEAF is reached twice); DEEP includes Base Application's D365 BASIC; EXCL includes EXCLCHILD; EXTBASE includes ALEAF and a
 //   permission set extension of the same app adds EXTADDED; LONE includes nothing. A permission set cannot include itself, directly or through
 //   other sets (AL0651), so no cycle among metadata sets exists.
-// BC versions: 27, 28, 29
+// local object: the permission sets below are the tree that the relation tests ask about; their names and includes are what is under test
+// BC versions: 27.5+
 
 permissionset 99230 "LTPS ROOT"
 {
