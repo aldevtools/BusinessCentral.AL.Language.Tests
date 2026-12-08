@@ -4018,6 +4018,754 @@ codeunit 94470 "LT XWR Tests"
         Observer.Expect('rows_after_delete', '1');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure XWR_ModInDelete_AssignTemp_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate does Rec := a temporary copy, then R.Init(), key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'T');
+        R.Init();
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_AssignTemp_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate does Rec := a temporary copy, then no reset, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'T');
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_AssignNormal_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate does Rec := a normal copy, then R.Init(), key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'N');
+        R.Init();
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_AssignNormal_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate does Rec := a normal copy, then no reset, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'N');
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_AssignDirect_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from R := Other in the test (Other read from the database and changed), then R.Init(), key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Other: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        Other.Get(1);
+        Other.Kind := 'D';
+        Other."No." := 'NO-D';
+        Other.Extra := 'EXTRA';
+        R := Other;
+        R.Init();
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_AssignDirect_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from R := Other in the test (Other read from the database and changed), then no reset, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Other: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        Other.Get(1);
+        Other.Kind := 'D';
+        Other."No." := 'NO-D';
+        Other.Extra := 'EXTRA';
+        R := Other;
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_AssignVariant_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate does Rec := a Variant that holds a normal copy, then R.Init(), key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'V');
+        R.Init();
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_AssignVariant_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate does Rec := a Variant that holds a normal copy, then no reset, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'V');
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_SetTableSub_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnAfterValidateEvent subscriber does RecordRef.SetTable(Rec), then R.Init(), key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'S');
+        R.Init();
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_SetTableSub_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnAfterValidateEvent subscriber does RecordRef.SetTable(Rec), then no reset, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'S');
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_TransferInto_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate does Rec.TransferFields(a normal copy), then R.Init(), key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'F');
+        R.Init();
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_TransferInto_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate does Rec.TransferFields(a normal copy), then no reset, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'F');
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_PlainValidate_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate sets the fields directly (control: no whole-record write), then R.Init(), key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Plain, 'P');
+        R.Init();
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_ModInDelete_PlainValidate_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true), gets its values from Validate of a field whose OnValidate sets the fields directly (control: no whole-record write), then no reset, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value); the extension's OnDelete then runs Modify(true) on Rec, whose OnModify logs the same.
+    var
+        R: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Plain, 'P');
+        R."Entry No." := 2;
+        R.Description := 'D2';
+        Log.Reset();
+        Log.SetMode('MOD');
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        Log.SetMode('');
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_AssignTemp_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate does Rec := a temporary copy; a second variable R2 is initialized with R2.Init(), then R2 := R, then R.Init() on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'T');
+        R2.Init();
+        R2 := R;
+        R2.Init();
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_AssignTemp_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate does Rec := a temporary copy; a second variable R2 is initialized with R2.Init(), then R2 := R, then no reset on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'T');
+        R2.Init();
+        R2 := R;
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_AssignNormal_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate does Rec := a normal copy; a second variable R2 is initialized with R2.Init(), then R2 := R, then R.Init() on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'N');
+        R2.Init();
+        R2 := R;
+        R2.Init();
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_AssignNormal_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate does Rec := a normal copy; a second variable R2 is initialized with R2.Init(), then R2 := R, then no reset on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'N');
+        R2.Init();
+        R2 := R;
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_AssignDirect_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from R := Other in the test (Other read from the database and changed); a second variable R2 is initialized with R2.Init(), then R2 := R, then R.Init() on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        Other: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        Other.Get(1);
+        Other.Kind := 'D';
+        Other."No." := 'NO-D';
+        Other.Extra := 'EXTRA';
+        R := Other;
+        R2.Init();
+        R2 := R;
+        R2.Init();
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_AssignDirect_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from R := Other in the test (Other read from the database and changed); a second variable R2 is initialized with R2.Init(), then R2 := R, then no reset on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        Other: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        Other.Get(1);
+        Other.Kind := 'D';
+        Other."No." := 'NO-D';
+        Other.Extra := 'EXTRA';
+        R := Other;
+        R2.Init();
+        R2 := R;
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_AssignVariant_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate does Rec := a Variant that holds a normal copy; a second variable R2 is initialized with R2.Init(), then R2 := R, then R.Init() on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'V');
+        R2.Init();
+        R2 := R;
+        R2.Init();
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_AssignVariant_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate does Rec := a Variant that holds a normal copy; a second variable R2 is initialized with R2.Init(), then R2 := R, then no reset on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'V');
+        R2.Init();
+        R2 := R;
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_SetTableSub_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnAfterValidateEvent subscriber does RecordRef.SetTable(Rec); a second variable R2 is initialized with R2.Init(), then R2 := R, then R.Init() on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'S');
+        R2.Init();
+        R2 := R;
+        R2.Init();
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_SetTableSub_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnAfterValidateEvent subscriber does RecordRef.SetTable(Rec); a second variable R2 is initialized with R2.Init(), then R2 := R, then no reset on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'S');
+        R2.Init();
+        R2 := R;
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_TransferInto_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate does Rec.TransferFields(a normal copy); a second variable R2 is initialized with R2.Init(), then R2 := R, then R.Init() on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'F');
+        R2.Init();
+        R2 := R;
+        R2.Init();
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_TransferInto_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate does Rec.TransferFields(a normal copy); a second variable R2 is initialized with R2.Init(), then R2 := R, then no reset on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Kind, 'F');
+        R2.Init();
+        R2 := R;
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_PlainValidate_Init()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate sets the fields directly (control: no whole-record write); a second variable R2 is initialized with R2.Init(), then R2 := R, then R.Init() on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Plain, 'P');
+        R2.Init();
+        R2 := R;
+        R2.Init();
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XWR_CopyAssignedInitFirst_PlainValidate_NoReset()
+    // CLAIM: one variable R inserts row 1 with Insert(true) and gets its values from Validate of a field whose OnValidate sets the fields directly (control: no whole-record write); a second variable R2 is initialized with R2.Init(), then R2 := R, then no reset on R2, key 2, Insert(true) and Delete(true): the six extension triggers each log Rec and the xRec they see (inline and passed by value).
+    var
+        R: Record "XA XWR Line";
+        R2: Record "XA XWR Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Description := 'D1';
+        R.Insert(true);
+        R.Validate(Plain, 'P');
+        R2.Init();
+        R2 := R;
+        R2."Entry No." := 2;
+        R2.Description := 'D2';
+        Log.Reset();
+        R2.Insert(true);
+        ObserveRows(Observer);
+        R2.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
 }
 
 codeunit 94471 "LT XWR Copy Target"

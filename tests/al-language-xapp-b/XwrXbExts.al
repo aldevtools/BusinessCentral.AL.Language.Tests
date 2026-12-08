@@ -43,6 +43,11 @@ tableextension 94460 "XB XWR Line Ext" extends "XA XWR Line"
         LogTrigger('B.AD');
     end;
 
+    trigger OnModify()
+    begin
+        LogTrigger('B.M');
+    end;
+
     local procedure LogTrigger(Tag: Text)
     var
         Log: Codeunit "XA XWR Log";
@@ -71,6 +76,9 @@ tableextension 94460 "XB XWR Line Ext" extends "XA XWR Line"
                     SetRange(Description);
                     Log.Add(Tag + ' unset rf=' + GetFilters() + ' xf=' + xRec.GetFilters());
                 end;
+            'MOD':
+                if Tag = 'B.D' then
+                    Modify(true);
         end;
     end;
 
