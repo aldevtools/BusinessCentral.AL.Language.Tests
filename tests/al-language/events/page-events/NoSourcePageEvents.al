@@ -941,7 +941,7 @@ codeunit 97690 "LT PNS Events"
                 Observer.ObserveError('close error');
             Observer.Observe('log after close', Log.Dump());
         end;
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -983,7 +983,7 @@ codeunit 97690 "LT PNS Events"
                 Observer.ObserveError('close error');
             Observer.Observe('log after close', Log.Dump());
         end;
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
