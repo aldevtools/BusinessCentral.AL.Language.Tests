@@ -9,7 +9,13 @@
 //   part with that count as each row's Round. The test filters the part on SADDLE and calls First(), calls GoToRecord on the
 //   host record the Card already shows in place of the host's action, sets the same filter again, calls First() and reads
 //   the row. Results are `name=Found:Component No.:Round`.
-//   OBSERVE: results to be filled in from the local BC run.
+//   On OpenEdit and OpenView the filter finds SADDLE round 2 before the GoToRecord and round 3 after it: the GoToRecord runs
+//   the host's OnAfterGetRecord once more, and the part shows its refill. Read at each step: right after the GoToRecord the
+//   part already shows round 3, and so after the new filter and after First(). Without the test's filter and First() before
+//   the second GoToRecord (the control), the filter finds SADDLE round 3.
+//   Observed in this pull request's own CI on BC 27.5, 28.5 and 29.0, then asserted.
+// Not measured (a runner must refuse these, not serve them on this file's authority): GoToRecord on a trapped route or on the
+//   Select Card; GoToRecord on another record; a write on the part before the GoToRecord.
 // BC versions: 27-29
 codeunit 79094 "LT PFG Round GoTo Tests"
 {
@@ -59,7 +65,7 @@ codeunit 79094 "LT PFG Round GoTo Tests"
         Found := Card.Lines.First();
         Seen += Fact('after', Found, Card);
         Card.Close();
-        Assert.AreEqual('observe', Seen, 'the filtered row after a host GoToRecord in place of the action');
+        Assert.AreEqual('before=T:SADDLE:2;after=T:SADDLE:3;', Seen, 'the filtered row after a host GoToRecord in place of the action');
     end;
 
     [Test]
@@ -82,7 +88,7 @@ codeunit 79094 "LT PFG Round GoTo Tests"
         Found := Card.Lines.First();
         Seen += Fact('after', Found, Card);
         Card.Close();
-        Assert.AreEqual('observe', Seen, 'the filtered row after a host GoToRecord in place of the action');
+        Assert.AreEqual('before=T:SADDLE:2;after=T:SADDLE:3;', Seen, 'the filtered row after a host GoToRecord in place of the action');
     end;
 
     [Test]
@@ -107,7 +113,7 @@ codeunit 79094 "LT PFG Round GoTo Tests"
         Found := Card.Lines.First();
         Seen += Fact('after', Found, Card);
         Card.Close();
-        Assert.AreEqual('observe', Seen, 'the row read after each step');
+        Assert.AreEqual('before=T:SADDLE:2;step=T:SADDLE:3;filter=T:SADDLE:3;after=T:SADDLE:3;', Seen, 'the row read after each step');
     end;
 
     [Test]
@@ -127,6 +133,6 @@ codeunit 79094 "LT PFG Round GoTo Tests"
         Found := Card.Lines.First();
         Seen := Fact('after', Found, Card);
         Card.Close();
-        Assert.AreEqual('observe', Seen, 'the filtered row after a second GoToRecord without a filter before it');
+        Assert.AreEqual('after=T:SADDLE:3;', Seen, 'the filtered row after a second GoToRecord without a filter before it');
     end;
 }
