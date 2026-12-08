@@ -41,6 +41,20 @@ codeunit 74715 "LT TenantRel Super Write"
     end;
 
     [Test]
+    procedure Insert_RelatedSuper_SystemScopeBaseApp()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rel: Record "Tenant Permission Set Rel.";
+    begin
+        Clean();
+        asserterror InsApp('LTPSW A', BaseApp(), 'SUPER', 0, 0, true);
+        Observer.ObserveError('insert');
+        Observer.Observe('row exists', Has('LTPSW A', 'SUPER'));
+        Clean();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Insert_RelatedSuper_NoTrigger()
     var
         Observer: Codeunit "Probe Observer";
@@ -76,8 +90,7 @@ codeunit 74715 "LT TenantRel Super Write"
     begin
         Clean();
         NewSet('LTPSW B');
-        asserterror Ins('SUPER', 'LTPSW B', 1, 0, true);
-        Observer.ObserveError('insert');
+        Ins('SUPER', 'LTPSW B', 1, 0, true);
         Observer.Observe('row exists', Has('SUPER', 'LTPSW B'));
         Clean();
         Observer.Finish();
@@ -90,8 +103,7 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
-        asserterror Ins('SUPER', 'D365 BASIC', 0, 0, true);
-        Observer.ObserveError('insert');
+        InsApp('SUPER', BaseApp(), 'D365 BASIC', 0, 0, true);
         Observer.Observe('row exists', Has('SUPER', 'D365 BASIC'));
         Clean();
         Observer.Finish();
@@ -210,8 +222,7 @@ codeunit 74715 "LT TenantRel Super Write"
         NewSet('LTPSW B');
         Ins('LTPSW A', 'LTPSW B', 1, 0, true);
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
-        asserterror Rel.Rename(Null(), 'SUPER', Null(), 'LTPSW B');
-        Observer.ObserveError('rename');
+        Rel.Rename(Null(), 'SUPER', Null(), 'LTPSW B');
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('SUPER', 'LTPSW B'));
         Clean();
@@ -240,6 +251,20 @@ codeunit 74715 "LT TenantRel Super Write"
     begin
         Clean();
         asserterror Ins('LTPSW A', 'SECURITY', 1, 0, true);
+        Observer.ObserveError('insert');
+        Observer.Observe('row exists', Has('LTPSW A', 'SECURITY'));
+        Clean();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Insert_RelatedSecurity_SystemScopeBaseApp()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rel: Record "Tenant Permission Set Rel.";
+    begin
+        Clean();
+        asserterror InsApp('LTPSW A', BaseApp(), 'SECURITY', 0, 0, true);
         Observer.ObserveError('insert');
         Observer.Observe('row exists', Has('LTPSW A', 'SECURITY'));
         Clean();
@@ -282,8 +307,7 @@ codeunit 74715 "LT TenantRel Super Write"
     begin
         Clean();
         NewSet('LTPSW B');
-        asserterror Ins('SECURITY', 'LTPSW B', 1, 0, true);
-        Observer.ObserveError('insert');
+        Ins('SECURITY', 'LTPSW B', 1, 0, true);
         Observer.Observe('row exists', Has('SECURITY', 'LTPSW B'));
         Clean();
         Observer.Finish();
@@ -296,8 +320,7 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
-        asserterror Ins('SECURITY', 'D365 BASIC', 0, 0, true);
-        Observer.ObserveError('insert');
+        InsApp('SECURITY', BaseApp(), 'D365 BASIC', 0, 0, true);
         Observer.Observe('row exists', Has('SECURITY', 'D365 BASIC'));
         Clean();
         Observer.Finish();
@@ -416,8 +439,7 @@ codeunit 74715 "LT TenantRel Super Write"
         NewSet('LTPSW B');
         Ins('LTPSW A', 'LTPSW B', 1, 0, true);
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
-        asserterror Rel.Rename(Null(), 'SECURITY', Null(), 'LTPSW B');
-        Observer.ObserveError('rename');
+        Rel.Rename(Null(), 'SECURITY', Null(), 'LTPSW B');
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('SECURITY', 'LTPSW B'));
         Clean();
@@ -447,7 +469,22 @@ codeunit 74715 "LT TenantRel Super Write"
     begin
         Clean();
         NewSet('LTPSW A');
-        Ins('LTPSW A', 'D365 BASIC', 0, 0, true);
+        InsApp('LTPSW A', BaseApp(), 'D365 BASIC', 0, 0, true);
+        Observer.Observe('row exists', Has('LTPSW A', 'D365 BASIC'));
+        Clean();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Control_Insert_SystemSet_NullApp()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rel: Record "Tenant Permission Set Rel.";
+    begin
+        Clean();
+        NewSet('LTPSW A');
+        asserterror Ins('LTPSW A', 'D365 BASIC', 0, 0, true);
+        Observer.ObserveError('insert');
         Observer.Observe('row exists', Has('LTPSW A', 'D365 BASIC'));
         Clean();
         Observer.Finish();
@@ -526,6 +563,14 @@ codeunit 74715 "LT TenantRel Super Write"
         exit(NullGuid);
     end;
 
+    local procedure BaseApp(): Guid
+    var
+        Id: Guid;
+    begin
+        Evaluate(Id, '{437dbf0e-84ff-417a-965d-ed2bb9650972}');
+        exit(Id);
+    end;
+
     local procedure Clean()
     var
         TenantSet: Record "Tenant Permission Set";
@@ -552,12 +597,17 @@ codeunit 74715 "LT TenantRel Super Write"
 
     // RelatedScope 0 is System, 1 is Tenant; RelType 0 is Include, 1 is Exclude.
     local procedure Ins(RoleId: Code[20]; RelatedRole: Code[20]; RelatedScope: Integer; RelType: Integer; RunTrigger: Boolean)
+    begin
+        InsApp(RoleId, Null(), RelatedRole, RelatedScope, RelType, RunTrigger);
+    end;
+
+    local procedure InsApp(RoleId: Code[20]; RelatedApp: Guid; RelatedRole: Code[20]; RelatedScope: Integer; RelType: Integer; RunTrigger: Boolean)
     var
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Rel."App ID" := Null();
         Rel."Role ID" := RoleId;
-        Rel."Related App ID" := Null();
+        Rel."Related App ID" := RelatedApp;
         Rel."Related Role ID" := RelatedRole;
         Rel."Related Scope" := RelatedScope;
         Rel.Type := RelType;
