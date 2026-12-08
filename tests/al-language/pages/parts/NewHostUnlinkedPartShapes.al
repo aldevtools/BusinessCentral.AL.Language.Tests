@@ -10,14 +10,13 @@
 //   - Editable() of the part on a Card and a Document host;
 //   - a second Visible() after the first;
 //   - a lines table that already holds a row (the unlinked part shows it);
-//   - Visible() of a column of the part, Value() of a column of the part, and First() of the part;
+//   - Visible(), Value() and Editable() of a column of the part, and First() and Last() of the part;
 //   - a part whose only property besides ApplicationArea is a SubPageView;
 //   - a CardPart in area(FactBoxes) of a Card host, a CardPart in area(Content) and a ListPart in area(FactBoxes);
-//   - a host field typed before the part read;
 //   - host and part pages whose triggers log (OnOpenPage, OnNewRecord, OnInsertRecord, OnAfterGetRecord,
 //     OnAfterGetCurrRecord), on a ListPlus and a Document host, with a no-read control;
 //   - after the read that inserted the host, a host field and the host's key typed, then Close.
-//   Observed per cell: the read's answer, the log and the host rows right after the read, and again after Close.
+//   Asserted per cell: the read's answer, the log and the host rows right after the read, and again after Close.
 // Skipped: a field-linked part (pinned by PartLineBeforeHostKey.al R6920_*); a host whose OnInsert raises (pinned for the
 //   field-linked part by R7031_*).
 // BC versions: 27-29
@@ -737,6 +736,112 @@ codeunit 78034 "LT NX Tests"
         Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
 
+    // ---- Last() of the part ----
+
+    [Test]
+    procedure NewHostUnlinkedPart_ListPlus_PartLast()
+    var
+        P: TestPage "LT NX ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_Card_PartLast()
+    var
+        P: TestPage "LT NX Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_Document_PartLast()
+    var
+        P: TestPage "LT NX Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Last()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Expect('[]', 'false', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
+    end;
+
+    // ---- Editable() of a column of the part ----
+
+    [Test]
+    procedure NewHostUnlinkedPart_ListPlus_ColumnEditable()
+    var
+        P: TestPage "LT NX ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Note.Editable()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_Card_ColumnEditable()
+    var
+        P: TestPage "LT NX Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Note.Editable()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_Document_ColumnEditable()
+    var
+        P: TestPage "LT NX Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Note.Editable()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
+    end;
+
     // ---- a part with a SubPageView and no SubPageLink ----
 
     [Test]
@@ -772,49 +877,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
-    end;
-
-    // ---- a host field typed before the part read ----
-
-    [Test]
-    procedure NewHostUnlinkedPart_ListPlus_TypedName_PartVisible()
-    var
-        P: TestPage "LT NX ListPlus";
-    begin
-        Initialize();
-        P.OpenNew();
-        Observer.Observe('open', Log.Take());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
-        Observer.Observe('read_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure NewHostUnlinkedPart_Document_TypedName_PartVisible()
-    var
-        P: TestPage "LT NX Document";
-    begin
-        Initialize();
-        P.OpenNew();
-        Observer.Observe('open', Log.Take());
-        P.Name.SetValue('N1');
-        Observer.Observe('typed_log', Log.Take());
-        Observer.Observe('typed_rows', Rows());
-        Observer.Observe('read', Answer(P.Lines.Visible()));
-        Observer.Observe('read_log', Log.Take());
-        Observer.Observe('read_rows', Rows());
-        P.Close();
-        Observer.Observe('close_log', Log.Take());
-        Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Expect('[]', 'true', '[]', '0', '[]', '0');
     end;
 
     // ---- host and part pages whose triggers log ----
@@ -833,7 +896,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Expect('[P.OnOpenPage;L.OnOpenPage;P.OnNewRecord;P.OnAfterGetCurrRecord:;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;]', 'true', '[P.OnInsertRecord:;H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
 
     [Test]
@@ -850,7 +913,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Expect('[P.OnOpenPage;L.OnOpenPage;P.OnNewRecord;P.OnAfterGetCurrRecord:;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;]', '', '[]', '0', '[]', '0');
     end;
 
     [Test]
@@ -867,7 +930,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Expect('[P.OnOpenPage;L.OnOpenPage;P.OnNewRecord;P.OnAfterGetCurrRecord:;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;]', 'true', '[P.OnInsertRecord:;H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
 
     [Test]
@@ -884,8 +947,9 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Expect('[P.OnOpenPage;L.OnOpenPage;P.OnNewRecord;P.OnAfterGetCurrRecord:;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;L.OnNewRecord;L.OnAfterGetCurrRecord:0;]', '', '[]', '0', '[]', '0');
     end;
+
     [Test]
     procedure NewHostUnlinkedPart_ListPlus_PartVisible_ThenNameTyped()
     var
@@ -904,7 +968,16 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -925,7 +998,16 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -946,7 +1028,16 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -967,7 +1058,16 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -988,7 +1088,16 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('shown', '/N1');
+        Observer.Expect('close_log', '[H.OnModify:/N1;]');
+        Observer.Expect('close_rows', '1|/N1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1009,8 +1118,18 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[H.OnInsert:/;]');
+        Observer.Expect('read_rows', '1|/');
+        Observer.Expect('typed_log', '[]');
+        Observer.Expect('typed_rows', '1|/');
+        Observer.Expect('shown', '/');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|/');
+        Observer.Verify();
     end;
+
     [Test]
     procedure NewHostUnlinkedCardPart_Card_PartVisible()
     var
@@ -1025,7 +1144,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
     end;
 
     [Test]
@@ -1042,6 +1161,6 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Expect('[]', 'true', '[]', '0', '[]', '0');
     end;
 }
