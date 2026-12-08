@@ -16,7 +16,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `close-errors/`: where an error is raised when a page closes (OnQueryClosePage, OnClosePage, OnModifyRecord, table triggers, handlers, an unhandled Confirm) crossed with how the page closes and the page shape (6 AL files).
 - `controls/`: page controls and their properties (28 AL files).
 - `cue-visible/`: visibility of cues (1 AL file).
-- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (33 AL files).
+- `currpage/`: CurrPage, Update, SetRecord, SetTableView, SetSelectionFilter (104 AL files).
 - `deleted-rows/`: a page that is open when its rows are deleted (1 AL file).
 - `deleted-rows-navigation/`: moving through a page after its rows are deleted (1 AL file).
 - `empty-error-text/`: errors with an empty text in page actions and validation (2 AL files).
