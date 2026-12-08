@@ -24,7 +24,8 @@
 // Follow-up (review of corpus PR 2023): two more ways to fill the Variant with the Record, V := Rec in the procedure that calls
 //   SaveAs and a by-value Variant parameter that received the Record (the partner suite hands its record on that way, through
 //   several by-value Variant parameters), for table B and table A; and the Boolean form's 'false' reading says whether the stream
-//   got bytes. Values of the new cells are OBSERVED first (Observer.Finish), then asserted.
+//   got bytes. Measured on BC 27.5 and 28.5 (identical; the 29.0 leg of that CI run gave no results): both new ways raise the
+//   same TypeConversion as the var Variant parameter, in both forms and formats, for table B and for table A.
 // No row is written before a call: the Boolean result of Codeunit.Run is not allowed in a write transaction, so both tables stay as
 //   they are and the record arguments are unfiltered.
 // BC versions: 27, 28, 29 by CI
@@ -333,7 +334,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 4, true);
-        Observer.Finish();
+        ExpectTypeConversion(Observer);
+        Observer.Verify();
     end;
 
     [Test]
@@ -342,7 +344,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 5, true);
-        Observer.Finish();
+        ExpectTypeConversion(Observer);
+        Observer.Verify();
     end;
 
     [Test]
@@ -351,7 +354,8 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 4, false);
-        Observer.Finish();
+        ExpectTypeConversion(Observer);
+        Observer.Verify();
     end;
 
     [Test]
@@ -360,6 +364,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Cell(Observer, 5, false);
-        Observer.Finish();
+        ExpectTypeConversion(Observer);
+        Observer.Verify();
     end;
 }
