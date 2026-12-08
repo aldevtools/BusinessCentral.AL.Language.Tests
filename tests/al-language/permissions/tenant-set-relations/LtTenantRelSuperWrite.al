@@ -36,7 +36,7 @@ codeunit 74717 "LT TenantRel Insert Then Fail"
 }
 
 // Renames the committed row LTPSW A -> LTPSW B to the key in Rec, with the related scope of Rec in memory.
-codeunit 74718 "LT TenantRel Rename Run"
+codeunit 74709 "LT TenantRel Rename Run"
 {
     TableNo = "Tenant Permission Set Rel.";
 
