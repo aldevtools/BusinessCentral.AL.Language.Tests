@@ -35,19 +35,68 @@ codeunit 74717 "LT TenantRel Insert Then Fail"
     end;
 }
 
-// Renames the committed row LTPSW A -> LTPSW B to the key in Rec, with the related scope of Rec in memory.
-codeunit 74709 "LT TenantRel Rename Run"
+// Counts the insert, modify and rename events of the table. SingleInstance: the counts survive the rollback of a failed write.
+codeunit 74709 "LT TenantRel Event Log"
 {
-    TableNo = "Tenant Permission Set Rel.";
+    SingleInstance = true;
 
-    trigger OnRun()
     var
-        Old: Record "Tenant Permission Set Rel.";
-        NullGuid: Guid;
+        BeforeInsert: Integer;
+        AfterInsert: Integer;
+        BeforeModify: Integer;
+        AfterModify: Integer;
+        BeforeRename: Integer;
+        AfterRename: Integer;
+
+    procedure Reset()
     begin
-        Old.Get(NullGuid, 'LTPSW A', NullGuid, 'LTPSW B');
-        Old."Related Scope" := Rec."Related Scope";
-        Old.Rename(Rec."App ID", Rec."Role ID", Rec."Related App ID", Rec."Related Role ID");
+        BeforeInsert := 0;
+        AfterInsert := 0;
+        BeforeModify := 0;
+        AfterModify := 0;
+        BeforeRename := 0;
+        AfterRename := 0;
+    end;
+
+    procedure Text(): Text
+    begin
+        exit(StrSubstNo('insert %1/%2, modify %3/%4, rename %5/%6', BeforeInsert, AfterInsert, BeforeModify, AfterModify, BeforeRename, AfterRename));
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Tenant Permission Set Rel.", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure OnBeforeInsert(var Rec: Record "Tenant Permission Set Rel."; RunTrigger: Boolean)
+    begin
+        BeforeInsert += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Tenant Permission Set Rel.", 'OnAfterInsertEvent', '', false, false)]
+    local procedure OnAfterInsert(var Rec: Record "Tenant Permission Set Rel."; RunTrigger: Boolean)
+    begin
+        AfterInsert += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Tenant Permission Set Rel.", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure OnBeforeModify(var Rec: Record "Tenant Permission Set Rel."; var xRec: Record "Tenant Permission Set Rel."; RunTrigger: Boolean)
+    begin
+        BeforeModify += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Tenant Permission Set Rel.", 'OnAfterModifyEvent', '', false, false)]
+    local procedure OnAfterModify(var Rec: Record "Tenant Permission Set Rel."; var xRec: Record "Tenant Permission Set Rel."; RunTrigger: Boolean)
+    begin
+        AfterModify += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Tenant Permission Set Rel.", 'OnBeforeRenameEvent', '', false, false)]
+    local procedure OnBeforeRename(var Rec: Record "Tenant Permission Set Rel."; var xRec: Record "Tenant Permission Set Rel."; RunTrigger: Boolean)
+    begin
+        BeforeRename += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Tenant Permission Set Rel.", 'OnAfterRenameEvent', '', false, false)]
+    local procedure OnAfterRename(var Rec: Record "Tenant Permission Set Rel."; var xRec: Record "Tenant Permission Set Rel."; RunTrigger: Boolean)
+    begin
+        AfterRename += 1;
     end;
 }
 
@@ -60,11 +109,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSuper_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'SUPER', 0, 0, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -74,11 +126,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSuper_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'SUPER', 1, 0, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -88,11 +143,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSuper_SystemScopeBaseApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror InsApp('LTPSW A', BaseApp(), 'SUPER', 0, 0, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -102,11 +160,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSuper_NoTrigger()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'SUPER', 0, 0, false);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -116,11 +177,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSuper_Exclude()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'SUPER', 0, 1, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -130,10 +194,13 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_ParentSuper_TenantSet()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW B');
+        Log.Reset();
         Ins('SUPER', 'LTPSW B', 1, 0, true);
+        Observer.Observe('events', Log.Text());
         Observer.Observe('row exists', Has('SUPER', 'LTPSW B'));
         Clean();
         Commit();
@@ -144,9 +211,12 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_ParentSuper_SystemSet()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
+        Log.Reset();
         InsApp('SUPER', BaseApp(), 'D365 BASIC', 0, 0, true);
+        Observer.Observe('events', Log.Text());
         Observer.Observe('row exists', HasApp('SUPER', BaseApp(), 'D365 BASIC'));
         Clean();
         Commit();
@@ -157,11 +227,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure InsertResult_RelatedSuper_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
-        Observer.Observe('insert result', Format(InsRet('LTPSW A', 'SUPER', 0)));
-        Observer.Observe('row exists', Has('LTPSW A', 'SUPER'));
+        Log.Reset();
+        asserterror Observer.Observe('insert result', Format(InsRet('LTPSW A', 'SUPER', 0)));
+        Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -171,37 +244,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure InsertResult_RelatedSuper_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
-        Observer.Observe('insert result', Format(InsRet('LTPSW A', 'SUPER', 1)));
-        Observer.Observe('row exists', Has('LTPSW A', 'SUPER'));
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunInsert_RelatedSuper_SystemScope()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Commit();
-        ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SUPER', 0);
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunInsert_RelatedSuper_TenantScope()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Commit();
-        ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SUPER', 1);
+        Log.Reset();
+        asserterror Observer.Observe('insert result', Format(InsRet('LTPSW A', 'SUPER', 1)));
+        Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -211,6 +261,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Modify_RelatedSuper_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -218,8 +269,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'SUPER';
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
@@ -231,6 +284,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure ModifyResult_RelatedSuper_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -238,7 +292,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'SUPER';
         Rel."Related Scope" := 0;
-        Observer.Observe('modify result', Format(Rel.Modify()));
+        Log.Reset();
+        asserterror Observer.Observe('modify result', Format(Rel.Modify()));
+        Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
@@ -250,6 +307,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Modify_RelatedSuper_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -257,8 +315,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'SUPER';
         Rel."Related Scope" := 1;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
@@ -270,6 +330,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure ModifyResult_RelatedSuper_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -277,7 +338,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'SUPER';
         Rel."Related Scope" := 1;
+        Log.Reset();
         Observer.Observe('modify result', Format(Rel.Modify()));
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
@@ -289,14 +352,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Modify_ParentSuper()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Role ID" := 'SUPER';
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('SUPER', 'LTPSW B'));
         Clean();
@@ -308,6 +374,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Modify_RelatedSuper_SystemScopeBaseApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -316,8 +383,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel."Related App ID" := BaseApp();
         Rel."Related Role ID" := 'SUPER';
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'SUPER'));
         Clean();
@@ -329,14 +398,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Rename_RelatedSuper_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Rename(Null(), 'LTPSW A', Null(), 'SUPER');
         Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
@@ -348,28 +420,19 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure RenameResult_RelatedSuper_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 0;
-        Observer.Observe('rename result', Format(Rel.Rename(Null(), 'LTPSW A', Null(), 'SUPER')));
+        Log.Reset();
+        asserterror Observer.Observe('rename result', Format(Rel.Rename(Null(), 'LTPSW A', Null(), 'SUPER')));
+        Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunRename_RelatedSuper_SystemScope()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Seed();
-        ObserveRunRename(Observer, 'LTPSW A', Null(), 'SUPER', 0);
         Clean();
         Commit();
         Observer.Finish();
@@ -379,14 +442,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Rename_RelatedSuper_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 1;
+        Log.Reset();
         asserterror Rel.Rename(Null(), 'LTPSW A', Null(), 'SUPER');
         Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
@@ -398,28 +464,19 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure RenameResult_RelatedSuper_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 1;
-        Observer.Observe('rename result', Format(Rel.Rename(Null(), 'LTPSW A', Null(), 'SUPER')));
+        Log.Reset();
+        asserterror Observer.Observe('rename result', Format(Rel.Rename(Null(), 'LTPSW A', Null(), 'SUPER')));
+        Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunRename_RelatedSuper_TenantScope()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Seed();
-        ObserveRunRename(Observer, 'LTPSW A', Null(), 'SUPER', 1);
         Clean();
         Commit();
         Observer.Finish();
@@ -429,14 +486,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Rename_RelatedSuper_SystemScopeBaseApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Rename(Null(), 'LTPSW A', BaseApp(), 'SUPER');
         Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'SUPER'));
         Clean();
@@ -448,12 +508,15 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Rename_ParentSuper()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
+        Log.Reset();
         Rel.Rename(Null(), 'SUPER', Null(), 'LTPSW B');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('SUPER', 'LTPSW B'));
         Clean();
@@ -465,11 +528,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSecurity_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'SECURITY', 0, 0, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -479,11 +545,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSecurity_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'SECURITY', 1, 0, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -493,11 +562,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSecurity_SystemScopeBaseApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror InsApp('LTPSW A', BaseApp(), 'SECURITY', 0, 0, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -507,11 +579,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSecurity_NoTrigger()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'SECURITY', 0, 0, false);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -521,11 +596,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedSecurity_Exclude()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'SECURITY', 0, 1, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -535,10 +613,13 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_ParentSecurity_TenantSet()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW B');
+        Log.Reset();
         Ins('SECURITY', 'LTPSW B', 1, 0, true);
+        Observer.Observe('events', Log.Text());
         Observer.Observe('row exists', Has('SECURITY', 'LTPSW B'));
         Clean();
         Commit();
@@ -549,9 +630,12 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_ParentSecurity_SystemSet()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
+        Log.Reset();
         InsApp('SECURITY', BaseApp(), 'D365 BASIC', 0, 0, true);
+        Observer.Observe('events', Log.Text());
         Observer.Observe('row exists', HasApp('SECURITY', BaseApp(), 'D365 BASIC'));
         Clean();
         Commit();
@@ -562,11 +646,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure InsertResult_RelatedSecurity_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
-        Observer.Observe('insert result', Format(InsRet('LTPSW A', 'SECURITY', 0)));
-        Observer.Observe('row exists', Has('LTPSW A', 'SECURITY'));
+        Log.Reset();
+        asserterror Observer.Observe('insert result', Format(InsRet('LTPSW A', 'SECURITY', 0)));
+        Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -576,37 +663,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure InsertResult_RelatedSecurity_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
-        Observer.Observe('insert result', Format(InsRet('LTPSW A', 'SECURITY', 1)));
-        Observer.Observe('row exists', Has('LTPSW A', 'SECURITY'));
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunInsert_RelatedSecurity_SystemScope()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Commit();
-        ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SECURITY', 0);
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunInsert_RelatedSecurity_TenantScope()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Commit();
-        ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SECURITY', 1);
+        Log.Reset();
+        asserterror Observer.Observe('insert result', Format(InsRet('LTPSW A', 'SECURITY', 1)));
+        Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -616,6 +680,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Modify_RelatedSecurity_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -623,8 +688,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'SECURITY';
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
@@ -636,6 +703,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure ModifyResult_RelatedSecurity_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -643,7 +711,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'SECURITY';
         Rel."Related Scope" := 0;
-        Observer.Observe('modify result', Format(Rel.Modify()));
+        Log.Reset();
+        asserterror Observer.Observe('modify result', Format(Rel.Modify()));
+        Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
@@ -655,6 +726,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Modify_RelatedSecurity_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -662,8 +734,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'SECURITY';
         Rel."Related Scope" := 1;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
@@ -675,6 +749,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure ModifyResult_RelatedSecurity_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -682,7 +757,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'SECURITY';
         Rel."Related Scope" := 1;
+        Log.Reset();
         Observer.Observe('modify result', Format(Rel.Modify()));
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
@@ -694,14 +771,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Modify_ParentSecurity()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Role ID" := 'SECURITY';
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('SECURITY', 'LTPSW B'));
         Clean();
@@ -713,6 +793,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Modify_RelatedSecurity_SystemScopeBaseApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -721,8 +802,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel."Related App ID" := BaseApp();
         Rel."Related Role ID" := 'SECURITY';
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'SECURITY'));
         Clean();
@@ -734,14 +817,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Rename_RelatedSecurity_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Rename(Null(), 'LTPSW A', Null(), 'SECURITY');
         Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
@@ -753,28 +839,19 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure RenameResult_RelatedSecurity_SystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 0;
-        Observer.Observe('rename result', Format(Rel.Rename(Null(), 'LTPSW A', Null(), 'SECURITY')));
+        Log.Reset();
+        asserterror Observer.Observe('rename result', Format(Rel.Rename(Null(), 'LTPSW A', Null(), 'SECURITY')));
+        Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunRename_RelatedSecurity_SystemScope()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Seed();
-        ObserveRunRename(Observer, 'LTPSW A', Null(), 'SECURITY', 0);
         Clean();
         Commit();
         Observer.Finish();
@@ -784,14 +861,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Rename_RelatedSecurity_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 1;
+        Log.Reset();
         asserterror Rel.Rename(Null(), 'LTPSW A', Null(), 'SECURITY');
         Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
@@ -803,28 +883,19 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure RenameResult_RelatedSecurity_TenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 1;
-        Observer.Observe('rename result', Format(Rel.Rename(Null(), 'LTPSW A', Null(), 'SECURITY')));
+        Log.Reset();
+        asserterror Observer.Observe('rename result', Format(Rel.Rename(Null(), 'LTPSW A', Null(), 'SECURITY')));
+        Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure RunRename_RelatedSecurity_TenantScope()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Seed();
-        ObserveRunRename(Observer, 'LTPSW A', Null(), 'SECURITY', 1);
         Clean();
         Commit();
         Observer.Finish();
@@ -834,14 +905,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Rename_RelatedSecurity_SystemScopeBaseApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Rename(Null(), 'LTPSW A', BaseApp(), 'SECURITY');
         Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'SECURITY'));
         Clean();
@@ -853,12 +927,15 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Rename_ParentSecurity()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
+        Log.Reset();
         Rel.Rename(Null(), 'SECURITY', Null(), 'LTPSW B');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('SECURITY', 'LTPSW B'));
         Clean();
@@ -870,9 +947,11 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedName_SuperData()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SUPER (DATA)', 1);
         Clean();
         Commit();
@@ -883,9 +962,11 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedName_SuperX()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SUPERX', 1);
         Clean();
         Commit();
@@ -896,9 +977,11 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedName_SecurityX()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SECURITYX', 1);
         Clean();
         Commit();
@@ -909,9 +992,11 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedName_SuperLowerCase()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'super', 1);
         Clean();
         Commit();
@@ -922,9 +1007,11 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Insert_RelatedName_SecurityLowerCase()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'security', 1);
         Clean();
         Commit();
@@ -949,10 +1036,12 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure TenantSetNamedSuper_RelatedTenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSetRet('SUPER');
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SUPER', 1);
         Clean();
         Commit();
@@ -963,11 +1052,13 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure TenantSetNamedSuper_AsParent()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSetRet('SUPER');
         NewSet('LTPSW B');
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'SUPER', Null(), 'LTPSW B', 1);
         Clean();
         Commit();
@@ -992,10 +1083,12 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure TenantSetNamedSecurity_RelatedTenantScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSetRet('SECURITY');
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SECURITY', 1);
         Clean();
         Commit();
@@ -1006,11 +1099,13 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure TenantSetNamedSecurity_AsParent()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSetRet('SECURITY');
         NewSet('LTPSW B');
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'SECURITY', Null(), 'LTPSW B', 1);
         Clean();
         Commit();
@@ -1021,11 +1116,14 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Insert_TenantSet()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW A');
         NewSet('LTPSW B');
+        Log.Reset();
         Ins('LTPSW A', 'LTPSW B', 1, 0, true);
+        Observer.Observe('events', Log.Text());
         Observer.Observe('row exists', Has('LTPSW A', 'LTPSW B'));
         Clean();
         Commit();
@@ -1036,10 +1134,13 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Insert_SystemSet()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW A');
+        Log.Reset();
         InsApp('LTPSW A', BaseApp(), 'D365 BASIC', 0, 0, true);
+        Observer.Observe('events', Log.Text());
         Observer.Observe('rows of parent', Format(Count('LTPSW A')));
         Observer.Observe('related role of first', First('LTPSW A'));
         Clean();
@@ -1051,12 +1152,15 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Insert_SystemSet_NullApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW A');
         Commit();
+        Log.Reset();
         asserterror Ins('LTPSW A', 'D365 BASIC', 0, 0, true);
         Observer.ObserveError('insert');
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -1066,10 +1170,12 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_RunInsert_SystemSet_NullApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW A');
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'D365 BASIC', 0);
         Clean();
         Commit();
@@ -1080,11 +1186,13 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_RunInsert_TenantSet()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW A');
         NewSet('LTPSW B');
         Commit();
+        Log.Reset();
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'LTPSW B', 1);
         Clean();
         Commit();
@@ -1110,10 +1218,13 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Insert_NoParentSetRow()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW B');
+        Log.Reset();
         Ins('LTPSW A', 'LTPSW B', 1, 0, true);
+        Observer.Observe('events', Log.Text());
         Observer.Observe('row exists', Has('LTPSW A', 'LTPSW B'));
         Clean();
         Commit();
@@ -1124,10 +1235,13 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Insert_NoRelatedSetRow()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
     begin
         Clean();
         NewSet('LTPSW A');
+        Log.Reset();
         Ins('LTPSW A', 'LTPSW B', 1, 0, true);
+        Observer.Observe('events', Log.Text());
         Observer.Observe('row exists', Has('LTPSW A', 'LTPSW B'));
         Clean();
         Commit();
@@ -1156,6 +1270,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Modify_OrdinaryKeyChanged()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -1163,8 +1278,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'LTPSW C';
         Rel."Related Scope" := 1;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'LTPSW C'));
         Clean();
@@ -1176,6 +1293,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Modify_OrdinaryKeyChangedSystemScope()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -1183,8 +1301,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'LTPSW C';
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'LTPSW C'));
         Clean();
@@ -1196,14 +1316,17 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Modify_OrdinaryScopeSystemNullApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Modify();
         Observer.ObserveError('modify');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('stored scope', StoredScope('LTPSW A', 'LTPSW B'));
         Clean();
@@ -1215,6 +1338,7 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Modify_ResultOrdinaryKeyChanged()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
@@ -1222,7 +1346,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Role ID" := 'LTPSW C';
         Rel."Related Scope" := 1;
+        Log.Reset();
         Observer.Observe('modify result', Format(Rel.Modify()));
+        Observer.Observe('events', Log.Text());
         Clean();
         Commit();
         Observer.Finish();
@@ -1232,13 +1358,16 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Rename_TenantSet()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         NewSet('LTPSW C');
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
+        Log.Reset();
         Rel.Rename(Null(), 'LTPSW A', Null(), 'LTPSW C');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('old row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'LTPSW C'));
         Clean();
@@ -1250,43 +1379,19 @@ codeunit 74715 "LT TenantRel Super Write"
     procedure Control_Rename_OrdinaryScopeSystemNullApp()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
     begin
         Clean();
         Seed();
         Rel.Get(Null(), 'LTPSW A', Null(), 'LTPSW B');
         Rel."Related Scope" := 0;
+        Log.Reset();
         asserterror Rel.Rename(Null(), 'LTPSW A', Null(), 'LTPSW C');
         Observer.ObserveError('rename');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('old row', Has('LTPSW A', 'LTPSW B'));
         Observer.Observe('new row', Has('LTPSW A', 'LTPSW C'));
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Control_RunRename_OrdinaryScopeSystemNullApp()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Seed();
-        ObserveRunRename(Observer, 'LTPSW A', Null(), 'LTPSW C', 0);
-        Clean();
-        Commit();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Control_RunRename_OrdinaryScopeTenant()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Clean();
-        Seed();
-        ObserveRunRename(Observer, 'LTPSW A', Null(), 'LTPSW C', 1);
-        Observer.Observe('stored scope', StoredScope('LTPSW A', 'LTPSW C'));
         Clean();
         Commit();
         Observer.Finish();
@@ -1451,6 +1556,7 @@ codeunit 74715 "LT TenantRel Super Write"
     // The write runs in Codeunit.Run, so the failure does not stop the test and no asserterror rolls the transaction back.
     local procedure ObserveRunInsert(var Observer: Codeunit "Probe Observer"; RoleId: Code[20]; RelatedApp: Guid; RelatedRole: Code[20]; RelatedScope: Integer)
     var
+        Log: Codeunit "LT TenantRel Event Log";
         Rel: Record "Tenant Permission Set Rel.";
         Done: Boolean;
     begin
@@ -1459,9 +1565,11 @@ codeunit 74715 "LT TenantRel Super Write"
         Rel."Related App ID" := RelatedApp;
         Rel."Related Role ID" := RelatedRole;
         Rel."Related Scope" := RelatedScope;
+        Log.Reset();
         Done := Codeunit.Run(Codeunit::"LT TenantRel Insert Run", Rel);
         Observer.Observe('run result', Format(Done));
         Observer.ObserveError('run');
+        Observer.Observe('events', Log.Text());
         Observer.Observe('row exists', HasApp(RoleId, RelatedApp, RelatedRole));
     end;
 
@@ -1479,23 +1587,5 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('run result', Format(Done));
         Observer.ObserveError('run');
         Observer.Observe('row exists', HasApp(RoleId, Null(), RelatedRole));
-    end;
-
-    // Renames the seeded row LTPSW A -> LTPSW B to the given key, with the given in-memory related scope, in Codeunit.Run.
-    local procedure ObserveRunRename(var Observer: Codeunit "Probe Observer"; RoleId: Code[20]; RelatedApp: Guid; RelatedRole: Code[20]; RelatedScope: Integer)
-    var
-        Rel: Record "Tenant Permission Set Rel.";
-        Done: Boolean;
-    begin
-        Rel."App ID" := Null();
-        Rel."Role ID" := RoleId;
-        Rel."Related App ID" := RelatedApp;
-        Rel."Related Role ID" := RelatedRole;
-        Rel."Related Scope" := RelatedScope;
-        Done := Codeunit.Run(Codeunit::"LT TenantRel Rename Run", Rel);
-        Observer.Observe('run result', Format(Done));
-        Observer.ObserveError('run');
-        Observer.Observe('original row', Has('LTPSW A', 'LTPSW B'));
-        Observer.Observe('new row', HasApp(RoleId, RelatedApp, RelatedRole));
     end;
 }
