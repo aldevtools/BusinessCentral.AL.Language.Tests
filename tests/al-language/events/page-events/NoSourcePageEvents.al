@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-events
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); NoSourcePageFixtures.al (pages 97610-97625 without SourceTable, subscribers 97630-97650, log 97600)
+// Fixtures used: Probe Observer (codeunit 69160); NoSourcePageFixtures.al (pages 97610-97625 (97622 is a ConfirmationDialog) without SourceTable, subscribers 97630-97650, log 97600)
 // Probe: written against a BC service tier (al-runner issue 7430); every literal asserted below is what that tier produced.
 // local object: the test codeunit only; its page and subscriber objects are in NoSourcePageFixtures.al.
 // Facts: the nine page trigger events (OnOpenPageEvent, OnClosePageEvent, OnQueryClosePageEvent, OnAfterGetRecordEvent, OnAfterGetCurrRecordEvent,
@@ -899,6 +899,90 @@ codeunit 97690 "LT PNS Events"
         Observer.Expect('open ok', 'Yes');
         Observer.Expect('log after open', 'StdDialog.page.OnOpenPage;StdDialog.OnOpenPageEvent;StdDialog.page.OnAfterGetCurrRecord;StdDialog.OnAfterGetCurrRecordEvent;');
         Observer.Expect('log after close', 'StdDialog.page.OnQueryClosePage;StdDialog.OnQueryClosePageEvent;StdDialog.page.OnClosePage;StdDialog.OnClosePageEvent;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NoSourceConfirmDialog_OpenView_EventLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Pg: TestPage "LT PNS ConfirmDialog";
+        Opened: Boolean;
+        Read: Boolean;
+        Acted: Boolean;
+        Closed: Boolean;
+        Txt: Text;
+    begin
+        Initialize();
+        Opened := TryOpenViewConfirmDialog(Pg);
+        Observer.Observe('open ok', Format(Opened));
+        if not Opened then
+            Observer.ObserveError('open error');
+        Observer.Observe('log after open', Log.Dump());
+        if Opened then begin
+            Log.Reset();
+            Read := TryReadConfirmDialog(Pg, Txt);
+            Observer.Observe('read ok', Format(Read));
+            if not Read then
+                Observer.ObserveError('read error')
+            else
+                Observer.Observe('read value', Txt);
+            Observer.Observe('log after read', Log.Dump());
+            Log.Reset();
+            Acted := TryActUpdateTrueConfirmDialog(Pg);
+            Observer.Observe('action ok', Format(Acted));
+            if not Acted then
+                Observer.ObserveError('action error');
+            Observer.Observe('log after action', Log.Dump());
+            Log.Reset();
+            Closed := TryCloseConfirmDialog(Pg);
+            Observer.Observe('close ok', Format(Closed));
+            if not Closed then
+                Observer.ObserveError('close error');
+            Observer.Observe('log after close', Log.Dump());
+        end;
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NoSourceConfirmDialog_OpenNew_EventLog()
+    var
+        Observer: Codeunit "Probe Observer";
+        Pg: TestPage "LT PNS ConfirmDialog";
+        Opened: Boolean;
+        Read: Boolean;
+        Acted: Boolean;
+        Closed: Boolean;
+        Txt: Text;
+    begin
+        Initialize();
+        Opened := TryOpenNewConfirmDialog(Pg);
+        Observer.Observe('open ok', Format(Opened));
+        if not Opened then
+            Observer.ObserveError('open error');
+        Observer.Observe('log after open', Log.Dump());
+        if Opened then begin
+            Log.Reset();
+            Read := TryReadConfirmDialog(Pg, Txt);
+            Observer.Observe('read ok', Format(Read));
+            if not Read then
+                Observer.ObserveError('read error')
+            else
+                Observer.Observe('read value', Txt);
+            Observer.Observe('log after read', Log.Dump());
+            Log.Reset();
+            Acted := TryActUpdateTrueConfirmDialog(Pg);
+            Observer.Observe('action ok', Format(Acted));
+            if not Acted then
+                Observer.ObserveError('action error');
+            Observer.Observe('log after action', Log.Dump());
+            Log.Reset();
+            Closed := TryCloseConfirmDialog(Pg);
+            Observer.Observe('close ok', Format(Closed));
+            if not Closed then
+                Observer.ObserveError('close error');
+            Observer.Observe('log after close', Log.Dump());
+        end;
         Observer.Verify();
     end;
 
@@ -3683,6 +3767,36 @@ codeunit 97690 "LT PNS Events"
     local procedure TryOpenNewStdDialog(var P: TestPage "LT PNS StdDialog")
     begin
         P.OpenNew();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewConfirmDialog(var P: TestPage "LT PNS ConfirmDialog")
+    begin
+        P.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenNewConfirmDialog(var P: TestPage "LT PNS ConfirmDialog")
+    begin
+        P.OpenNew();
+    end;
+
+    [TryFunction]
+    local procedure TryReadConfirmDialog(var P: TestPage "LT PNS ConfirmDialog"; var Result: Text)
+    begin
+        Result := P.TxtF.Value;
+    end;
+
+    [TryFunction]
+    local procedure TryActUpdateTrueConfirmDialog(var P: TestPage "LT PNS ConfirmDialog")
+    begin
+        P.UpdateTrue.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseConfirmDialog(var P: TestPage "LT PNS ConfirmDialog")
+    begin
+        P.Close();
     end;
 
     [TryFunction]
