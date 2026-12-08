@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334 and 89336, page extensions 89328, 89335 and 89337, enum 89333
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73869 (log), table 73870, pages 73871, 73872 and 73873, codeunit 73874; writer QD: pages 86530 to 86533; writer QV: enum 87462, table 87461, pages 87460 and 87463 to 87465; writer RK: pages 88068 to 88073; writer SF: tables 89310 and 89311, codeunit 89312, pages 89313 to 89315; writer WD: codeunit 89316, pages 89317 to 89319, 89325 to 89327, 89329, 89331, 89332, 89334, 89336 and 89338 to 89345, page extensions 89328, 89335 and 89337, enum 89333
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Find list" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnFindRecord (F), OnNextRecord (N), OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a TestPage opens a list and moves First, Next, Last and Previous,
@@ -3194,7 +3194,10 @@ codeunit 73874 "LT PnF Find List Moves"
     // Previous over the rows then held (day 9), and with no move. The Refill cells first set a host control bound to an enum
     // variable whose OnValidate refills the part (U(<code>), then DeleteAll and CurrPage.Update(false)), as a period type control
     // refills a period part. The ReadHost cells add a page extension's OnAfterGetRecord to the part (XR after each read of a
-    // row) and a page extension's OnAfterValidate of the refill control and OnClosePage to the host.
+    // row) and a page extension's OnAfterValidate of the refill control and OnClosePage to the host. The Query and OnClose pages
+    // declare one close trigger only. The close list cells after them close from each state Previous on the top row held leaves,
+    // and close by OK on the list, by Cancel in the modal handler of the host, and by the end of a procedure that leaves the list
+    // open.
 
     [Test]
     procedure WD_DayCloseList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
@@ -3429,6 +3432,257 @@ codeunit 73874 "LT PnF Find List Moves"
             WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_WithExtReads(WD_StepUpFromTopLog(10)) + '],', 'R10;XR;XC;');
     end;
 
+    [Test]
+    procedure WD_DayQueryList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        List: TestPage "TP FL Wide Day Query List";
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        List.OpenView();
+        Log.Take();
+        Observer.Observe('walk', WD_QueryListWalk(List, WD_Repeat('P', 21)));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],');
+        Observer.Expect('close', 'R10;Q;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayOnCloseList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_Close()
+    var
+        List: TestPage "TP FL Wide Day OnClose List";
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        List.OpenView();
+        Log.Take();
+        Observer.Observe('walk', WD_OnCloseListWalk(List, WD_Repeat('P', 21)));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],');
+        Observer.Expect('close', 'R10;C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayQueryHostHandler')]
+    procedure WD_DayQueryHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Query Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayOnCloseHostHandler')]
+    procedure WD_DayOnCloseHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day OnClose Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayQueryPartHostHandler')]
+    procedure WD_DayQueryPartHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day Query Part Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PQ;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayOnClosePartHostHandler')]
+    procedure WD_DayOnClosePartHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Ok()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        Page.RunModal(Page::"TP FL Wide Day OnClose Part Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;PC;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousToDayOne_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('P', 20), 'PPPPPPPPPPP', WD_Answers(20) + '|10|',
+            'PNo:10[' + WD_StepUpFromTopLog(10) + '],' + WD_Steps('PYes', 9, 1) + 'PNo:1[],', 'Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_OpensOnDayTwentyOne_TwentyPrevious_ThenPrevious_NoRowAbove_Close()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 21);
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('P', 20), 'PP', WD_Answers(20) + '|1|', 'PNo:1[N(-1)=0:1;],PNo:1[],', 'Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousAndFirst_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('P', 20), 'PF', WD_Answers(20) + '|10|',
+            'PNo:10[' + WD_StepUpFromTopLog(10) + '],FYes:1[],', 'Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_OpensOnDayFifteen_NineteenNext_ThirtyThreePrevious_ThenPreviousTwice_Close()
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        Walker.SetDays(60, 15);
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 33), 'PP', WD_Answers(52) + '|1|' + WD_ReadOnLog(34, 60),
+            'PNo:1[],PNo:1[],', 'R1;Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_NineteenNext_ThirtyNinePrevious_ThenPreviousFromTheTopRowHeldAndNext_Close()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+    begin
+        Initialize();
+        List.OpenView();
+        WD_CloseListMovesThenWalk(List, WD_Repeat('N', 19) + WD_Repeat('P', 39), 'PN', WD_Answers(58) + '|10|' + WD_ReadOnLog(49, 60),
+            'PNo:10[R10;' + WD_StepUpFromTopLog(10) + '],NYes:11[],', 'R11;Q;C;');
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_OkInvoke()
+    var
+        List: TestPage "TP FL Wide Day Close List";
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        List.OpenView();
+        Log.Take();
+        Observer.Observe('walk', WD_CloseListSteps(List, WD_Repeat('P', 21)));
+        List.OK().Invoke();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],');
+        Observer.Expect('close', 'R10;Q;C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WD_DayCloseList_TwentyPrevious_ThenPreviousFromTheTopRowHeld_LeftOpen()
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('walk', WD_CloseListLeftOpen(WD_Repeat('P', 21)));
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('walk', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],');
+        Observer.Expect('close', 'R10;Q;C;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayCloseHostHandler')]
+    procedure WD_DayCloseHost_RunModal_PartTwentyPrevious_ThenPreviousFromTheTopRowHeld_Cancel()
+    begin
+        WD_SeedHostRows(WD_Repeat('P', 21), '');
+        WdCancel := true;
+        Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
+        WD_VerifyClose('', WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;HC;');
+    end;
+
+    // The close list opened on day 30 of 60 in a procedure of its own, walked by Steps and left open: the page closes when the
+    // procedure ends. Returns the walk; the close log stays in the log.
+    local procedure WD_CloseListLeftOpen(Steps: Text): Text
+    var
+        List: TestPage "TP FL Wide Day Close List";
+        Log: Codeunit "LT PnF FL Log";
+    begin
+        List.OpenView();
+        Log.Take();
+        exit(WD_CloseListSteps(List, Steps));
+    end;
+
+    // Each step of Steps on the close list (N: Next, P: Previous, F: First): the move, its answer, the day and its log.
+    local procedure WD_CloseListSteps(var List: TestPage "TP FL Wide Day Close List"; Steps: Text) Walk: Text
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Moved: Boolean;
+        I: Integer;
+    begin
+        for I := 1 to StrLen(Steps) do begin
+            case Steps[I] of
+                'N':
+                    Moved := List.Next();
+                'P':
+                    Moved := List.Previous();
+                'F':
+                    Moved := List.First();
+            end;
+            Walk += Format(Steps[I]) + Format(Moved) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+        end;
+    end;
+
+    // Moves (N, P) on the close list, whose answers, day and log are one observation, then Steps one by one, then Close.
+    local procedure WD_CloseListMovesThenWalk(var List: TestPage "TP FL Wide Day Close List"; Moves: Text; Steps: Text; ExpectMoves: Text; ExpectWalk: Text; ExpectClose: Text)
+    var
+        Log: Codeunit "LT PnF FL Log";
+        Observer: Codeunit "Probe Observer";
+        Answers: Text;
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(Moves) do
+            if Moves[I] = 'N' then
+                Answers += Format(List.Next()) + ','
+            else
+                Answers += Format(List.Previous()) + ',';
+        Observer.Observe('moves', Answers + '|' + List."Day No.".Value() + '|' + Log.Take());
+        Observer.Observe('walk', WD_CloseListSteps(List, Steps));
+        List.Close();
+        Observer.Observe('close', Log.Take());
+        WD_ResetDays();
+        Observer.Expect('moves', ExpectMoves);
+        Observer.Expect('walk', ExpectWalk);
+        Observer.Expect('close', ExpectClose);
+        Observer.Verify();
+    end;
+
+    local procedure WD_QueryListWalk(var List: TestPage "TP FL Wide Day Query List"; Steps: Text) Walk: Text
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        for I := 1 to StrLen(Steps) do
+            Walk += 'P' + Format(List.Previous()) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+    end;
+
+    local procedure WD_OnCloseListWalk(var List: TestPage "TP FL Wide Day OnClose List"; Steps: Text) Walk: Text
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        for I := 1 to StrLen(Steps) do
+            Walk += 'P' + Format(List.Previous()) + ':' + List."Day No.".Value() + '[' + Log.Take() + '],';
+    end;
+
     // Log with XR after each read of a row (an entry R<day>): what the part's page extension's OnAfterGetRecord adds.
     local procedure WD_WithExtReads(Log: Text): Text
     var
@@ -3487,6 +3741,7 @@ codeunit 73874 "LT PnF Find List Moves"
         WdRefillSeen := '';
         WdCloseSteps := Steps;
         WdRefillCode := RefillCode;
+        WdCancel := false;
     end;
 
     // The day the part shows after the refill, then the log of the SetValue: the host control's OnValidate refills the part from
@@ -3617,7 +3872,10 @@ codeunit 73874 "LT PnF Find List Moves"
     procedure WD_DayCloseHostHandler(var Host: TestPage "TP FL Wide Day Close Host")
     begin
         WD_CloseHostWalk(Host);
-        Host.OK().Invoke();
+        if WdCancel then
+            Host.Cancel().Invoke()
+        else
+            Host.OK().Invoke();
     end;
 
     [ModalPageHandler]
@@ -3641,11 +3899,60 @@ codeunit 73874 "LT PnF Find List Moves"
         Host.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure WD_DayQueryHostHandler(var Host: TestPage "TP FL Wide Day Query Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayOnCloseHostHandler(var Host: TestPage "TP FL Wide Day OnClose Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayQueryPartHostHandler(var Host: TestPage "TP FL Wide Day Query Part Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        Host.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure WD_DayOnClosePartHostHandler(var Host: TestPage "TP FL Wide Day OnClose Part Host")
+    var
+        Log: Codeunit "LT PnF FL Log";
+        I: Integer;
+    begin
+        Log.Take();
+        for I := 1 to StrLen(WdCloseSteps) do
+            WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        Host.OK().Invoke();
+    end;
+
     var
         WdPartSeen: Text;
         WdRefillSeen: Text;
         WdCloseSteps: Text;
         WdRefillCode: Code[10];
+        WdCancel: Boolean;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
@@ -5309,4 +5616,355 @@ pageextension 89337 "TP FL Wide Day Read Host Ext" extends "TP FL Wide Day Read 
 
     var
         Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10469: the day list with OnQueryClosePage only.
+// local object: its OnQueryClosePage is what the tests check.
+page 89338 "TP FL Wide Day Query List"
+{
+    PageType = List;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('Q');
+        exit(true);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+}
+
+// Writer WD, al-runner issue 10469: the day list with OnClosePage only.
+// local object: its OnClosePage is what the tests check.
+page 89339 "TP FL Wide Day OnClose List"
+{
+    PageType = List;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('C');
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+}
+
+// Writer WD, al-runner issue 10469: a host of the day part with OnQueryClosePage only.
+// local object: its OnQueryClosePage is what the tests check.
+page 89340 "TP FL Wide Day Query Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('HQ');
+        exit(true);
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10469: a host of the day part with OnClosePage only.
+// local object: its OnClosePage is what the tests check.
+page 89341 "TP FL Wide Day OnClose Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('HC');
+    end;
+
+    var
+        Log: Codeunit "LT PnF FL Log";
+}
+
+// Writer WD, al-runner issue 10469: the day part with OnQueryClosePage only.
+// local object: its OnQueryClosePage is what the tests check.
+page 89342 "TP FL Wide Day Query Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    begin
+        Log.Add('PQ');
+        exit(true);
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: a host of part 89342; no close trigger of its own.
+// local object: the host of part 89342, whose close trigger the tests check.
+page 89343 "TP FL Wide Day Query Part Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day Query Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: the day part with OnClosePage only.
+// local object: its OnClosePage is what the tests check.
+page 89344 "TP FL Wide Day OnClose Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    trigger OnClosePage()
+    begin
+        Log.Add('PC');
+    end;
+
+    var
+        Walker: Codeunit "TP FL Wide Day Walker";
+        Log: Codeunit "LT PnF FL Log";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
+}
+
+// Writer WD, al-runner issue 10469: a host of part 89344; no close trigger of its own.
+// local object: the host of part 89344, whose close trigger the tests check.
+page 89345 "TP FL Wide Day OnClose Part Host"
+{
+    PageType = ListPlus;
+    SourceTable = "LT SF Day Host";
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Code; Rec.Code) { ApplicationArea = All; }
+            }
+            part(Lines; "TP FL Wide Day OnClose Part")
+            {
+                ApplicationArea = All;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.Refill(Rec.Code);
+    end;
 }
