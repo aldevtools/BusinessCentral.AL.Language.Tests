@@ -819,6 +819,13 @@ codeunit 74370 "LT SVD Tests"
         exit(Result);
     end;
 
+    local procedure RunIntHeldConfirm(Control: Integer; Entry: Integer): Text
+    begin
+        HeldOn := true;
+        HeldText := 'HELD';
+        exit(RunIntConfirm(Control, Entry));
+    end;
+
     local procedure RunPageConfirm(Control: Integer; Entry: Text): Text
     var
         Dlg: Page "LT SVD Confirm";
@@ -1092,6 +1099,49 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('NumMLPrefix', RunHeldConfirm(10, 'HELD', '1'));
         Observer.Observe('NumMLNoRow', RunHeldConfirm(10, 'HELD', '9'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_HeldMore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunHeldConfirm(0, 'HELD', ' PRJ-001'));
+        Observer.Observe('PadPrefix', RunHeldConfirm(0, 'HELD', ' PRJ'));
+        Observer.Observe('PadNoRow', RunHeldConfirm(0, 'HELD', ' ZZZ'));
+        Observer.Observe('Blank', RunHeldConfirm(0, 'HELD', '  '));
+        Observer.Observe('SpaceOne', RunHeldConfirm(0, 'HELD', ' '));
+        Observer.Observe('Lower', RunHeldConfirm(0, 'HELD', 'prj-001'));
+        Observer.Observe('TFiltLower', RunHeldConfirm(6, 'HELD', 'prj-001'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_HeldMore2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('SqlPadLead', RunHeldConfirm(4, 'HELD', ' 5'));
+        Observer.Observe('SqlBlank', RunHeldConfirm(4, 'HELD', '  '));
+        Observer.Observe('CapPadLead', RunHeldConfirm(5, 'HELD', ' ML1'));
+        Observer.Observe('ShortKeyLonger', RunHeldConfirm(9, 'HELD', 'LONGK'));
+        Observer.Observe('ShortTypedLonger', RunHeldConfirm(9, 'HELD', 'PRJ-0012345'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_HeldInt()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ProjExact', RunIntHeldConfirm(0, 1234));
+        Observer.Observe('ProjPrefix', RunIntHeldConfirm(0, 12));
+        Observer.Observe('ProjNoRow', RunIntHeldConfirm(0, 99));
+        Observer.Observe('SqlPrefix', RunIntHeldConfirm(4, 1));
         Observer.Finish();
     end;
 
@@ -1475,6 +1525,13 @@ codeunit 74370 "LT SVD Tests"
         exit(Result);
     end;
 
+    local procedure RunIntHeldStandard(Control: Integer; Entry: Integer): Text
+    begin
+        HeldOn := true;
+        HeldText := 'HELD';
+        exit(RunIntStandard(Control, Entry));
+    end;
+
     local procedure RunPageStandard(Control: Integer; Entry: Text): Text
     var
         Dlg: Page "LT SVD Standard";
@@ -1748,6 +1805,49 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('NumMLPrefix', RunHeldStandard(10, 'HELD', '1'));
         Observer.Observe('NumMLNoRow', RunHeldStandard(10, 'HELD', '9'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_HeldMore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunHeldStandard(0, 'HELD', ' PRJ-001'));
+        Observer.Observe('PadPrefix', RunHeldStandard(0, 'HELD', ' PRJ'));
+        Observer.Observe('PadNoRow', RunHeldStandard(0, 'HELD', ' ZZZ'));
+        Observer.Observe('Blank', RunHeldStandard(0, 'HELD', '  '));
+        Observer.Observe('SpaceOne', RunHeldStandard(0, 'HELD', ' '));
+        Observer.Observe('Lower', RunHeldStandard(0, 'HELD', 'prj-001'));
+        Observer.Observe('TFiltLower', RunHeldStandard(6, 'HELD', 'prj-001'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_HeldMore2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('SqlPadLead', RunHeldStandard(4, 'HELD', ' 5'));
+        Observer.Observe('SqlBlank', RunHeldStandard(4, 'HELD', '  '));
+        Observer.Observe('CapPadLead', RunHeldStandard(5, 'HELD', ' ML1'));
+        Observer.Observe('ShortKeyLonger', RunHeldStandard(9, 'HELD', 'LONGK'));
+        Observer.Observe('ShortTypedLonger', RunHeldStandard(9, 'HELD', 'PRJ-0012345'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_HeldInt()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ProjExact', RunIntHeldStandard(0, 1234));
+        Observer.Observe('ProjPrefix', RunIntHeldStandard(0, 12));
+        Observer.Observe('ProjNoRow', RunIntHeldStandard(0, 99));
+        Observer.Observe('SqlPrefix', RunIntHeldStandard(4, 1));
         Observer.Finish();
     end;
 
@@ -2131,6 +2231,13 @@ codeunit 74370 "LT SVD Tests"
         exit(Result);
     end;
 
+    local procedure RunIntHeldNavigate(Control: Integer; Entry: Integer): Text
+    begin
+        HeldOn := true;
+        HeldText := 'HELD';
+        exit(RunIntNavigate(Control, Entry));
+    end;
+
     local procedure RunPageNavigate(Control: Integer; Entry: Text): Text
     var
         Dlg: Page "LT SVD Navigate";
@@ -2404,6 +2511,49 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('NumMLPrefix', RunHeldNavigate(10, 'HELD', '1'));
         Observer.Observe('NumMLNoRow', RunHeldNavigate(10, 'HELD', '9'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_HeldMore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunHeldNavigate(0, 'HELD', ' PRJ-001'));
+        Observer.Observe('PadPrefix', RunHeldNavigate(0, 'HELD', ' PRJ'));
+        Observer.Observe('PadNoRow', RunHeldNavigate(0, 'HELD', ' ZZZ'));
+        Observer.Observe('Blank', RunHeldNavigate(0, 'HELD', '  '));
+        Observer.Observe('SpaceOne', RunHeldNavigate(0, 'HELD', ' '));
+        Observer.Observe('Lower', RunHeldNavigate(0, 'HELD', 'prj-001'));
+        Observer.Observe('TFiltLower', RunHeldNavigate(6, 'HELD', 'prj-001'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_HeldMore2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('SqlPadLead', RunHeldNavigate(4, 'HELD', ' 5'));
+        Observer.Observe('SqlBlank', RunHeldNavigate(4, 'HELD', '  '));
+        Observer.Observe('CapPadLead', RunHeldNavigate(5, 'HELD', ' ML1'));
+        Observer.Observe('ShortKeyLonger', RunHeldNavigate(9, 'HELD', 'LONGK'));
+        Observer.Observe('ShortTypedLonger', RunHeldNavigate(9, 'HELD', 'PRJ-0012345'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_HeldInt()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ProjExact', RunIntHeldNavigate(0, 1234));
+        Observer.Observe('ProjPrefix', RunIntHeldNavigate(0, 12));
+        Observer.Observe('ProjNoRow', RunIntHeldNavigate(0, 99));
+        Observer.Observe('SqlPrefix', RunIntHeldNavigate(4, 1));
         Observer.Finish();
     end;
 
@@ -2787,6 +2937,13 @@ codeunit 74370 "LT SVD Tests"
         exit(Result);
     end;
 
+    local procedure RunIntHeldCard(Control: Integer; Entry: Integer): Text
+    begin
+        HeldOn := true;
+        HeldText := 'HELD';
+        exit(RunIntCard(Control, Entry));
+    end;
+
     local procedure RunPageCard(Control: Integer; Entry: Text): Text
     var
         Dlg: Page "LT SVD Card";
@@ -3059,6 +3216,49 @@ codeunit 74370 "LT SVD Tests"
     begin
         Observer.Observe('NumMLPrefix', RunHeldCard(10, 'HELD', '1'));
         Observer.Observe('NumMLNoRow', RunHeldCard(10, 'HELD', '9'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_HeldMore()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunHeldCard(0, 'HELD', ' PRJ-001'));
+        Observer.Observe('PadPrefix', RunHeldCard(0, 'HELD', ' PRJ'));
+        Observer.Observe('PadNoRow', RunHeldCard(0, 'HELD', ' ZZZ'));
+        Observer.Observe('Blank', RunHeldCard(0, 'HELD', '  '));
+        Observer.Observe('SpaceOne', RunHeldCard(0, 'HELD', ' '));
+        Observer.Observe('Lower', RunHeldCard(0, 'HELD', 'prj-001'));
+        Observer.Observe('TFiltLower', RunHeldCard(6, 'HELD', 'prj-001'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_HeldMore2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('SqlPadLead', RunHeldCard(4, 'HELD', ' 5'));
+        Observer.Observe('SqlBlank', RunHeldCard(4, 'HELD', '  '));
+        Observer.Observe('CapPadLead', RunHeldCard(5, 'HELD', ' ML1'));
+        Observer.Observe('ShortKeyLonger', RunHeldCard(9, 'HELD', 'LONGK'));
+        Observer.Observe('ShortTypedLonger', RunHeldCard(9, 'HELD', 'PRJ-0012345'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_HeldInt()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ProjExact', RunIntHeldCard(0, 1234));
+        Observer.Observe('ProjPrefix', RunIntHeldCard(0, 12));
+        Observer.Observe('ProjNoRow', RunIntHeldCard(0, 99));
+        Observer.Observe('SqlPrefix', RunIntHeldCard(4, 1));
         Observer.Finish();
     end;
 
