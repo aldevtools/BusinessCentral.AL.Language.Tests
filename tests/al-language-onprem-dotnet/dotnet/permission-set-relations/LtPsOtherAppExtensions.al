@@ -38,7 +38,8 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('base 0 depth 1', Cell.Safe('LTPSX BASE0', Fixture(), 0, 1, 6, false));
-        Observer.Finish();
+        Observer.Expect('base 0 depth 1', 'n=1 | LTPSX BASE0/FIXA/0>LTPSX LEAF/FIXA/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -48,7 +49,8 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('base 1 depth 0', Cell.Safe('LTPSX BASE1', Fixture(), 0, 0, 6, false));
-        Observer.Finish();
+        Observer.Expect('base 1 depth 0', 'n=2 | LTPSX BASE1/FIXA/0>LTPSX ADD2/FIXA/0 t0 i0 | LTPSX BASE1/FIXA/0>LTPSX LEAF/FIXA/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -58,7 +60,8 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('base 1 depth 1', Cell.Safe('LTPSX BASE1', Fixture(), 0, 1, 6, false));
-        Observer.Finish();
+        Observer.Expect('base 1 depth 1', 'n=2 | LTPSX BASE1/FIXA/0>LTPSX ADD2/FIXA/0 t0 i0 | LTPSX BASE1/FIXA/0>LTPSX LEAF/FIXA/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -68,7 +71,8 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('base 2 depth 0', Cell.Safe('LTPSX BASE2', Fixture(), 0, 0, 8, false));
-        Observer.Finish();
+        Observer.Expect('base 2 depth 0', 'n=3 | LTPSX BASE2/FIXA/0>LTPSX ADD1/FIXA/0 t0 i0 | LTPSX BASE2/FIXA/0>LTPSX ADD2/FIXA/0 t0 i0 | LTPSX BASE2/FIXA/0>LTPSX LEAF/FIXA/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -78,7 +82,8 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('base 2 depth 1', Cell.Safe('LTPSX BASE2', Fixture(), 0, 1, 8, false));
-        Observer.Finish();
+        Observer.Expect('base 2 depth 1', 'n=3 | LTPSX BASE2/FIXA/0>LTPSX ADD1/FIXA/0 t0 i0 | LTPSX BASE2/FIXA/0>LTPSX ADD2/FIXA/0 t0 i0 | LTPSX BASE2/FIXA/0>LTPSX LEAF/FIXA/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -88,7 +93,13 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('base 1 own app', Cell.Safe('LTPSX BASE1', Own(), 0, 1, 6, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('base 1 own app', 'n=0');
+#else
+        Observer.Expect('base 1 own app', 'n=2 | LTPSX BASE1/OWN/0>LTPSX ADD2/FIXA/0 t0 i0 | LTPSX BASE1/OWN/0>LTPSX LEAF/FIXA/0 t0 i0');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -98,7 +109,13 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('base 1 null app', Cell.Safe('LTPSX BASE1', Null(), 0, 1, 6, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('base 1 null app', 'n=0');
+#else
+        Observer.Expect('base 1 null app', 'n=2 | LTPSX BASE1/NULL/0>LTPSX ADD2/FIXA/0 t0 i0 | LTPSX BASE1/NULL/0>LTPSX LEAF/FIXA/0 t0 i0');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -108,7 +125,13 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('base 2 null app', Cell.Safe('LTPSX BASE2', Null(), 0, 1, 8, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('base 2 null app', 'n=0');
+#else
+        Observer.Expect('base 2 null app', 'n=3 | LTPSX BASE2/NULL/0>LTPSX ADD1/FIXA/0 t0 i0 | LTPSX BASE2/NULL/0>LTPSX ADD2/FIXA/0 t0 i0 | LTPSX BASE2/NULL/0>LTPSX LEAF/FIXA/0 t0 i0');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -120,6 +143,7 @@ codeunit 99245 "LT PS Other App Extensions"
         Cell.NewTenantSet('LTPS TXA');
         Cell.Rel('LTPS TXA', 'LTPSX BASE2', Cell.FixtureAppId(), 0, 0);
         Observer.Observe('tenant set depth 2', Cell.Safe('LTPS TXA', Null(), 1, 2, 8, false));
-        Observer.Finish();
+        Observer.Expect('tenant set depth 2', 'n=4 | LTPS TXA/NULL/1>LTPSX BASE2/FIXA/0 t0 i0 | LTPSX BASE2/FIXA/0>LTPSX ADD1/FIXA/0 t0 i1 | LTPSX BASE2/FIXA/0>LTPSX ADD2/FIXA/0 t0 i1 | LTPSX BASE2/FIXA/0>LTPSX LEAF/FIXA/0 t0 i1');
+        Observer.Verify();
     end;
 }

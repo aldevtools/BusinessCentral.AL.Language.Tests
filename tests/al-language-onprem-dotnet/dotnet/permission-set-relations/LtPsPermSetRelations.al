@@ -82,7 +82,8 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('depth 4', Cell.Head('LTPS ROOT', Own(), 0, 4, 4));
-        Observer.Finish();
+        Observer.Expect('depth 4', 'first 4 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0 | LTPS EXCL/OWN/0>LTPS EXCLCHILD/OWN/0 t0 i1 | LTPS ROOT/OWN/0>LTPS MID/OWN/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -92,7 +93,8 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('depth max', Cell.Head('LTPS ROOT', Own(), 0, 2147483647, 2));
-        Observer.Finish();
+        Observer.Expect('depth max', 'first 2 | LTPS ROOT/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/OWN/0>LTPS EXCL/OWN/0 t1 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -102,7 +104,8 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('depth max', Cell.Safe('LTPS EXTBASE', Own(), 0, 2147483647, 6, false));
-        Observer.Finish();
+        Observer.Expect('depth max', 'n=2 | LTPS EXTBASE/OWN/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS EXTBASE/OWN/0>LTPS EXTADDED/OWN/0 t0 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -245,7 +248,13 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('root null app', Cell.Safe('LTPS ROOT', Null(), 0, 0, 6, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('root null app', 'n=0');
+#else
+        Observer.Expect('root null app', 'n=4 | LTPS ROOT/NULL/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/NULL/0>LTPS EXCL/OWN/0 t1 i0 | LTPS ROOT/NULL/0>LTPS MID/OWN/0 t0 i0 | LTPS ROOT/NULL/0>LTPS ZLEAF/OWN/0 t0 i0');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -255,7 +264,13 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('root base app', Cell.Safe('LTPS ROOT', Base(), 0, 0, 6, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('root base app', 'n=0');
+#else
+        Observer.Expect('root base app', 'n=4 | LTPS ROOT/BASE/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/BASE/0>LTPS EXCL/OWN/0 t1 i0 | LTPS ROOT/BASE/0>LTPS MID/OWN/0 t0 i0 | LTPS ROOT/BASE/0>LTPS ZLEAF/OWN/0 t0 i0');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -265,7 +280,13 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('basic own app', Cell.Safe('D365 BASIC', Own(), 0, 0, 6, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('basic own app', 'n=0');
+#else
+        Observer.Expect('basic own app', 'n=2 | D365 BASIC/OWN/0>D365 AGENT/BASE/0 t0 i0 | D365 BASIC/OWN/0>D365 BASIC - EDIT/BASE/0 t0 i0');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -275,7 +296,13 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('basic null app', Cell.Safe('D365 BASIC', Null(), 0, 0, 6, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('basic null app', 'n=0');
+#else
+        Observer.Expect('basic null app', 'n=2 | D365 BASIC/NULL/0>D365 AGENT/BASE/0 t0 i0 | D365 BASIC/NULL/0>D365 BASIC - EDIT/BASE/0 t0 i0');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -285,7 +312,13 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('root null app depth 1', Cell.Safe('LTPS ROOT', Null(), 0, 1, 12, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('root null app depth 1', 'n=0');
+#else
+        Observer.Expect('root null app depth 1', 'n=7 | LTPS ROOT/NULL/0>LTPS ALEAF/OWN/0 t0 i0 | LTPS ROOT/NULL/0>LTPS EXCL/OWN/0 t1 i0 | LTPS EXCL/OWN/0>LTPS EXCLCHILD/OWN/0 t0 i1 | LTPS ROOT/NULL/0>LTPS MID/OWN/0 t0 i0 | LTPS MID/OWN/0>LTPS ALEAF/OWN/0 t0 i1 | LTPS MID/OWN/0>LTPS DEEP/OWN/0 t0 i1 | LTPS ROOT/NULL/0>LTPS ZLEAF/OWN/0 t0 i0');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -295,7 +328,13 @@ codeunit 99243 "LT PS Perm Set Relations"
     begin
         Cell.Initialize();
         Observer.Observe('basic own app depth 1', Cell.Safe('D365 BASIC', Own(), 0, 1, 6, false));
-        Observer.Finish();
+// The App ID argument: 27.5 and 28.5 find the set by its Role ID, whatever the App ID, and echo the argument in the items they list; 29.0 finds no set when the App ID is not the set's own app (n=0).
+#if BC29PLUS
+        Observer.Expect('basic own app depth 1', 'n=0');
+#else
+        Observer.Expect('basic own app depth 1', 'n=3 | D365 BASIC/OWN/0>D365 AGENT/BASE/0 t0 i0 | D365 BASIC/OWN/0>D365 BASIC - EDIT/BASE/0 t0 i0 | D365 BASIC - EDIT/BASE/0>D365 BASIC - READ/BASE/0 t0 i1');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -365,7 +404,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Scope := Scope::System;
         Arr := Helper.GetPermissionSetRelations('LTPS ROOT', Own(), Scope, 0);
         Observer.Observe('option variable', Format(Arr.Length));
-        Observer.Finish();
+        Observer.Expect('option variable', '4');
+        Observer.Verify();
     end;
 
     [Test]
@@ -381,6 +421,7 @@ codeunit 99243 "LT PS Perm Set Relations"
         Role := 'ltps root';
         Arr := Helper.GetPermissionSetRelations(Role, Own(), AccessControl.Scope::System, 0);
         Observer.Observe('code variable and field option', Format(Arr.Length));
-        Observer.Finish();
+        Observer.Expect('code variable and field option', '4');
+        Observer.Verify();
     end;
 }

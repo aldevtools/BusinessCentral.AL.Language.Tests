@@ -417,7 +417,9 @@ codeunit 99244 "LT PS Tenant Relations"
         Chain();
         Observer.Observe('depth -1', Cell.Safe('LTPS T1A', Null(), 1, -1, 5, false));
         Observer.Observe('depth min', Cell.Safe('LTPS T1A', Null(), 1, -2147483647, 5, false));
-        Observer.Finish();
+        Observer.Expect('depth -1', 'n=0');
+        Observer.Expect('depth min', 'n=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -428,7 +430,8 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.Initialize();
         Chain();
         Observer.Observe('depth max', Cell.Safe('LTPS T1A', Null(), 1, 2147483647, 8, false));
-        Observer.Finish();
+        Observer.Expect('depth max', 'n=5 | LTPS T1A/NULL/1>LTPS T1B/NULL/1 t0 i0 | LTPS T1B/NULL/1>LTPS T1D/NULL/1 t0 i1 | LTPS T1D/NULL/1>LTPS ZLEAF/OWN/0 t0 i2 | LTPS T1A/NULL/1>LTPS T1C/NULL/1 t0 i0 | LTPS T1A/NULL/1>LTPS T1X/NULL/1 t1 i0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -439,7 +442,8 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.Initialize();
         Chain();
         Observer.Observe('scope 2', Cell.Safe('LTPS T1A', Null(), 2, 0, 3, false));
-        Observer.Finish();
+        Observer.Expect('scope 2', 'ERROR[DotNetInvoke:NotImplemented] A call to Microsoft.Dynamics.Nav.NavUserAccount.NavUserAccountHelper.GetPermissionSetRelations failed with this message: Scope');
+        Observer.Verify();
     end;
 
     [Test]
@@ -450,6 +454,7 @@ codeunit 99244 "LT PS Tenant Relations"
         Cell.Initialize();
         Chain();
         Observer.Observe('scope -1', Cell.Safe('LTPS T1A', Null(), -1, 0, 3, false));
-        Observer.Finish();
+        Observer.Expect('scope -1', 'ERROR[DotNetInvoke:NotImplemented] A call to Microsoft.Dynamics.Nav.NavUserAccount.NavUserAccountHelper.GetPermissionSetRelations failed with this message: Scope');
+        Observer.Verify();
     end;
 }
