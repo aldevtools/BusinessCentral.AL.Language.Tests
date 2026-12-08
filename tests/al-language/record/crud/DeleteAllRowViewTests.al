@@ -19,7 +19,7 @@
 //   session's company), the table "LT DRV TT Row" (TableType = Temporary; its D line shows t=, IsTemporary of Rec in OnDelete,
 //   where the SB/SA lines show RunTrigger; tmp: IsTemporary of the caller's record), and rows 1-5 (Grp 20, 30, 10, 40, 50) where
 //   row 1 narrows the view (SetRange(Grp, 40, 50) or SetFilter("Entry No.", '1|4..5')) and row 4 runs SetLoadFields(Note) or
-//   nothing. The round 3 cells are observe-only until the corpus CI has measured them.
+//   nothing.
 // Probe: measured on BC 27.5, 28.5 and 29.0 (BC on Linux, the corpus CI leg setup).
 // Facts:
 //   - Rec in each row's OnDelete carries the caller's view: the caller's filters (on the key, on Note), key and order (GetView:
@@ -73,11 +73,23 @@
 //   - DeleteAll(false) on "LT DRV Evt" (extension and subscribers): each row runs only OnBeforeDeleteEvent and OnAfterDeleteEvent
 //     (RunTrigger false, the caller's filters; no OnDelete, no extension trigger); SetRange("Entry No.", 1) in OnBeforeDeleteEvent
 //     for row 1 ends the loop (2, 3 left).
+//   - Round 3, a caller moved to another company with ChangeCompany (rows 1-4 in both companies): the rows of that company run
+//     (n=OTH1...) with the caller's filters, and a view change in row 1 acts as in the session's company: SetRange to the own row
+//     under 1..4 ends the loop (2-4 left), SetFilter 1..9 under 1..2 runs rows 2-4 with 1..9, SetRange("Entry No.") under 1..2 runs
+//     rows 2-4 with no filter (both empty that company). No error; the rows of the session's company stay (lefthere 1;2;3;4;).
+//   - A table with TableType = Temporary, rows 1-4: the caller's record and Rec in each OnDelete are temporary (tmp, t=Yes), Rec
+//     has the caller's filters, and the same three acts give the same rows as on the database table (2-4 left; rows 2-4 run with
+//     1..9; rows 2-4 run with no filter).
+//   - Rows 1-5 (Grp 20, 30, 10, 40, 50) under 1..5, row 1 narrows the view (SetRange(Grp, 40, 50), or SetFilter("Entry No.",
+//     '1|4..5')): rows 2 and 3 are skipped and left, rows 4 and 5 run with the narrowed filter; SetLoadFields(Note) in row 4
+//     changes nothing: row 5 runs next with Grp loaded (Q 5 ld=y grp=50) and rows 2 and 3 stay left.
 // Cells added beyond the issue: Ascending(true) in the first row under a descending caller (does the loop follow a direction
 //   change both ways), and the no-act references on the temporary record and on the table with an extension and subscribers.
 //   Round 2: FilterGroup(2) left current with a range that keeps rows (the filter group the next rows' Rec has); ClearMarks() in
 //   the trigger; the load-fields reference without SetLoadFields and SetLoadFields(Note, Mode); SetRange("Entry No.", 3) on the
 //   table of another app; DeleteAll(true) and DeleteAll(false) on the table with subscribers only, each with no act.
+//   Round 3: SetRange("Entry No.") (the filter removed) after ChangeCompany and on the TableType = Temporary table, and the
+//   no-act references of both.
 // Not measured: Mark(true) or Mark(false) on another row from the trigger (it needs Rec moved to that row, which Get(3) above
 //   already shows); a view change in a third or later row; FilterGroup values other than 2; SetView with a SORTING or ORDER
 //   part; SetLoadFields in the caller; an error in the first row or in a subscriber or extension trigger; a table extension of
@@ -1799,7 +1811,18 @@ codeunit 62856 "LT DRV Row Tests"
     begin
         Initialize();
         RunOtherCompany(Observer, 4, '', 1, 3);
-        Observer.Finish();
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('err|text', 'NOERR');
+        Observer.Expect('err|code', 'Dialog');
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'D 1 n=OTH1 f=Entry No.: 1..3');
+        Observer.Expect('l2', 'D 2 n=OTH2 f=Entry No.: 1..3');
+        Observer.Expect('l3', 'D 3 n=OTH3 f=Entry No.: 1..3');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('left', '4;');
+        Observer.Expect('lefthere', '1;2;3;4;');
+        Observer.Verify();
     end;
 
     // 29. The same, SetRange 1..4; row 1's OnDelete runs SetRange("Entry No.", 1) (its own row).
@@ -1810,7 +1833,17 @@ codeunit 62856 "LT DRV Row Tests"
     begin
         Initialize();
         RunOtherCompany(Observer, 4, 'RANGE', 1, 4);
-        Observer.Finish();
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('err|text', 'NOERR');
+        Observer.Expect('err|code', 'Dialog');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=OTH1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 1 n=OTH1 f=Entry No.: 1 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1))');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '2;3;4;');
+        Observer.Expect('lefthere', '1;2;3;4;');
+        Observer.Verify();
     end;
 
     // 29. The same, SetRange 1..2; row 1's OnDelete runs SetFilter("Entry No.", '1..9').
@@ -1821,7 +1854,20 @@ codeunit 62856 "LT DRV Row Tests"
     begin
         Initialize();
         RunOtherCompany(Observer, 4, 'F19', 1, 2);
-        Observer.Finish();
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('err|text', 'NOERR');
+        Observer.Expect('err|code', 'Dialog');
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=OTH1 f=Entry No.: 1..2');
+        Observer.Expect('l2', 'A 1 n=OTH1 f=Entry No.: 1..9 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..9))');
+        Observer.Expect('l3', 'D 2 n=OTH2 f=Entry No.: 1..9');
+        Observer.Expect('l4', 'D 3 n=OTH3 f=Entry No.: 1..9');
+        Observer.Expect('l5', 'D 4 n=OTH4 f=Entry No.: 1..9');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..2))');
+        Observer.Expect('left', '');
+        Observer.Expect('lefthere', '1;2;3;4;');
+        Observer.Verify();
     end;
 
     // 29. The same, SetRange 1..2; row 1's OnDelete runs SetRange("Entry No.") (the filter removed).
@@ -1832,7 +1878,20 @@ codeunit 62856 "LT DRV Row Tests"
     begin
         Initialize();
         RunOtherCompany(Observer, 4, 'CLEAR', 1, 2);
-        Observer.Finish();
+        Observer.Expect('other-company', 'Yes');
+        Observer.Expect('err|text', 'NOERR');
+        Observer.Expect('err|code', 'Dialog');
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=OTH1 f=Entry No.: 1..2');
+        Observer.Expect('l2', 'A 1 n=OTH1 f= v=VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('l3', 'D 2 n=OTH2 f=');
+        Observer.Expect('l4', 'D 3 n=OTH3 f=');
+        Observer.Expect('l5', 'D 4 n=OTH4 f=');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..2))');
+        Observer.Expect('left', '');
+        Observer.Expect('lefthere', '1;2;3;4;');
+        Observer.Verify();
     end;
 
     // 30. A table with TableType = Temporary, rows 1-4, SetRange 1..3: no act (the control).
@@ -1843,7 +1902,15 @@ codeunit 62856 "LT DRV Row Tests"
     begin
         Initialize();
         RunTableTypeTemp(Observer, 4, '', 1, 3);
-        Observer.Finish();
+        Observer.Expect('tmp', 'Yes');
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'D 1 n=ROW1 t=Yes f=Entry No.: 1..3');
+        Observer.Expect('l2', 'D 2 n=ROW2 t=Yes f=Entry No.: 1..3');
+        Observer.Expect('l3', 'D 3 n=ROW3 t=Yes f=Entry No.: 1..3');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('left', '4;');
+        Observer.Verify();
     end;
 
     // 30. The same, SetRange 1..4; row 1's OnDelete runs SetRange("Entry No.", "Entry No.") (its own row).
@@ -1854,7 +1921,14 @@ codeunit 62856 "LT DRV Row Tests"
     begin
         Initialize();
         RunTableTypeTemp(Observer, 4, 'RANGE', 1, 4);
-        Observer.Finish();
+        Observer.Expect('tmp', 'Yes');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=ROW1 t=Yes f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 1 f=Entry No.: 1 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1))');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '2;3;4;');
+        Observer.Verify();
     end;
 
     // 30. The same, SetRange 1..2; row 1's OnDelete runs SetFilter("Entry No.", '1..9').
@@ -1865,7 +1939,17 @@ codeunit 62856 "LT DRV Row Tests"
     begin
         Initialize();
         RunTableTypeTemp(Observer, 4, 'F19', 1, 2);
-        Observer.Finish();
+        Observer.Expect('tmp', 'Yes');
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=ROW1 t=Yes f=Entry No.: 1..2');
+        Observer.Expect('l2', 'A 1 f=Entry No.: 1..9 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..9))');
+        Observer.Expect('l3', 'D 2 n=ROW2 t=Yes f=Entry No.: 1..9');
+        Observer.Expect('l4', 'D 3 n=ROW3 t=Yes f=Entry No.: 1..9');
+        Observer.Expect('l5', 'D 4 n=ROW4 t=Yes f=Entry No.: 1..9');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..2))');
+        Observer.Expect('left', '');
+        Observer.Verify();
     end;
 
     // 30. The same, SetRange 1..2; row 1's OnDelete runs SetRange("Entry No.") (the filter removed).
@@ -1876,7 +1960,17 @@ codeunit 62856 "LT DRV Row Tests"
     begin
         Initialize();
         RunTableTypeTemp(Observer, 4, 'CLEAR', 1, 2);
-        Observer.Finish();
+        Observer.Expect('tmp', 'Yes');
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=ROW1 t=Yes f=Entry No.: 1..2');
+        Observer.Expect('l2', 'A 1 f= v=VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('l3', 'D 2 n=ROW2 t=Yes f=');
+        Observer.Expect('l4', 'D 3 n=ROW3 t=Yes f=');
+        Observer.Expect('l5', 'D 4 n=ROW4 t=Yes f=');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..2))');
+        Observer.Expect('left', '');
+        Observer.Verify();
     end;
 
     // 31. Rows 1-5 (Grp 20, 30, 10, 40, 50) under SetRange 1..5: row 1's OnDelete runs SetRange(Grp, 40, 50) (rows 2 and 3 out of
@@ -1891,7 +1985,16 @@ codeunit 62856 "LT DRV Row Tests"
         SetMode(1, 'GRP4050');
         SetMode(5, 'SHOWGRP');
         RunRange(Observer, 1, 5);
-        Observer.Finish();
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..5');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1..5, Grp: 40..50 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..5),Grp=FILTER(40..50))');
+        Observer.Expect('l3', 'D 4 n=ROW4 f=Entry No.: 1..5, Grp: 40..50');
+        Observer.Expect('l4', 'D 5 n=ROW5 f=Entry No.: 1..5, Grp: 40..50');
+        Observer.Expect('l5', 'Q 5 ld=y grp=50');
+        Observer.Expect('cf', 'Entry No.: 1..5');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..5))');
+        Observer.Expect('left', '2;3;');
+        Observer.Verify();
     end;
 
     // 31. The same; row 4's OnDelete runs SetLoadFields(Note).
@@ -1906,7 +2009,17 @@ codeunit 62856 "LT DRV Row Tests"
         SetMode(4, 'SLF');
         SetMode(5, 'SHOWGRP');
         RunRange(Observer, 1, 5);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..5');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1..5, Grp: 40..50 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..5),Grp=FILTER(40..50))');
+        Observer.Expect('l3', 'D 4 n=ROW4 f=Entry No.: 1..5, Grp: 40..50');
+        Observer.Expect('l4', 'A 4 n=ROW4 f=Entry No.: 1..5, Grp: 40..50 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..5),Grp=FILTER(40..50))');
+        Observer.Expect('l5', 'D 5 n=ROW5 f=Entry No.: 1..5, Grp: 40..50');
+        Observer.Expect('l6', 'Q 5 ld=y grp=50');
+        Observer.Expect('cf', 'Entry No.: 1..5');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..5))');
+        Observer.Expect('left', '2;3;');
+        Observer.Verify();
     end;
 
     // 31. Row 1's OnDelete runs SetFilter("Entry No.", '1|4..5') (rows 2 and 3 out of the view by the key), row 4 has no act.
@@ -1920,7 +2033,16 @@ codeunit 62856 "LT DRV Row Tests"
         SetMode(1, 'F145');
         SetMode(5, 'SHOWGRP');
         RunRange(Observer, 1, 5);
-        Observer.Finish();
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..5');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1|4..5 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1|4..5))');
+        Observer.Expect('l3', 'D 4 n=ROW4 f=Entry No.: 1|4..5');
+        Observer.Expect('l4', 'D 5 n=ROW5 f=Entry No.: 1|4..5');
+        Observer.Expect('l5', 'Q 5 ld=y grp=50');
+        Observer.Expect('cf', 'Entry No.: 1..5');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..5))');
+        Observer.Expect('left', '2;3;');
+        Observer.Verify();
     end;
 
     // 31. The same; row 4's OnDelete runs SetLoadFields(Note).
@@ -1935,6 +2057,16 @@ codeunit 62856 "LT DRV Row Tests"
         SetMode(4, 'SLF');
         SetMode(5, 'SHOWGRP');
         RunRange(Observer, 1, 5);
-        Observer.Finish();
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..5');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1|4..5 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1|4..5))');
+        Observer.Expect('l3', 'D 4 n=ROW4 f=Entry No.: 1|4..5');
+        Observer.Expect('l4', 'A 4 n=ROW4 f=Entry No.: 1|4..5 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1|4..5))');
+        Observer.Expect('l5', 'D 5 n=ROW5 f=Entry No.: 1|4..5');
+        Observer.Expect('l6', 'Q 5 ld=y grp=50');
+        Observer.Expect('cf', 'Entry No.: 1..5');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..5))');
+        Observer.Expect('left', '2;3;');
+        Observer.Verify();
     end;
 }
