@@ -94,6 +94,44 @@ table 74375 "LT SVD NumML"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
+table 74373 "LT SVD Caps"
+{
+    Caption = 'Book';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { Caption = 'Ident'; }
+    }
+
+    keys { key(PK; "Code") { Clustered = true; } }
+}
+
+table 74374 "LT SVD KeyML"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { CaptionML = ENU = 'Code ML'; }
+    }
+
+    keys { key(PK; "Code") { Clustered = true; } }
+}
+
+table 74375 "LT SVD NumML"
+{
+    CaptionML = ENU = 'Number ML';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { SQLDataType = Integer; }
+    }
+
+    keys { key(PK; "Code") { Clustered = true; } }
+}
+
 page 74370 "LT SVD Confirm"
 {
     PageType = ConfirmationDialog;
@@ -174,6 +212,42 @@ page 74370 "LT SVD Confirm"
                 TableRelation = "LT SVD Project";
                 Editable = false;
             }
+            field(TFiltCtl; TFiltText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project" where(Name = const('Shared'));
+                
+            }
+            field(CapsCtl; CapsText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Caps";
+                
+            }
+            field(KeyMLCtl; KeyMLText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD KeyML";
+                
+            }
+            field(ShortCtl; ShortText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project";
+                
+            }
+            field(NumMLCtl; NumMLText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD NumML";
+                
+            }
+            field(RoCtl; RoText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project";
+                Editable = false;
+            }
             field(ValidatedCtl; Validated) { ApplicationArea = All; Editable = false; }
         }
     }
@@ -191,11 +265,35 @@ page 74370 "LT SVD Confirm"
         ShortText: Text[10];
         NumMLText: Text[1024];
         RoText: Text[1024];
+        TFiltText: Text[1024];
+        CapsText: Text[1024];
+        KeyMLText: Text[1024];
+        ShortText: Text[10];
+        NumMLText: Text[1024];
+        RoText: Text[1024];
         Validated: Integer;
 
     procedure ReadBack(): Text
     begin
         exit(ProjectFilter);
+    end;
+
+    procedure SetHeld(C: Integer; V: Text)
+    begin
+        case C of
+            0:
+                ProjectFilter := CopyStr(V, 1, 1024);
+            1:
+                KeyText := CopyStr(V, 1, 1024);
+            2:
+                FiltText := CopyStr(V, 1, 1024);
+            3:
+                NameText := CopyStr(V, 1, 1024);
+            4:
+                SqlText := CopyStr(V, 1, 1024);
+            5:
+                CapText := CopyStr(V, 1, 1024);
+        end;
     end;
 
     procedure SetHeld(C: Integer; V: Text)
@@ -297,6 +395,42 @@ page 74371 "LT SVD Standard"
                 TableRelation = "LT SVD Project";
                 Editable = false;
             }
+            field(TFiltCtl; TFiltText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project" where(Name = const('Shared'));
+                
+            }
+            field(CapsCtl; CapsText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Caps";
+                
+            }
+            field(KeyMLCtl; KeyMLText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD KeyML";
+                
+            }
+            field(ShortCtl; ShortText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project";
+                
+            }
+            field(NumMLCtl; NumMLText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD NumML";
+                
+            }
+            field(RoCtl; RoText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project";
+                Editable = false;
+            }
             field(ValidatedCtl; Validated) { ApplicationArea = All; Editable = false; }
         }
     }
@@ -314,11 +448,35 @@ page 74371 "LT SVD Standard"
         ShortText: Text[10];
         NumMLText: Text[1024];
         RoText: Text[1024];
+        TFiltText: Text[1024];
+        CapsText: Text[1024];
+        KeyMLText: Text[1024];
+        ShortText: Text[10];
+        NumMLText: Text[1024];
+        RoText: Text[1024];
         Validated: Integer;
 
     procedure ReadBack(): Text
     begin
         exit(ProjectFilter);
+    end;
+
+    procedure SetHeld(C: Integer; V: Text)
+    begin
+        case C of
+            0:
+                ProjectFilter := CopyStr(V, 1, 1024);
+            1:
+                KeyText := CopyStr(V, 1, 1024);
+            2:
+                FiltText := CopyStr(V, 1, 1024);
+            3:
+                NameText := CopyStr(V, 1, 1024);
+            4:
+                SqlText := CopyStr(V, 1, 1024);
+            5:
+                CapText := CopyStr(V, 1, 1024);
+        end;
     end;
 
     procedure SetHeld(C: Integer; V: Text)
@@ -420,6 +578,42 @@ page 74372 "LT SVD Navigate"
                 TableRelation = "LT SVD Project";
                 Editable = false;
             }
+            field(TFiltCtl; TFiltText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project" where(Name = const('Shared'));
+                
+            }
+            field(CapsCtl; CapsText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Caps";
+                
+            }
+            field(KeyMLCtl; KeyMLText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD KeyML";
+                
+            }
+            field(ShortCtl; ShortText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project";
+                
+            }
+            field(NumMLCtl; NumMLText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD NumML";
+                
+            }
+            field(RoCtl; RoText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project";
+                Editable = false;
+            }
             field(ValidatedCtl; Validated) { ApplicationArea = All; Editable = false; }
         }
     }
@@ -437,11 +631,35 @@ page 74372 "LT SVD Navigate"
         ShortText: Text[10];
         NumMLText: Text[1024];
         RoText: Text[1024];
+        TFiltText: Text[1024];
+        CapsText: Text[1024];
+        KeyMLText: Text[1024];
+        ShortText: Text[10];
+        NumMLText: Text[1024];
+        RoText: Text[1024];
         Validated: Integer;
 
     procedure ReadBack(): Text
     begin
         exit(ProjectFilter);
+    end;
+
+    procedure SetHeld(C: Integer; V: Text)
+    begin
+        case C of
+            0:
+                ProjectFilter := CopyStr(V, 1, 1024);
+            1:
+                KeyText := CopyStr(V, 1, 1024);
+            2:
+                FiltText := CopyStr(V, 1, 1024);
+            3:
+                NameText := CopyStr(V, 1, 1024);
+            4:
+                SqlText := CopyStr(V, 1, 1024);
+            5:
+                CapText := CopyStr(V, 1, 1024);
+        end;
     end;
 
     procedure SetHeld(C: Integer; V: Text)
@@ -543,6 +761,42 @@ page 74373 "LT SVD Card"
                 TableRelation = "LT SVD Project";
                 Editable = false;
             }
+            field(TFiltCtl; TFiltText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project" where(Name = const('Shared'));
+                
+            }
+            field(CapsCtl; CapsText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Caps";
+                
+            }
+            field(KeyMLCtl; KeyMLText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD KeyML";
+                
+            }
+            field(ShortCtl; ShortText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project";
+                
+            }
+            field(NumMLCtl; NumMLText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD NumML";
+                
+            }
+            field(RoCtl; RoText)
+            {
+                ApplicationArea = All;
+                TableRelation = "LT SVD Project";
+                Editable = false;
+            }
             field(ValidatedCtl; Validated) { ApplicationArea = All; Editable = false; }
         }
     }
@@ -560,11 +814,35 @@ page 74373 "LT SVD Card"
         ShortText: Text[10];
         NumMLText: Text[1024];
         RoText: Text[1024];
+        TFiltText: Text[1024];
+        CapsText: Text[1024];
+        KeyMLText: Text[1024];
+        ShortText: Text[10];
+        NumMLText: Text[1024];
+        RoText: Text[1024];
         Validated: Integer;
 
     procedure ReadBack(): Text
     begin
         exit(ProjectFilter);
+    end;
+
+    procedure SetHeld(C: Integer; V: Text)
+    begin
+        case C of
+            0:
+                ProjectFilter := CopyStr(V, 1, 1024);
+            1:
+                KeyText := CopyStr(V, 1, 1024);
+            2:
+                FiltText := CopyStr(V, 1, 1024);
+            3:
+                NameText := CopyStr(V, 1, 1024);
+            4:
+                SqlText := CopyStr(V, 1, 1024);
+            5:
+                CapText := CopyStr(V, 1, 1024);
+        end;
     end;
 
     procedure SetHeld(C: Integer; V: Text)
@@ -995,6 +1273,262 @@ codeunit 74370 "LT SVD Tests"
         Observer.Verify();
     end;
 
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_Held()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Prefix', RunHeldConfirm(0, 'HELD', 'PRJ'));
+        Observer.Observe('Exact', RunHeldConfirm(0, 'HELD', 'PRJ-001'));
+        Observer.Observe('NoRow', RunHeldConfirm(0, 'HELD', 'ZZZ'));
+        Observer.Observe('Empty', RunHeldConfirm(0, 'HELD', ''));
+        Observer.Observe('KeyPrefix', RunHeldConfirm(1, 'HELD', 'PRJ'));
+        Observer.Observe('KeyNoRow', RunHeldConfirm(1, 'HELD', 'ZZZ'));
+        Observer.Observe('FiltPrefix', RunHeldConfirm(2, 'HELD', 'PRJ-00'));
+        Observer.Observe('FiltNoRow', RunHeldConfirm(2, 'HELD', 'ZZZ'));
+        Observer.Observe('NameExact', RunHeldConfirm(3, 'HELD', 'Shared'));
+        Observer.Observe('SqlPrefix', RunHeldConfirm(4, 'HELD', '1'));
+        Observer.Observe('SqlNoRow', RunHeldConfirm(4, 'HELD', '9'));
+        Observer.Observe('CapPrefix', RunHeldConfirm(5, 'HELD', 'ML'));
+        Observer.Observe('CapNoRow', RunHeldConfirm(5, 'HELD', 'ZZZ'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_HeldKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Prefix', RunHeldConfirm(0, 'ABC', 'PRJ'));
+        Observer.Observe('NoRow', RunHeldConfirm(0, 'ABC', 'ZZZ'));
+        Observer.Observe('Same', RunHeldConfirm(0, 'ABC', 'ABC'));
+        Observer.Observe('Lower', RunHeldConfirm(0, 'ABC', 'abc'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_TextFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Inside', RunConfirm(6, 'PRJ-001'));
+        Observer.Observe('InsideLower', RunConfirm(6, 'prj-001'));
+        Observer.Observe('PrefixInside', RunConfirm(6, 'PRJ-00'));
+        Observer.Observe('OutsideExact', RunConfirm(6, 'ABC'));
+        Observer.Observe('OutsideLower', RunConfirm(6, 'abc'));
+        Observer.Observe('OutsidePrefix', RunConfirm(6, 'AB'));
+        Observer.Observe('NoRow', RunConfirm(6, 'ZZZ'));
+        Observer.Observe('Empty', RunConfirm(6, ''));
+        Observer.Observe('Blank', RunConfirm(6, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_IntegerValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ProjExact', RunIntConfirm(0, 1234));
+        Observer.Observe('ProjPrefix', RunIntConfirm(0, 12));
+        Observer.Observe('ProjNoRow', RunIntConfirm(0, 99));
+        Observer.Observe('SqlExact', RunIntConfirm(4, 5));
+        Observer.Observe('SqlPrefix', RunIntConfirm(4, 1));
+        Observer.Observe('SqlNoRow', RunIntConfirm(4, 9));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_Captions()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunConfirm(7, ''));
+        Observer.Observe('Exact', RunConfirm(7, 'CP1'));
+        Observer.Observe('Lower', RunConfirm(7, 'cp1'));
+        Observer.Observe('Prefix', RunConfirm(7, 'CP'));
+        Observer.Observe('NoRow', RunConfirm(7, 'ZZZ'));
+        Observer.Observe('Blank', RunConfirm(7, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_KeyCaptionML()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunConfirm(8, ''));
+        Observer.Observe('Exact', RunConfirm(8, 'KM1'));
+        Observer.Observe('Lower', RunConfirm(8, 'km1'));
+        Observer.Observe('Prefix', RunConfirm(8, 'KM'));
+        Observer.Observe('NoRow', RunConfirm(8, 'ZZZ'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_ShortVar()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunConfirm(9, ''));
+        Observer.Observe('Exact', RunConfirm(9, 'PRJ-001'));
+        Observer.Observe('Prefix', RunConfirm(9, 'PRJ'));
+        Observer.Observe('NoRow', RunConfirm(9, 'ZZZ'));
+        Observer.Observe('TypedLonger', RunConfirm(9, 'PRJ-0012345'));
+        Observer.Observe('TypedLongerExact', RunConfirm(9, 'LONGKEY-0001'));
+        Observer.Observe('KeyLonger', RunConfirm(9, 'LONGK'));
+        Observer.Observe('TooLongForKey', RunConfirm(9, 'PRJ-001XXXXXXXXXXXXXXXXXXXXX'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_Spaces()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('KeyBlank', RunConfirm(1, '  '));
+        Observer.Observe('KeySpaceOne', RunConfirm(1, ' '));
+        Observer.Observe('FiltBlank', RunConfirm(2, '  '));
+        Observer.Observe('FiltSpaceOne', RunConfirm(2, ' '));
+        Observer.Observe('NameBlank', RunConfirm(3, '  '));
+        Observer.Observe('NameSpaceOne', RunConfirm(3, ' '));
+        Observer.Observe('SqlBlank', RunConfirm(4, '  '));
+        Observer.Observe('SqlSpaceOne', RunConfirm(4, ' '));
+        Observer.Observe('CapBlank', RunConfirm(5, '  '));
+        Observer.Observe('CapSpaceOne', RunConfirm(5, ' '));
+        Observer.Observe('KeyMLBlank', RunConfirm(8, '  '));
+        Observer.Observe('NumMLBlank', RunConfirm(10, '  '));
+        Observer.Observe('NumMLSpaceOne', RunConfirm(10, ' '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_IntKeyPadded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunConfirm(4, ' 5'));
+        Observer.Observe('PadTrail', RunConfirm(4, '5 '));
+        Observer.Observe('PadBoth', RunConfirm(4, ' 5 '));
+        Observer.Observe('PadNoRow', RunConfirm(4, ' 9'));
+        Observer.Observe('PadPrefix', RunConfirm(4, ' 1'));
+        Observer.Observe('PadLeadZero', RunConfirm(4, ' 05'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_CaptionMLPadded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunConfirm(5, ' ML1'));
+        Observer.Observe('PadTrail', RunConfirm(5, 'ML1 '));
+        Observer.Observe('PadNoRow', RunConfirm(5, ' ZZZ'));
+        Observer.Observe('PadPrefix', RunConfirm(5, ' ML'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_PaddedShapes()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('KeyPadLead', RunConfirm(1, ' PRJ-001'));
+        Observer.Observe('FiltPadLead', RunConfirm(2, ' PRJ-001'));
+        Observer.Observe('TFiltPadLead', RunConfirm(6, ' PRJ-001'));
+        Observer.Observe('KeyMLPadLead', RunConfirm(8, ' KM1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_IntKeyCaptionML()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunConfirm(10, ''));
+        Observer.Observe('Exact', RunConfirm(10, '5'));
+        Observer.Observe('Prefix', RunConfirm(10, '1'));
+        Observer.Observe('NoRow', RunConfirm(10, '9'));
+        Observer.Observe('LeadZero', RunConfirm(10, '05'));
+        Observer.Observe('Letters', RunConfirm(10, 'a'));
+        Observer.Observe('PadLead', RunConfirm(10, ' 5'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HConfirm')]
+    procedure Confirm_ReadOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Exact', RunConfirm(11, 'PRJ-001'));
+        Observer.Observe('Prefix', RunConfirm(11, 'PRJ'));
+        Observer.Observe('NoRow', RunConfirm(11, 'ZZZ'));
+        Observer.Observe('Empty', RunConfirm(11, ''));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenConfirm_View()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeConfirm(1, 0, ''));
+        Observer.Observe('Exact', OpenModeConfirm(1, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeConfirm(1, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeConfirm(1, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeConfirm(1, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenConfirm_New()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeConfirm(2, 0, ''));
+        Observer.Observe('Exact', OpenModeConfirm(2, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeConfirm(2, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeConfirm(2, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeConfirm(2, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenConfirm_ReadOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('EditExact', OpenModeConfirm(0, 11, 'PRJ-001'));
+        Observer.Observe('EditNoRow', OpenModeConfirm(0, 11, 'ZZZ'));
+        Observer.Observe('ViewExact', OpenModeConfirm(1, 11, 'PRJ-001'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PConfirm')]
+    procedure RunConfirm_Page()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Exact', RunPageConfirm(0, 'PRJ-001'));
+        Observer.Observe('Prefix', RunPageConfirm(0, 'PRJ'));
+        Observer.Observe('NoRow', RunPageConfirm(0, 'ZZZ'));
+        Observer.Observe('Blank', RunPageConfirm(0, '  '));
+        Observer.Finish();
+    end;
 
     [Test]
     [HandlerFunctions('HConfirm')]
@@ -1844,6 +2378,262 @@ codeunit 74370 "LT SVD Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_Held()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Prefix', RunHeldStandard(0, 'HELD', 'PRJ'));
+        Observer.Observe('Exact', RunHeldStandard(0, 'HELD', 'PRJ-001'));
+        Observer.Observe('NoRow', RunHeldStandard(0, 'HELD', 'ZZZ'));
+        Observer.Observe('Empty', RunHeldStandard(0, 'HELD', ''));
+        Observer.Observe('KeyPrefix', RunHeldStandard(1, 'HELD', 'PRJ'));
+        Observer.Observe('KeyNoRow', RunHeldStandard(1, 'HELD', 'ZZZ'));
+        Observer.Observe('FiltPrefix', RunHeldStandard(2, 'HELD', 'PRJ-00'));
+        Observer.Observe('FiltNoRow', RunHeldStandard(2, 'HELD', 'ZZZ'));
+        Observer.Observe('NameExact', RunHeldStandard(3, 'HELD', 'Shared'));
+        Observer.Observe('SqlPrefix', RunHeldStandard(4, 'HELD', '1'));
+        Observer.Observe('SqlNoRow', RunHeldStandard(4, 'HELD', '9'));
+        Observer.Observe('CapPrefix', RunHeldStandard(5, 'HELD', 'ML'));
+        Observer.Observe('CapNoRow', RunHeldStandard(5, 'HELD', 'ZZZ'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_HeldKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Prefix', RunHeldStandard(0, 'ABC', 'PRJ'));
+        Observer.Observe('NoRow', RunHeldStandard(0, 'ABC', 'ZZZ'));
+        Observer.Observe('Same', RunHeldStandard(0, 'ABC', 'ABC'));
+        Observer.Observe('Lower', RunHeldStandard(0, 'ABC', 'abc'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_TextFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Inside', RunStandard(6, 'PRJ-001'));
+        Observer.Observe('InsideLower', RunStandard(6, 'prj-001'));
+        Observer.Observe('PrefixInside', RunStandard(6, 'PRJ-00'));
+        Observer.Observe('OutsideExact', RunStandard(6, 'ABC'));
+        Observer.Observe('OutsideLower', RunStandard(6, 'abc'));
+        Observer.Observe('OutsidePrefix', RunStandard(6, 'AB'));
+        Observer.Observe('NoRow', RunStandard(6, 'ZZZ'));
+        Observer.Observe('Empty', RunStandard(6, ''));
+        Observer.Observe('Blank', RunStandard(6, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_IntegerValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ProjExact', RunIntStandard(0, 1234));
+        Observer.Observe('ProjPrefix', RunIntStandard(0, 12));
+        Observer.Observe('ProjNoRow', RunIntStandard(0, 99));
+        Observer.Observe('SqlExact', RunIntStandard(4, 5));
+        Observer.Observe('SqlPrefix', RunIntStandard(4, 1));
+        Observer.Observe('SqlNoRow', RunIntStandard(4, 9));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_Captions()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunStandard(7, ''));
+        Observer.Observe('Exact', RunStandard(7, 'CP1'));
+        Observer.Observe('Lower', RunStandard(7, 'cp1'));
+        Observer.Observe('Prefix', RunStandard(7, 'CP'));
+        Observer.Observe('NoRow', RunStandard(7, 'ZZZ'));
+        Observer.Observe('Blank', RunStandard(7, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_KeyCaptionML()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunStandard(8, ''));
+        Observer.Observe('Exact', RunStandard(8, 'KM1'));
+        Observer.Observe('Lower', RunStandard(8, 'km1'));
+        Observer.Observe('Prefix', RunStandard(8, 'KM'));
+        Observer.Observe('NoRow', RunStandard(8, 'ZZZ'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_ShortVar()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunStandard(9, ''));
+        Observer.Observe('Exact', RunStandard(9, 'PRJ-001'));
+        Observer.Observe('Prefix', RunStandard(9, 'PRJ'));
+        Observer.Observe('NoRow', RunStandard(9, 'ZZZ'));
+        Observer.Observe('TypedLonger', RunStandard(9, 'PRJ-0012345'));
+        Observer.Observe('TypedLongerExact', RunStandard(9, 'LONGKEY-0001'));
+        Observer.Observe('KeyLonger', RunStandard(9, 'LONGK'));
+        Observer.Observe('TooLongForKey', RunStandard(9, 'PRJ-001XXXXXXXXXXXXXXXXXXXXX'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_Spaces()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('KeyBlank', RunStandard(1, '  '));
+        Observer.Observe('KeySpaceOne', RunStandard(1, ' '));
+        Observer.Observe('FiltBlank', RunStandard(2, '  '));
+        Observer.Observe('FiltSpaceOne', RunStandard(2, ' '));
+        Observer.Observe('NameBlank', RunStandard(3, '  '));
+        Observer.Observe('NameSpaceOne', RunStandard(3, ' '));
+        Observer.Observe('SqlBlank', RunStandard(4, '  '));
+        Observer.Observe('SqlSpaceOne', RunStandard(4, ' '));
+        Observer.Observe('CapBlank', RunStandard(5, '  '));
+        Observer.Observe('CapSpaceOne', RunStandard(5, ' '));
+        Observer.Observe('KeyMLBlank', RunStandard(8, '  '));
+        Observer.Observe('NumMLBlank', RunStandard(10, '  '));
+        Observer.Observe('NumMLSpaceOne', RunStandard(10, ' '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_IntKeyPadded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunStandard(4, ' 5'));
+        Observer.Observe('PadTrail', RunStandard(4, '5 '));
+        Observer.Observe('PadBoth', RunStandard(4, ' 5 '));
+        Observer.Observe('PadNoRow', RunStandard(4, ' 9'));
+        Observer.Observe('PadPrefix', RunStandard(4, ' 1'));
+        Observer.Observe('PadLeadZero', RunStandard(4, ' 05'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_CaptionMLPadded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunStandard(5, ' ML1'));
+        Observer.Observe('PadTrail', RunStandard(5, 'ML1 '));
+        Observer.Observe('PadNoRow', RunStandard(5, ' ZZZ'));
+        Observer.Observe('PadPrefix', RunStandard(5, ' ML'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_PaddedShapes()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('KeyPadLead', RunStandard(1, ' PRJ-001'));
+        Observer.Observe('FiltPadLead', RunStandard(2, ' PRJ-001'));
+        Observer.Observe('TFiltPadLead', RunStandard(6, ' PRJ-001'));
+        Observer.Observe('KeyMLPadLead', RunStandard(8, ' KM1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_IntKeyCaptionML()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunStandard(10, ''));
+        Observer.Observe('Exact', RunStandard(10, '5'));
+        Observer.Observe('Prefix', RunStandard(10, '1'));
+        Observer.Observe('NoRow', RunStandard(10, '9'));
+        Observer.Observe('LeadZero', RunStandard(10, '05'));
+        Observer.Observe('Letters', RunStandard(10, 'a'));
+        Observer.Observe('PadLead', RunStandard(10, ' 5'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HStandard')]
+    procedure Standard_ReadOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Exact', RunStandard(11, 'PRJ-001'));
+        Observer.Observe('Prefix', RunStandard(11, 'PRJ'));
+        Observer.Observe('NoRow', RunStandard(11, 'ZZZ'));
+        Observer.Observe('Empty', RunStandard(11, ''));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenStandard_View()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeStandard(1, 0, ''));
+        Observer.Observe('Exact', OpenModeStandard(1, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeStandard(1, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeStandard(1, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeStandard(1, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenStandard_New()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeStandard(2, 0, ''));
+        Observer.Observe('Exact', OpenModeStandard(2, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeStandard(2, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeStandard(2, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeStandard(2, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenStandard_ReadOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('EditExact', OpenModeStandard(0, 11, 'PRJ-001'));
+        Observer.Observe('EditNoRow', OpenModeStandard(0, 11, 'ZZZ'));
+        Observer.Observe('ViewExact', OpenModeStandard(1, 11, 'PRJ-001'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PStandard')]
+    procedure RunStandard_Page()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Exact', RunPageStandard(0, 'PRJ-001'));
+        Observer.Observe('Prefix', RunPageStandard(0, 'PRJ'));
+        Observer.Observe('NoRow', RunPageStandard(0, 'ZZZ'));
+        Observer.Observe('Blank', RunPageStandard(0, '  '));
+        Observer.Finish();
+    end;
+
     [TryFunction]
     local procedure TryNavigate(var TP: TestPage "LT SVD Navigate")
     begin
@@ -2436,6 +3226,262 @@ codeunit 74370 "LT SVD Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_Held()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Prefix', RunHeldNavigate(0, 'HELD', 'PRJ'));
+        Observer.Observe('Exact', RunHeldNavigate(0, 'HELD', 'PRJ-001'));
+        Observer.Observe('NoRow', RunHeldNavigate(0, 'HELD', 'ZZZ'));
+        Observer.Observe('Empty', RunHeldNavigate(0, 'HELD', ''));
+        Observer.Observe('KeyPrefix', RunHeldNavigate(1, 'HELD', 'PRJ'));
+        Observer.Observe('KeyNoRow', RunHeldNavigate(1, 'HELD', 'ZZZ'));
+        Observer.Observe('FiltPrefix', RunHeldNavigate(2, 'HELD', 'PRJ-00'));
+        Observer.Observe('FiltNoRow', RunHeldNavigate(2, 'HELD', 'ZZZ'));
+        Observer.Observe('NameExact', RunHeldNavigate(3, 'HELD', 'Shared'));
+        Observer.Observe('SqlPrefix', RunHeldNavigate(4, 'HELD', '1'));
+        Observer.Observe('SqlNoRow', RunHeldNavigate(4, 'HELD', '9'));
+        Observer.Observe('CapPrefix', RunHeldNavigate(5, 'HELD', 'ML'));
+        Observer.Observe('CapNoRow', RunHeldNavigate(5, 'HELD', 'ZZZ'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_HeldKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Prefix', RunHeldNavigate(0, 'ABC', 'PRJ'));
+        Observer.Observe('NoRow', RunHeldNavigate(0, 'ABC', 'ZZZ'));
+        Observer.Observe('Same', RunHeldNavigate(0, 'ABC', 'ABC'));
+        Observer.Observe('Lower', RunHeldNavigate(0, 'ABC', 'abc'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_TextFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Inside', RunNavigate(6, 'PRJ-001'));
+        Observer.Observe('InsideLower', RunNavigate(6, 'prj-001'));
+        Observer.Observe('PrefixInside', RunNavigate(6, 'PRJ-00'));
+        Observer.Observe('OutsideExact', RunNavigate(6, 'ABC'));
+        Observer.Observe('OutsideLower', RunNavigate(6, 'abc'));
+        Observer.Observe('OutsidePrefix', RunNavigate(6, 'AB'));
+        Observer.Observe('NoRow', RunNavigate(6, 'ZZZ'));
+        Observer.Observe('Empty', RunNavigate(6, ''));
+        Observer.Observe('Blank', RunNavigate(6, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_IntegerValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ProjExact', RunIntNavigate(0, 1234));
+        Observer.Observe('ProjPrefix', RunIntNavigate(0, 12));
+        Observer.Observe('ProjNoRow', RunIntNavigate(0, 99));
+        Observer.Observe('SqlExact', RunIntNavigate(4, 5));
+        Observer.Observe('SqlPrefix', RunIntNavigate(4, 1));
+        Observer.Observe('SqlNoRow', RunIntNavigate(4, 9));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_Captions()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunNavigate(7, ''));
+        Observer.Observe('Exact', RunNavigate(7, 'CP1'));
+        Observer.Observe('Lower', RunNavigate(7, 'cp1'));
+        Observer.Observe('Prefix', RunNavigate(7, 'CP'));
+        Observer.Observe('NoRow', RunNavigate(7, 'ZZZ'));
+        Observer.Observe('Blank', RunNavigate(7, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_KeyCaptionML()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunNavigate(8, ''));
+        Observer.Observe('Exact', RunNavigate(8, 'KM1'));
+        Observer.Observe('Lower', RunNavigate(8, 'km1'));
+        Observer.Observe('Prefix', RunNavigate(8, 'KM'));
+        Observer.Observe('NoRow', RunNavigate(8, 'ZZZ'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_ShortVar()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunNavigate(9, ''));
+        Observer.Observe('Exact', RunNavigate(9, 'PRJ-001'));
+        Observer.Observe('Prefix', RunNavigate(9, 'PRJ'));
+        Observer.Observe('NoRow', RunNavigate(9, 'ZZZ'));
+        Observer.Observe('TypedLonger', RunNavigate(9, 'PRJ-0012345'));
+        Observer.Observe('TypedLongerExact', RunNavigate(9, 'LONGKEY-0001'));
+        Observer.Observe('KeyLonger', RunNavigate(9, 'LONGK'));
+        Observer.Observe('TooLongForKey', RunNavigate(9, 'PRJ-001XXXXXXXXXXXXXXXXXXXXX'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_Spaces()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('KeyBlank', RunNavigate(1, '  '));
+        Observer.Observe('KeySpaceOne', RunNavigate(1, ' '));
+        Observer.Observe('FiltBlank', RunNavigate(2, '  '));
+        Observer.Observe('FiltSpaceOne', RunNavigate(2, ' '));
+        Observer.Observe('NameBlank', RunNavigate(3, '  '));
+        Observer.Observe('NameSpaceOne', RunNavigate(3, ' '));
+        Observer.Observe('SqlBlank', RunNavigate(4, '  '));
+        Observer.Observe('SqlSpaceOne', RunNavigate(4, ' '));
+        Observer.Observe('CapBlank', RunNavigate(5, '  '));
+        Observer.Observe('CapSpaceOne', RunNavigate(5, ' '));
+        Observer.Observe('KeyMLBlank', RunNavigate(8, '  '));
+        Observer.Observe('NumMLBlank', RunNavigate(10, '  '));
+        Observer.Observe('NumMLSpaceOne', RunNavigate(10, ' '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_IntKeyPadded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunNavigate(4, ' 5'));
+        Observer.Observe('PadTrail', RunNavigate(4, '5 '));
+        Observer.Observe('PadBoth', RunNavigate(4, ' 5 '));
+        Observer.Observe('PadNoRow', RunNavigate(4, ' 9'));
+        Observer.Observe('PadPrefix', RunNavigate(4, ' 1'));
+        Observer.Observe('PadLeadZero', RunNavigate(4, ' 05'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_CaptionMLPadded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunNavigate(5, ' ML1'));
+        Observer.Observe('PadTrail', RunNavigate(5, 'ML1 '));
+        Observer.Observe('PadNoRow', RunNavigate(5, ' ZZZ'));
+        Observer.Observe('PadPrefix', RunNavigate(5, ' ML'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_PaddedShapes()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('KeyPadLead', RunNavigate(1, ' PRJ-001'));
+        Observer.Observe('FiltPadLead', RunNavigate(2, ' PRJ-001'));
+        Observer.Observe('TFiltPadLead', RunNavigate(6, ' PRJ-001'));
+        Observer.Observe('KeyMLPadLead', RunNavigate(8, ' KM1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_IntKeyCaptionML()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunNavigate(10, ''));
+        Observer.Observe('Exact', RunNavigate(10, '5'));
+        Observer.Observe('Prefix', RunNavigate(10, '1'));
+        Observer.Observe('NoRow', RunNavigate(10, '9'));
+        Observer.Observe('LeadZero', RunNavigate(10, '05'));
+        Observer.Observe('Letters', RunNavigate(10, 'a'));
+        Observer.Observe('PadLead', RunNavigate(10, ' 5'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HNavigate')]
+    procedure Navigate_ReadOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Exact', RunNavigate(11, 'PRJ-001'));
+        Observer.Observe('Prefix', RunNavigate(11, 'PRJ'));
+        Observer.Observe('NoRow', RunNavigate(11, 'ZZZ'));
+        Observer.Observe('Empty', RunNavigate(11, ''));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNavigate_View()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeNavigate(1, 0, ''));
+        Observer.Observe('Exact', OpenModeNavigate(1, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeNavigate(1, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeNavigate(1, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeNavigate(1, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNavigate_New()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeNavigate(2, 0, ''));
+        Observer.Observe('Exact', OpenModeNavigate(2, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeNavigate(2, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeNavigate(2, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeNavigate(2, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNavigate_ReadOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('EditExact', OpenModeNavigate(0, 11, 'PRJ-001'));
+        Observer.Observe('EditNoRow', OpenModeNavigate(0, 11, 'ZZZ'));
+        Observer.Observe('ViewExact', OpenModeNavigate(1, 11, 'PRJ-001'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PNavigate')]
+    procedure RunNavigate_Page()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Exact', RunPageNavigate(0, 'PRJ-001'));
+        Observer.Observe('Prefix', RunPageNavigate(0, 'PRJ'));
+        Observer.Observe('NoRow', RunPageNavigate(0, 'ZZZ'));
+        Observer.Observe('Blank', RunPageNavigate(0, '  '));
+        Observer.Finish();
+    end;
+
     [TryFunction]
     local procedure TryCard(var TP: TestPage "LT SVD Card")
     begin
@@ -2769,6 +3815,262 @@ codeunit 74370 "LT SVD Tests"
         Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[] validated=0');
         Observer.Expect('Blank', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code='''''' | TestValidation value=[] validated=0');
         Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_Held()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Prefix', RunHeldCard(0, 'HELD', 'PRJ'));
+        Observer.Observe('Exact', RunHeldCard(0, 'HELD', 'PRJ-001'));
+        Observer.Observe('NoRow', RunHeldCard(0, 'HELD', 'ZZZ'));
+        Observer.Observe('Empty', RunHeldCard(0, 'HELD', ''));
+        Observer.Observe('KeyPrefix', RunHeldCard(1, 'HELD', 'PRJ'));
+        Observer.Observe('KeyNoRow', RunHeldCard(1, 'HELD', 'ZZZ'));
+        Observer.Observe('FiltPrefix', RunHeldCard(2, 'HELD', 'PRJ-00'));
+        Observer.Observe('FiltNoRow', RunHeldCard(2, 'HELD', 'ZZZ'));
+        Observer.Observe('NameExact', RunHeldCard(3, 'HELD', 'Shared'));
+        Observer.Observe('SqlPrefix', RunHeldCard(4, 'HELD', '1'));
+        Observer.Observe('SqlNoRow', RunHeldCard(4, 'HELD', '9'));
+        Observer.Observe('CapPrefix', RunHeldCard(5, 'HELD', 'ML'));
+        Observer.Observe('CapNoRow', RunHeldCard(5, 'HELD', 'ZZZ'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_HeldKey()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Prefix', RunHeldCard(0, 'ABC', 'PRJ'));
+        Observer.Observe('NoRow', RunHeldCard(0, 'ABC', 'ZZZ'));
+        Observer.Observe('Same', RunHeldCard(0, 'ABC', 'ABC'));
+        Observer.Observe('Lower', RunHeldCard(0, 'ABC', 'abc'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_TextFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Inside', RunCard(6, 'PRJ-001'));
+        Observer.Observe('InsideLower', RunCard(6, 'prj-001'));
+        Observer.Observe('PrefixInside', RunCard(6, 'PRJ-00'));
+        Observer.Observe('OutsideExact', RunCard(6, 'ABC'));
+        Observer.Observe('OutsideLower', RunCard(6, 'abc'));
+        Observer.Observe('OutsidePrefix', RunCard(6, 'AB'));
+        Observer.Observe('NoRow', RunCard(6, 'ZZZ'));
+        Observer.Observe('Empty', RunCard(6, ''));
+        Observer.Observe('Blank', RunCard(6, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_IntegerValue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('ProjExact', RunIntCard(0, 1234));
+        Observer.Observe('ProjPrefix', RunIntCard(0, 12));
+        Observer.Observe('ProjNoRow', RunIntCard(0, 99));
+        Observer.Observe('SqlExact', RunIntCard(4, 5));
+        Observer.Observe('SqlPrefix', RunIntCard(4, 1));
+        Observer.Observe('SqlNoRow', RunIntCard(4, 9));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_Captions()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunCard(7, ''));
+        Observer.Observe('Exact', RunCard(7, 'CP1'));
+        Observer.Observe('Lower', RunCard(7, 'cp1'));
+        Observer.Observe('Prefix', RunCard(7, 'CP'));
+        Observer.Observe('NoRow', RunCard(7, 'ZZZ'));
+        Observer.Observe('Blank', RunCard(7, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_KeyCaptionML()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunCard(8, ''));
+        Observer.Observe('Exact', RunCard(8, 'KM1'));
+        Observer.Observe('Lower', RunCard(8, 'km1'));
+        Observer.Observe('Prefix', RunCard(8, 'KM'));
+        Observer.Observe('NoRow', RunCard(8, 'ZZZ'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_ShortVar()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunCard(9, ''));
+        Observer.Observe('Exact', RunCard(9, 'PRJ-001'));
+        Observer.Observe('Prefix', RunCard(9, 'PRJ'));
+        Observer.Observe('NoRow', RunCard(9, 'ZZZ'));
+        Observer.Observe('TypedLonger', RunCard(9, 'PRJ-0012345'));
+        Observer.Observe('TypedLongerExact', RunCard(9, 'LONGKEY-0001'));
+        Observer.Observe('KeyLonger', RunCard(9, 'LONGK'));
+        Observer.Observe('TooLongForKey', RunCard(9, 'PRJ-001XXXXXXXXXXXXXXXXXXXXX'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_Spaces()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('KeyBlank', RunCard(1, '  '));
+        Observer.Observe('KeySpaceOne', RunCard(1, ' '));
+        Observer.Observe('FiltBlank', RunCard(2, '  '));
+        Observer.Observe('FiltSpaceOne', RunCard(2, ' '));
+        Observer.Observe('NameBlank', RunCard(3, '  '));
+        Observer.Observe('NameSpaceOne', RunCard(3, ' '));
+        Observer.Observe('SqlBlank', RunCard(4, '  '));
+        Observer.Observe('SqlSpaceOne', RunCard(4, ' '));
+        Observer.Observe('CapBlank', RunCard(5, '  '));
+        Observer.Observe('CapSpaceOne', RunCard(5, ' '));
+        Observer.Observe('KeyMLBlank', RunCard(8, '  '));
+        Observer.Observe('NumMLBlank', RunCard(10, '  '));
+        Observer.Observe('NumMLSpaceOne', RunCard(10, ' '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_IntKeyPadded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunCard(4, ' 5'));
+        Observer.Observe('PadTrail', RunCard(4, '5 '));
+        Observer.Observe('PadBoth', RunCard(4, ' 5 '));
+        Observer.Observe('PadNoRow', RunCard(4, ' 9'));
+        Observer.Observe('PadPrefix', RunCard(4, ' 1'));
+        Observer.Observe('PadLeadZero', RunCard(4, ' 05'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_CaptionMLPadded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('PadLead', RunCard(5, ' ML1'));
+        Observer.Observe('PadTrail', RunCard(5, 'ML1 '));
+        Observer.Observe('PadNoRow', RunCard(5, ' ZZZ'));
+        Observer.Observe('PadPrefix', RunCard(5, ' ML'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_PaddedShapes()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('KeyPadLead', RunCard(1, ' PRJ-001'));
+        Observer.Observe('FiltPadLead', RunCard(2, ' PRJ-001'));
+        Observer.Observe('TFiltPadLead', RunCard(6, ' PRJ-001'));
+        Observer.Observe('KeyMLPadLead', RunCard(8, ' KM1'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_IntKeyCaptionML()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', RunCard(10, ''));
+        Observer.Observe('Exact', RunCard(10, '5'));
+        Observer.Observe('Prefix', RunCard(10, '1'));
+        Observer.Observe('NoRow', RunCard(10, '9'));
+        Observer.Observe('LeadZero', RunCard(10, '05'));
+        Observer.Observe('Letters', RunCard(10, 'a'));
+        Observer.Observe('PadLead', RunCard(10, ' 5'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HCard')]
+    procedure Card_ReadOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Exact', RunCard(11, 'PRJ-001'));
+        Observer.Observe('Prefix', RunCard(11, 'PRJ'));
+        Observer.Observe('NoRow', RunCard(11, 'ZZZ'));
+        Observer.Observe('Empty', RunCard(11, ''));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenCard_View()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeCard(1, 0, ''));
+        Observer.Observe('Exact', OpenModeCard(1, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeCard(1, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeCard(1, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeCard(1, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenCard_New()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Empty', OpenModeCard(2, 0, ''));
+        Observer.Observe('Exact', OpenModeCard(2, 0, 'PRJ-001'));
+        Observer.Observe('Prefix', OpenModeCard(2, 0, 'PRJ'));
+        Observer.Observe('NoRow', OpenModeCard(2, 0, 'ZZZ'));
+        Observer.Observe('Blank', OpenModeCard(2, 0, '  '));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenCard_ReadOnly()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('EditExact', OpenModeCard(0, 11, 'PRJ-001'));
+        Observer.Observe('EditNoRow', OpenModeCard(0, 11, 'ZZZ'));
+        Observer.Observe('ViewExact', OpenModeCard(1, 11, 'PRJ-001'));
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('PCard')]
+    procedure RunCard_Page()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('Exact', RunPageCard(0, 'PRJ-001'));
+        Observer.Observe('Prefix', RunPageCard(0, 'PRJ'));
+        Observer.Observe('NoRow', RunPageCard(0, 'ZZZ'));
+        Observer.Observe('Blank', RunPageCard(0, '  '));
+        Observer.Finish();
     end;
 
     [Test]
