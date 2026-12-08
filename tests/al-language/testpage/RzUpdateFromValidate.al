@@ -37,7 +37,7 @@
 // Writer RZG OpenView G0Before (review of corpus PR 2035): RZG_View_G0Before_* repeat the OpenView moves (current row B or F
 //   drops out, first row A drops out, empty view G9) with the filter set in filter group 0 BEFORE CurrPage.Update(false),
 //   the mode the merged OpenView cells did not cover (they use G2After).
-//   Predicted (the OpenView G2After values); measuring with Observer.Finish.
+//   Measured on BC 27.5, 28.5 and 29.0.
 // Object ids 88920 (writer RZ), page 88915 (writer RZG).
 // BC versions: 27, 28, 29
 
@@ -964,7 +964,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'C');
         Observer.Expect('first', 'Yes|A|C:A');
         Observer.Expect('rows', 'A,C,E,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // filter group 0 set BEFORE CurrPage.Update(false) under OpenView; start row F (the last row), new filter G1.
@@ -977,7 +977,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'E');
         Observer.Expect('first', 'Yes|A|C:A');
         Observer.Expect('rows', 'A,C,E,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // filter group 0 set BEFORE CurrPage.Update(false) under OpenView; start row A (the first row), new filter G2.
@@ -990,7 +990,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', 'B');
         Observer.Expect('first', 'Yes|B|');
         Observer.Expect('rows', 'B,D,F,');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // filter group 0 set BEFORE CurrPage.Update(false) under OpenView; start row B, new filter G9 (no row).
@@ -1003,7 +1003,7 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('current', '');
         Observer.Expect('first', 'No||');
         Observer.Expect('rows', '');
-        Observer.Finish();
+        Observer.Verify();
     end;
 }
 
