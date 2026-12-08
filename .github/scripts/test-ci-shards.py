@@ -254,6 +254,42 @@ codeunit 50902 "Fx Not A Test" { Subtype = Test; [Test] procedure T() begin Copy
     check('real: the shards of the nightly cover every id once',
           real_sp[0][0] == 0 and real_sp[-1][1] == cs.TOP and all(real_sp[i][1] + 1 == real_sp[i + 1][0] for i in range(len(real_sp) - 1)), real_sp)
 
+    # ranges: the normal shards without the company codeunits, then the company shards, numbered from 1
+    import contextlib, io
+    rf = Path(tempfile.mkdtemp()) / 'r.json'
+    rf.write_text(json.dumps({'apps': {'tests/al-language': {'28': [50000, 80024]}},
+                              'company': {'tests/al-language': {'28': [0, 80269]}}}))
+    real_cc = cs.company_codeunits
+    cs.company_codeunits = lambda dirs, tests_root='tests': {67221: ('a', 'a.al'), 80100: ('b', 'b.al'), 80300: ('c', 'c.al')}
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        cs.main(['ranges', '--file', str(rf), '--app', 'tests/al-language', '--major', '28'])
+    cs.company_codeunits = real_cc
+    got = json.loads(buf.getvalue())
+    check('ranges: normal shards without the company codeunits, then the company shards, numbered', got == [
+        {'n': '1 of 2', 'range': '0..67220|67222..80023', 'i': 1},
+        {'n': '2 of 2', 'range': '80024..80099|80101..80299|80301..2147483647', 'i': 2},
+        {'n': 'company 1 of 2', 'range': '67221,80100', 'i': 3},
+        {'n': 'company 2 of 2', 'range': '80300', 'i': 4}], got)
+    # the same shards plan gives a full run (one resolver)
+    pj = [{'key': 'tests/al-language', 'test_app_dirs': ['tests/al-language'], 'range': '0..2147483647'}]
+    planned = cs.plan(None, pj, {'include': [{'bc_version': '28.4'}]}, json.loads(rf.read_text()), 'push',
+                      company={'tests/al-language': {67221, 80100, 80300}})['28.4']['tests/al-language']
+    check('ranges: the same shards as plan on a full run', [dict(n=g['n'], range=g['range']) for g in got] == planned, planned)
+    cov = importlib.util.spec_from_file_location('cov', HERE / 'codeunit-coverage.py')
+    cv = importlib.util.module_from_spec(cov)
+    cov.loader.exec_module(cv)
+    check('coverage: --only takes a span list with single ids',
+          cv.in_range([50001, 67221, 67222, 80100, 90000], '0..67220|67222..80023,80100') == [50001, 67222, 80100])
+    real_conf = json.loads((HERE.parent / 'ci-shards.json').read_text())
+    real_cc_ids = set(cs.company_codeunits(['tests/al-language']))
+    for major in ('27', '28', '29'):
+        sh = [x for x in cs.shard_spans(cs._starts(real_conf['apps']['tests/al-language'], major))]
+        rs = cs._full_shards([(0, cs.TOP)], sh, real_cc_ids, cs.shard_spans(cs._starts(real_conf['company']['tests/al-language'], major)))
+        covered = [i for g in rs for i in (cv.in_range(sorted(real_cc_ids | {50000, 99999}), g['range']))]
+        check('real %s: every company id and a normal id each run in exactly one shard' % major,
+              sorted(covered) == sorted(real_cc_ids | {50000, 99999}) and len(rs) == 4, [g['n'] for g in rs])
+
     # ---- merge-nightly-results.py ----
     mspec = importlib.util.spec_from_file_location('merge_nightly', HERE / 'merge-nightly-results.py')
     mn = importlib.util.module_from_spec(mspec)

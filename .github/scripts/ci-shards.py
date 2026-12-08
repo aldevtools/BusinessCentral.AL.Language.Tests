@@ -29,8 +29,10 @@ app whose selection is its sentinel only (nothing in it is affected) gets no sha
 without starting BC. This holds for a pull request and for a dispatched subset run (select_codeunits, the CI batcher)
 alike.
 
-ranges: the shards of one app on one BC major as [{"n": "1 of 3", "range": "0..69518"}, ...], the same partition `plan`
-uses for a full run. The nightly Windows workflow (nightly-windows.yml) runs its corpus in these shards.
+ranges: the shards of one app on one BC major as [{"n": "1 of 2", "range": "0..69518|...", "i": 1}, ...] followed by the
+company shards ({"n": "company 1 of 2", "range": "67221,67947,...", "i": 3}, ...): the same shards `plan` gives a full run.
+"range" is a span list (see spans), "i" numbers the shards from 1. The nightly Windows workflow (nightly-windows.yml)
+runs its corpus in these shards.
 
 COMPANY SHARDS (issue 1919). A test codeunit that copies, creates, renames, deletes or locks a company (COMPANY_OP,
 directly or through any object of tests/ it names) runs in a "company" shard of its own, never beside the other
@@ -263,11 +265,7 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=
             entry = sel['apps'].get(key) if subset else None
             shards = []
             if entry is None:
-                for i, s in enumerate(sp):
-                    r = subtract(intersect(job_range, [s]), cids)
-                    if r:
-                        shards.append({'n': '%d of %d' % (i + 1, n), 'range': fmt(r)})
-                shards += _company_shards(cids, csp, [])
+                shards = _full_shards(job_range, sp, cids, csp)
             elif entry.get('sentinel'):
                 shards = []  # nothing in this app is affected: the leg reports success without starting BC
             else:
@@ -294,6 +292,17 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=
                     shards = [{'n': '1 of 1', 'range': fmt(subtract(job_range, cids))}] + _company_shards(cids, csp, [])
             legs[key] = shards
     return out
+
+
+def _full_shards(job_range, sp, cids, csp):
+    """The shards of a full run: the normal shards (the spans sp cut down to job_range, without the company codeunits
+    cids) and then the company shards."""
+    out = []
+    for i, s in enumerate(sp):
+        r = subtract(intersect(job_range, [s]), cids)
+        if r:
+            out.append({'n': '%d of %d' % (i + 1, len(sp)), 'range': fmt(r)})
+    return out + _company_shards(cids, csp, [])
 
 
 def _starts(by_major, major):
@@ -425,8 +434,10 @@ def main(argv=None):
             with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
                 f.write('shards=%s\n' % json.dumps(out, separators=(',', ':')))
     elif a.cmd == 'ranges':
-        sp = app_spans(json.load(open(a.file)), a.app, a.major)
-        print(json.dumps([{'i': i + 1, 'n': '%d of %d' % (i + 1, len(sp)), 'range': fmt([s])} for i, s in enumerate(sp)], separators=(',', ':')))
+        conf = json.load(open(a.file))
+        csp = shard_spans(_starts(conf.get('company', {}).get(a.app, {}), a.major) or [0])
+        shards = _full_shards([(0, TOP)], app_spans(conf, a.app, a.major), set(company_codeunits([a.app])), csp)
+        print(json.dumps([dict(s, i=i + 1) for i, s in enumerate(shards)], separators=(',', ':')))
     elif a.cmd == 'company':
         for cid, (name, path) in sorted(company_codeunits(a.app).items()):
             print('%d\t%s\t%s' % (cid, name, path))

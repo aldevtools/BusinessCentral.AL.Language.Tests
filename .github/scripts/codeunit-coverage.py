@@ -4,24 +4,38 @@
 Used by nightly-windows.yml. Reads the compiled .app itself (SymbolReference.json inside it),
 so codeunits that a preprocessor symbol leaves out of a BC version are not expected there.
 
-  ids   --app A.app [--other B.app ...]
-        Prints JSON: {"tests": [...], "no_methods": [...], "foreign": [...]}.
+  ids   --app A.app [--other B.app ...] [--only RANGE]
+        Prints JSON: {"tests": [...], "no_methods": [...], "foreign": [...], "shard": [...]}.
         tests      = Subtype = Test codeunits with at least one [Test] method (expected to report)
         no_methods = Subtype = Test codeunits without a [Test] method (fixtures; not expected)
         foreign    = test codeunit ids of the --other apps (a range filter must not include them)
+        shard      = the tests in --only RANGE (every test without --only)
 
-  check --app A.app --xunit results.xml --name al-language [--aborted 1,2] [--only a..b] [--summary FILE]
+  check --app A.app --xunit results.xml --name al-language [--aborted 1,2] [--only RANGE] [--summary FILE]
         Compares the codeunits that reported in the XUnit file against the app. Prints the counts
         and the highest id that reported, appends them to --summary, and exits 1 when a codeunit
         is silently missing: neither reported nor listed in --aborted (a recorded runner stop).
-        --only a..b: a shard of the app; only the codeunits of that id range are expected.
+        --only RANGE: a shard of the app (a span list as ci-shards.py ranges prints it, "a..b|c,d"); only its codeunits are expected.
 """
 import argparse
+import importlib.util
 import io
 import json
+import os
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+
+
+_spec = importlib.util.spec_from_file_location('ci_shards', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ci-shards.py'))
+ci_shards = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ci_shards)
+
+
+def in_range(ids, expr):
+    """The ids that lie in a shard's range (a span list, ci-shards.py spans)."""
+    sp = ci_shards.spans(expr)
+    return [i for i in ids if ci_shards.intersect([(i, i)], sp)]
 
 
 def symbols(app_path):
@@ -75,12 +89,13 @@ def main():
     p = sub.add_parser('ids')
     p.add_argument('--app', required=True)
     p.add_argument('--other', action='append', default=[])
+    p.add_argument('--only', default='', help='RANGE: a span list; the "shard" key holds the tests in it')
     c = sub.add_parser('check')
     c.add_argument('--app', required=True)
     c.add_argument('--xunit', required=True)
     c.add_argument('--name', required=True)
     c.add_argument('--aborted', default='')
-    c.add_argument('--only', default='', help='a..b: expect only the codeunits of this id range (a shard)')
+    c.add_argument('--only', default='', help='RANGE: expect only the codeunits of this span list (a shard)')
     c.add_argument('--summary')
     a = ap.parse_args()
 
@@ -92,13 +107,13 @@ def main():
             t, n = test_codeunits(o)
             foreign.update(t)
             foreign.update(n)
-        json.dump({'tests': tests, 'no_methods': no_methods, 'foreign': sorted(foreign), 'names': names}, sys.stdout)
+        json.dump({'tests': tests, 'no_methods': no_methods, 'foreign': sorted(foreign), 'names': names,
+                   'shard': in_range(tests, a.only) if a.only else tests}, sys.stdout)
         return 0
 
     tests, no_methods = test_codeunits(a.app)
     if a.only:
-        lo, _, hi = a.only.partition('..')
-        tests = [i for i in tests if int(lo) <= i <= int(hi or lo)]
+        tests = in_range(tests, a.only)
     aborted = [int(x) for x in a.aborted.split(',') if x.strip()]
     # A runner stop is written into the XUnit file as one failed test; it is accounted for,
     # but it is not a codeunit that ran, so it is counted apart.

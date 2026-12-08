@@ -183,8 +183,9 @@ jobs:
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # The corpus runs in the shards of ci.yml's al-language leg (.github/ci-shards.json, the same id partition,
-      # .github/scripts/ci-shards.py ranges): one windows-container job per shard, in parallel.
+      # The corpus runs in the shards of ci.yml's al-language leg (.github/ci-shards.json, the same partition,
+      # .github/scripts/ci-shards.py ranges): the normal shards and the company shards (codeunits that copy, delete or
+      # lock a company, issue 1919), one windows-container job per shard, in parallel.
       - id: shards
         name: Plan the corpus shards
         env:
@@ -452,20 +453,20 @@ jobs:
             $app = $allApps | Where-Object { $_.Name -eq "$($appJson.publisher)_$($appJson.name)_$($appJson.version).app" } | Select-Object -First 1
             if (-not $app) { throw "No compiled .app for $($s.folder) in $outDir." }
             $others = @($allApps | Where-Object { $_.FullName -ne $app.FullName } | ForEach-Object { '--other'; $_.FullName })
-            $info = & python $coverage ids --app $app.FullName @others | ConvertFrom-Json
+            $onlyArgs = if ($s.name -eq 'al-language') { @('--only', $env:SHARD_RANGE) } else { @() }
+            $info = & python $coverage ids --app $app.FullName @others @onlyArgs | ConvertFrom-Json
             $expected = @($info.tests | ForEach-Object { [int]$_ })
-            # Shard of the corpus (.github/ci-shards.json): al-language runs the codeunits of this shard's id range, and
-            # al-language-onprem (5 min) runs in the first shard only. $all keeps every id so the range filter of a chunk
-            # still blocks the ids of the other shards.
+            # Shard of the corpus (.github/ci-shards.json): al-language runs the codeunits of this shard's range (a span
+            # list, $info.shard), and al-language-onprem (5 min) runs in the first shard only. $all keeps every id so the
+            # range filter of a chunk still blocks the ids of the other shards.
             $all = $expected
             if ($s.name -eq 'al-language') {
-              $lo, $hi = [int64[]]($env:SHARD_RANGE -split '\.\.')
-              $expected = @($expected | Where-Object { $_ -ge $lo -and $_ -le $hi })
+              $expected = @($info.shard | ForEach-Object { [int]$_ })
             } elseif ($env:SHARD_I -ne '1') {
               Write-Host "$($s.name): runs in shard 1, not in shard $env:SHARD_I"
               continue
             }
-            if ($expected.Count -eq 0) { throw "$($s.name): no test codeunit in the id range $env:SHARD_RANGE of this shard." }
+            if ($expected.Count -eq 0) { throw "$($s.name): no test codeunit in the range $env:SHARD_RANGE of this shard." }
             $blockedBase = [System.Collections.Generic.HashSet[int]]::new()
             foreach ($i in @($info.foreign) + @($info.no_methods)) { [void]$blockedBase.Add([int]$i) }
             Write-Host ("{0}: {1} test codeunits expected ({2}..{3})" -f $s.name, $expected.Count, $expected[0], $expected[-1])
