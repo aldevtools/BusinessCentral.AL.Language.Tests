@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the host table's OnInsert and the host pages' parts are under test (tables 77780 and 77781, log codeunit 77782,
-//   pages 77783-77786, test codeunit 77787).
+// local object: the host table's OnInsert and the host pages' parts are under test (tables 78010 and 78011, log codeunit 78012,
+//   pages 78013-78016, test codeunit 78017).
 // Probe: a TestPage opened with OpenNew on a host whose part has NO link (no SubPageLink, no SubPageView): does the first
 //   Visible() or Editable() of the part insert the new, unsaved host, as it does for a field-linked part on a Card or Document
 //   host (PartLineBeforeHostKey.al R6920_*_OpenNew_*: `visible_log = [H.OnInsert:]`)? Found while measuring al-runner issue
@@ -16,7 +16,7 @@
 //   code; a host whose OnInsert raises (pinned for the field-linked part by R7031_*).
 // BC versions: 27-29
 
-table 77780 "LT NU Host"
+table 78010 "LT NU Host"
 {
     DataClassification = SystemMetadata;
 
@@ -39,7 +39,7 @@ table 77780 "LT NU Host"
     end;
 }
 
-table 77781 "LT NU Line"
+table 78011 "LT NU Line"
 {
     DataClassification = SystemMetadata;
 
@@ -55,7 +55,7 @@ table 77781 "LT NU Line"
     }
 }
 
-codeunit 77782 "LT NU Log"
+codeunit 78012 "LT NU Log"
 {
     SingleInstance = true;
 
@@ -77,7 +77,7 @@ codeunit 77782 "LT NU Log"
     end;
 }
 
-page 77783 "LT NU Lines"
+page 78013 "LT NU Lines"
 {
     PageType = ListPart;
     SourceTable = "LT NU Line";
@@ -96,7 +96,7 @@ page 77783 "LT NU Lines"
     }
 }
 
-page 77784 "LT NU ListPlus"
+page 78014 "LT NU ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "LT NU Host";
@@ -115,7 +115,7 @@ page 77784 "LT NU ListPlus"
     }
 }
 
-page 77785 "LT NU Card"
+page 78015 "LT NU Card"
 {
     PageType = Card;
     SourceTable = "LT NU Host";
@@ -134,7 +134,7 @@ page 77785 "LT NU Card"
     }
 }
 
-page 77786 "LT NU Document"
+page 78016 "LT NU Document"
 {
     PageType = Document;
     SourceTable = "LT NU Host";
@@ -153,7 +153,7 @@ page 77786 "LT NU Document"
     }
 }
 
-codeunit 77787 "LT NU Tests"
+codeunit 78017 "LT NU Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
