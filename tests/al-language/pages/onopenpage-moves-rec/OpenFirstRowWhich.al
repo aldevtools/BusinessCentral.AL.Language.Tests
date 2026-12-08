@@ -21,6 +21,7 @@
 //   the first row: F:=>=Yes, then the rows from R1 down and back up to R1, which the page shows. The same when Rec reached R1 by
 //   Get('R1') instead of a find, and over the normal table. With Rec left on R2 the reads start at R2, and with Rec on R3 (no find) at R3;
 //   in the view filtered to R2..R3, Rec on its first row R2 reads R2, R3 and back up to R2. Each page then shows the row Rec was left on.
+//   The first open of a page in the session (the NoWarmOpen cells) reads the same as a later one: '=>' with Rec on R1 and on R2.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -446,7 +447,9 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -460,7 +463,9 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', 'F:=>=Yes;R:R2;N:1=1;R:R3;N:1=0;R:R2;N:-1=-1;R:R1;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
