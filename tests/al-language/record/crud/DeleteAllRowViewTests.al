@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the objects of DeleteAllRowViewObjects.al (62851-62855).
+// Fixtures used: Probe Observer (69160); the objects of DeleteAllRowViewObjects.al (62851-62855, 62857-62858); the tables
+//   "LT DRV XApp Row" (93978) and "LT DRV XApp Log" (93979) of cross-app fixture A (tests/al-language-xapp-a/DrvXaObjects.al).
 // local object: see DeleteAllRowViewObjects.al (the deleted table's own triggers, extension and subscribers are under test).
 // Probe (al-runner issue 10441): what Rec holds in each row's OnDelete during DeleteAll(true) (filters, view, filter group, marks,
 //   Count), and which rows DeleteAll(true) goes on to run and delete when a row's OnDelete (or a table extension's delete trigger, or
@@ -9,6 +10,10 @@
 //   the filters of group 2), C (Count), M (MarkedOnly, Mark), A (row, Note, GetFilters, GetView after the act); on "LT DRV Evt"
 //   SB/EB/D/EA/SA (OnBeforeDeleteEvent, extension OnBeforeDelete, own OnDelete, extension OnAfterDelete, OnAfterDeleteEvent).
 //   After the call: cf/cv (the caller's GetFilters/GetView), left (rows left in the table).
+//   Round 2 adds Q (AreFieldsLoaded(Grp), then Grp, in a later row's OnDelete), the table "LT DRV Sub" (no OnDelete, no extension,
+//   only delete event subscribers: SB/SA), the table "LT DRV XApp Row" of another app (its own OnDelete logs D/A to its log table),
+//   and guarded runs (RunGuarded: the rows committed first, the DeleteAll inside asserterror with Error('NOERR') at the end): err
+//   (the error that ended the run), cf/cv/left read inside before NOERR ('-' when BC raised), leftafter (rows after the rollback).
 // Probe: measured on BC 27.5, 28.5 and 29.0 (BC on Linux, the corpus CI leg setup).
 // Facts:
 //   - Rec in each row's OnDelete carries the caller's view: the caller's filters (on the key, on Note), key and order (GetView:
@@ -30,12 +35,47 @@
 //     with the caller's filters; SetRange("Entry No.", 1) in any of them for row 1 shows in the later ones and ends the loop.
 //   - The caller's record keeps its own filters and view after DeleteAll(true), whatever the triggers did to Rec.
 //     DeleteAll(false) runs no OnDelete and deletes the rows of the caller's filter.
+//   - Round 2, a view change in the second row to run (rows 1-4): SetRange("Entry No.", 2) in row 2 under 1..4 ends the loop (3, 4
+//     left); SetFilter 2..9 in row 2 under 1..2 runs and deletes rows 3 and 4 (filter 2..9); Reset() in row 2 under 1..2 runs rows 3
+//     and 4 with no filter (the table is empty). Under a descending caller, SetRange("Entry No.", 3) in row 3 (the first) ends the
+//     loop (1, 2 left).
+//   - FilterGroup: FilterGroup(2); SetRange("Entry No.", 1); FilterGroup(0) in row 1 ends the loop (2-4 left; Rec's group 0 still
+//     shows 1..4); the same without FilterGroup(0) ends it too (Rec's GetFilters shows "Entry No.: 1", group 2). FilterGroup(2);
+//     SetRange 1..3 left current runs rows 2 and 3 with Rec still in filter group 2 (FilterGroup() is 2, GetFilters shows 1..3) and
+//     leaves row 4.
+//   - SetView('WHERE(Entry No.=FILTER(1|3))') in row 1 under 1..4 runs row 3 next (filter "Entry No.: 1|3"; 2, 4 left).
+//   - Marks (the caller marks rows 1 and 3, MarkedOnly(true)): MarkedOnly(false) in row 1 runs rows 2, 3 and 4 with no filter
+//     (MarkedOnly false; row 3 keeps its mark, 2 and 4 have none) and empties the table; Mark(false) on the own row runs row 3
+//     (MarkedOnly, marked; 2, 4 left); ClearMarks() ends the loop (2-4 left). Row 1 is deleted in each.
+//   - Load fields: with no SetLoadFields, and after SetLoadFields(Note) in row 1, rows 2 and 3 have Grp loaded (30, 10). After
+//     SetLoadFields(Note, Mode) in row 1, row 2 has Grp not loaded (AreFieldsLoaded false; reading it gives 30) and row 3 has it
+//     loaded (10).
+//   - Rec itself: Note := 'MOD'; Rec.Modify() in row 1 raises nothing; rows 2-4 run and the table is empty. Rec.Rename(9) in row 1
+//     raises nothing: the Delete removes row 9 (the renamed row) and the loop ends (2-4 left; Rec in A shows 9). Rec.Delete() in row
+//     1 makes DeleteAll(true) raise "The LT DRV Row does not exist. Identification fields and values: Entry No.='1'" (code
+//     DB:RecordNotFound) after row 1's OnDelete; the rollback leaves rows 1-4.
+//   - Error('X') in row 2's OnDelete (rows 1-4 committed, DeleteAll inside asserterror): rows 1 and 2 ran, the error is X (code
+//     Dialog), and the rollback leaves rows 1-4 (row 1's delete is undone).
+//   - A temporary record, rows 1-3 under 1..2: Reset() in row 1 runs rows 2 and 3 with no filter; SetFilter 1..9 in row 1 runs rows 2
+//     and 3 with 1..9; both empty the table (as on the database table).
+//   - A table of another app (cross-app fixture A) with its own OnDelete, DeleteAll(true) from this app, rows 1-3 under 1..3: each
+//     OnDelete sees the caller's filter and every row is deleted; SetRange to the own row in row 1 ends the loop (2, 3 left);
+//     SetRange("Entry No.", 3) skips row 2 and runs row 3 with filter 3 (2 left), as on a table of this app.
+//   - A table with no OnDelete and no extension, only OnBeforeDeleteEvent/OnAfterDeleteEvent subscribers, rows 1-3 under 1..3:
+//     DeleteAll(true) runs SB, SA per row (RunTrigger true) with the caller's filters; DeleteAll(false) does the same with RunTrigger
+//     false. In both, SetRange to the own row in OnBeforeDeleteEvent shows in OnAfterDeleteEvent and ends the loop (2, 3 left).
+//   - DeleteAll(false) on "LT DRV Evt" (extension and subscribers): each row runs only OnBeforeDeleteEvent and OnAfterDeleteEvent
+//     (RunTrigger false, the caller's filters; no OnDelete, no extension trigger); SetRange("Entry No.", 1) in OnBeforeDeleteEvent
+//     for row 1 ends the loop (2, 3 left).
 // Cells added beyond the issue: Ascending(true) in the first row under a descending caller (does the loop follow a direction
 //   change both ways), and the no-act references on the temporary record and on the table with an extension and subscribers.
-// Not measured: a view change in a row other than the first one to run (except Ascending(true) in the first under a descending
-//   caller); FilterGroup, SetView, SetLoadFields, MarkedOnly or Mark changes in the trigger; Delete, Rename or Modify of Rec itself
-//   in the trigger (DeleteAllSkipsDeleted.al deletes other rows); an error in the trigger; a temporary record with other acts;
-//   tables of another app; ModifyAll.
+//   Round 2: FilterGroup(2) left current with a range that keeps rows (the filter group the next rows' Rec has); ClearMarks() in
+//   the trigger; the load-fields reference without SetLoadFields and SetLoadFields(Note, Mode); SetRange("Entry No.", 3) on the
+//   table of another app; DeleteAll(true) and DeleteAll(false) on the table with subscribers only, each with no act.
+// Not measured: Mark(true) or Mark(false) on another row from the trigger (it needs Rec moved to that row, which Get(3) above
+//   already shows); a view change in a third or later row; FilterGroup values other than 2; SetView with a SORTING or ORDER
+//   part; SetLoadFields in the caller; an error in the first row or in a subscriber or extension trigger; a table extension of
+//   another app; tables with an extension trigger but no own OnDelete; ModifyAll.
 // BC versions: 27, 28, 29
 
 codeunit 62856 "LT DRV Row Tests"
@@ -849,6 +889,792 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Expect('cf', 'Entry No.: 1..3');
         Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
         Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // Round 2 (the cells the first round left out). Helpers first, then the tests.
+
+    // The rows left in "LT DRV Row", in key order ("1;2;").
+    local procedure LeftRows(): Text
+    var
+        R: Record "LT DRV Row";
+        Left: Text;
+    begin
+        if R.FindSet() then
+            repeat
+                Left += Format(R."Entry No.") + ';';
+            until R.Next() = 0;
+        exit(Left);
+    end;
+
+    // Commits the seeded rows, then runs DeleteAll(true) under SetRange FromNo..ToNo inside asserterror, which ends with
+    // Error('NOERR') when BC raised nothing. err: the error that ended the run (BC's, or NOERR); cf, cv, left: the caller's filters
+    // and view and the rows left, read inside before NOERR ('-' when BC raised); leftafter: the rows left after the rollback.
+    local procedure RunGuarded(var Observer: Codeunit "Probe Observer"; FromNo: Integer; ToNo: Integer)
+    var
+        R: Record "LT DRV Row";
+        InF: Text;
+        InV: Text;
+        InLeft: Text;
+    begin
+        Commit();
+        Log.Reset();
+        InF := '-';
+        InV := '-';
+        InLeft := '-';
+        asserterror begin
+            R.SetRange("Entry No.", FromNo, ToNo);
+            R.DeleteAll(true);
+            InF := R.GetFilters();
+            InV := R.GetView();
+            InLeft := LeftRows();
+            Error('NOERR');
+        end;
+        Observer.ObserveError('err');
+        ObserveLog(Observer);
+        Observer.Observe('cf', InF);
+        Observer.Observe('cv', InV);
+        Observer.Observe('left', InLeft);
+        Observer.Observe('leftafter', LeftRows());
+    end;
+
+    // Rows 1-4 with each row's Mode as given; the caller marks rows 1 and 3, sets MarkedOnly(true) and runs DeleteAll(true).
+    local procedure RunMarked(var Observer: Codeunit "Probe Observer")
+    var
+        R: Record "LT DRV Row";
+    begin
+        Log.Reset();
+        R.Get(1);
+        R.Mark(true);
+        R.Get(3);
+        R.Mark(true);
+        R.MarkedOnly(true);
+        R.DeleteAll(true);
+        ObserveRun(Observer, R);
+    end;
+
+    local procedure SeedTemp3(var TempR: Record "LT DRV Row" temporary; FirstMode: Code[20])
+    var
+        i: Integer;
+    begin
+        for i := 1 to 3 do begin
+            TempR.Init();
+            TempR."Entry No." := i;
+            TempR.Note := 'ROW' + Format(i);
+            TempR.Grp := GrpOf(i);
+            if i = 1 then
+                TempR.Mode := FirstMode;
+            TempR.Insert(false);
+        end;
+    end;
+
+    // Rows 1-3 of the cross-app fixture A table "LT DRV XApp Row" (row 1 with FirstMode), DeleteAll(true) under SetRange 1..3;
+    // the log is the fixture's log table.
+    local procedure RunXApp(var Observer: Codeunit "Probe Observer"; FirstMode: Code[20])
+    var
+        XRow: Record "LT DRV XApp Row";
+        XLog: Record "LT DRV XApp Log";
+        Left: Text;
+        i: Integer;
+    begin
+        XRow.DeleteAll(false);
+        XLog.DeleteAll(false);
+        for i := 1 to 3 do begin
+            XRow.Init();
+            XRow."Entry No." := i;
+            XRow.Note := 'ROW' + Format(i);
+            XRow.Grp := GrpOf(i);
+            if i = 1 then
+                XRow.Mode := FirstMode;
+            XRow.Insert(false);
+        end;
+        XRow.SetRange("Entry No.", 1, 3);
+        XRow.DeleteAll(true);
+        Observer.Observe('lines', Format(XLog.Count()));
+        i := 0;
+        if XLog.FindSet() then
+            repeat
+                i += 1;
+                Observer.Observe('l' + Format(i), XLog.Line);
+            until XLog.Next() = 0;
+        Observer.Observe('cf', XRow.GetFilters());
+        XRow.Reset();
+        if XRow.FindSet() then
+            repeat
+                Left += Format(XRow."Entry No.") + ';';
+            until XRow.Next() = 0;
+        Observer.Observe('left', Left);
+    end;
+
+    // Rows 1-3 of "LT DRV Sub" (no OnDelete, no extension; delete event subscribers only; row 1 with FirstMode),
+    // DeleteAll(RunTrigger) under SetRange 1..3.
+    local procedure RunSub(var Observer: Codeunit "Probe Observer"; FirstMode: Code[20]; RunTrigger: Boolean)
+    var
+        S: Record "LT DRV Sub";
+        Left: Text;
+        i: Integer;
+    begin
+        S.DeleteAll(false);
+        for i := 1 to 3 do begin
+            S.Init();
+            S."Entry No." := i;
+            S.Note := 'ROW' + Format(i);
+            S.Grp := GrpOf(i);
+            if i = 1 then
+                S.Mode := FirstMode;
+            S.Insert(false);
+        end;
+        Log.Reset();
+        S.SetRange("Entry No.", 1, 3);
+        S.DeleteAll(RunTrigger);
+        ObserveLog(Observer);
+        Observer.Observe('cf', S.GetFilters());
+        S.Reset();
+        if S.FindSet() then
+            repeat
+                Left += Format(S."Entry No.") + ';';
+            until S.Next() = 0;
+        Observer.Observe('left', Left);
+    end;
+
+    // Rows 1-3 of "LT DRV Evt" (row 1 with FirstMode), DeleteAll(false) under SetRange 1..3.
+    local procedure RunEvtFalse(var Observer: Codeunit "Probe Observer"; FirstMode: Code[20])
+    var
+        Evt: Record "LT DRV Evt";
+        Left: Text;
+    begin
+        SeedEvt(3, FirstMode);
+        Log.Reset();
+        Evt.SetRange("Entry No.", 1, 3);
+        Evt.DeleteAll(false);
+        ObserveLog(Observer);
+        Observer.Observe('cf', Evt.GetFilters());
+        Evt.Reset();
+        if Evt.FindSet() then
+            repeat
+                Left += Format(Evt."Entry No.") + ';';
+            until Evt.Next() = 0;
+        Observer.Observe('left', Left);
+    end;
+
+    // 17. A view change in the second row to run: row 2's OnDelete runs SetRange("Entry No.", 2), rows 1-4 under SetRange 1..4.
+    [Test]
+    procedure DeleteAllTrue_SetRangeOwnRowInSecond_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(2, 'R2');
+        RunRange(Observer, 1, 4);
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'D 2 n=ROW2 f=Entry No.: 1..4');
+        Observer.Expect('l3', 'A 2 n=ROW2 f=Entry No.: 2 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(2))');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '3;4;');
+        Observer.Verify();
+    end;
+
+    // 17. Row 2's OnDelete runs SetFilter("Entry No.", '2..9'), rows 1-4 under SetRange 1..2 (rows 3 and 4 outside the caller's).
+    [Test]
+    procedure DeleteAllTrue_SetFilterWiderInSecond_DeletesRowsOutsideCaller()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(2, 'F29');
+        RunRange(Observer, 1, 2);
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..2');
+        Observer.Expect('l2', 'D 2 n=ROW2 f=Entry No.: 1..2');
+        Observer.Expect('l3', 'A 2 n=ROW2 f=Entry No.: 2..9 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(2..9))');
+        Observer.Expect('l4', 'D 3 n=ROW3 f=Entry No.: 2..9');
+        Observer.Expect('l5', 'D 4 n=ROW4 f=Entry No.: 2..9');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..2))');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 17. Row 2's OnDelete runs Reset(), rows 1-4 under SetRange 1..2.
+    [Test]
+    procedure DeleteAllTrue_ResetInSecond_DeletesWholeTable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(2, 'RESET');
+        RunRange(Observer, 1, 2);
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..2');
+        Observer.Expect('l2', 'D 2 n=ROW2 f=Entry No.: 1..2');
+        Observer.Expect('l3', 'A 2 n=ROW2 f= v=VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('l4', 'D 3 n=ROW3 f=');
+        Observer.Expect('l5', 'D 4 n=ROW4 f=');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..2))');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 18. Row 1's OnDelete runs FilterGroup(2); SetRange("Entry No.", 1); FilterGroup(0), rows 1-4 under SetRange 1..4; rows 2-4
+    // log their filter group and group 2's filters (G).
+    [Test]
+    procedure DeleteAllTrue_FilterGroup2RangeOwnRowInFirst_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'FG2R1');
+        SetMode(2, 'FG2');
+        SetMode(3, 'FG2');
+        SetMode(4, 'FG2');
+        RunRange(Observer, 1, 4);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1..4 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '2;3;4;');
+        Observer.Verify();
+    end;
+
+    // 18. Row 1's OnDelete runs FilterGroup(2); SetRange("Entry No.", 1) and leaves filter group 2 current.
+    [Test]
+    procedure DeleteAllTrue_FilterGroup2LeftCurrentRangeOwnRowInFirst_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'FG2KEEP');
+        SetMode(2, 'FG2');
+        SetMode(3, 'FG2');
+        SetMode(4, 'FG2');
+        RunRange(Observer, 1, 4);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1))');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '2;3;4;');
+        Observer.Verify();
+    end;
+
+    // 18, added: row 1's OnDelete runs FilterGroup(2); SetRange("Entry No.", 1, 3) and leaves filter group 2 current (the loop can
+    // go on): the filter group and filters the next rows' Rec has.
+    [Test]
+    procedure DeleteAllTrue_FilterGroup2LeftCurrentWideRangeInFirst_NextRowsInGroup2()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'FG2WIDE');
+        SetMode(2, 'FG2');
+        SetMode(3, 'FG2');
+        SetMode(4, 'FG2');
+        RunRange(Observer, 1, 4);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1..3 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('l3', 'D 2 n=ROW2 f=Entry No.: 1..3');
+        Observer.Expect('l4', 'G 2 fg=2 g2=Entry No.: 1..3');
+        Observer.Expect('l5', 'D 3 n=ROW3 f=Entry No.: 1..3');
+        Observer.Expect('l6', 'G 3 fg=2 g2=Entry No.: 1..3');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '4;');
+        Observer.Verify();
+    end;
+
+    // 19. Row 1's OnDelete runs SetView('WHERE(Entry No.=FILTER(1|3))'), rows 1-4 under SetRange 1..4.
+    [Test]
+    procedure DeleteAllTrue_SetViewInFirst_SkipsToRowInNewView()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'SETVIEW');
+        RunRange(Observer, 1, 4);
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1|3 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1|3))');
+        Observer.Expect('l3', 'D 3 n=ROW3 f=Entry No.: 1|3');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '2;4;');
+        Observer.Verify();
+    end;
+
+    // 20. The caller marks rows 1 and 3 of 1-4 under MarkedOnly(true); row 1's OnDelete runs MarkedOnly(false); rows 2-4 log M.
+    [Test]
+    procedure DeleteAllTrue_MarkedOnlyFalseInFirst_UnmarkedRowsRun()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'MOFF');
+        SetMode(2, 'MARK');
+        SetMode(3, 'MARK');
+        SetMode(4, 'MARK');
+        RunMarked(Observer);
+        Observer.Expect('lines', '8');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Marked: Yes');
+        Observer.Expect('l2', 'A 1 n=ROW1 f= v=VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('l3', 'D 2 n=ROW2 f=');
+        Observer.Expect('l4', 'M 2 mo=n mk=n');
+        Observer.Expect('l5', 'D 3 n=ROW3 f=');
+        Observer.Expect('l6', 'M 3 mo=n mk=y');
+        Observer.Expect('l7', 'D 4 n=ROW4 f=');
+        Observer.Expect('l8', 'M 4 mo=n mk=n');
+        Observer.Expect('cf', 'Marked: Yes');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 20. The same; row 1's OnDelete runs Mark(false) on its own row.
+    [Test]
+    procedure DeleteAllTrue_MarkFalseOwnRowInFirst_NextMarkedRowRuns()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'MKOFF');
+        SetMode(2, 'MARK');
+        SetMode(3, 'MARK');
+        SetMode(4, 'MARK');
+        RunMarked(Observer);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Marked: Yes');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Marked: Yes v=VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('l3', 'D 3 n=ROW3 f=Marked: Yes');
+        Observer.Expect('l4', 'M 3 mo=y mk=y');
+        Observer.Expect('cf', 'Marked: Yes');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('left', '2;4;');
+        Observer.Verify();
+    end;
+
+    // 20, added: the same; row 1's OnDelete runs ClearMarks().
+    [Test]
+    procedure DeleteAllTrue_ClearMarksInFirst_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'CLRMK');
+        SetMode(2, 'MARK');
+        SetMode(3, 'MARK');
+        SetMode(4, 'MARK');
+        RunMarked(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Marked: Yes');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Marked: Yes v=VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('cf', 'Marked: Yes');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('left', '2;3;4;');
+        Observer.Verify();
+    end;
+
+    // 21. The reference: rows 2 and 3 log AreFieldsLoaded(Grp) and Grp (Q), no act in row 1; rows 1-3 under SetRange 1..3.
+    [Test]
+    procedure DeleteAllTrue_NoLoadFields_NextRowsGrpLoaded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(3);
+        SetMode(2, 'SHOWGRP');
+        SetMode(3, 'SHOWGRP');
+        RunRange(Observer, 1, 3);
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..3');
+        Observer.Expect('l2', 'D 2 n=ROW2 f=Entry No.: 1..3');
+        Observer.Expect('l3', 'Q 2 ld=y grp=30');
+        Observer.Expect('l4', 'D 3 n=ROW3 f=Entry No.: 1..3');
+        Observer.Expect('l5', 'Q 3 ld=y grp=10');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 21. Row 1's OnDelete runs SetLoadFields(Note); rows 2 and 3 log Q.
+    [Test]
+    procedure DeleteAllTrue_SetLoadFieldsNoteInFirst_NextRowsGrpLoaded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(3);
+        SetMode(1, 'SLF');
+        SetMode(2, 'SHOWGRP');
+        SetMode(3, 'SHOWGRP');
+        RunRange(Observer, 1, 3);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..3');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1..3 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('l3', 'D 2 n=ROW2 f=Entry No.: 1..3');
+        Observer.Expect('l4', 'Q 2 ld=y grp=30');
+        Observer.Expect('l5', 'D 3 n=ROW3 f=Entry No.: 1..3');
+        Observer.Expect('l6', 'Q 3 ld=y grp=10');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 21, added: row 1's OnDelete runs SetLoadFields(Note, Mode) (Mode loaded, so reading it does not load a field); rows 2, 3 log Q.
+    [Test]
+    procedure DeleteAllTrue_SetLoadFieldsNoteModeInFirst_NextRowGrpNotLoaded()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(3);
+        SetMode(1, 'SLFM');
+        SetMode(2, 'SHOWGRP');
+        SetMode(3, 'SHOWGRP');
+        RunRange(Observer, 1, 3);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..3');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1..3 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('l3', 'D 2 n=ROW2 f=Entry No.: 1..3');
+        Observer.Expect('l4', 'Q 2 ld=n grp=30');
+        Observer.Expect('l5', 'D 3 n=ROW3 f=Entry No.: 1..3');
+        Observer.Expect('l6', 'Q 3 ld=y grp=10');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 22. Row 1's OnDelete sets Rec.Note := 'MOD' and runs Rec.Modify(), rows 1-4 under SetRange 1..4.
+    [Test]
+    procedure DeleteAllTrue_ModifyRecInFirst_DeletesAllRows()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'MODREC');
+        RunRange(Observer, 1, 4);
+        Observer.Expect('lines', '5');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 1 n=MOD f=Entry No.: 1..4 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('l3', 'D 2 n=ROW2 f=Entry No.: 1..4');
+        Observer.Expect('l4', 'D 3 n=ROW3 f=Entry No.: 1..4');
+        Observer.Expect('l5', 'D 4 n=ROW4 f=Entry No.: 1..4');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 22. Row 1's OnDelete runs Rec.Rename(9), rows 1-4 under SetRange 1..4 (guarded: see RunGuarded).
+    [Test]
+    procedure DeleteAllTrue_RenameRecInFirst_DeletesRenamedRowAndEnds()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'REN9');
+        RunGuarded(Observer, 1, 4);
+        Observer.Expect('err|text', 'NOERR');
+        Observer.Expect('err|code', 'Dialog');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 9 n=ROW1 f=Entry No.: 1..4 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('cf', 'Entry No.: 1..4');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('left', '2;3;4;');
+        Observer.Expect('leftafter', '1;2;3;4;');
+        Observer.Verify();
+    end;
+
+    // 22. Row 1's OnDelete runs Rec.Delete(), rows 1-4 under SetRange 1..4 (guarded: see RunGuarded).
+    [Test]
+    procedure DeleteAllTrue_DeleteRecInFirst_RecordNotFoundError()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(1, 'DELREC');
+        RunGuarded(Observer, 1, 4);
+        Observer.Expect('err|text', 'The LT DRV Row does not exist. Identification fields and values: Entry No.=''1''');
+        Observer.Expect('err|code', 'DB:RecordNotFound');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1..4 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..4))');
+        Observer.Expect('cf', '-');
+        Observer.Expect('cv', '-');
+        Observer.Expect('left', '-');
+        Observer.Expect('leftafter', '1;2;3;4;');
+        Observer.Verify();
+    end;
+
+    // 23. Row 2's OnDelete runs Error('X'), rows 1-4 under SetRange 1..4 (committed before; guarded: see RunGuarded).
+    [Test]
+    procedure DeleteAllTrue_ErrorInSecond_RollsBackEveryRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(4);
+        SetMode(2, 'ERR');
+        RunGuarded(Observer, 1, 4);
+        Observer.Expect('err|text', 'X');
+        Observer.Expect('err|code', 'Dialog');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..4');
+        Observer.Expect('l2', 'D 2 n=ROW2 f=Entry No.: 1..4');
+        Observer.Expect('cf', '-');
+        Observer.Expect('cv', '-');
+        Observer.Expect('left', '-');
+        Observer.Expect('leftafter', '1;2;3;4;');
+        Observer.Verify();
+    end;
+
+    // 24. A temporary record, rows 1-3 under SetRange 1..2: row 1's OnDelete runs Reset().
+    [Test]
+    procedure DeleteAllTrue_Temporary_ResetInFirst_DeletesWholeTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempR: Record "LT DRV Row" temporary;
+    begin
+        Initialize();
+        SeedTemp3(TempR, 'RESET');
+        Log.Reset();
+        TempR.SetRange("Entry No.", 1, 2);
+        TempR.DeleteAll(true);
+        ObserveRun(Observer, TempR);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..2');
+        Observer.Expect('l2', 'A 1 n=ROW1 f= v=VERSION(1) SORTING(Entry No.)');
+        Observer.Expect('l3', 'D 2 n=ROW2 f=');
+        Observer.Expect('l4', 'D 3 n=ROW3 f=');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..2))');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 24. A temporary record, rows 1-3 under SetRange 1..2: row 1's OnDelete runs SetFilter("Entry No.", '1..9').
+    [Test]
+    procedure DeleteAllTrue_Temporary_SetFilterWiderInFirst_DeletesRowOutsideCaller()
+    var
+        Observer: Codeunit "Probe Observer";
+        TempR: Record "LT DRV Row" temporary;
+    begin
+        Initialize();
+        SeedTemp3(TempR, 'F19');
+        Log.Reset();
+        TempR.SetRange("Entry No.", 1, 2);
+        TempR.DeleteAll(true);
+        ObserveRun(Observer, TempR);
+        Observer.Expect('lines', '4');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..2');
+        Observer.Expect('l2', 'A 1 n=ROW1 f=Entry No.: 1..9 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..9))');
+        Observer.Expect('l3', 'D 2 n=ROW2 f=Entry No.: 1..9');
+        Observer.Expect('l4', 'D 3 n=ROW3 f=Entry No.: 1..9');
+        Observer.Expect('cf', 'Entry No.: 1..2');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1..2))');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 25. A table of another app (cross-app fixture A) with its own OnDelete, DeleteAll(true) from this app: no act.
+    [Test]
+    procedure DeleteAllTrue_XApp_NoAct_DeletesAll()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunXApp(Observer, '');
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..3');
+        Observer.Expect('l2', 'D 2 n=ROW2 f=Entry No.: 1..3');
+        Observer.Expect('l3', 'D 3 n=ROW3 f=Entry No.: 1..3');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 25. The same; row 1's OnDelete (in the other app) runs SetRange("Entry No.", "Entry No.") (its own row).
+    [Test]
+    procedure DeleteAllTrue_XApp_SetRangeOwnRowInFirst_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunXApp(Observer, 'RANGE');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..3');
+        Observer.Expect('l2', 'A 1 f=Entry No.: 1 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(1))');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '2;3;');
+        Observer.Verify();
+    end;
+
+    // 25, added: the same; row 1's OnDelete (in the other app) runs SetRange("Entry No.", 3).
+    [Test]
+    procedure DeleteAllTrue_XApp_SetRangeLaterRowInFirst_SkipsToThatRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunXApp(Observer, 'R3');
+        Observer.Expect('lines', '3');
+        Observer.Expect('l1', 'D 1 n=ROW1 f=Entry No.: 1..3');
+        Observer.Expect('l2', 'A 1 f=Entry No.: 3 v=VERSION(1) SORTING(Entry No.) WHERE(Entry No.=FILTER(3))');
+        Observer.Expect('l3', 'D 3 n=ROW3 f=Entry No.: 3');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '2;');
+        Observer.Verify();
+    end;
+
+    // 26. A table with no OnDelete and no extension trigger, only OnBeforeDeleteEvent/OnAfterDeleteEvent subscribers: no act.
+    [Test]
+    procedure DeleteAllTrue_Sub_NoAct_SubscribersRunPerRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunSub(Observer, '', true);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'SB 1 t=y f=Entry No.: 1..3');
+        Observer.Expect('l2', 'SA 1 t=y f=Entry No.: 1..3');
+        Observer.Expect('l3', 'SB 2 t=y f=Entry No.: 1..3');
+        Observer.Expect('l4', 'SA 2 t=y f=Entry No.: 1..3');
+        Observer.Expect('l5', 'SB 3 t=y f=Entry No.: 1..3');
+        Observer.Expect('l6', 'SA 3 t=y f=Entry No.: 1..3');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 26. The same; Rec.SetRange("Entry No.", Rec."Entry No.") in OnBeforeDeleteEvent for row 1.
+    [Test]
+    procedure DeleteAllTrue_Sub_SetRangeOwnRowInOnBeforeDeleteEvent_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunSub(Observer, 'SUBB', true);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SB 1 t=y f=Entry No.: 1..3');
+        Observer.Expect('l2', 'SA 1 t=y f=Entry No.: 1');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '2;3;');
+        Observer.Verify();
+    end;
+
+    // 26, added: the same table, DeleteAll(false): no act.
+    [Test]
+    procedure DeleteAllFalse_Sub_NoAct_SubscribersRunPerRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunSub(Observer, '', false);
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'SB 1 t=n f=Entry No.: 1..3');
+        Observer.Expect('l2', 'SA 1 t=n f=Entry No.: 1..3');
+        Observer.Expect('l3', 'SB 2 t=n f=Entry No.: 1..3');
+        Observer.Expect('l4', 'SA 2 t=n f=Entry No.: 1..3');
+        Observer.Expect('l5', 'SB 3 t=n f=Entry No.: 1..3');
+        Observer.Expect('l6', 'SA 3 t=n f=Entry No.: 1..3');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 26, added: the same table, DeleteAll(false); Rec.SetRange to the own row in OnBeforeDeleteEvent for row 1.
+    [Test]
+    procedure DeleteAllFalse_Sub_SetRangeOwnRowInOnBeforeDeleteEvent_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunSub(Observer, 'SUBB', false);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SB 1 t=n f=Entry No.: 1..3');
+        Observer.Expect('l2', 'SA 1 t=n f=Entry No.: 1');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '2;3;');
+        Observer.Verify();
+    end;
+
+    // 27. DeleteAll(false) on "LT DRV Evt" (extension and subscribers present), rows 1-3 under SetRange 1..3: no act.
+    [Test]
+    procedure DeleteAllFalse_Evt_NoAct_OnlySubscribersRunPerRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunEvtFalse(Observer, '');
+        Observer.Expect('lines', '6');
+        Observer.Expect('l1', 'SB 1 t=n f=Entry No.: 1..3');
+        Observer.Expect('l2', 'SA 1 t=n f=Entry No.: 1..3');
+        Observer.Expect('l3', 'SB 2 t=n f=Entry No.: 1..3');
+        Observer.Expect('l4', 'SA 2 t=n f=Entry No.: 1..3');
+        Observer.Expect('l5', 'SB 3 t=n f=Entry No.: 1..3');
+        Observer.Expect('l6', 'SA 3 t=n f=Entry No.: 1..3');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '');
+        Observer.Verify();
+    end;
+
+    // 27. The same; Rec.SetRange("Entry No.", 1) in OnBeforeDeleteEvent for row 1.
+    [Test]
+    procedure DeleteAllFalse_Evt_SetRangeOwnRowInOnBeforeDeleteEvent_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunEvtFalse(Observer, 'SUBB');
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'SB 1 t=n f=Entry No.: 1..3');
+        Observer.Expect('l2', 'SA 1 t=n f=Entry No.: 1');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('left', '2;3;');
+        Observer.Verify();
+    end;
+
+    // 28. The caller sorts descending (row 3 runs first) under SetRange 1..3; row 3's OnDelete runs SetRange("Entry No.", 3).
+    [Test]
+    procedure DeleteAllTrue_CallerDescending_SetRangeOwnRowInFirst_EndsLoop()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT DRV Row";
+    begin
+        Initialize();
+        Seed(3);
+        SetMode(3, 'R3');
+        Log.Reset();
+        R.Ascending(false);
+        R.SetRange("Entry No.", 1, 3);
+        R.DeleteAll(true);
+        ObserveRun(Observer, R);
+        Observer.Expect('lines', '2');
+        Observer.Expect('l1', 'D 3 n=ROW3 f=Entry No.: 1..3');
+        Observer.Expect('l2', 'A 3 n=ROW3 f=Entry No.: 3 v=VERSION(1) SORTING(Entry No.) ORDER(Descending) WHERE(Entry No.=FILTER(3))');
+        Observer.Expect('cf', 'Entry No.: 1..3');
+        Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) ORDER(Descending) WHERE(Entry No.=FILTER(1..3))');
+        Observer.Expect('left', '1;2;');
         Observer.Verify();
     end;
 }
