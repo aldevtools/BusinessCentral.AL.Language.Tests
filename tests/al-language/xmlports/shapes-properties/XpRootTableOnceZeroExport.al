@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-minoccurs-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), System Application codeunit "Temp Blob"; own tables 75193-75194, xmlports
-//   75195-75196, test codeunit 75197.
+//   75195-75196, test codeunit 75197; ROZL_*: xmlports 75207-75209 on tables 75184-75185 (XpNestedMinOnceExport.al).
 // local object: the root table element's MaxOccurs = Once and MinOccurs = Zero, the text element set in OnAfterGetRecord and the
 //   ports' schemas are what is under test.
 // Probe: al-runner issue 6924, the reporter's two export ports as he described them (issue comment 6821117559): Format = Xml,
@@ -280,4 +280,357 @@ codeunit 75197 "XP ROZ Tests"
         Observer.Expect('two rows', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<RecordDeleted>|  <Warning>Record Deleted</Warning>|  <TableNo>18</TableNo>|  <SystemId>{6F9619FF-8B86-D011-B42D-00C04FC964FF}</SystemId>|  <PrimaryKey>No.=CONST(C1)</PrimaryKey>|  <Connector>ECF</Connector>|</RecordDeleted>');
         Observer.Verify();
     end;
+
+    // ROZL_*: a root as in XP ROZ Fields (MaxOccurs = Once, MinOccurs = Zero) with a linked line table element below it,
+    // the export ports of a partner EDI app as they are written (al-runner issue 6924): xmlports 75207-75209 at the end of
+    // this file, on the tables XP NMO Head and XP NMO Line. SenderID is never set, DocumentNumber is set in the root's
+    // OnAfterGetRecord, Reference in the line's OnAfterGetRecord, Status never. Heads: H1 with lines 10 and 20, H2 without
+    // lines, H3 with line 10. Each port runs through Xmlport.Export(Id, OutStream, Head) as the app calls it.
+    local procedure SeedRozl()
+    var
+        Head: Record "XP NMO Head";
+        Line: Record "XP NMO Line";
+    begin
+        Head.DeleteAll();
+        Line.DeleteAll();
+        Head."No." := 'H1';
+        Head.Name := 'Name H1';
+        Head.Insert();
+        Head."No." := 'H2';
+        Head.Name := 'Name H2';
+        Head.Insert();
+        Head."No." := 'H3';
+        Head.Name := 'Name H3';
+        Head.Insert();
+        Line."Head No." := 'H1';
+        Line."Line No." := 10;
+        Line.Qty := 5;
+        Line.Insert();
+        Line."Head No." := 'H1';
+        Line."Line No." := 20;
+        Line.Qty := 7;
+        Line.Insert();
+        Line."Head No." := 'H3';
+        Line."Line No." := 10;
+        Line.Qty := 9;
+        Line.Insert();
+    end;
+
+    local procedure ExportRozl(PortId: Integer; var Head: Record "XP NMO Head"; Name: Text; Utf16: Boolean)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Part: Text;
+        Result: Text;
+    begin
+        TempBlob.CreateOutStream(OutS);
+        if not Xmlport.Export(PortId, OutS, Head) then begin
+            Observer.ObserveError(Name + ' error');
+            exit;
+        end;
+        if Utf16 then
+            TempBlob.CreateInStream(InS, TextEncoding::UTF16)
+        else
+            TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        while not InS.EOS() do begin
+            InS.ReadText(Part);
+            if Result <> '' then
+                Result += '|';
+            Result += Part;
+        end;
+        Observer.Observe(Name, Result);
+    end;
+
+    [Test]
+    procedure ROZL_Utf16MinOnce_OneHeadTwoLines()
+    // XP ROZL Utf16 MinOnce: one head with two lines, SetRecFilter.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.Get('H1');
+        Head.SetRecFilter();
+        ExportRozl(Xmlport::"XP ROZL Utf16 MinOnce", Head, 'export', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf16MinOnce_OneHeadNoLines()
+    // XP ROZL Utf16 MinOnce: one head without lines, SetRecFilter.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.Get('H2');
+        Head.SetRecFilter();
+        ExportRozl(Xmlport::"XP ROZL Utf16 MinOnce", Head, 'export', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf16MinOnce_NoHead()
+    // XP ROZL Utf16 MinOnce: a filter that selects no head.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.SetRange("No.", 'NONE');
+        ExportRozl(Xmlport::"XP ROZL Utf16 MinOnce", Head, 'export', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf16MinOnce_TwoHeads()
+    // XP ROZL Utf16 MinOnce: a filter that selects two heads, the first without lines.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.SetFilter("No.", 'H2|H3');
+        ExportRozl(Xmlport::"XP ROZL Utf16 MinOnce", Head, 'export', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf8MinOnce_OneHeadTwoLines()
+    // XP ROZL Utf8 MinOnce: one head with two lines, SetRecFilter.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.Get('H1');
+        Head.SetRecFilter();
+        ExportRozl(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'export', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf8MinOnce_OneHeadNoLines()
+    // XP ROZL Utf8 MinOnce: one head without lines, SetRecFilter.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.Get('H2');
+        Head.SetRecFilter();
+        ExportRozl(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'export', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf8MinOnce_NoHead()
+    // XP ROZL Utf8 MinOnce: a filter that selects no head.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.SetRange("No.", 'NONE');
+        ExportRozl(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'export', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf8MinOnce_TwoHeads()
+    // XP ROZL Utf8 MinOnce: a filter that selects two heads, the first without lines.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.SetFilter("No.", 'H2|H3');
+        ExportRozl(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'export', false);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf16Default_OneHeadTwoLines()
+    // XP ROZL Utf16 Default: one head with two lines, SetRecFilter.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.Get('H1');
+        Head.SetRecFilter();
+        ExportRozl(Xmlport::"XP ROZL Utf16 Default", Head, 'export', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf16Default_OneHeadNoLines()
+    // XP ROZL Utf16 Default: one head without lines, SetRecFilter.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.Get('H2');
+        Head.SetRecFilter();
+        ExportRozl(Xmlport::"XP ROZL Utf16 Default", Head, 'export', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf16Default_NoHead()
+    // XP ROZL Utf16 Default: a filter that selects no head.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.SetRange("No.", 'NONE');
+        ExportRozl(Xmlport::"XP ROZL Utf16 Default", Head, 'export', true);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ROZL_Utf16Default_TwoHeads()
+    // XP ROZL Utf16 Default: a filter that selects two heads, the first without lines.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedRozl();
+        Head.SetFilter("No.", 'H2|H3');
+        ExportRozl(Xmlport::"XP ROZL Utf16 Default", Head, 'export', true);
+        Observer.Finish();
+    end;
+}
+
+xmlport 75207 "XP ROZL Utf16 MinOnce"
+{
+    // local object: root table element with MaxOccurs = Once and MinOccurs = Zero, no Encoding (UTF-16), text elements with MinOccurs = Once and MaxOccurs = Once, a linked line table element with MinOccurs = Once and MaxOccurs = Unbounded.
+    Format = Xml;
+    FormatEvaluate = Legacy;
+    UseRequestPage = false;
+    Direction = Export;
+
+    schema
+    {
+        tableelement(Document; "XP NMO Head")
+        {
+            MaxOccurs = Once;
+            MinOccurs = Zero;
+            textelement(SenderID)
+            {
+                TextType = Text;
+                MinOccurs = Once;
+                MaxOccurs = Once;
+            }
+            textelement(DocumentNumber)
+            {
+                TextType = Text;
+                MinOccurs = Once;
+                MaxOccurs = Once;
+            }
+            tableelement(Line; "XP NMO Line")
+            {
+                MaxOccurs = Unbounded;
+                MinOccurs = Once;
+                LinkTable = Document;
+                LinkFields = "Head No." = field("No.");
+                textelement(Reference) { }
+                textelement(Status) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Reference := Format(Line."Line No.") + '/' + Format(Line.Qty);
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                DocumentNumber := Document."No.";
+            end;
+        }
+    }
+}
+
+xmlport 75208 "XP ROZL Utf8 MinOnce"
+{
+    // local object: root table element with MaxOccurs = Once and MinOccurs = Zero, Encoding = UTF8, text elements with MinOccurs = Once and MaxOccurs = Once, a linked line table element with MinOccurs = Once and MaxOccurs = Unbounded.
+    Format = Xml;
+    FormatEvaluate = Legacy;
+    UseRequestPage = false;
+    Direction = Export;
+    Encoding = UTF8;
+
+    schema
+    {
+        tableelement(Document; "XP NMO Head")
+        {
+            MaxOccurs = Once;
+            MinOccurs = Zero;
+            textelement(SenderID)
+            {
+                TextType = Text;
+                MinOccurs = Once;
+                MaxOccurs = Once;
+            }
+            textelement(DocumentNumber)
+            {
+                TextType = Text;
+                MinOccurs = Once;
+                MaxOccurs = Once;
+            }
+            tableelement(Line; "XP NMO Line")
+            {
+                MaxOccurs = Unbounded;
+                MinOccurs = Once;
+                LinkTable = Document;
+                LinkFields = "Head No." = field("No.");
+                textelement(Reference) { }
+                textelement(Status) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Reference := Format(Line."Line No.") + '/' + Format(Line.Qty);
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                DocumentNumber := Document."No.";
+            end;
+        }
+    }
+}
+
+xmlport 75209 "XP ROZL Utf16 Default"
+{
+    // local object: root table element with MaxOccurs = Once and MinOccurs = Zero, no Encoding (UTF-16), no MinOccurs or MaxOccurs below the root (control).
+    Format = Xml;
+    FormatEvaluate = Legacy;
+    UseRequestPage = false;
+    Direction = Export;
+
+    schema
+    {
+        tableelement(Document; "XP NMO Head")
+        {
+            MaxOccurs = Once;
+            MinOccurs = Zero;
+            textelement(SenderID)
+            {
+                TextType = Text;
+            }
+            textelement(DocumentNumber)
+            {
+                TextType = Text;
+            }
+            tableelement(Line; "XP NMO Line")
+            {
+                LinkTable = Document;
+                LinkFields = "Head No." = field("No.");
+                textelement(Reference) { }
+                textelement(Status) { }
+
+                trigger OnAfterGetRecord()
+                begin
+                    Reference := Format(Line."Line No.") + '/' + Format(Line.Qty);
+                end;
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                DocumentNumber := Document."No.";
+            end;
+        }
+    }
 }
