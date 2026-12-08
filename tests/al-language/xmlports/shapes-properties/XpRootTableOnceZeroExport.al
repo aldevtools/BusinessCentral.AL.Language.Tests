@@ -352,7 +352,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H1');
         Head.SetRecFilter();
         ExportRozl(Xmlport::"XP ROZL Utf16 MinOnce", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -365,7 +366,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H2');
         Head.SetRecFilter();
         ExportRozl(Xmlport::"XP ROZL Utf16 MinOnce", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -377,7 +379,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRozl();
         Head.SetRange("No.", 'NONE');
         ExportRozl(Xmlport::"XP ROZL Utf16 MinOnce", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -389,7 +392,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRozl();
         Head.SetFilter("No.", 'H2|H3');
         ExportRozl(Xmlport::"XP ROZL Utf16 MinOnce", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -402,7 +406,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H1');
         Head.SetRecFilter();
         ExportRozl(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -415,7 +420,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H2');
         Head.SetRecFilter();
         ExportRozl(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -427,7 +433,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRozl();
         Head.SetRange("No.", 'NONE');
         ExportRozl(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -439,7 +446,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRozl();
         Head.SetFilter("No.", 'H2|H3');
         ExportRozl(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'export', false);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -452,7 +460,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H1');
         Head.SetRecFilter();
         ExportRozl(Xmlport::"XP ROZL Utf16 Default", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -465,7 +474,8 @@ codeunit 75197 "XP ROZ Tests"
         Head.Get('H2');
         Head.SetRecFilter();
         ExportRozl(Xmlport::"XP ROZL Utf16 Default", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -477,7 +487,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRozl();
         Head.SetRange("No.", 'NONE');
         ExportRozl(Xmlport::"XP ROZL Utf16 Default", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -489,7 +500,8 @@ codeunit 75197 "XP ROZ Tests"
         SeedRozl();
         Head.SetFilter("No.", 'H2|H3');
         ExportRozl(Xmlport::"XP ROZL Utf16 Default", Head, 'export', true);
-        Observer.Finish();
+        Observer.Expect('export', '<?xml version="1.0" encoding="UTF-16" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 }
 
