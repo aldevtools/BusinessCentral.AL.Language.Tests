@@ -113,7 +113,10 @@ codeunit 88802 "LT XOV Tests"
         DR: Record "XA XOV DR";
         S0: Record "LT XOV S0";
         S1: Record "LT XOV S1";
+        Subs: Codeunit "LT XOV Del Subs";
     begin
+        // The subscriber switch is SingleInstance: a cell that raised before switching it off must not leave it on.
+        Subs.SetAct('');
         T0.DeleteAll(false);
         T1.DeleteAll(false);
         T2.DeleteAll(false);
@@ -2584,6 +2587,17 @@ codeunit 88802 "LT XOV Tests"
         Observer.Expect('l7', 'SH.INC r=XOV52| x=XOV52|XOVA2| xf=No.: XOV5*');
         Observer.Expect('l8', 'SH.AD r=XOV52|SUBS');
         Observer.Verify();
+    end;
+
+    // The control of the two cells above: the subscriber reads Rec and writes nothing.
+    [Test]
+    procedure SalesHeader_DeleteAll_SubscriberReads()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        SBSalesHeaderDeleteAll('READ', Observer);
+        Observer.Finish();
     end;
 
     [Test]
