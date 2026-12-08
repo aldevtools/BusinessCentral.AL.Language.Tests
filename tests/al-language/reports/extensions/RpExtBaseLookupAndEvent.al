@@ -27,7 +27,9 @@
 //   subscribers) of the same base OnOpenPage event: Run with OK, Report.Execute with no page, Report.Run with UseRequestPage false,
 //   and the static and the bound subscriber together (which runs first). It acts only while the test turns it on
 //   (LT ORB RpExt Log.SetStatic), so the A and B cells keep their values; Seed turns it off.
-//   Predicted (the values of the bound subscriber cells); measuring with Observer.Finish.
+//   Measured on BC 27.5, 28.5 and 29.0 (identical): C1 to C3 follow the bound subscriber cells B2, B5 and B6 (with the static
+//   subscriber's 9); in C4 the bound subscriber runs first (it reads base=1) and the static one second (it reads the bound
+//   one's 7 and Handled = Yes, and its 9 is what the base reads).
 // BC versions: 27.5+
 
 // local object: see the file header.
@@ -723,7 +725,7 @@ codeunit 97229 "LT ORB RpExt Base Trig"
         ExtLog.SetStatic(false);
         Observer.Observe('log', ExtLog.Take());
         Observer.Expect('log', 'base open base=0;static open base=1 handled=No;base opened base=109 handled=Yes;ext open opened=No max=0 base=109;open: max=[4] base=[109];ext queryclose action=OK;base close base=109;ext close opened=Yes max=4 base=109;base PreReport base=109;ext PreReport opened=Yes max=4 base=109;ext BeforePreDataItem opened=Yes max=4 base=109;base PreDataItem;base Row 1;base Row 2;base PostReport;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // C2. Report.Execute with a parameter string and no page, the static subscriber: as B5.
@@ -736,7 +738,7 @@ codeunit 97229 "LT ORB RpExt Base Trig"
         ExtLog.SetStatic(false);
         Observer.Observe('log', ExtLog.Take());
         Observer.Expect('log', 'base open base=0;static open base=1 handled=No;base opened base=109 handled=Yes;ext open opened=No max=0 base=109;base close base=109;ext close opened=Yes max=4 base=109;base PreReport base=109;ext PreReport opened=Yes max=4 base=109;ext BeforePreDataItem opened=Yes max=4 base=109;base PreDataItem;base Row 1;base Row 2;base PostReport;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // C3. Report.Run with UseRequestPage false, the static subscriber: as B6, the event is not raised.
@@ -749,10 +751,10 @@ codeunit 97229 "LT ORB RpExt Base Trig"
         ExtLog.SetStatic(false);
         Observer.Observe('log', ExtLog.Take());
         Observer.Expect('log', 'base PreReport base=0;ext PreReport opened=No max=0 base=0;ext BeforePreDataItem opened=No max=0 base=0;base PreDataItem;base Row 1;base Row 2;base PostReport;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // C4. The static and the bound subscriber together, Run with OK: which one runs first, and what the second one reads.
+    // C4. The static and the bound subscriber together, Run with OK: the bound one runs first, the static one reads its values.
     [Test]
     [HandlerFunctions('EvOkHandler')]
     procedure Run_BaseOnOpenPageRaisesEvent_StaticAndBoundSubscriber_OK()
@@ -765,7 +767,7 @@ codeunit 97229 "LT ORB RpExt Base Trig"
         Report.Run(Report::"LT ORB Event Base");
         ExtLog.SetStatic(false);
         Observer.Observe('log', ExtLog.Take());
-        Observer.Expect('log', 'base open base=0;static open base=1 handled=No;sub open base=9 handled=Yes;base opened base=107 handled=Yes;ext open opened=No max=0 base=107;open: max=[4] base=[107];ext queryclose action=OK;base close base=107;ext close opened=Yes max=4 base=107;base PreReport base=107;ext PreReport opened=Yes max=4 base=107;ext BeforePreDataItem opened=Yes max=4 base=107;base PreDataItem;base Row 1;base Row 2;base PostReport;');
-        Observer.Finish();
+        Observer.Expect('log', 'base open base=0;sub open base=1 handled=No;static open base=7 handled=Yes;base opened base=109 handled=Yes;ext open opened=No max=0 base=109;open: max=[4] base=[109];ext queryclose action=OK;base close base=109;ext close opened=Yes max=4 base=109;base PreReport base=109;ext PreReport opened=Yes max=4 base=109;ext BeforePreDataItem opened=Yes max=4 base=109;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Verify();
     end;
 }
