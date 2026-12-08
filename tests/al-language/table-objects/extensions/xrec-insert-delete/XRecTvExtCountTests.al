@@ -13,8 +13,8 @@
 //     ROW2/4), its filters are Rec's at the Validate (1 after SetRange, 1..9 after SetFilter, 1..2 before the SetRange of TWICE).
 //   - SetRange("Entry No.", 1) in row 1's OnDelete ends the DeleteAll: row 2 is not run and is left (RANGE, TWICE: one row left);
 //     SetFilter 1..9 keeps row 2 in the view and both rows are deleted. The caller's record keeps its filter 1..2.
-// Not measured: seven or more extensions, extensions of another app, extensions with delete triggers (DeleteAllRowViewTests.al has
-//   one with OnBeforeDelete and OnAfterDelete).
+// The extension count does not change the result (2 to 6 measured, the same values for each). Not measured: extensions of another
+//   app, extensions with delete triggers (DeleteAllRowViewTests.al has one with OnBeforeDelete and OnAfterDelete).
 // BC versions: 27, 28, 29
 
 codeunit 62887 "LT DRV TV Tests"

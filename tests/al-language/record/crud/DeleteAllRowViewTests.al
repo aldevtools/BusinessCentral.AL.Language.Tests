@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); the objects of DeleteAllRowViewObjects.al (62851-62855, 62857-62858); the tables
+// Fixtures used: Probe Observer (69160); the objects of DeleteAllRowViewObjects.al (62851-62855, 62857-62859); the tables
 //   "LT DRV XApp Row" (93978) and "LT DRV XApp Log" (93979) of cross-app fixture A (tests/al-language-xapp-a/DrvXaObjects.al).
 // local object: see DeleteAllRowViewObjects.al (the deleted table's own triggers, extension and subscribers are under test).
 // Probe (al-runner issue 10441): what Rec holds in each row's OnDelete during DeleteAll(true) (filters, view, filter group, marks,
@@ -14,6 +14,12 @@
 //   only delete event subscribers: SB/SA), the table "LT DRV XApp Row" of another app (its own OnDelete logs D/A to its log table),
 //   and guarded runs (RunGuarded: the rows committed first, the DeleteAll inside asserterror with Error('NOERR') at the end): err
 //   (the error that ended the run), cf/cv/left read inside before NOERR ('-' when BC raised), leftafter (rows after the rollback).
+//   Round 3 adds a caller moved to another company with ChangeCompany (RunOtherCompany: rows 1-4 in both companies, the DeleteAll
+//   inside asserterror; other-company: the database has a second company, which the cells need; lefthere: the rows left in the
+//   session's company), the table "LT DRV TT Row" (TableType = Temporary; its D line shows t=, IsTemporary of Rec in OnDelete,
+//   where the SB/SA lines show RunTrigger; tmp: IsTemporary of the caller's record), and rows 1-5 (Grp 20, 30, 10, 40, 50) where
+//   row 1 narrows the view (SetRange(Grp, 40, 50) or SetFilter("Entry No.", '1|4..5')) and row 4 runs SetLoadFields(Note) or
+//   nothing. The round 3 cells are observe-only until the corpus CI has measured them.
 // Probe: measured on BC 27.5, 28.5 and 29.0 (BC on Linux, the corpus CI leg setup).
 // Facts:
 //   - Rec in each row's OnDelete carries the caller's view: the caller's filters (on the key, on Note), key and order (GetView:
@@ -910,6 +916,8 @@ codeunit 62856 "LT DRV Row Tests"
     // Commits the seeded rows, then runs DeleteAll(true) under SetRange FromNo..ToNo inside asserterror, which ends with
     // Error('NOERR') when BC raised nothing. err: the error that ended the run (BC's, or NOERR); cf, cv, left: the caller's filters
     // and view and the rows left, read inside before NOERR ('-' when BC raised); leftafter: the rows left after the rollback.
+    // The committed rows stay for the later tests of this codeunit (each test's Initialize deletes them first); the test isolation of
+    // the test runner (TestIsolation = Codeunit) removes them when the test codeunit ends.
     local procedure RunGuarded(var Observer: Codeunit "Probe Observer"; FromNo: Integer; ToNo: Integer)
     var
         R: Record "LT DRV Row";
@@ -1676,5 +1684,257 @@ codeunit 62856 "LT DRV Row Tests"
         Observer.Expect('cv', 'VERSION(1) SORTING(Entry No.) ORDER(Descending) WHERE(Entry No.=FILTER(1..3))');
         Observer.Expect('left', '1;2;');
         Observer.Verify();
+    end;
+
+    // Round 3. Helpers first, then the tests.
+
+    // The first company other than the current one ('' when the database has only one company).
+    local procedure OtherCompanyName(): Text
+    var
+        Company: Record Company;
+    begin
+        Company.SetFilter(Name, '<>%1', CompanyName());
+        if Company.FindFirst() then
+            exit(Company.Name);
+        exit('');
+    end;
+
+    // Rows 1..Count here (Note ROW<n>, no Mode) and in another company (Note OTH<n>, row 1 with FirstMode); the caller moves to the
+    // other company with ChangeCompany, sets SetRange FromNo..ToNo and runs DeleteAll(true) inside asserterror, which ends with
+    // Error('NOERR') when BC raised nothing (nothing is committed: the rollback removes the rows of both companies). other-company: a
+    // second company exists; err: the error that ended the run; cf, cv, left (rows left in the other company), lefthere (rows left in
+    // this company): read inside before NOERR ('-' when BC raised).
+    local procedure RunOtherCompany(var Observer: Codeunit "Probe Observer"; Count: Integer; FirstMode: Code[20]; FromNo: Integer; ToNo: Integer)
+    var
+        R: Record "LT DRV Row";
+        O: Record "LT DRV Row";
+        Name: Text;
+        Left: Text;
+        InF: Text;
+        InV: Text;
+        InHere: Text;
+        i: Integer;
+    begin
+        Name := OtherCompanyName();
+        Observer.Observe('other-company', Format(Name <> ''));
+        if Name = '' then
+            exit;
+        Seed(Count);
+        O.ChangeCompany(Name);
+        O.DeleteAll(false);
+        for i := 1 to Count do begin
+            O.Init();
+            O."Entry No." := i;
+            O.Note := 'OTH' + Format(i);
+            O.Grp := GrpOf(i);
+            if i = 1 then
+                O.Mode := FirstMode;
+            O.Insert(false);
+        end;
+        Log.Reset();
+        InF := '-';
+        InV := '-';
+        Left := '-';
+        InHere := '-';
+        asserterror begin
+            R.ChangeCompany(Name);
+            R.SetRange("Entry No.", FromNo, ToNo);
+            R.DeleteAll(true);
+            InF := R.GetFilters();
+            InV := R.GetView();
+            Left := '';
+            O.Reset();
+            if O.FindSet() then
+                repeat
+                    Left += Format(O."Entry No.") + ';';
+                until O.Next() = 0;
+            InHere := LeftRows();
+            Error('NOERR');
+        end;
+        Observer.ObserveError('err');
+        ObserveLog(Observer);
+        Observer.Observe('cf', InF);
+        Observer.Observe('cv', InV);
+        Observer.Observe('left', Left);
+        Observer.Observe('lefthere', InHere);
+    end;
+
+    // Rows 1..Count of "LT DRV TT Row" (TableType = Temporary; row 1 with FirstMode), inserted and deleted through one record
+    // variable, DeleteAll(true) under SetRange FromNo..ToNo. tmp: IsTemporary of the caller's record.
+    local procedure RunTableTypeTemp(var Observer: Codeunit "Probe Observer"; Count: Integer; FirstMode: Code[20]; FromNo: Integer; ToNo: Integer)
+    var
+        TT: Record "LT DRV TT Row";
+        Left: Text;
+        i: Integer;
+    begin
+        Observer.Observe('tmp', Format(TT.IsTemporary()));
+        for i := 1 to Count do begin
+            TT.Init();
+            TT."Entry No." := i;
+            TT.Note := 'ROW' + Format(i);
+            TT.Grp := GrpOf(i);
+            if i = 1 then
+                TT.Mode := FirstMode;
+            TT.Insert(false);
+        end;
+        Log.Reset();
+        TT.SetRange("Entry No.", FromNo, ToNo);
+        TT.DeleteAll(true);
+        ObserveLog(Observer);
+        Observer.Observe('cf', TT.GetFilters());
+        Observer.Observe('cv', TT.GetView());
+        TT.Reset();
+        if TT.FindSet() then
+            repeat
+                Left += Format(TT."Entry No.") + ';';
+            until TT.Next() = 0;
+        Observer.Observe('left', Left);
+    end;
+
+    // 29. The caller moved to another company with ChangeCompany, rows 1-4 there, SetRange 1..3: no act (the control).
+    [Test]
+    procedure DeleteAllTrue_ChangeCompany_NoAct()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunOtherCompany(Observer, 4, '', 1, 3);
+        Observer.Finish();
+    end;
+
+    // 29. The same, SetRange 1..4; row 1's OnDelete runs SetRange("Entry No.", 1) (its own row).
+    [Test]
+    procedure DeleteAllTrue_ChangeCompany_SetRangeOwnRowInFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunOtherCompany(Observer, 4, 'RANGE', 1, 4);
+        Observer.Finish();
+    end;
+
+    // 29. The same, SetRange 1..2; row 1's OnDelete runs SetFilter("Entry No.", '1..9').
+    [Test]
+    procedure DeleteAllTrue_ChangeCompany_SetFilterWiderInFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunOtherCompany(Observer, 4, 'F19', 1, 2);
+        Observer.Finish();
+    end;
+
+    // 29. The same, SetRange 1..2; row 1's OnDelete runs SetRange("Entry No.") (the filter removed).
+    [Test]
+    procedure DeleteAllTrue_ChangeCompany_RemoveRangeInFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunOtherCompany(Observer, 4, 'CLEAR', 1, 2);
+        Observer.Finish();
+    end;
+
+    // 30. A table with TableType = Temporary, rows 1-4, SetRange 1..3: no act (the control).
+    [Test]
+    procedure DeleteAllTrue_TableTypeTemporary_NoAct()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunTableTypeTemp(Observer, 4, '', 1, 3);
+        Observer.Finish();
+    end;
+
+    // 30. The same, SetRange 1..4; row 1's OnDelete runs SetRange("Entry No.", "Entry No.") (its own row).
+    [Test]
+    procedure DeleteAllTrue_TableTypeTemporary_SetRangeOwnRowInFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunTableTypeTemp(Observer, 4, 'RANGE', 1, 4);
+        Observer.Finish();
+    end;
+
+    // 30. The same, SetRange 1..2; row 1's OnDelete runs SetFilter("Entry No.", '1..9').
+    [Test]
+    procedure DeleteAllTrue_TableTypeTemporary_SetFilterWiderInFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunTableTypeTemp(Observer, 4, 'F19', 1, 2);
+        Observer.Finish();
+    end;
+
+    // 30. The same, SetRange 1..2; row 1's OnDelete runs SetRange("Entry No.") (the filter removed).
+    [Test]
+    procedure DeleteAllTrue_TableTypeTemporary_RemoveRangeInFirst()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RunTableTypeTemp(Observer, 4, 'CLEAR', 1, 2);
+        Observer.Finish();
+    end;
+
+    // 31. Rows 1-5 (Grp 20, 30, 10, 40, 50) under SetRange 1..5: row 1's OnDelete runs SetRange(Grp, 40, 50) (rows 2 and 3 out of
+    // the view), row 4 has no act, row 5 logs Q (the control).
+    [Test]
+    procedure DeleteAllTrue_NarrowInFirst_NoActInFourth()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(5);
+        SetMode(1, 'GRP4050');
+        SetMode(5, 'SHOWGRP');
+        RunRange(Observer, 1, 5);
+        Observer.Finish();
+    end;
+
+    // 31. The same; row 4's OnDelete runs SetLoadFields(Note).
+    [Test]
+    procedure DeleteAllTrue_NarrowInFirst_SetLoadFieldsInFourth()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(5);
+        SetMode(1, 'GRP4050');
+        SetMode(4, 'SLF');
+        SetMode(5, 'SHOWGRP');
+        RunRange(Observer, 1, 5);
+        Observer.Finish();
+    end;
+
+    // 31. Row 1's OnDelete runs SetFilter("Entry No.", '1|4..5') (rows 2 and 3 out of the view by the key), row 4 has no act.
+    [Test]
+    procedure DeleteAllTrue_NarrowKeyInFirst_NoActInFourth()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(5);
+        SetMode(1, 'F145');
+        SetMode(5, 'SHOWGRP');
+        RunRange(Observer, 1, 5);
+        Observer.Finish();
+    end;
+
+    // 31. The same; row 4's OnDelete runs SetLoadFields(Note).
+    [Test]
+    procedure DeleteAllTrue_NarrowKeyInFirst_SetLoadFieldsInFourth()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Seed(5);
+        SetMode(1, 'F145');
+        SetMode(4, 'SLF');
+        SetMode(5, 'SHOWGRP');
+        RunRange(Observer, 1, 5);
+        Observer.Finish();
     end;
 }

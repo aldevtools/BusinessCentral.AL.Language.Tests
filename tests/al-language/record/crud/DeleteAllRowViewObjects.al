@@ -7,6 +7,8 @@
 // and the subscribers "LT DRV Evt Subs" (62855: OnBeforeDeleteEvent, OnAfterDeleteEvent), which log and change Rec's view by Mode.
 // Round 2: "LT DRV Sub" (62857), a table with no OnDelete and no extension, and its delete event subscribers "LT DRV Sub Subs"
 // (62858); the table of another app is "LT DRV XApp Row" (93978) in cross-app fixture A (tests/al-language-xapp-a/DrvXaObjects.al).
+// Round 3: "LT DRV TT Row" (62859), a table with TableType = Temporary whose OnDelete logs Rec and changes Rec's view by Mode; the
+// Modes GRP4050 and F145 of "LT DRV Row" narrow the view in row 1 of rows 1-5.
 // local object: the OnDelete trigger, the table extension's delete triggers and the delete event subscribers of the deleted table are
 // the thing under test, so the tables, the extension and the subscribers are own objects; the log records Rec inside those triggers.
 // Probe: measured on BC 27.5, 28.5 and 29.0 (BC on Linux, the corpus CI leg setup); the facts are in DeleteAllRowViewTests.al.
@@ -151,6 +153,10 @@ table 62851 "LT DRV Row"
                 Delete();
             'ERR':
                 Error('X');
+            'GRP4050':
+                SetRange(Grp, 40, 50);
+            'F145':
+                SetFilter("Entry No.", '1|4..5');
         end;
         Log.Add('A ' + Format("Entry No.") + ' n=' + Note + ' f=' + GetFilters() + ' v=' + GetView());
     end;
@@ -314,5 +320,44 @@ codeunit 62858 "LT DRV Sub Subs"
         if Value then
             exit('y');
         exit('n');
+    end;
+}
+
+// Round 3: a table with TableType = Temporary (every record variable of it is temporary by declaration); its OnDelete logs Rec as
+// each DeleteAll(true) row sees it (t: IsTemporary) and changes Rec's view by the row's Mode.
+table 62859 "LT DRV TT Row"
+{
+    DataClassification = CustomerContent;
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Grp; Integer) { }
+        field(4; Mode; Code[20]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Log: Codeunit "LT DRV Log";
+    begin
+        Log.Add('D ' + Format("Entry No.") + ' n=' + Note + ' t=' + Format(IsTemporary()) + ' f=' + GetFilters());
+        case Mode of
+            'RANGE':
+                SetRange("Entry No.", "Entry No.");
+            'F19':
+                SetFilter("Entry No.", '1..9');
+            'CLEAR':
+                SetRange("Entry No.");
+            else
+                exit;
+        end;
+        Log.Add('A ' + Format("Entry No.") + ' f=' + GetFilters() + ' v=' + GetView());
     end;
 }
