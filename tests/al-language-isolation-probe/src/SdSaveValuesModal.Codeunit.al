@@ -1,9 +1,9 @@
 namespace ALLanguage.IsolationProbe;
 
-// The cells of "LT SD SaveValues Test Page" (61324) with the page opened by Page.RunModal and a
+// The cells of "LT SD SaveValues Test Page" (55820) with the page opened by Page.RunModal and a
 // [ModalPageHandler] (AL Runner issue 10450). Measured on BC 27.5, 28.5 and 29.0 under runner 61300
 // (TestIsolation = Function), standalone app, 2026-12-07: every observing cell opened with E=[] Cnt=0.
-codeunit 61325 "LT SD SaveValues Modal"
+codeunit 55821 "LT SD SaveValues Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
