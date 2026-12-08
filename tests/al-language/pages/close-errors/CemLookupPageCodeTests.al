@@ -562,6 +562,26 @@ codeunit 99665 "CEM Lookup Page Code Tests"
                     P.GoToKey('A2');
                     P.OK().Invoke();
                 end;
+            14:
+                begin
+                    P.OK().Invoke();
+                    Error('CEM handler error');
+                end;
+            15:
+                begin
+                    P.Cancel().Invoke();
+                    Error('CEM handler error');
+                end;
+            16:
+                begin
+                    P.Close();
+                    Error('CEM handler error');
+                end;
+            21:
+                begin
+                    P.GoToKey('A1');
+                    P.OK().Invoke();
+                end;
         end;
     end;
 
@@ -603,5 +623,223 @@ codeunit 99665 "CEM Lookup Page Code Tests"
                     P.OK().Invoke();
                 end;
         end;
+    end;
+
+    // ---- page A, the review of the runner change (al-runner 10499): a field that holds a value, an OnQueryClosePage that vetoes, a
+    // handler that raises an error after the page closed. Handler modes 14, 15 and 16 raise Error after OK.Invoke, Cancel.Invoke and
+    // Close(); 21 picks A1 then OK. Source 'veto': OnQueryClosePage of the lookup page returns false always; 'vetoonce': the first time only. ----
+    // BC 29: the field holds A2: OnOpenPage runs once, return, Cancel.Invoke, Close() and OK.Invoke leave A2 (the page sits on A2), picking A1 then OK writes A1.
+    // The veto and the error after the close behave as with "CEM Codes" in CemLookupTests.al, with OnOpenPage running once.
+
+    local procedure LookupXHeld(var O: Codeunit "Probe Observer"; Mode: Integer; Held: Text)
+    var
+        Row: Record "CEM Row X";
+        List: TestPage "CEM List X";
+    begin
+        Seed('none', 'codesA', Mode);
+        Row.Get('X1');
+        Row.RefA := CopyStr(Held, 1, 10);
+        Row.Modify();
+        Commit();
+        List.OpenEdit();
+        List.GoToRecord(Row);
+        asserterror begin
+            List.RefA.Lookup();
+            O.Observe('returned', 'value=' + List.RefA.Value() + ' | ' + Cfg.Peek() + '| ' + NamesX());
+            Error('CEM_NO_ERROR');
+        end;
+        O.ObserveError('end');
+        O.Observe('log', Cfg.Take());
+        O.Observe('rows', NamesX());
+        Cfg.Quiet();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen, the field holds A2: lookup handler returns without closing, no error anywhere.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpenHolds_Lookup_HandlerReturns_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupXHeld(O, 0, 'A2');
+        O.Expect('returned', 'value=A2 | O-codesA; Q-codesA LookupOK; C-codesA; | X1=start/A2// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/A2// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen, the field holds A2: lookup handler OK.Invoke on the first row, no error anywhere.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpenHolds_Lookup_HandlerOkFirstRow_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupXHeld(O, 1, 'A2');
+        O.Expect('returned', 'value=A2 | O-codesA; Q-codesA LookupOK; C-codesA; | X1=start/A2// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/A2// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen, the field holds A2: lookup handler Cancel.Invoke, no error anywhere.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpenHolds_Lookup_HandlerCancel_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupXHeld(O, 2, 'A2');
+        O.Expect('returned', 'value=A2 | O-codesA; Q-codesA LookupOK; C-codesA; | X1=start/A2// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/A2// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen, the field holds A2: lookup handler Close(), no error anywhere.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpenHolds_Lookup_HandlerClose_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupXHeld(O, 3, 'A2');
+        O.Expect('returned', 'value=A2 | O-codesA; Q-codesA LookupOK; C-codesA; | X1=start/A2// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/A2// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen, the field holds A2: lookup handler picks the A1 row then OK, no error anywhere.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpenHolds_Lookup_HandlerPicksA1Ok_NoError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupXHeld(O, 21, 'A2');
+        O.Expect('returned', 'value=A1 | O-codesA; Q-codesA LookupOK; C-codesA; | X1=start/A2// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/A2// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen: lookup handler returns without closing, OnQueryClosePage of the lookup page returns false always.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpen_Lookup_HandlerReturns_VetoAlways()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupX(O, 'veto', 'codesA', 0, 1);
+        O.Expect('returned', 'value= | O-codesA; Q-codesA LookupOK; | X1=start/// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; ');
+        O.Expect('rows', 'X1=start/// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen: lookup handler OK.Invoke on the first row, OnQueryClosePage of the lookup page returns false always.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpen_Lookup_HandlerOkFirstRow_VetoAlways()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupX(O, 'veto', 'codesA', 1, 1);
+        O.Expect('returned', 'value= | O-codesA; Q-codesA LookupOK; Q-codesA LookupOK; | X1=start/// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; Q-codesA LookupOK; ');
+        O.Expect('rows', 'X1=start/// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen: lookup handler returns without closing, OnQueryClosePage of the lookup page returns false the first time only.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpen_Lookup_HandlerReturns_VetoOnce()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupX(O, 'vetoonce', 'codesA', 0, 1);
+        O.Expect('returned', 'value= | O-codesA; Q-codesA LookupOK; | X1=start/// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; ');
+        O.Expect('rows', 'X1=start/// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen: lookup handler OK.Invoke on the first row, OnQueryClosePage of the lookup page returns false the first time only.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpen_Lookup_HandlerOkFirstRow_VetoOnce()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupX(O, 'vetoonce', 'codesA', 1, 1);
+        O.Expect('returned', 'value=A1 | O-codesA; Q-codesA LookupOK; Q-codesA LookupOK; C-codesA; | X1=start/// (1 rows)');
+        O.Expect('end|text', 'CEM_NO_ERROR');
+        O.Expect('end|code', 'Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen: lookup handler OK.Invoke then raises Error.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpen_Lookup_HandlerOkThenError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupX(O, 'none', 'codesA', 14, 1);
+        O.Expect('end|text', 'CEM handler error');
+        O.Expect('end|code', 'TestWrapped:Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen: lookup handler Cancel.Invoke then raises Error.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpen_Lookup_HandlerCancelThenError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupX(O, 'none', 'codesA', 15, 1);
+        O.Expect('end|text', 'CEM handler error');
+        O.Expect('end|code', 'TestWrapped:Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/// (1 rows)');
+        O.Verify();
+    end;
+
+    // CLAIM: ListFieldActionOnOpen: lookup handler Close() then raises Error.
+    [Test]
+    [HandlerFunctions('CodesAModal')]
+    procedure ListFieldActionOnOpen_Lookup_HandlerCloseThenError()
+    var
+        O: Codeunit "Probe Observer";
+    begin
+        LookupX(O, 'none', 'codesA', 16, 1);
+        O.Expect('end|text', 'CEM handler error');
+        O.Expect('end|code', 'TestWrapped:Dialog');
+        O.Expect('log', 'O-codesA; Q-codesA LookupOK; C-codesA; ');
+        O.Expect('rows', 'X1=start/// (1 rows)');
+        O.Verify();
     end;
 }
