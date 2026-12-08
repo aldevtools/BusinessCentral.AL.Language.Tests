@@ -4,9 +4,11 @@
 // extension "XB XWR Line Ext" (94460) of "XA XWR Line" logs into "XA XWR Log" in OnBeforeInsert (B.BI), OnInsert (B.I),
 // OnAfterInsert (B.AI), OnBeforeDelete (B.BD), OnDelete (B.D) and OnAfterDelete (B.AD): r= Rec, x= xRec read inline, v= xRec
 // passed BY VALUE to codeunit "XB XWR Reader" (94461). Each part reads Entry No.|Kind|Plain|No.|Description|Extra|Aux.
-// OnInsert and OnDelete then do what the mode of the log says: PROC calls the table procedure ReadX on Rec, LPROC calls it
+// A mode such as PROC runs in OnInsert and OnDelete only; a mode with a trigger, such as PROC@B.BI, runs in that trigger only
+// (B.BI, B.I, B.AI, B.BD, B.D or B.AD). The trigger then does what the mode of the log says: PROC calls the table procedure ReadX on Rec, LPROC calls it
 // unqualified from a local procedure of the extension, VAL runs Validate(Aux, 'A1') (the table's OnValidate of Aux logs A.V),
 // FILT sets a range on Rec, logs Rec.GetFilters() (rf=) and xRec.GetFilters() (xf=), removes the range and logs both again.
+// MOD runs Modify(true) in OnDelete.
 // local object: the definition is under test (extension triggers of another app that read xRec).
 
 tableextension 94460 "XB XWR Line Ext" extends "XA XWR Line"
@@ -14,6 +16,7 @@ tableextension 94460 "XB XWR Line Ext" extends "XA XWR Line"
     trigger OnBeforeInsert()
     begin
         LogTrigger('B.BI');
+        ActOfMode('B.BI');
     end;
 
     trigger OnInsert()
@@ -25,11 +28,13 @@ tableextension 94460 "XB XWR Line Ext" extends "XA XWR Line"
     trigger OnAfterInsert()
     begin
         LogTrigger('B.AI');
+        ActOfMode('B.AI');
     end;
 
     trigger OnBeforeDelete()
     begin
         LogTrigger('B.BD');
+        ActOfMode('B.BD');
     end;
 
     trigger OnDelete()
@@ -41,6 +46,7 @@ tableextension 94460 "XB XWR Line Ext" extends "XA XWR Line"
     trigger OnAfterDelete()
     begin
         LogTrigger('B.AD');
+        ActOfMode('B.AD');
     end;
 
     trigger OnModify()
@@ -61,8 +67,20 @@ tableextension 94460 "XB XWR Line Ext" extends "XA XWR Line"
     local procedure ActOfMode(Tag: Text)
     var
         Log: Codeunit "XA XWR Log";
+        Mode: Text;
+        At: Integer;
     begin
-        case Log.Mode() of
+        Mode := Log.Mode();
+        At := StrPos(Mode, '@');
+        if At = 0 then begin
+            if not (Tag in ['B.I', 'B.D']) then
+                exit;
+        end else begin
+            if CopyStr(Mode, At + 1) <> Tag then
+                exit;
+            Mode := CopyStr(Mode, 1, At - 1);
+        end;
+        case Mode of
             'PROC':
                 Log.Add(Tag + ' proc=' + Rec.ReadX());
             'LPROC':
