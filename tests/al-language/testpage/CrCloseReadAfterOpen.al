@@ -86,10 +86,10 @@ codeunit 89350 "LT CR Close Read After Open"
         I: Integer;
         Walk: Text;
     begin
+        Initialize(StartDayNo);
         Observer.Expect('day', ExpectedDay);
         Observer.Expect('walk', ExpectedWalk);
         Observer.Expect('close', ExpectedClose);
-        Initialize(StartDayNo);
         List.OpenView();
         Log.Take();
         for I := 1 to StrLen(Moves) do
