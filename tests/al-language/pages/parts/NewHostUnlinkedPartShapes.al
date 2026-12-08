@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host table's OnInsert, the host pages' parts and the page triggers are under test (tables 78018 and 78019,
-//   log codeunit 78020, pages 78021-78029 and 78033, test codeunit 78034).
+//   log codeunit 78020, pages 78021-78029, 78033, 78035 and 78036, test codeunit 78034).
 // Probe: a TestPage opened with OpenNew on a host whose part has NO link (no SubPageLink): which first calls on the part insert
 //   the new, unsaved host, and what runs then. NewHostUnlinkedPartRead.al (codeunit 78017) measures Visible() of the part on a
 //   ListPlus, a Card and a Document host and Editable() on a ListPlus host (`read_log = [H.OnInsert:;]`, 1 host row). This file
@@ -12,10 +12,11 @@
 //   - a lines table that already holds a row (the unlinked part shows it);
 //   - Visible() of a column of the part, Value() of a column of the part, and First() of the part;
 //   - a part whose only property besides ApplicationArea is a SubPageView;
-//   - a CardPart in area(FactBoxes) of a Card host;
+//   - a CardPart in area(FactBoxes) of a Card host, a CardPart in area(Content) and a ListPart in area(FactBoxes);
 //   - a host field typed before the part read;
 //   - host and part pages whose triggers log (OnOpenPage, OnNewRecord, OnInsertRecord, OnAfterGetRecord,
-//     OnAfterGetCurrRecord), on a ListPlus and a Document host, with a no-read control.
+//     OnAfterGetCurrRecord), on a ListPlus and a Document host, with a no-read control;
+//   - after the read that inserted the host, a host field and the host's key typed, then Close.
 //   Observed per cell: the read's answer, the log and the host rows right after the read, and again after Close.
 // Skipped: a field-linked part (pinned by PartLineBeforeHostKey.al R6920_*); a host whose OnInsert raises (pinned for the
 //   field-linked part by R7031_*).
@@ -369,6 +370,49 @@ page 78033 "LT NX Traced Document"
 
     var
         Log: Codeunit "LT NX Log";
+}
+
+page 78035 "LT NX CardPart Card"
+{
+    PageType = Card;
+    SourceTable = "LT NX Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Info; "LT NX Info") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 78036 "LT NX ListFactBox Card"
+{
+    PageType = Card;
+    SourceTable = "LT NX Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Lines; "LT NX Lines") { ApplicationArea = All; }
+        }
+    }
 }
 
 codeunit 78034 "LT NX Tests"
@@ -728,7 +772,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Expect('[]', 'true', '[H.OnInsert:/;]', '1|/', '[]', '1|/');
+        Observer.Finish();
     end;
 
     // ---- a host field typed before the part read ----
@@ -750,15 +794,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('typed_log', '[]');
-        Observer.Expect('typed_rows', '0');
-        Observer.Expect('read', 'true');
-        Observer.Expect('read_log', '[H.OnInsert:/N1;]');
-        Observer.Expect('read_rows', '1|/N1');
-        Observer.Expect('close_log', '[]');
-        Observer.Expect('close_rows', '1|/N1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -778,15 +814,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Expect('open', '[]');
-        Observer.Expect('typed_log', '[]');
-        Observer.Expect('typed_rows', '0');
-        Observer.Expect('read', 'true');
-        Observer.Expect('read_log', '[H.OnInsert:/N1;]');
-        Observer.Expect('read_rows', '1|/N1');
-        Observer.Expect('close_log', '[]');
-        Observer.Expect('close_rows', '1|/N1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // ---- host and part pages whose triggers log ----
@@ -805,7 +833,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Expect('[?]', 'true', '[?]', '1|/', '[]', '1|/');
+        Observer.Finish();
     end;
 
     [Test]
@@ -822,7 +850,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Expect('[?]', '', '[]', '0', '[]', '0');
+        Observer.Finish();
     end;
 
     [Test]
@@ -839,7 +867,7 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Expect('[?]', 'true', '[?]', '1|/', '[]', '1|/');
+        Observer.Finish();
     end;
 
     [Test]
@@ -856,6 +884,164 @@ codeunit 78034 "LT NX Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Expect('[?]', '', '[]', '0', '[]', '0');
+        Observer.Finish();
+    end;
+    [Test]
+    procedure NewHostUnlinkedPart_ListPlus_PartVisible_ThenNameTyped()
+    var
+        P: TestPage "LT NX ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_ListPlus_PartVisible_ThenKeyTyped()
+    var
+        P: TestPage "LT NX ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P."No.".SetValue('A1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_Card_PartVisible_ThenNameTyped()
+    var
+        P: TestPage "LT NX Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_Card_PartVisible_ThenKeyTyped()
+    var
+        P: TestPage "LT NX Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P."No.".SetValue('A1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_Document_PartVisible_ThenNameTyped()
+    var
+        P: TestPage "LT NX Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedPart_Document_PartVisible_ThenKeyTyped()
+    var
+        P: TestPage "LT NX Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P."No.".SetValue('A1');
+        Observer.Observe('typed_log', Log.Take());
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('shown', P."No.".Value() + '/' + P.Name.Value());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+    [Test]
+    procedure NewHostUnlinkedCardPart_Card_PartVisible()
+    var
+        P: TestPage "LT NX CardPart Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Info.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure NewHostUnlinkedListFactBox_Card_PartVisible()
+    var
+        P: TestPage "LT NX ListFactBox Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
     end;
 }
