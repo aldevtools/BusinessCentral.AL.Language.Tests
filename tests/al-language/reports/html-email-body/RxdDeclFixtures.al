@@ -188,6 +188,21 @@ codeunit 80042 "RXD Decl Helper"
         Ok := Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, RecRef);
     end;
 
+    // The e-mail body form of Report Selections (DoSaveReportAsHTMLInTempBlob): the five-argument SaveAs with the source record
+    // as a statement (RXD Row filtered to Id 1).
+    [TryFunction]
+    procedure TrySaveStatementWithRecord(Fmt: ReportFormat; var TempBlob: Codeunit "Temp Blob")
+    var
+        Row: Record "RXD Row";
+        RecRef: RecordRef;
+        OutS: OutStream;
+    begin
+        Row.SetRange(Id, 1);
+        RecRef.GetTable(Row);
+        TempBlob.CreateOutStream(OutS, TextEncoding::UTF8);
+        Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, RecRef);
+    end;
+
     procedure BodyText(var TempBlob: Codeunit "Temp Blob") Body: Text
     var
         InS: InStream;

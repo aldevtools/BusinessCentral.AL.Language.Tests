@@ -162,7 +162,7 @@ codeunit 54575 "LT WP Cache WSN"
         LoadNormal := GetExecutionContext() = ExecutionContext::Normal;
         LoadSeq := Seq.Next();
         AllObj.SetRange("Object Type", AllObj."Object Type"::Table);
-        AllObj.SetRange("Object ID", 54570, 54571);
+        AllObj.SetFilter("Object ID", '54570|54571');
         if AllObj.FindSet() then
             repeat
                 TempSetup.Init();
@@ -410,7 +410,7 @@ codeunit 54577 "LT WP Cache DSN"
         LoadNormal := GetExecutionContext() = ExecutionContext::Normal;
         LoadSeq := Seq.Next();
         AllObj.SetRange("Object Type", AllObj."Object Type"::Table);
-        AllObj.SetRange("Object ID", 54570, 54571);
+        AllObj.SetFilter("Object ID", '54570|54571');
         if AllObj.FindSet() then
             repeat
                 TempSetup.Init();
@@ -658,7 +658,7 @@ codeunit 54579 "LT WP Cache WSL"
         LoadNormal := GetExecutionContext() = ExecutionContext::Normal;
         LoadSeq := Seq.Next();
         AllObj.SetRange("Object Type", AllObj."Object Type"::Table);
-        AllObj.SetRange("Object ID", 54570, 54571);
+        AllObj.SetFilter("Object ID", '54570|54571');
         if AllObj.FindSet() then
             repeat
                 TempSetup.Init();
@@ -906,7 +906,7 @@ codeunit 54581 "LT WP Cache DSL"
         LoadNormal := GetExecutionContext() = ExecutionContext::Normal;
         LoadSeq := Seq.Next();
         AllObj.SetRange("Object Type", AllObj."Object Type"::Table);
-        AllObj.SetRange("Object ID", 54570, 54571);
+        AllObj.SetFilter("Object ID", '54570|54571');
         if AllObj.FindSet() then
             repeat
                 TempSetup.Init();
