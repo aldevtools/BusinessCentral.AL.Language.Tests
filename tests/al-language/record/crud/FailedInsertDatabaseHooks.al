@@ -112,6 +112,38 @@ codeunit 69578 "REC Failed Insert DB Hook"
         Source.TestField(Qty, 10);
     end;
 
+    [Test]
+    procedure Record_Modify_FailedInsertFindSetFirstAfterModifyWithDatabaseHooks_Writes()
+    // CLAIM: A same-table Insert and Modify precede the FindSet that loads the first row.
+    var
+        Seed: Record "REC Database Hook Row";
+        Source: Record "REC Database Hook Row";
+        Target: Record "REC Database Hook Row";
+        Events: Codeunit "REC Database Hook Observer";
+    begin
+        Initialize();
+        Seed.Id := 30;
+        Seed.Insert(false);
+        Seed.Qty := 30;
+        Seed.Modify(false);
+        Events.Reset();
+        Source.FindSet();
+        Source.TestField(Id, 10);
+        Target := Source;
+        Target.Id := 20;
+        Target.Qty := 99;
+        if Target.Insert(false) then
+            Error('Probe Insert should report a duplicate.');
+        Target.Modify(false);
+        if Events.ModifyCount() <> 1 then
+            Error('Expected exactly one database modify callback.');
+        Target.Get(20);
+        if Target.Qty <> 99 then
+            Error('The saved target did not have the copied quantity.');
+        Source.Get(10);
+        Source.TestField(Qty, 10);
+    end;
+
     local procedure Initialize()
     var
         Row: Record "REC Database Hook Row";
