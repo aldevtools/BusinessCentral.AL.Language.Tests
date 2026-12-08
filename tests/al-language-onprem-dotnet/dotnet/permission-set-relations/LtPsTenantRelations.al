@@ -458,6 +458,7 @@ codeunit 99244 "LT PS Tenant Relations"
         Observer.Verify();
     end;
 
+    // A tenant set cannot include SUPER or SECURITY (the relation is refused when written), so no tenant walk reaches them.
     [Test]
     procedure T_TenantSet_IncludesSecurity()
     var
@@ -465,11 +466,12 @@ codeunit 99244 "LT PS Tenant Relations"
     begin
         Cell.Initialize();
         Cell.NewTenantSet('LTPS TSEC');
-        Cell.Rel('LTPS TSEC', 'SECURITY', Null(), 0, 0);
-        Observer.Observe('tenant set includes security', Cell.SafeMatch('LTPS TSEC', Null(), 1, 1, 'SECURITY', 'SECURITY - BASEAPP'));
-        Observer.Expect('tenant set includes security', 'TBD');
-        Observer.Observe('tenant set item', Cell.SafeMatch('LTPS TSEC', Null(), 1, 1, 'LTPS TSEC', ''));
-        Observer.Expect('tenant set item', 'TBD');
+        asserterror Cell.Rel('LTPS TSEC', 'SECURITY', Null(), 0, 0);
+        Observer.Observe('tenant set includes security', GetLastErrorText());
+        Observer.Expect('tenant set includes security', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        asserterror Cell.Rel('LTPS TSEC', 'SUPER', Null(), 0, 0);
+        Observer.Observe('tenant set includes super', GetLastErrorText());
+        Observer.Expect('tenant set includes super', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
         Observer.Verify();
     end;
 }

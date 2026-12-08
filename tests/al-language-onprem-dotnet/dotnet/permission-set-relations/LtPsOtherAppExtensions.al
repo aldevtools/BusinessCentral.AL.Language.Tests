@@ -154,7 +154,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('dup base ext', Cell.Safe('LTPSX DUPB', Fixture(), 0, 1, 6, false));
-        Observer.Expect('dup base ext', 'TBD');
+        Observer.Expect('dup base ext', 'n=1 | LTPSX DUPB/FIXA/0>LTPSX LEAF/FIXA/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -165,7 +165,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('dup two ext', Cell.Safe('LTPSX DUP2', Fixture(), 0, 1, 6, false));
-        Observer.Expect('dup two ext', 'TBD');
+        Observer.Expect('dup two ext', 'n=2 | LTPSX DUP2/FIXA/0>LTPSX ADD1/FIXA/0 t0 i0 | LTPSX DUP2/FIXA/0>LTPSX LEAF/FIXA/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -176,7 +176,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('dup excluded', Cell.Safe('LTPSX DUPX', Fixture(), 0, 1, 6, false));
-        Observer.Expect('dup excluded', 'TBD');
+        Observer.Expect('dup excluded', 'n=1 | LTPSX DUPX/FIXA/0>LTPSX ADD1/FIXA/0 t1 i0');
         Observer.Verify();
     end;
 
@@ -187,7 +187,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('dup same app', Cell.Safe('LTPS SAMEBASE', Own(), 0, 1, 6, false));
-        Observer.Expect('dup same app', 'TBD');
+        Observer.Expect('dup same app', 'n=1 | LTPS SAMEBASE/OWN/0>LTPS ALEAF/OWN/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -198,7 +198,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('security 0', Cell.SafeMatch('SECURITY', Null(), 0, 0, 'SECURITY', 'SECURITY - BASEAPP'));
-        Observer.Expect('security 0', 'TBD');
+        Observer.Expect('security 0', 'matches=1 | SECURITY/NULL/0>SECURITY - BASEAPP/BASE/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -209,10 +209,12 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('security 1', Cell.SafeMatch('SECURITY', Null(), 0, 1, 'SECURITY - BASEAPP', ''));
-        Observer.Expect('security 1', 'TBD');
+        Observer.Expect('security 1', 'matches=3 | SECURITY - BASEAPP/BASE/0>AGENT - ADMIN/BASE/0 t0 i1 | SECURITY - BASEAPP/BASE/0>AGENT - DIAGNOSTICS/BASE/0 t0 i1 | SECURITY - BASEAPP/BASE/0>BASEAPP OBJECTS - EXEC/BASE/0 t0 i1');
         Observer.Verify();
     end;
 
+    // SUPER and SECURITY have the null App ID: asked with System Application's or Base Application's App ID they answer on all three majors and echo the
+    // argument (a set with its own App ID answers none on 29.0, see LtPsPermSetRelations.al M_AppMismatch).
     [Test]
     procedure X_Security_SystemAppArgument()
     var
@@ -220,7 +222,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('security system app', Cell.SafeMatch('SECURITY', Cell.SysAppId(), 0, 0, 'SECURITY', 'SECURITY - BASEAPP'));
-        Observer.Expect('security system app', 'TBD');
+        Observer.Expect('security system app', 'matches=1 | SECURITY/SYSAPP/0>SECURITY - BASEAPP/BASE/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -231,7 +233,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('security base app', Cell.SafeMatch('SECURITY', Cell.BaseAppId(), 0, 0, 'SECURITY', 'SECURITY - BASEAPP'));
-        Observer.Expect('security base app', 'TBD');
+        Observer.Expect('security base app', 'matches=1 | SECURITY/BASE/0>SECURITY - BASEAPP/BASE/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -242,7 +244,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('super 0', Cell.SafeMatch('SUPER', Null(), 0, 0, 'SUPER', 'LTPS ZLEAF'));
-        Observer.Expect('super 0', 'TBD');
+        Observer.Expect('super 0', 'matches=1 | SUPER/NULL/0>LTPS ZLEAF/OWN/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -253,7 +255,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('super 1', Cell.SafeMatch('SUPER', Null(), 0, 1, 'LTPS ZLEAF', ''));
-        Observer.Expect('super 1', 'TBD');
+        Observer.Expect('super 1', 'matches=0');
         Observer.Verify();
     end;
 
@@ -264,7 +266,7 @@ codeunit 99245 "LT PS Other App Extensions"
     begin
         Cell.Initialize();
         Observer.Observe('super system app', Cell.SafeMatch('SUPER', Cell.SysAppId(), 0, 0, 'SUPER', 'LTPS ZLEAF'));
-        Observer.Expect('super system app', 'TBD');
+        Observer.Expect('super system app', 'matches=1 | SUPER/SYSAPP/0>LTPS ZLEAF/OWN/0 t0 i0');
         Observer.Verify();
     end;
 }
