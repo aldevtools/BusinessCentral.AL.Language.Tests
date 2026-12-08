@@ -17,7 +17,8 @@
 //   (_IntegerValue), the table and key captions (_Captions, _KeyCaptionML, _IntKeyCaptionML), a variable shorter than the
 //   text or the key (_ShortVar, _ShortVar2), entries of spaces and padded entries (_Spaces, _Spaces2, _IntKeyPadded,
 //   _CaptionMLPadded, _PaddedShapes), a control that is not editable (_ReadOnly, Open*_ReadOnly), OpenView (Open*_View),
-//   OpenNew (OpenConfirm_New, OpenStandard_New, OpenNavigate_New) and Page.Run with a PageHandler (Run*_Page).
+//   OpenNew (Open*_New; OpenCard_New: a Card fails at the open with DB:ClientInsertDenied), OpenNew over a held value (Open*_NewHeld: the
+//   page's OnOpenPage takes the value from the single-instance codeunit "LT SVD Held") and Page.Run with a PageHandler (Run*_Page).
 //   Each cell records: set = "ok" or "E: <GetLastErrorText> | <GetLastErrorCode>"; value = the control's Value() afterwards;
 //   validated = how often the control's OnValidate ran; readback = the page variable's value after the dialog.
 //   Measured on a local BC 27.5, 28.5 and 29.0 (Linux, W1, en-US session) by the observation form of this file; the three
@@ -1598,7 +1599,10 @@ codeunit 74370 "LT SVD Tests"
         HeldOn := true;
         HeldText := 'HELD';
         Observer.Observe('Empty', OpenModeConfirm(2, 0, ''));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0');
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2457,7 +2461,10 @@ codeunit 74370 "LT SVD Tests"
         HeldOn := true;
         HeldText := 'HELD';
         Observer.Observe('Empty', OpenModeStandard(2, 0, ''));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0');
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3316,7 +3323,10 @@ codeunit 74370 "LT SVD Tests"
         HeldOn := true;
         HeldText := 'HELD';
         Observer.Observe('Empty', OpenModeNavigate(2, 0, ''));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'set=ok value=[PRJ-001] validated=1');
+        Observer.Expect('NoRow', 'set=E: Validation error for Field: ProjectCtl,  Message = ''The LT SVD Project does not exist. Identification fields and values: Code=''ZZZ'''' | TestValidation value=[HELD] validated=0');
+        Observer.Expect('Empty', 'set=ok value=[] validated=1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4162,7 +4172,12 @@ codeunit 74370 "LT SVD Tests"
         Observer.Observe('Prefix', OpenModeCard(2, 0, 'PRJ'));
         Observer.Observe('NoRow', OpenModeCard(2, 0, 'ZZZ'));
         Observer.Observe('Blank', OpenModeCard(2, 0, '  '));
-        Observer.Finish();
+        Observer.Expect('Empty', 'open=E: Sorry, the current permissions prevented the action. (Page 74373 LT SVD Card Insert: AL Language Coverage Tests) | DB:ClientInsertDenied');
+        Observer.Expect('Exact', 'open=E: Sorry, the current permissions prevented the action. (Page 74373 LT SVD Card Insert: AL Language Coverage Tests) | DB:ClientInsertDenied');
+        Observer.Expect('Prefix', 'open=E: Sorry, the current permissions prevented the action. (Page 74373 LT SVD Card Insert: AL Language Coverage Tests) | DB:ClientInsertDenied');
+        Observer.Expect('NoRow', 'open=E: Sorry, the current permissions prevented the action. (Page 74373 LT SVD Card Insert: AL Language Coverage Tests) | DB:ClientInsertDenied');
+        Observer.Expect('Blank', 'open=E: Sorry, the current permissions prevented the action. (Page 74373 LT SVD Card Insert: AL Language Coverage Tests) | DB:ClientInsertDenied');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4179,7 +4194,10 @@ codeunit 74370 "LT SVD Tests"
         HeldOn := true;
         HeldText := 'HELD';
         Observer.Observe('Empty', OpenModeCard(2, 0, ''));
-        Observer.Finish();
+        Observer.Expect('Prefix', 'open=E: Sorry, the current permissions prevented the action. (Page 74373 LT SVD Card Insert: AL Language Coverage Tests) | DB:ClientInsertDenied');
+        Observer.Expect('NoRow', 'open=E: Sorry, the current permissions prevented the action. (Page 74373 LT SVD Card Insert: AL Language Coverage Tests) | DB:ClientInsertDenied');
+        Observer.Expect('Empty', 'open=E: Sorry, the current permissions prevented the action. (Page 74373 LT SVD Card Insert: AL Language Coverage Tests) | DB:ClientInsertDenied');
+        Observer.Verify();
     end;
 
     [Test]
