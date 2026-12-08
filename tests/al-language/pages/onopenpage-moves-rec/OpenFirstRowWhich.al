@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 68770, codeunit 68771 (log), pages 68772 - 68774 and 68776, test codeunit 68775
+// Fixtures used: Probe Observer (69160); own objects table 68770, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68778, test codeunit 68775
 //   (writer OFR)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10481: the Which the first OnFindRecord of an open gets when OnOpenPage left Rec on the first row of the view.
@@ -13,7 +13,9 @@
 //   Over a normal table: page 68776 is the same List without SourceTableTemporary; the test inserts R1, R2, R3 and its OnOpenPage calls
 //   Rec.FindFirst().
 //   Every cell opens and closes the page once first: the reads of an open that is not the first one of the page in the session start with
-//   a find (pages/list-order/AiListOrderTests.al, OpenOnRow_SetPositionInOnOpenPage_LastRow_OpenLog).
+//   a find (pages/list-order/AiListOrderTests.al, OpenOnRow_SetPositionInOnOpenPage_LastRow_OpenLog). The two NoWarmOpen cells do not:
+//   each opens a copy of the List (68777 with FindFirst, 68778 with Get('R2')) that no other test opens, so its open is the first one of
+//   that page in the session whatever the order of the tests.
 //   A cell observes 'open' (the log of the open) and 'current' (the row the page shows after the open).
 // Result (27.5, 28.5, 29.0 alike): the first OnFindRecord of the open gets '=>' on every route and in the part, also with Rec left on
 //   the first row: F:=>=Yes, then the rows from R1 down and back up to R1, which the page shows. The same when Rec reached R1 by
@@ -289,6 +291,106 @@ page 68776 "LT OFR Real List"
     end;
 }
 
+// A copy of "LT OFR List" that only the NoWarmOpen cell of its mode opens.
+page 68777 "LT OFR Cold List"
+{
+    PageType = List;
+    SourceTable = "LT OFR Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        Log.Fill(Rec);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// A copy of "LT OFR List" that only the NoWarmOpen cell of its mode opens.
+page 68778 "LT OFR Cold List 2"
+{
+    PageType = List;
+    SourceTable = "LT OFR Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        Log.Fill(Rec);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
 codeunit 68775 "LT OFR Tests"
 {
     Subtype = Test;
@@ -330,6 +432,35 @@ codeunit 68775 "LT OFR Tests"
         Observer.Observe('open', Log.Dump());
         Observer.Observe('current', P.NoCtl.Value());
         P.Close();
+    end;
+
+    // The first open of the page in the session, with no warm open before it; the first tests of the codeunit.
+    [Test]
+    procedure List_OpenView_FirstRow_NoWarmOpen()
+    var
+        P: TestPage "LT OFR Cold List";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        P.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_SecondRow_NoWarmOpen()
+    var
+        P: TestPage "LT OFR Cold List 2";
+    begin
+        Initialize();
+        Log.SetMode(Mode::SecondRow);
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        P.Close();
+        Observer.Finish();
     end;
 
     [Test]
