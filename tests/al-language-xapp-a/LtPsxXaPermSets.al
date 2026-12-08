@@ -42,9 +42,3 @@ permissionset 99520 "LTPSX ADD2"
     Assignable = true;
     Caption = 'LTPSX add 2';
 }
-
-permissionset 99521 "LTPSX EXCLD"
-{
-    Assignable = true;
-    Caption = 'LTPSX excluded';
-}

@@ -12,5 +12,4 @@ permissionsetextension 99246 "LTPSX EXT DN1" extends "LTPSX BASE1"
 permissionsetextension 99247 "LTPSX EXT DN2" extends "LTPSX BASE2"
 {
     IncludedPermissionSets = "LTPSX ADD2";
-    ExcludedPermissionSets = "LTPSX EXCLD";
 }
