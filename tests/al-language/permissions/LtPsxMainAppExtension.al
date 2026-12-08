@@ -8,3 +8,8 @@ permissionsetextension 99515 "LTPSX EXT MAIN" extends "LTPSX BASE2"
 {
     IncludedPermissionSets = "LTPSX ADD1";
 }
+
+permissionsetextension 99516 "LTPSX EXT MAIN DUP2" extends "LTPSX DUP2"
+{
+    IncludedPermissionSets = "LTPSX ADD1";
+}

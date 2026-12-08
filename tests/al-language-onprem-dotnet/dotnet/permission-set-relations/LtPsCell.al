@@ -42,6 +42,14 @@ codeunit 99242 "LT PS Cell"
         exit(Id);
     end;
 
+    procedure SysAppId(): Guid
+    var
+        Id: Guid;
+    begin
+        Evaluate(Id, '63ca2fa4-4f03-4f2b-a480-172fef340d3f');
+        exit(Id);
+    end;
+
     procedure FixtureAppId(): Guid
     var
         Id: Guid;
@@ -77,7 +85,7 @@ codeunit 99242 "LT PS Cell"
             exit('BASE');
         if Id = FixtureAppId() then
             exit('FIXA');
-        if Id = '63ca2fa4-4f03-4f2b-a480-172fef340d3f' then
+        if Id = SysAppId() then
             exit('SYSAPP');
         exit(Format(Id));
     end;
@@ -123,6 +131,43 @@ codeunit 99242 "LT PS Cell"
             Result += Item(Arr.GetValue(I), false);
         end;
         exit('first ' + Format(Max) + Result);
+    end;
+
+    // The items of the answer whose RoleId is Parent and whose RelatedRoleId is Child (an empty text matches any), counted and listed with every
+    // property but the status ones. The answer of a Microsoft set also lists what other Microsoft sets add, which changes with the BC version.
+    procedure Match(RoleId: Text; AppId: Guid; Scope: Integer; Depth: Integer; Parent: Text; Child: Text): Text
+    var
+        Arr: DotNet LtPsRelations;
+        Rel: DotNet LtPsRelation;
+        Result: Text;
+        Matches: Integer;
+        I: Integer;
+    begin
+        Arr := Helper.GetPermissionSetRelations(RoleId, AppId, Scope, Depth);
+        for I := 0 to Arr.Length - 1 do begin
+            Rel := Arr.GetValue(I);
+            if ((Parent = '') or (Rel.RoleId = Parent)) and ((Child = '') or (Rel.RelatedRoleId = Child)) then begin
+                Matches += 1;
+                Result += Item(Rel, false);
+            end;
+        end;
+        exit('matches=' + Format(Matches) + Result);
+    end;
+
+    [TryFunction]
+    local procedure TryMatch(RoleId: Text; AppId: Guid; Scope: Integer; Depth: Integer; Parent: Text; Child: Text; var Result: Text)
+    begin
+        Result := Match(RoleId, AppId, Scope, Depth, Parent, Child);
+    end;
+
+    procedure SafeMatch(RoleId: Text; AppId: Guid; Scope: Integer; Depth: Integer; Parent: Text; Child: Text): Text
+    var
+        Result: Text;
+    begin
+        ClearLastError();
+        if TryMatch(RoleId, AppId, Scope, Depth, Parent, Child, Result) then
+            exit(Result);
+        exit('ERROR[' + GetLastErrorCode() + '] ' + GetLastErrorText());
     end;
 
     [TryFunction]

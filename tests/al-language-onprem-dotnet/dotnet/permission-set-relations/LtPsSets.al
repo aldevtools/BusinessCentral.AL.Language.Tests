@@ -83,3 +83,16 @@ permissionsetextension 99240 "LTPS EXT" extends "LTPS EXTBASE"
 {
     IncludedPermissionSets = "LTPS EXTADDED";
 }
+
+// An extension in the set's own app that names an include of the set again.
+permissionset 99241 "LTPS SAMEBASE"
+{
+    Assignable = true;
+    Caption = 'LTPS same base';
+    IncludedPermissionSets = "LTPS ALEAF";
+}
+
+permissionsetextension 99252 "LTPS EXT SAME" extends "LTPS SAMEBASE"
+{
+    IncludedPermissionSets = "LTPS ALEAF";
+}

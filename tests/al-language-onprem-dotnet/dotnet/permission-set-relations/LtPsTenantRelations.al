@@ -457,4 +457,19 @@ codeunit 99244 "LT PS Tenant Relations"
         Observer.Expect('scope -1', 'ERROR[DotNetInvoke:NotImplemented] A call to Microsoft.Dynamics.Nav.NavUserAccount.NavUserAccountHelper.GetPermissionSetRelations failed with this message: Scope');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure T_TenantSet_IncludesSecurity()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell.Initialize();
+        Cell.NewTenantSet('LTPS TSEC');
+        Cell.Rel('LTPS TSEC', 'SECURITY', Null(), 0, 0);
+        Observer.Observe('tenant set includes security', Cell.SafeMatch('LTPS TSEC', Null(), 1, 1, 'SECURITY', 'SECURITY - BASEAPP'));
+        Observer.Expect('tenant set includes security', 'TBD');
+        Observer.Observe('tenant set item', Cell.SafeMatch('LTPS TSEC', Null(), 1, 1, 'LTPS TSEC', ''));
+        Observer.Expect('tenant set item', 'TBD');
+        Observer.Verify();
+    end;
 }

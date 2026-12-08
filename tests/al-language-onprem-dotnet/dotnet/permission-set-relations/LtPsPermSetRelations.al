@@ -224,8 +224,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Initialize();
-        Observer.Observe('basic base app', Cell.Safe('D365 BASIC', Base(), 0, 0, 3, false));
-        Observer.Expect('basic base app', 'n=2 | D365 BASIC/BASE/0>D365 AGENT/BASE/0 t0 i0 | D365 BASIC/BASE/0>D365 BASIC - EDIT/BASE/0 t0 i0');
+        Observer.Observe('basic base app', Cell.Head('D365 BASIC', Base(), 0, 0, 1));
+        Observer.Expect('basic base app', 'first 1 | D365 BASIC/BASE/0>D365 AGENT/BASE/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -235,8 +235,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Initialize();
-        Observer.Observe('super null app', Cell.Safe('SUPER', Null(), 0, 0, 3, false));
-        Observer.Expect('super null app', 'n=3 | SUPER/NULL/0>APPLICATION OBJECTS - EXEC/SYSAPP/0 t0 i0 | SUPER/NULL/0>SUPER (DATA)/SYSAPP/0 t0 i0 | SUPER/NULL/0>SYSTEM OBJECTS - EXEC/SYSAPP/0 t0 i0');
+        Observer.Observe('super null app', Cell.Head('SUPER', Null(), 0, 0, 1));
+        Observer.Expect('super null app', 'first 1 | SUPER/NULL/0>APPLICATION OBJECTS - EXEC/SYSAPP/0 t0 i0');
         Observer.Verify();
     end;
 
@@ -365,8 +365,8 @@ codeunit 99243 "LT PS Perm Set Relations"
         Observer: Codeunit "Probe Observer";
     begin
         Cell.Initialize();
-        Observer.Observe('super', Cell.Safe('SUPER', Null(), 0, 3, 6, false));
-        Observer.Expect('super', 'n=3 | SUPER/NULL/0>APPLICATION OBJECTS - EXEC/SYSAPP/0 t0 i0 | SUPER/NULL/0>SUPER (DATA)/SYSAPP/0 t0 i0 | SUPER/NULL/0>SYSTEM OBJECTS - EXEC/SYSAPP/0 t0 i0');
+        Observer.Observe('super', Cell.Head('SUPER', Null(), 0, 3, 1));
+        Observer.Expect('super', 'first 1 | SUPER/NULL/0>APPLICATION OBJECTS - EXEC/SYSAPP/0 t0 i0');
         Observer.Verify();
     end;
 
