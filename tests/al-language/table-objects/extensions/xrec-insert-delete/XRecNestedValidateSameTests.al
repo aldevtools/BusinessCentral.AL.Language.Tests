@@ -7,7 +7,7 @@
 //   of Kind (and its subscriber) writes Rec. Then R is reset (Init, no reset, Clear), key 2 is set and Insert(true) runs; Delete(true) follows.
 //   The table extension reads xRec inline and passes xRec BY VALUE to a codeunit in its OnInsert and OnDelete. The DeleteDirect tests call
 //   Delete(true) on R right after the nested Validate, with no reset and no second insert.
-// Area: 8 write kinds x {Init, NoReset, Clear} (insert of row 2, then delete of row 2) + 8 write kinds DeleteDirect = 32 tests per layout.
+// Area: 8 write kinds x {Init, NoReset, Clear} (insert of row 2, then delete of row 2) + 8 write kinds DeleteDirect + 8 write kinds x {Init, no Init} FIRST Insert(true) of a record that was never inserted = 48 tests per layout.
 // Not measured: Modify(true) and Rename after the write, the table's own triggers, Insert(false), Delete(false) and DeleteAll(true) (other probes).
 // BC versions: 27, 28, 29
 
@@ -128,6 +128,47 @@ codeunit 54191 "LT XNV Same Tests"
     end;
 
     [Test]
+    procedure XNV_AssignTemp_FirstInsert_Init()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; R.Init()) gets key 1, then R.Validate(Outer, 'T') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec := a temporary copy (Tmp := Rec, Tmp changes No. and Extra, Rec := Tmp)), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'T');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_AssignTemp_FirstInsert_NoInit()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; no Init (a fresh variable)) gets key 1, then R.Validate(Outer, 'T') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec := a temporary copy (Tmp := Rec, Tmp changes No. and Extra, Rec := Tmp)), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'T');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure XNV_AssignTemp_DeleteDirect()
     // CLAIM: one variable R inserts row 1 with Insert(true), then R.Validate(Outer, 'T') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec := a temporary copy (Tmp := Rec, Tmp changes No. and Extra, Rec := Tmp)), then R.Delete(true) on the same variable:
     //   the extension OnDelete sees in xRec (inline and passed by value) the record as at the call.
@@ -213,6 +254,47 @@ codeunit 54191 "LT XNV Same Tests"
         Clear(R);
         R."Entry No." := 2;
         R.Description := 'D2';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_AssignNormal_FirstInsert_Init()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; R.Init()) gets key 1, then R.Validate(Outer, 'N') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec := a normal copy (Tmp := Rec, Tmp changes No. and Extra, Rec := Tmp)), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'N');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_AssignNormal_FirstInsert_NoInit()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; no Init (a fresh variable)) gets key 1, then R.Validate(Outer, 'N') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec := a normal copy (Tmp := Rec, Tmp changes No. and Extra, Rec := Tmp)), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'N');
+        R.Description := 'D1';
         Log.Reset();
         R.Insert(true);
         ObserveRows(Observer);
@@ -316,6 +398,47 @@ codeunit 54191 "LT XNV Same Tests"
     end;
 
     [Test]
+    procedure XNV_AssignVariant_FirstInsert_Init()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; R.Init()) gets key 1, then R.Validate(Outer, 'V') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec := V with a Variant that holds a normal copy of Rec with changed No. and Extra), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'V');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_AssignVariant_FirstInsert_NoInit()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; no Init (a fresh variable)) gets key 1, then R.Validate(Outer, 'V') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec := V with a Variant that holds a normal copy of Rec with changed No. and Extra), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'V');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure XNV_AssignVariant_DeleteDirect()
     // CLAIM: one variable R inserts row 1 with Insert(true), then R.Validate(Outer, 'V') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec := V with a Variant that holds a normal copy of Rec with changed No. and Extra), then R.Delete(true) on the same variable:
     //   the extension OnDelete sees in xRec (inline and passed by value) the record as at the call.
@@ -401,6 +524,47 @@ codeunit 54191 "LT XNV Same Tests"
         Clear(R);
         R."Entry No." := 2;
         R.Description := 'D2';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_TransferFields_FirstInsert_Init()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; R.Init()) gets key 1, then R.Validate(Outer, 'F') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec.TransferFields(Tmp) with a normal copy of Rec with changed No. and Extra), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'F');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_TransferFields_FirstInsert_NoInit()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; no Init (a fresh variable)) gets key 1, then R.Validate(Outer, 'F') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Rec.TransferFields(Tmp) with a normal copy of Rec with changed No. and Extra), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'F');
+        R.Description := 'D1';
         Log.Reset();
         R.Insert(true);
         ObserveRows(Observer);
@@ -504,6 +668,47 @@ codeunit 54191 "LT XNV Same Tests"
     end;
 
     [Test]
+    procedure XNV_SetTableDirect_FirstInsert_Init()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; R.Init()) gets key 1, then R.Validate(Outer, 'S') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does RecRef.GetTable(Rec), two fields set through FieldRef, RecRef.SetTable(Rec) in the OnValidate of Kind), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'S');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_SetTableDirect_FirstInsert_NoInit()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; no Init (a fresh variable)) gets key 1, then R.Validate(Outer, 'S') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does RecRef.GetTable(Rec), two fields set through FieldRef, RecRef.SetTable(Rec) in the OnValidate of Kind), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'S');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure XNV_SetTableDirect_DeleteDirect()
     // CLAIM: one variable R inserts row 1 with Insert(true), then R.Validate(Outer, 'S') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does RecRef.GetTable(Rec), two fields set through FieldRef, RecRef.SetTable(Rec) in the OnValidate of Kind), then R.Delete(true) on the same variable:
     //   the extension OnDelete sees in xRec (inline and passed by value) the record as at the call.
@@ -589,6 +794,47 @@ codeunit 54191 "LT XNV Same Tests"
         Clear(R);
         R."Entry No." := 2;
         R.Description := 'D2';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_SetTableSub_FirstInsert_Init()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; R.Init()) gets key 1, then R.Validate(Outer, 'SS') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does the same RecordRef write in an OnAfterValidateEvent subscriber of Kind), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'SS');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_SetTableSub_FirstInsert_NoInit()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; no Init (a fresh variable)) gets key 1, then R.Validate(Outer, 'SS') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does the same RecordRef write in an OnAfterValidateEvent subscriber of Kind), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'SS');
+        R.Description := 'D1';
         Log.Reset();
         R.Insert(true);
         ObserveRows(Observer);
@@ -692,6 +938,47 @@ codeunit 54191 "LT XNV Same Tests"
     end;
 
     [Test]
+    procedure XNV_GetRecord_FirstInsert_Init()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; R.Init()) gets key 1, then R.Validate(Outer, 'G') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Page.SetRecord(Tmp) and Page.GetRecord(Rec) on a page variable (Tmp: normal copy of Rec with changed No. and Extra)), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'G');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_GetRecord_FirstInsert_NoInit()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; no Init (a fresh variable)) gets key 1, then R.Validate(Outer, 'G') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Page.SetRecord(Tmp) and Page.GetRecord(Rec) on a page variable (Tmp: normal copy of Rec with changed No. and Extra)), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'G');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure XNV_GetRecord_DeleteDirect()
     // CLAIM: one variable R inserts row 1 with Insert(true), then R.Validate(Outer, 'G') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does Page.SetRecord(Tmp) and Page.GetRecord(Rec) on a page variable (Tmp: normal copy of Rec with changed No. and Extra)), then R.Delete(true) on the same variable:
     //   the extension OnDelete sees in xRec (inline and passed by value) the record as at the call.
@@ -777,6 +1064,47 @@ codeunit 54191 "LT XNV Same Tests"
         Clear(R);
         R."Entry No." := 2;
         R.Description := 'D2';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_PlainNested_FirstInsert_Init()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; R.Init()) gets key 1, then R.Validate(Outer, 'P') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does no record write: the OnValidate of Kind sets No. and Extra on Rec directly (control)), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R.Init();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'P');
+        R.Description := 'D1';
+        Log.Reset();
+        R.Insert(true);
+        ObserveRows(Observer);
+        R.Delete(true);
+        ObserveLog(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure XNV_PlainNested_FirstInsert_NoInit()
+    // CLAIM: a fresh variable R (the record is NOT inserted yet; no Init (a fresh variable)) gets key 1, then R.Validate(Outer, 'P') (the OnValidate of Outer calls Validate(Kind, Outer), the OnValidate of Kind does no record write: the OnValidate of Kind sets No. and Extra on Rec directly (control)), then Description, then the FIRST Insert(true) of R:
+    //   the extension OnInsert sees in xRec (inline and passed by value) the record as at the call; Delete(true) follows.
+    var
+        R: Record "XA XNV Same Line";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        R."Entry No." := 1;
+        R.Validate(Outer, 'P');
+        R.Description := 'D1';
         Log.Reset();
         R.Insert(true);
         ObserveRows(Observer);
