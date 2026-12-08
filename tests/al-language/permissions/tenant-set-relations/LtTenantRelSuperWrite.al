@@ -2,14 +2,27 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160)
 // Probe: al-runner issue 10493. Writes to the platform table Tenant Permission Set Rel. (2000000253) that relate a set to SUPER or SECURITY, as the
-//   related set (Related Role ID) and as the parent (Role ID): Insert (with and without trigger), Modify of a read row onto them, Rename onto them,
-//   in System and Tenant related scope, and ordinary tenant-set controls. Read-side relations: permissions/permission-sets and corpus PR 2029.
-//   Facts (BC 27.5, 28.5, 29.0 alike): Insert (with or without trigger, Include or Exclude, System or Tenant related scope, with or without a
-//   related App ID) of a row whose Related Role ID is SUPER or SECURITY raises "You cannot assign 'SUPER' or 'SECURITY' permission set to a permission
-//   set relation." and stores no row; Rename onto them raises the same text. Modify onto them is not a refusal of that kind: a changed key field is
-//   a missing record (DB:RecordNotFound), and a System related scope without an App ID raises "The field 'App ID' cannot be empty for permission
-//   sets of scope 'System'.". SUPER or SECURITY as the parent (Role ID) is accepted by Insert and Rename. Controls: ordinary tenant sets succeed.
-// local object: the test codeunit holds the write shapes under test; its tenant sets and relation rows use the role id prefix LTPSW and are deleted by every test
+//   related set (Related Role ID) and as the parent (Role ID): Insert (with and without trigger, with the return value used), Modify of a committed
+//   row onto them, Rename onto them, in System and Tenant related scope, how the name is matched, tenant sets named SUPER or SECURITY, the insert,
+//   modify and rename events around the write, and ordinary tenant-set controls. Read-side relations: permissions/permission-sets and corpus PR 2029.
+//   Facts (BC 27.5, 28.5, 29.0 alike):
+//   - Insert (with or without trigger, Include or Exclude, System or Tenant related scope, with or without a related App ID, return value used or
+//     not) of a row whose Related Role ID is SUPER or SECURITY raises "You cannot assign 'SUPER' or 'SECURITY' permission set to a permission set
+//     relation." (code DB:Ok); Rename onto them raises the same text, also with the return value used and with the Base App id as Related App ID.
+//     OnBeforeInsert fires once and OnAfterInsert never: the check sits after the before-event and before the write. Both Before and After events
+//     fire for the accepted writes. Every failed write leaves the committed state unchanged (the test commits the seed first). Whether the platform
+//     writes a row for an instant first is not observable from AL: asserterror and a failed Codeunit.Run both roll back their own writes (control
+//     Control_RunInsertThenError), so only the missing After event shows it.
+//   - The name match is exact and not case sensitive: SUPER (DATA), SUPERX and SECURITYX are accepted as Related Role ID, super and security are refused.
+//     A tenant set with the Role ID SUPER or SECURITY can be created; relating to it (Tenant scope) is still refused, as the parent it is accepted.
+//   - Modify onto them is not a refusal of that kind: a changed key field is a missing record (DB:RecordNotFound; with the return value used, Modify
+//     returns false and raises nothing), and a System related scope without an App ID raises "The field 'App ID' cannot be empty for permission
+//     sets of scope 'System'." (also with the return value used). The ordinary-set controls give the same two answers, so they are the generic ones.
+//   - Rename sees the in-memory Related Scope: an ordinary row set to System scope with no App ID raises the App ID text on Rename (control).
+//   - SUPER or SECURITY as the parent (Role ID) is accepted by Insert and Rename; Modify of the parent is a missing record.
+//   Not measured: a System-scope relation to SUPER (DATA) with the id of the app that owns it (the owner of SUPER (DATA) is not known here); the
+//   Base App id as Related App ID is measured for SUPER and SECURITY on Insert, Modify and Rename.
+// local object: codeunits 74716 and 74717 run one write in Codeunit.Run, codeunit 74709 counts the write events of the table (SingleInstance, used by this test codeunit only), and the test codeunit holds the write shapes under test; its tenant sets and relation rows use the role id prefix LTPSW and are deleted by every test
 // BC versions: 27.5+
 
 // Runs one write of the test codeunit in Codeunit.Run, so a failure is a return value and the test does not use asserterror.
@@ -119,7 +132,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -136,7 +152,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -153,7 +172,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -170,7 +192,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -187,7 +212,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -204,7 +232,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('row exists', Has('SUPER', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -220,7 +250,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('row exists', HasApp('SUPER', BaseApp(), 'D365 BASIC'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -237,7 +269,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -254,7 +289,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -277,7 +315,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('modify|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -300,7 +343,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('modify|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -323,7 +371,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The Tenant Permission Set Rel. does not exist. Identification fields and values: App ID=''{00000000-0000-0000-0000-000000000000}'',Role ID=''LTPSW A'',Related App ID=''{00000000-0000-0000-0000-000000000000}'',Related Role ID=''SUPER''');
+        Observer.Expect('modify|code', 'DB:RecordNotFound');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -345,7 +398,11 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify result', 'No');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -367,7 +424,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('SUPER', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The Tenant Permission Set Rel. does not exist. Identification fields and values: App ID=''{00000000-0000-0000-0000-000000000000}'',Role ID=''SUPER'',Related App ID=''{00000000-0000-0000-0000-000000000000}'',Related Role ID=''LTPSW B''');
+        Observer.Expect('modify|code', 'DB:RecordNotFound');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -391,7 +453,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The Tenant Permission Set Rel. does not exist. Identification fields and values: App ID=''{00000000-0000-0000-0000-000000000000}'',Role ID=''LTPSW A'',Related App ID=''{437DBF0E-84FF-417A-965D-ED2BB9650972}'',Related Role ID=''SUPER''');
+        Observer.Expect('modify|code', 'DB:RecordNotFound');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -413,7 +480,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -435,7 +507,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -457,7 +534,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -479,7 +561,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -501,7 +588,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'SUPER'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -521,7 +613,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('SUPER', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/1');
+        Observer.Expect('original row', 'No');
+        Observer.Expect('new row', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -538,7 +633,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -555,7 +653,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -572,7 +673,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -589,7 +693,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -606,7 +713,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -623,7 +733,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('row exists', Has('SECURITY', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -639,7 +751,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('row exists', HasApp('SECURITY', BaseApp(), 'D365 BASIC'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -656,7 +770,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -673,7 +790,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -696,7 +816,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('modify|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -719,7 +844,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('modify|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -742,7 +872,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The Tenant Permission Set Rel. does not exist. Identification fields and values: App ID=''{00000000-0000-0000-0000-000000000000}'',Role ID=''LTPSW A'',Related App ID=''{00000000-0000-0000-0000-000000000000}'',Related Role ID=''SECURITY''');
+        Observer.Expect('modify|code', 'DB:RecordNotFound');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -764,7 +899,11 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify result', 'No');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -786,7 +925,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('SECURITY', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The Tenant Permission Set Rel. does not exist. Identification fields and values: App ID=''{00000000-0000-0000-0000-000000000000}'',Role ID=''SECURITY'',Related App ID=''{00000000-0000-0000-0000-000000000000}'',Related Role ID=''LTPSW B''');
+        Observer.Expect('modify|code', 'DB:RecordNotFound');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -810,7 +954,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The Tenant Permission Set Rel. does not exist. Identification fields and values: App ID=''{00000000-0000-0000-0000-000000000000}'',Role ID=''LTPSW A'',Related App ID=''{437DBF0E-84FF-417A-965D-ED2BB9650972}'',Related Role ID=''SECURITY''');
+        Observer.Expect('modify|code', 'DB:RecordNotFound');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -832,7 +981,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -854,7 +1008,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -876,7 +1035,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -898,7 +1062,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -920,7 +1089,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'SECURITY'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -940,7 +1114,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('SECURITY', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/1');
+        Observer.Expect('original row', 'No');
+        Observer.Expect('new row', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -955,7 +1132,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SUPER (DATA)', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -970,7 +1152,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SUPERX', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -985,7 +1172,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SECURITYX', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1000,7 +1192,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'super', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'No');
+        Observer.Expect('run|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1015,7 +1212,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'security', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'No');
+        Observer.Expect('run|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1029,7 +1231,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('set exists', Format(HasSet('SUPER')));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('create result', 'Yes');
+        Observer.Expect('set exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1045,7 +1249,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SUPER', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'No');
+        Observer.Expect('run|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1062,7 +1271,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'SUPER', Null(), 'LTPSW B', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1076,7 +1290,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('set exists', Format(HasSet('SECURITY')));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('create result', 'Yes');
+        Observer.Expect('set exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1092,7 +1308,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'SECURITY', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'No');
+        Observer.Expect('run|text', 'You cannot assign ''SUPER'' or ''SECURITY'' permission set to a permission set relation.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1109,7 +1330,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'SECURITY', Null(), 'LTPSW B', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1127,7 +1353,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('row exists', Has('LTPSW A', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1145,7 +1373,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('related role of first', First('LTPSW A'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('rows of parent', '1');
+        Observer.Expect('related role of first', 'D365 BASIC/System/Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1163,7 +1394,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('insert|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('insert|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1179,7 +1413,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'D365 BASIC', 0);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'No');
+        Observer.Expect('run|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('run|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 1/0, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1196,7 +1435,12 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsert(Observer, 'LTPSW A', Null(), 'LTPSW B', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1211,7 +1455,11 @@ codeunit 74715 "LT TenantRel Super Write"
         ObserveRunInsertThenError(Observer, 'LTPSW A', 'LTPSW B', 1);
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('run result', 'No');
+        Observer.Expect('run|text', 'after the insert');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('row exists', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1228,7 +1476,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('row exists', Has('LTPSW A', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1245,7 +1495,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('row exists', Has('LTPSW A', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 1/1, modify 0/0, rename 0/0');
+        Observer.Expect('row exists', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1263,7 +1515,8 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('type', Format(Rel.Type));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('type', 'Exclude');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1286,7 +1539,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'LTPSW C'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The Tenant Permission Set Rel. does not exist. Identification fields and values: App ID=''{00000000-0000-0000-0000-000000000000}'',Role ID=''LTPSW A'',Related App ID=''{00000000-0000-0000-0000-000000000000}'',Related Role ID=''LTPSW C''');
+        Observer.Expect('modify|code', 'DB:RecordNotFound');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1309,7 +1567,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'LTPSW C'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('modify|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1331,7 +1594,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('stored scope', StoredScope('LTPSW A', 'LTPSW B'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('modify|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Expect('original row', 'Yes');
+        Observer.Expect('stored scope', 'Tenant');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1351,7 +1619,9 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('events', Log.Text());
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('modify result', 'No');
+        Observer.Expect('events', 'insert 0/0, modify 1/0, rename 0/0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1372,7 +1642,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'LTPSW C'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/1');
+        Observer.Expect('old row', 'No');
+        Observer.Expect('new row', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1394,7 +1667,12 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', Has('LTPSW A', 'LTPSW C'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename|text', 'The field ''App ID'' cannot be empty for permission sets of scope ''System''.');
+        Observer.Expect('rename|code', 'DB:Ok');
+        Observer.Expect('events', 'insert 0/0, modify 0/0, rename 1/0');
+        Observer.Expect('old row', 'Yes');
+        Observer.Expect('new row', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1412,7 +1690,10 @@ codeunit 74715 "LT TenantRel Super Write"
         Observer.Observe('new row', HasApp('LTPSW A', BaseApp(), 'D365 BASIC'));
         Clean();
         Commit();
-        Observer.Finish();
+        Observer.Expect('rename result', 'Yes');
+        Observer.Expect('old row', 'No');
+        Observer.Expect('new row', 'Yes');
+        Observer.Verify();
     end;
 
     local procedure Null(): Guid
