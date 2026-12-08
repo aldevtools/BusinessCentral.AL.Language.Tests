@@ -2115,3 +2115,6 @@ stem	area
 5044-xmlport-requestpage-actions-after-its-var-bc27-28	xmlports
 5045-xmlport-requestpage-actions-after-its-protected-var	xmlports
 5046-xmlport-requestpage-actions-after-its-protected-var-bc27-28	xmlports
+5047-page-analysisviews-with-empty-analysisview-before-layout-bc27	pages
+5048-pageext-analysisviews-with-empty-analysisview-before-layout-bc27	pages
+5049-pagecustomization-analysisviews-with-empty-analysisview-before-layout-bc27	pages
