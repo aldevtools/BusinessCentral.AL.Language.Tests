@@ -7,7 +7,7 @@
 // local object: the test codeunit holds the write shapes under test; its tenant sets and relation rows use the role id prefix LTPSW and are deleted by every test
 // BC versions: 27.5+
 
-codeunit 73810 "LT TenantRel Super Write"
+codeunit 74715 "LT TenantRel Super Write"
 {
     Subtype = Test;
     TestPermissions = Disabled;
