@@ -5,6 +5,8 @@
 // row's trigger sees it and then changes Rec's view or other rows by the row's Mode; "LT DRV Log" (62852, SingleInstance, used by
 // test codeunit 62856 only); "LT DRV Evt" (62853) with the table extension "LT DRV Evt Ext" (62854: OnBeforeDelete, OnAfterDelete)
 // and the subscribers "LT DRV Evt Subs" (62855: OnBeforeDeleteEvent, OnAfterDeleteEvent), which log and change Rec's view by Mode.
+// Round 2: "LT DRV Sub" (62857), a table with no OnDelete and no extension, and its delete event subscribers "LT DRV Sub Subs"
+// (62858); the table of another app is "LT DRV XApp Row" (93978) in cross-app fixture A (tests/al-language-xapp-a/DrvXaObjects.al).
 // local object: the OnDelete trigger, the table extension's delete triggers and the delete event subscribers of the deleted table are
 // the thing under test, so the tables, the extension and the subscribers are own objects; the log records Rec inside those triggers.
 // Probe: measured on BC 27.5, 28.5 and 29.0 (BC on Linux, the corpus CI leg setup); the facts are in DeleteAllRowViewTests.al.
@@ -101,6 +103,54 @@ table 62851 "LT DRV Row"
                 end;
             'GET3':
                 Get(3);
+            'SHOWGRP':
+                begin
+                    Log.Add('Q ' + Format("Entry No.") + ' ld=' + YesNo(AreFieldsLoaded(Grp)) + ' grp=' + Format(Grp));
+                    exit;
+                end;
+            'R2':
+                SetRange("Entry No.", 2);
+            'F29':
+                SetFilter("Entry No.", '2..9');
+            'FG2R1':
+                begin
+                    FilterGroup(2);
+                    SetRange("Entry No.", 1);
+                    FilterGroup(0);
+                end;
+            'FG2KEEP':
+                begin
+                    FilterGroup(2);
+                    SetRange("Entry No.", 1);
+                end;
+            'FG2WIDE':
+                begin
+                    FilterGroup(2);
+                    SetRange("Entry No.", 1, 3);
+                end;
+            'SETVIEW':
+                SetView('WHERE(Entry No.=FILTER(1|3))');
+            'MOFF':
+                MarkedOnly(false);
+            'MKOFF':
+                Mark(false);
+            'CLRMK':
+                ClearMarks();
+            'SLF':
+                SetLoadFields(Note);
+            'SLFM':
+                SetLoadFields(Note, Mode);
+            'MODREC':
+                begin
+                    Note := 'MOD';
+                    Modify();
+                end;
+            'REN9':
+                Rename(9);
+            'DELREC':
+                Delete();
+            'ERR':
+                Error('X');
         end;
         Log.Add('A ' + Format("Entry No.") + ' n=' + Note + ' f=' + GetFilters() + ' v=' + GetView());
     end;
@@ -210,6 +260,53 @@ codeunit 62855 "LT DRV Evt Subs"
         Log.Add('SA ' + Format(Rec."Entry No.") + ' t=' + YesNo(RunTrigger) + ' f=' + Rec.GetFilters());
         if Rec.Mode = 'SUBA' then
             Rec.SetRange("Entry No.", 1);
+    end;
+
+    local procedure YesNo(Value: Boolean): Text
+    begin
+        if Value then
+            exit('y');
+        exit('n');
+    end;
+}
+
+// A table with no OnDelete trigger and no table extension; only the delete event subscribers of "LT DRV Sub Subs" (62858) run.
+table 62857 "LT DRV Sub"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+        field(3; Grp; Integer) { }
+        field(4; Mode; Code[20]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+codeunit 62858 "LT DRV Sub Subs"
+{
+    [EventSubscriber(ObjectType::Table, Database::"LT DRV Sub", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure OnBeforeDeleteSub(var Rec: Record "LT DRV Sub"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT DRV Log";
+    begin
+        Log.Add('SB ' + Format(Rec."Entry No.") + ' t=' + YesNo(RunTrigger) + ' f=' + Rec.GetFilters());
+        if Rec.Mode = 'SUBB' then
+            Rec.SetRange("Entry No.", Rec."Entry No.");
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT DRV Sub", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure OnAfterDeleteSub(var Rec: Record "LT DRV Sub"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT DRV Log";
+    begin
+        Log.Add('SA ' + Format(Rec."Entry No.") + ' t=' + YesNo(RunTrigger) + ' f=' + Rec.GetFilters());
     end;
 
     local procedure YesNo(Value: Boolean): Text
