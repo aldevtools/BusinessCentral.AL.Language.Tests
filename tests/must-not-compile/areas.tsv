@@ -2114,3 +2114,6 @@ stem	area
 4913-report-property-after-requestpage-with-section-out-of-order-bc27-28	reports
 4914-page-property-after-var-after-section-out-of-order-bc27-28	pages
 4915-page-property-after-var-then-actions-bc27-28	pages
+4916-option-value-before-members-per-kind	codeunits
+4917-page-option-value-before-var-or-action-trigger	pages
+4918-xmlport-textattribute-after-textelement-property-first	xmlports
