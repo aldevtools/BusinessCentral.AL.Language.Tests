@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), W3 Row (table 67698), W3 Dataset (codeunit 67703); own objects 97224..97229 and 97235
+// Fixtures used: Probe Observer (codeunit 69160), W3 Row (table 67698), W3 Dataset (codeunit 67703); own objects 97224..97229, 97235 and 97236
 //   (LT ORB Lookup Base, LT ORB Lookup Ext, LT ORB Event Base, LT ORB Event Ext, LT ORB RpExt Subs, LT ORB RpExt Base Trig,
-//   LT ORB RpExt Log).
+//   LT ORB RpExt Log, LT ORB RpExt Static Subs).
 // local object: the two base reports and their reportextensions are under test (what the BASE request page declares while a
 //   reportextension changes the run and extends the request page with triggers of its own); the subscriber codeunit is the
 //   subscriber of the integration event the base OnOpenPage raises; the log codeunit is SingleInstance so the reports, the
@@ -23,7 +23,11 @@
 // The log says which trigger ran, in order, and what the base and extension globals held there.
 // Status: measured on BC 27.5, 28.5 and 29.0 by CI, identical. Of note: an OnLookup that sets its variable and answers false
 //   shows the new value on the control, and no OnValidate runs.
-// Not measured: a subscriber of the base OnOpenPage event that is not bound manually (a static subscriber).
+// C (follow-up of corpus PR 2019): a static subscriber (codeunit 97236, not bound manually, the shape of Microsoft's own
+//   subscribers) of the same base OnOpenPage event: Run with OK, Report.Execute with no page, Report.Run with UseRequestPage false,
+//   and the static and the bound subscriber together (which runs first). It acts only while the test turns it on
+//   (LT ORB RpExt Log.SetStatic), so the A and B cells keep their values; Seed turns it off.
+//   Predicted (the values of the bound subscriber cells); measuring with Observer.Finish.
 // BC versions: 27.5+
 
 // local object: see the file header.
@@ -33,6 +37,7 @@ codeunit 97235 "LT ORB RpExt Log"
 
     var
         Entries: Text;
+        StaticOn: Boolean;
 
     procedure Add(Entry: Text)
     begin
@@ -46,6 +51,16 @@ codeunit 97235 "LT ORB RpExt Log"
         Result := Entries;
         Entries := '';
         exit(Result);
+    end;
+
+    procedure SetStatic(On: Boolean)
+    begin
+        StaticOn := On;
+    end;
+
+    procedure IsStatic(): Boolean
+    begin
+        exit(StaticOn);
     end;
 }
 
@@ -407,6 +422,24 @@ codeunit 97228 "LT ORB RpExt Subs"
     end;
 }
 
+// local object: see the file header. A static subscriber (no EventSubscriberInstance, so StaticAutomatic); it acts only while
+// LT ORB RpExt Log.IsStatic() is true and writes other values than LT ORB RpExt Subs (9 instead of 7).
+codeunit 97236 "LT ORB RpExt Static Subs"
+{
+    var
+        ExtLog: Codeunit "LT ORB RpExt Log";
+
+    [EventSubscriber(ObjectType::Report, Report::"LT ORB Event Base", 'OnOpenRequestPageORB', '', false, false)]
+    local procedure OnOpenRequestPageORB(var NewBase: Integer; var Handled: Boolean)
+    begin
+        if not ExtLog.IsStatic() then
+            exit;
+        ExtLog.Add('static open base=' + Format(NewBase) + ' handled=' + Format(Handled));
+        NewBase := 9;
+        Handled := true;
+    end;
+}
+
 codeunit 97229 "LT ORB RpExt Base Trig"
 {
     Subtype = Test;
@@ -430,6 +463,7 @@ codeunit 97229 "LT ORB RpExt Base Trig"
         Row.Insert();
         Commit();
         ExtLog.Take();
+        ExtLog.SetStatic(false);
     end;
 
     local procedure LkControls(var RP: TestRequestPage "LT ORB Lookup Base"; Step: Text)
@@ -674,5 +708,64 @@ codeunit 97229 "LT ORB RpExt Base Trig"
         Observer.Observe('log', ExtLog.Take());
         Observer.Expect('log', 'base PreReport base=0;ext PreReport opened=No max=0 base=0;ext BeforePreDataItem opened=No max=0 base=0;base PreDataItem;base Row 1;base Row 2;base PostReport;');
         Observer.Verify();
+    end;
+
+    // ---- C. A static subscriber of the base OnOpenPage event (follow-up of corpus PR 2019) ----
+
+    // C1. The static subscriber writes both var parameters, Run with OK: as B2 without the handler's SetValue.
+    [Test]
+    [HandlerFunctions('EvOkHandler')]
+    procedure Run_BaseOnOpenPageRaisesEvent_StaticSubscriber_OK()
+    begin
+        Seed();
+        ExtLog.SetStatic(true);
+        Report.Run(Report::"LT ORB Event Base");
+        ExtLog.SetStatic(false);
+        Observer.Observe('log', ExtLog.Take());
+        Observer.Expect('log', 'base open base=0;static open base=1 handled=No;base opened base=109 handled=Yes;ext open opened=No max=0 base=109;open: max=[4] base=[109];ext queryclose action=OK;base close base=109;ext close opened=Yes max=4 base=109;base PreReport base=109;ext PreReport opened=Yes max=4 base=109;ext BeforePreDataItem opened=Yes max=4 base=109;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Finish();
+    end;
+
+    // C2. Report.Execute with a parameter string and no page, the static subscriber: as B5.
+    [Test]
+    procedure Execute_NoPage_BaseOnOpenPageRaisesEvent_StaticSubscriber()
+    begin
+        Seed();
+        ExtLog.SetStatic(true);
+        Report.Execute(Report::"LT ORB Event Base", EmptyParameters('LT ORB Event Base', Report::"LT ORB Event Base"));
+        ExtLog.SetStatic(false);
+        Observer.Observe('log', ExtLog.Take());
+        Observer.Expect('log', 'base open base=0;static open base=1 handled=No;base opened base=109 handled=Yes;ext open opened=No max=0 base=109;base close base=109;ext close opened=Yes max=4 base=109;base PreReport base=109;ext PreReport opened=Yes max=4 base=109;ext BeforePreDataItem opened=Yes max=4 base=109;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Finish();
+    end;
+
+    // C3. Report.Run with UseRequestPage false, the static subscriber: as B6, the event is not raised.
+    [Test]
+    procedure Run_WithoutRequestPage_BaseOnOpenPageEventNotRaised_StaticSubscriber()
+    begin
+        Seed();
+        ExtLog.SetStatic(true);
+        Report.Run(Report::"LT ORB Event Base", false);
+        ExtLog.SetStatic(false);
+        Observer.Observe('log', ExtLog.Take());
+        Observer.Expect('log', 'base PreReport base=0;ext PreReport opened=No max=0 base=0;ext BeforePreDataItem opened=No max=0 base=0;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Finish();
+    end;
+
+    // C4. The static and the bound subscriber together, Run with OK: which one runs first, and what the second one reads.
+    [Test]
+    [HandlerFunctions('EvOkHandler')]
+    procedure Run_BaseOnOpenPageRaisesEvent_StaticAndBoundSubscriber_OK()
+    var
+        Subs: Codeunit "LT ORB RpExt Subs";
+    begin
+        Seed();
+        ExtLog.SetStatic(true);
+        BindSubscription(Subs);
+        Report.Run(Report::"LT ORB Event Base");
+        ExtLog.SetStatic(false);
+        Observer.Observe('log', ExtLog.Take());
+        Observer.Expect('log', 'base open base=0;static open base=1 handled=No;sub open base=9 handled=Yes;base opened base=107 handled=Yes;ext open opened=No max=0 base=107;open: max=[4] base=[107];ext queryclose action=OK;base close base=107;ext close opened=Yes max=4 base=107;base PreReport base=107;ext PreReport opened=Yes max=4 base=107;ext BeforePreDataItem opened=Yes max=4 base=107;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Finish();
     end;
 }
