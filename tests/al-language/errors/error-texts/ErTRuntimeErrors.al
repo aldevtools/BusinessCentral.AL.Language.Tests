@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-handling-errors
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), tables 70064
+// Fixtures used: Probe Observer (codeunit 69160), tables 70064; codeunit 67862 "LT ErT Regex Run" (this file)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// Facts: runtime error codes
+// Facts: runtime error codes; the Regex_* tests: the error of System Application's Regex for a pattern
+//   .NET cannot parse (al-runner issue 10497), measured on a local BC 29 DE container
 // BC versions: 29 (27 and 28 by CI)
 
 codeunit 70072 "LT ErT Runtime Errors"
@@ -243,5 +244,126 @@ codeunit 70072 "LT ErT Runtime Errors"
         Observer.Expect('substringZero|text', 'startIndex (''-1'') must be a non-negative value. (Parameter ''startIndex'')\Actual value was -1.');
         Observer.Expect('substringZero|code', 'ArgumentOutOfRange');
         Observer.Verify();
+    end;
+
+    // ---- Regex of System Application with a pattern .NET cannot parse (al-runner: dotnet-regex-parse-exception) ----
+    // The codeunit builds a System.Text.RegularExpressions.Regex from the pattern; one cell per invalid pattern shape, per method of
+    // the codeunit and per way the error is caught. An uncaught error fails the test, so asserterror stands for it.
+
+    [Test]
+    procedure Regex_InvalidPatternShapes_IsMatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Regex: Codeunit Regex;
+    begin
+        asserterror Regex.IsMatch('abc', '[a-');
+        Observer.ObserveError('class');
+        asserterror Regex.IsMatch('abc', '(ab');
+        Observer.ObserveError('paren');
+        asserterror Regex.IsMatch('abc', 'a{2,1}');
+        Observer.ObserveError('range');
+        asserterror Regex.IsMatch('abc', '*a');
+        Observer.ObserveError('quantifier');
+        asserterror Regex.IsMatch('abc', 'a\');
+        Observer.ObserveError('backslash');
+        Observer.Expect('class|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''[a-'' at offset 3. Unterminated [] set.');
+        Observer.Expect('class|code', 'DotNetInvoke:RegexParse');
+        Observer.Expect('paren|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''(ab'' at offset 3. Not enough )''s.');
+        Observer.Expect('paren|code', 'DotNetInvoke:RegexParse');
+        Observer.Expect('range|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''a{2,1}'' at offset 6. Illegal {x,y} with x > y.');
+        Observer.Expect('range|code', 'DotNetInvoke:RegexParse');
+        Observer.Expect('quantifier|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''*a'' at offset 1. Quantifier ''*'' following nothing.');
+        Observer.Expect('quantifier|code', 'DotNetInvoke:RegexParse');
+        Observer.Expect('backslash|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''a\'' at offset 2. Illegal \ at end of pattern.');
+        Observer.Expect('backslash|code', 'DotNetInvoke:RegexParse');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Regex_InvalidPattern_EveryMethod()
+    var
+        Observer: Codeunit "Probe Observer";
+        Regex: Codeunit Regex;
+        TempMatches: Record Matches temporary;
+        Parts: List of [Text];
+    begin
+        asserterror Regex.Match('abc', '[a-', TempMatches);
+        Observer.ObserveError('match');
+        asserterror Regex.Replace('abc', '[a-', 'x');
+        Observer.ObserveError('replace');
+        asserterror Regex.Split('abc', '[a-', Parts);
+        Observer.ObserveError('split');
+        asserterror Regex.Regex('[a-');
+        Observer.ObserveError('constructor');
+        Observer.Expect('match|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''[a-'' at offset 3. Unterminated [] set.');
+        Observer.Expect('match|code', 'DotNetInvoke:RegexParse');
+        Observer.Expect('replace|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''[a-'' at offset 3. Unterminated [] set.');
+        Observer.Expect('replace|code', 'DotNetInvoke:RegexParse');
+        Observer.Expect('split|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''[a-'' at offset 3. Unterminated [] set.');
+        Observer.Expect('split|code', 'DotNetInvoke:RegexParse');
+        Observer.Expect('constructor|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''[a-'' at offset 3. Unterminated [] set.');
+        Observer.Expect('constructor|code', 'DotNetInvoke:RegexParse');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryRegexIsMatch(Pattern: Text)
+    var
+        Regex: Codeunit Regex;
+    begin
+        Regex.IsMatch('abc', Pattern);
+    end;
+
+    [Test]
+    procedure Regex_InvalidPattern_TryFunctionAndCodeunitRun()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ClearLastError();
+        Observer.Observe('try', Format(TryRegexIsMatch('[a-')));
+        Observer.ObserveError('try');
+        Observer.Observe('try valid', Format(TryRegexIsMatch('[a-c]')));
+        Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT ErT Regex Run")));
+        Observer.ObserveError('run');
+        Observer.Expect('try', 'No');
+        Observer.Expect('try|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''[a-'' at offset 3. Unterminated [] set.');
+        Observer.Expect('try|code', 'DotNetInvoke:RegexParse');
+        Observer.Expect('try valid', 'Yes');
+        Observer.Expect('run', 'No');
+        Observer.Expect('run|text', 'A call to System.Text.RegularExpressions.Regex failed with this message: Invalid pattern ''[a-'' at offset 3. Unterminated [] set.');
+        Observer.Expect('run|code', 'DotNetInvoke:RegexParse');
+        Observer.Verify();
+    end;
+
+    // Neighbor: valid patterns raise nothing.
+    [Test]
+    procedure Regex_ValidPatterns_NoError()
+    var
+        Observer: Codeunit "Probe Observer";
+        Regex: Codeunit Regex;
+        Parts: List of [Text];
+    begin
+        ClearLastError();
+        Observer.Observe('ismatch', Format(Regex.IsMatch('abc', '^[a-c]+$')));
+        Observer.Observe('replace', Regex.Replace('a1b2', '\d', '#'));
+        Regex.Split('a,b,c', ',', Parts);
+        Observer.Observe('split', Format(Parts.Count()));
+        Observer.Observe('last error', GetLastErrorText());
+        Observer.Expect('ismatch', 'Yes');
+        Observer.Expect('replace', 'a#b#');
+        Observer.Expect('split', '3');
+        Observer.Expect('last error', '');
+        Observer.Verify();
+    end;
+}
+
+// Runs System Application's Regex with a pattern .NET cannot parse, for Regex_InvalidPattern_TryFunctionAndCodeunitRun.
+codeunit 67862 "LT ErT Regex Run"
+{
+    trigger OnRun()
+    var
+        Regex: Codeunit Regex;
+    begin
+        Regex.IsMatch('abc', '[a-');
     end;
 }
