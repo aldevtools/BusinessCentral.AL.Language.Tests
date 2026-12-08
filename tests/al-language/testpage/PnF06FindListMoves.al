@@ -5142,6 +5142,7 @@ page 89331 "TP FL Wide Day Close Part"
 }
 
 // Writer WD, al-runner issue 10469: a host of the day part with close triggers; no close trigger of its own.
+// local object: the host of part 89331, whose close triggers the tests check.
 page 89332 "TP FL Wide Day Close Part Host"
 {
     PageType = ListPlus;
@@ -5172,6 +5173,7 @@ page 89332 "TP FL Wide Day Close Part Host"
 }
 
 // Writer WD, al-runner issue 10469: the value the refill control of the hosts sets; R refills the part.
+// local object: the enum page variable behind the refill control, as a period type control is.
 enum 89333 "TP FL Wide Day Refill Code"
 {
     Extensible = false;
@@ -5181,6 +5183,7 @@ enum 89333 "TP FL Wide Day Refill Code"
 }
 
 // Writer WD, al-runner issue 10469: the day part again, for page extension 89335.
+// local object: page extension 89335 extends it.
 page 89334 "TP FL Wide Day Read Part"
 {
     PageType = ListPart;
