@@ -1,19 +1,23 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 68770, codeunit 68771 (log), pages 68772 - 68774, test codeunit 68775 (writer OFR)
+// Fixtures used: Probe Observer (69160); own objects table 68770, codeunit 68771 (log), pages 68772 - 68774 and 68776, test codeunit 68775
+//   (writer OFR)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10481: the Which the first OnFindRecord of an open gets when OnOpenPage left Rec on the first row of the view.
 // Facts: a List page over a temporary table (no host, no extension). Its OnOpenPage inserts R1, R2, R3 (Insert leaves Rec on R3) and then,
 //   by the mode of the log codeunit: FirstRow calls Rec.FindFirst() (Rec on R1), SecondRow calls Rec.Get('R2'), NoFind does nothing (Rec
-//   stays on R3). OnFindRecord logs F:<Which>=<found> and returns Rec.Find(Which); OnNextRecord logs N:<steps>=<moved> and returns
+//   stays on R3), GetFirst calls Rec.Get('R1') (Rec on R1 without a find), Filtered calls Rec.SetRange("No.", 'R2', 'R3') and
+//   Rec.FindFirst() (Rec on R2, the first row of the view). OnFindRecord logs F:<Which>=<found> and returns Rec.Find(Which); OnNextRecord logs N:<steps>=<moved> and returns
 //   Rec.Next(Steps); OnAfterGetRecord logs R:<No.>. Opened with OpenView, OpenEdit, Page.Run behind TestPage.Trap and Page.RunModal under a
 //   ModalPageHandler. The control in a host: the same page as a ListPart in a plain Card over a temporary table (one row H), left on R1.
+//   Over a normal table: page 68776 is the same List without SourceTableTemporary; the test inserts R1, R2, R3 and its OnOpenPage calls
+//   Rec.FindFirst().
 //   Every cell opens and closes the page once first: the reads of an open that is not the first one of the page in the session start with
 //   a find (pages/list-order/AiListOrderTests.al, OpenOnRow_SetPositionInOnOpenPage_LastRow_OpenLog).
 //   A cell observes 'open' (the log of the open) and 'current' (the row the page shows after the open).
-// Result (27.5, 28.5, 29.0 alike): the first OnFindRecord of the open gets '=>' on every route and in the part, also with Rec left on
-//   the first row: F:=>=Yes, then the rows from R1 down and back up to R1, which the page shows. With Rec left on R2 the reads start at
-//   R2, and with Rec on R3 (no find) at R3; each page then shows the row Rec was left on.
+// Result (27.5, 28.5, 29.0 alike) of the FindFirst, SecondRow and NoFind cells: the first OnFindRecord of the open gets '=>' on every
+//   route and in the part, also with Rec left on the first row: F:=>=Yes, then the rows from R1 down and back up to R1, which the page
+//   shows. With Rec left on R2 the reads start at R2, and with Rec on R3 (no find) at R3; each page then shows the row Rec was left on.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -37,9 +41,9 @@ codeunit 68771 "LT OFR Log"
 
     var
         Entries: Text;
-        Mode: Option FirstRow,SecondRow,NoFind;
+        Mode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered;
 
-    procedure SetMode(NewMode: Option FirstRow,SecondRow,NoFind)
+    procedure SetMode(NewMode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered)
     begin
         Mode := NewMode;
     end;
@@ -64,12 +68,31 @@ codeunit 68771 "LT OFR Log"
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
+        Position(Row);
+    end;
+
+    procedure Position(var Row: Record "LT OFR Row")
+    begin
         case Mode of
             Mode::FirstRow:
                 Row.FindFirst();
             Mode::SecondRow:
                 Row.Get('R2');
+            Mode::GetFirst:
+                Row.Get('R1');
+            Mode::Filtered:
+                begin
+                    Row.SetRange("No.", 'R2', 'R3');
+                    Row.FindFirst();
+                end;
         end;
+    end;
+
+    procedure InsertRows(var Row: Record "LT OFR Row")
+    begin
+        Insert(Row, 'R1', 'alpha');
+        Insert(Row, 'R2', 'bravo');
+        Insert(Row, 'R3', 'charlie');
     end;
 
     local procedure Insert(var Row: Record "LT OFR Row"; No: Code[10]; RowName: Text[30])
@@ -216,6 +239,55 @@ page 68774 "LT OFR Host"
     end;
 }
 
+// The List over the normal table: the test inserts the rows; OnOpenPage positions Rec.
+page 68776 "LT OFR Real List"
+{
+    PageType = List;
+    SourceTable = "LT OFR Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+                field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        Log.Position(Rec);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        exit(Log.Find(Rec, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        exit(Log.Next(Rec, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
 codeunit 68775 "LT OFR Tests"
 {
     Subtype = Test;
@@ -224,11 +296,15 @@ codeunit 68775 "LT OFR Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT OFR Log";
-        Mode: Option FirstRow,SecondRow,NoFind;
+        Mode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered;
 
-    // The rows are temporary (each page fills its own in OnOpenPage); the log is a SingleInstance codeunit.
+    // The rows of the temporary pages are their own (each fills them in OnOpenPage); the normal table's are deleted. The log is a
+    // SingleInstance codeunit.
     local procedure Initialize()
+    var
+        Row: Record "LT OFR Row";
     begin
+        Row.DeleteAll();
         Log.Clear();
         Log.SetMode(Mode::FirstRow);
         Clear(Observer);
@@ -243,7 +319,7 @@ codeunit 68775 "LT OFR Tests"
         Log.Clear();
     end;
 
-    local procedure OpenViewObserved(NewMode: Option FirstRow,SecondRow,NoFind)
+    local procedure OpenViewObserved(NewMode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered)
     var
         P: TestPage "LT OFR List";
     begin
@@ -357,5 +433,40 @@ codeunit 68775 "LT OFR Tests"
         Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
         Observer.Expect('current', 'R1');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure List_OpenView_GetFirstRow()
+    begin
+        Initialize();
+        OpenViewObserved(Mode::GetFirst);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_FilteredFirstRow()
+    begin
+        Initialize();
+        OpenViewObserved(Mode::Filtered);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure RealList_OpenView_FirstRow()
+    var
+        Row: Record "LT OFR Row";
+        P: TestPage "LT OFR Real List";
+    begin
+        Initialize();
+        Log.InsertRows(Row);
+        Log.SetMode(Mode::FirstRow);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', P.NoCtl.Value());
+        P.Close();
+        Observer.Finish();
     end;
 }
