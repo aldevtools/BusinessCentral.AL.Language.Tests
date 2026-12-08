@@ -7,7 +7,7 @@
 
 using System.TestLibraries.Utilities;
 
-codeunit 69573 "REC Failed Insert Hook Controls"
+codeunit 69573 "REC Failed Insert Controls"
 {
     Subtype = Test;
     TestPermissions = Disabled;
