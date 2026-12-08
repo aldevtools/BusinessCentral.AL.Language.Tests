@@ -13,7 +13,19 @@
 //   it does without a refresh: twice before OnAfterGetCurrRecord in the primary key (Next `R:C;R:C;C:C`), three times in the key
 //   ByGroupName that OnOpenPage set with SetCurrentKey (SfRefreshKeyFixtures.al); GoToRecord steps through the rows of the view from the
 //   current row. In the other key the refresh itself reads the row it starts from once more (`R:3;R:3;R:1;R:3;R:3;R:3;C:3`).
-// Object ids 88920 (writer RZ).
+// Writer RZG (al-runner issue 6924, base page 7002 "Sales Prices"): page 88915 "LT RZ Update List Curr" is a List with a header group,
+//   DelayedInsert and ONLY OnAfterGetCurrRecord. The header field runs CurrPage.SaveRecord() and CurrPage.Update(false) and sets the
+//   "Group Code" filter before the Update or after it in the same trigger, in filter group 0 or 2 (RZG_<open>_<G0|G2><Before|After>_*).
+//   Matrix: 4 filter modes x (current row B drops out with a row after it, F drops out as the last row, C stays), plus G2After with the
+//   first row A dropping out and with an empty view, and G2After under OpenView. Each cell logs the field trigger steps and every
+//   OnAfterGetCurrRecord call with its key, the row the page stands on, then First() and a key read, and the rows of the view.
+//   Not measured: SaveValues = true (page 7002 has it; it carries the header globals from one test to the next), OnOpenPage filters.
+//   Measured (corpus CI run 47554123844, BC 27.5, 28.5, 29.0 alike): the page settles after the trigger on the filters at its end, on the
+//   next row else the previous one, with one OnAfterGetCurrRecord, in all four filter modes; under OpenEdit the rows of the view end with
+//   the empty new line (`A,C,E,,`), under OpenView they do not. RZG_Edit_G2After_A_G2_DropsRow: First() on the row the page already
+//   stands on logs no OnAfterGetCurrRecord (`Yes|B|`). RZG_Edit_G2After_B_G9_EmptyView: the empty view logs OnAfterGetCurrRecord twice with
+//   no key (`C:;C:`) and lists no new line (corpus CI run 47559740374, BC 27.5, 28.5, 29.0 alike).
+// Object ids 88920 (writer RZ), page 88915 (writer RZG).
 // BC versions: 27, 28, 29
 
 codeunit 88920 "LT RZ Update From Validate"
@@ -566,5 +578,358 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('cleared', '4|R:4;R:3;R:2;R:1;R:4;R:4;C:4');
         Observer.Expect('gotorecord', '3|R:1;R:1;C:1;R:2;R:2;C:2;R:3;R:3;C:3');
         Observer.Verify();
+    end;
+
+    // ---- Writer RZG: a List with only OnAfterGetCurrRecord (base page 7002 shape), filter before vs after CurrPage.Update(false).
+
+    // filter group 0 set BEFORE CurrPage.Update(false); start row B, new filter G1.
+    [Test]
+    procedure RZG_Edit_G0Before_B_G1_DropsRow()
+    begin
+        RzgCurrList(false, 0, 'B', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 0 set BEFORE CurrPage.Update(false); start row F, new filter G1.
+    [Test]
+    procedure RZG_Edit_G0Before_F_G1_DropsRow()
+    begin
+        RzgCurrList(false, 0, 'F', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
+        Observer.Expect('current', 'E');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 0 set BEFORE CurrPage.Update(false); start row C, new filter G1.
+    [Test]
+    procedure RZG_Edit_G0Before_C_G1_KeepsRow()
+    begin
+        RzgCurrList(false, 0, 'C', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set BEFORE CurrPage.Update(false); start row B, new filter G1.
+    [Test]
+    procedure RZG_Edit_G2Before_B_G1_DropsRow()
+    begin
+        RzgCurrList(false, 1, 'B', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set BEFORE CurrPage.Update(false); start row F, new filter G1.
+    [Test]
+    procedure RZG_Edit_G2Before_F_G1_DropsRow()
+    begin
+        RzgCurrList(false, 1, 'F', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
+        Observer.Expect('current', 'E');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set BEFORE CurrPage.Update(false); start row C, new filter G1.
+    [Test]
+    procedure RZG_Edit_G2Before_C_G1_KeepsRow()
+    begin
+        RzgCurrList(false, 1, 'C', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 0 set AFTER CurrPage.Update(false), in the same trigger; start row B, new filter G1.
+    [Test]
+    procedure RZG_Edit_G0After_B_G1_DropsRow()
+    begin
+        RzgCurrList(false, 2, 'B', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 0 set AFTER CurrPage.Update(false), in the same trigger; start row F, new filter G1.
+    [Test]
+    procedure RZG_Edit_G0After_F_G1_DropsRow()
+    begin
+        RzgCurrList(false, 2, 'F', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
+        Observer.Expect('current', 'E');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 0 set AFTER CurrPage.Update(false), in the same trigger; start row C, new filter G1.
+    [Test]
+    procedure RZG_Edit_G0After_C_G1_KeepsRow()
+    begin
+        RzgCurrList(false, 2, 'C', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row B, new filter G1.
+    [Test]
+    procedure RZG_Edit_G2After_B_G1_DropsRow()
+    begin
+        RzgCurrList(false, 3, 'B', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row F, new filter G1.
+    [Test]
+    procedure RZG_Edit_G2After_F_G1_DropsRow()
+    begin
+        RzgCurrList(false, 3, 'F', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
+        Observer.Expect('current', 'E');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row C, new filter G1.
+    [Test]
+    procedure RZG_Edit_G2After_C_G1_KeepsRow()
+    begin
+        RzgCurrList(false, 3, 'C', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row A, new filter G2.
+    [Test]
+    procedure RZG_Edit_G2After_A_G2_DropsRow()
+    begin
+        RzgCurrList(false, 3, 'A', 'G2');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start A;A:updated A;A:done A;C:B');
+        Observer.Expect('current', 'B');
+        Observer.Expect('first', 'Yes|B|');
+        Observer.Expect('rows', 'B,D,F,,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row B, new filter G9.
+    [Test]
+    procedure RZG_Edit_G2After_B_G9_EmptyView()
+    begin
+        RzgCurrList(false, 3, 'B', 'G9');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:;C:');
+        Observer.Expect('current', '');
+        Observer.Expect('first', 'No||');
+        Observer.Expect('rows', '');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row B, new filter G1.
+    [Test]
+    procedure RZG_View_G2After_B_G1_DropsRow()
+    begin
+        RzgCurrList(true, 3, 'B', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Verify();
+    end;
+
+    // filter group 2 set AFTER CurrPage.Update(false), in the same trigger (page 7002 with a partner header field); start row C, new filter G1.
+    [Test]
+    procedure RZG_View_G2After_C_G1_KeepsRow()
+    begin
+        RzgCurrList(true, 3, 'C', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start C;A:updated C;A:done C;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Verify();
+    end;
+
+    // RZG helper: opens page 88915 (OpenView or OpenEdit), goes to StartNo, validates the header field of Mode (0 = FilterBefore,
+    // 1 = FilterBeforeG2, 2 = FilterAfter, 3 = FilterAfterG2) with GroupCode, then observes the trigger log of that step, the row the
+    // page stands on, First() with the key read and the log of that move, and every row of the view.
+    local procedure RzgCurrList(ViewMode: Boolean; Mode: Integer; StartNo: Code[20]; GroupCode: Code[20])
+    var
+        Lst: TestPage "LT RZ Update List Curr";
+        Result: Text;
+        FirstFound: Boolean;
+    begin
+        Observer.Discard();
+        Log.SeedLines();
+        Log.Clear();
+        if ViewMode then
+            Lst.OpenView()
+        else
+            Lst.OpenEdit();
+        Observer.Observe('goto', Format(Lst.GoToKey(StartNo)));
+        Log.Clear();
+        case Mode of
+            0:
+                Lst.FilterBefore.SetValue(GroupCode);
+            1:
+                Lst.FilterBeforeG2.SetValue(GroupCode);
+            2:
+                Lst.FilterAfter.SetValue(GroupCode);
+            3:
+                Lst.FilterAfterG2.SetValue(GroupCode);
+        end;
+        Observer.Observe('validate log', Log.Take());
+        Observer.Observe('current', Lst."No.".Value());
+        FirstFound := Lst.First();
+        Observer.Observe('first', Format(FirstFound) + '|' + Lst."No.".Value() + '|' + Log.Take());
+        if Lst.First() then
+            repeat
+                Result += Lst."No.".Value() + ',';
+            until not Lst.Next();
+        Observer.Observe('rows', Result);
+        Lst.Close();
+    end;
+}
+
+// local object: the page shape is what the RZG cells measure: a List with a header group, DelayedInsert and only OnAfterGetCurrRecord
+// (no OnAfterGetRecord, no OnFindRecord/OnNextRecord), as base page 7002 "Sales Prices". Each header field's OnValidate runs
+// CurrPage.SaveRecord() and CurrPage.Update(false), and sets the "Group Code" filter before or after the Update, in filter group 0 or 2.
+// Log (LT RZ Log Mgt): A:start/updated/done <key> = Rec in the field trigger at its start, after CurrPage.Update(false) and at its end;
+// C:<key> = OnAfterGetCurrRecord.
+page 88915 "LT RZ Update List Curr"
+{
+    PageType = List;
+    SourceTable = "LT RZ Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+    DelayedInsert = true;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Filters)
+            {
+                field(FilterBefore; FilterBefore)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(FilterBefore, 0, false);
+                    end;
+                }
+                field(FilterBeforeG2; FilterBeforeG2)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(FilterBeforeG2, 2, false);
+                    end;
+                }
+                field(FilterAfter; FilterAfter)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(FilterAfter, 0, true);
+                    end;
+                }
+                field(FilterAfterG2; FilterAfterG2)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(FilterAfterG2, 2, true);
+                    end;
+                }
+            }
+            repeater(Lines)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field("Group Code"; Rec."Group Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        FilterBefore: Code[20];
+        FilterBeforeG2: Code[20];
+        FilterAfter: Code[20];
+        FilterAfterG2: Code[20];
+
+    local procedure ApplyFilter(NewFilter: Code[20]; Group: Integer; AfterUpdate: Boolean)
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('A:start ' + Rec."No.");
+        CurrPage.SaveRecord();
+        if not AfterUpdate then
+            SetGroupFilter(NewFilter, Group);
+        CurrPage.Update(false);
+        Log.Add('A:updated ' + Rec."No.");
+        if AfterUpdate then
+            SetGroupFilter(NewFilter, Group);
+        Log.Add('A:done ' + Rec."No.");
+    end;
+
+    local procedure SetGroupFilter(NewFilter: Code[20]; Group: Integer)
+    begin
+        Rec.FilterGroup(Group);
+        if NewFilter = '' then
+            Rec.SetRange("Group Code")
+        else
+            Rec.SetRange("Group Code", NewFilter);
+        Rec.FilterGroup(0);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('C:' + Rec."No.");
     end;
 }
