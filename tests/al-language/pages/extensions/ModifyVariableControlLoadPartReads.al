@@ -5,8 +5,8 @@
 //   table "XA ModVarLP Line", pages "XA ModVarLP Lines", "XA ModVarLP Bare Lines", "XA ModVarLP ListPlus" and
 //   "XA ModVarLP Bare ListPlus"
 // local object: the page extensions' modify() triggers and properties, their parts, fields and actions, and the parts' pages
-//   are under test (pages 78833 and 78834, page extensions 78830-78832); codeunit 78836 stands for the codeunit the reported
-//   extensions read their flag from.
+//   are under test (pages 78833, 78834 and 78837, page extensions 78830-78832); codeunit 78836 stands for the codeunit the
+//   reported extensions read their flag from, and the test sets it.
 // Area: OnAfterValidate in a pageextension modify() of a control bound to a page VARIABLE of a ListPlus page, set by a TestPage
 //   after the test read Visible() or Editable() of a part or of a part's column, where the parts have the facts of the load pages
 //   of Base Application (al-runner issue 10470, a widening of issue 10400 and of ModifyVariableControlPartReads.al): page 99000887
@@ -18,24 +18,29 @@
 //   with `Visible = Flag`, two actions with `Visible` and `Enabled` from a Boolean, OnOpenPage, OnAfterGetRecord and OnClosePage
 //   that exit while Flag is false) and the lines (modify(CapacityAvailable) with `Visible = not Flag`, two fields with
 //   `Visible = Flag` after AllocatedQty, one bound to an extension variable and one to a field of Rec; OnOpenPage and
-//   OnAfterGetRecord). Flag is false. Its ModalPageHandler, under Page.RunModal(Page::"Work Center Load", WorkCenter), reads
+//   OnAfterGetRecord). Flag is false in the reported tests. Its ModalPageHandler, under Page.RunModal(Page::"Work Center Load", WorkCenter), reads
 //   AmountType's Value() and Editable(), Visible() of the lines' added fields, of CapacityAvailable and of the extension's part,
 //   then sets PeriodType.
 //   Cells, the pages in XApp A and the extensions in this app (the reported apps):
 //   - "XA ModVarLP ListPlus" (lines extended), OpenEdit, one read each: Visible() and Editable() of the lines' own column
 //     Capacity, of the modified column Available, of the added columns ExtQty (an extension variable) and ExtLoad (a field of
 //     Rec), of the lines part, of the hidden plain ListPart Chart, of the hidden ListPart CodedChart (the lines' facts) and of
-//     the shown CodedShown (the same page, no Visible); and all reads between two SetValues (all reads: every one of these but
-//     Editable() of ExtQty).
+//     the shown CodedShown (a copy of that page, no Visible); and all reads between two SetValues (all reads: every one of these
+//     but Editable() of ExtQty).
 //   - The same page on the other routes (OpenView, OpenNew, OpenEdit on an empty table, Page.Run(Id, Rec) behind TestPage.Trap
-//     or under a PageHandler, Page.RunModal(Id, Rec) and Page.RunModal(Id) under a ModalPageHandler), all reads.
+//     or under a PageHandler, Page.RunModal(Id, Rec) and Page.RunModal(Id) under a ModalPageHandler), all reads, and the rows
+//     of the table after them.
+//   - The same page, OpenEdit then Close with nothing between: the part triggers the open and the close run, with Flag false and
+//     true.
+//   - Flag true (the extensions' other way): OpenEdit, ViewAs Editable() and the actions' Visible() at the open, all reads, the
+//     SetValue of ViewBy (whose OnAfterValidate shows the actions), the actions' Visible() after it; and the reported sequence.
 //   - "XA ModVarLP Bare ListPlus" (lines not extended), OpenEdit, one read each: Visible() and Editable() of the column and of
 //     the lines part.
 //   - The reported sequence in a ModalPageHandler under Page.RunModal(Id, Rec) with a filtered record, with and without the
 //     SetValue of ViewAs, then Visible() of the extension's actions and OK.
-//   Each cell logs the validate triggers and, apart, every trigger of the ListParts and of the lines' extension. The part
-//   triggers the open runs are taken and not asserted: they are the open's, not the read's (a cell asserts the parts' log of the
-//   read and of the SetValue).
+//   Each cell logs the validate triggers and, apart, every trigger of the ListParts and of the lines' extension; it asserts the
+//   parts' log of the reads, of the SetValue and of the close. The part triggers the open runs are asserted in the
+//   PartTriggersAtOpenAndClose cells only: the read cells take them and do not assert them (they are the open's, not the read's).
 // Already pinned elsewhere: the reads of a ListPart and a CardPart that have no code (ModifyVariableControlPartReads.al), the
 //   reads of the page's own variable-bound controls (ModifyVariableControlPageTypes.al).
 // Skipped: Enabled(), Caption() and the value of a part's column; a column of an extension's part; a part bound by SubPageLink;
@@ -103,7 +108,7 @@ page 78834 "PAG ModVarLP Coded Chart"
 
                     trigger OnDrillDown()
                     begin
-                        Log.AddPart('chart.Capacity.OnDrillDown');
+                        Log.AddPart('coded.Capacity.OnDrillDown');
                     end;
                 }
             }
@@ -112,25 +117,95 @@ page 78834 "PAG ModVarLP Coded Chart"
 
     trigger OnOpenPage()
     begin
-        Log.AddPart('chart.OnOpenPage');
+        Log.AddPart('coded.OnOpenPage');
         Rec.FillLines();
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
-        Log.AddPart('chart.OnFindRecord(' + Which + ')');
+        Log.AddPart('coded.OnFindRecord(' + Which + ')');
         exit(Rec.Find(Which));
     end;
 
     trigger OnNextRecord(Steps: Integer): Integer
     begin
-        Log.AddPart('chart.OnNextRecord(' + Format(Steps) + ')');
+        Log.AddPart('coded.OnNextRecord(' + Format(Steps) + ')');
         exit(Rec.Next(Steps));
     end;
 
     trigger OnAfterGetRecord()
     begin
-        Log.AddPart('chart.OnAfterGetRecord(' + Format(Rec."Line No.") + ')');
+        Log.AddPart('coded.OnAfterGetRecord(' + Format(Rec."Line No.") + ')');
+    end;
+
+    var
+        Log: Codeunit "XA ModVarLP Log";
+}
+
+// The coded chart again, for the shown part: its own log name tells its triggers from the hidden one's.
+page 78837 "PAG ModVarLP Shown Chart"
+{
+    Caption = 'PAG ModVarLP Shown Chart';
+    DeleteAllowed = false;
+    Editable = false;
+    InsertAllowed = false;
+    LinksAllowed = false;
+    PageType = ListPart;
+    SaveValues = true;
+    SourceTable = "XA ModVarLP Line";
+    SourceTableTemporary = true;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                ShowCaption = false;
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Line No.';
+                    ToolTip = 'The line.';
+                }
+                field(Capacity; Rec.Capacity)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Capacity';
+                    DecimalPlaces = 0 : 5;
+                    ToolTip = 'The capacity of the line.';
+
+                    trigger OnDrillDown()
+                    begin
+                        Log.AddPart('shown.Capacity.OnDrillDown');
+                    end;
+                }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Log.AddPart('shown.OnOpenPage');
+        Rec.FillLines();
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Log.AddPart('shown.OnFindRecord(' + Which + ')');
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        Log.AddPart('shown.OnNextRecord(' + Format(Steps) + ')');
+        exit(Rec.Next(Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.AddPart('shown.OnAfterGetRecord(' + Format(Rec."Line No.") + ')');
     end;
 
     var
@@ -167,7 +242,7 @@ pageextension 78830 "PAG ModVarLP ListPlus Ext" extends "XA ModVarLP ListPlus"
                 Caption = 'Coded chart';
                 Visible = Flag;
             }
-            part(CodedShown; "PAG ModVarLP Coded Chart")
+            part(CodedShown; "PAG ModVarLP Shown Chart")
             {
                 ApplicationArea = All;
             }
@@ -306,12 +381,22 @@ pageextension 78832 "PAG ModVarLP Bare ListPlus Ext" extends "XA ModVarLP Bare L
         Log: Codeunit "XA ModVarLP Log";
 }
 
-// Whether the pages were opened the extensions' way; the cells open them the standard way.
+// Whether the pages are opened the extensions' way (the extensions' Flag): the test sets it, false unless a FlagTrue cell.
 codeunit 78836 "PAG ModVarLP Way"
 {
+    SingleInstance = true;
+
+    var
+        Way: Boolean;
+
+    procedure SetExtensionsWay(NewWay: Boolean)
+    begin
+        Way := NewWay;
+    end;
+
     procedure ExtensionsWay(): Boolean
     begin
-        exit(false);
+        exit(Way);
     end;
 }
 
@@ -323,6 +408,7 @@ codeunit 78835 "PAG ModVarLP Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "XA ModVarLP Log";
+        Way: Codeunit "PAG ModVarLP Way";
         SetViewAs: Boolean;
 
     local procedure Initialize()
@@ -332,6 +418,7 @@ codeunit 78835 "PAG ModVarLP Tests"
         Row.DeleteAll();
         Log.Take();
         Log.TakePart();
+        Way.SetExtensionsWay(false);
         // Each test starts with no observation left by an earlier one (a runner that stops a test mid-way leaves its pairs).
         Clear(Observer);
     end;
@@ -391,7 +478,9 @@ codeunit 78835 "PAG ModVarLP Tests"
         end;
     end;
 
-    // Every read of OneRead, in its order, but Editable() of the added column bound to a variable (6), which has a cell of its own.
+    // Every read of OneRead, in its order, but Editable() of the added column bound to a variable (6): a control bound to a page
+    // variable on a page that says Editable = false is a question of its own (OpenEdit_EditableOfAddedVariableColumn, where it
+    // answers false and runs no trigger), kept out of the route cells so that they ask only about the reads of parts.
     local procedure AllReads(var LP: TestPage "XA ModVarLP ListPlus"): Text
     var
         Read: Integer;
@@ -421,21 +510,27 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Observe('parts at read', Log.TakePart());
         LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
         Observer.Observe('set month', Log.Take());
+        Observer.Observe('parts at set month', Log.TakePart());
         Observer.Observe('value month', LP.ViewBy.Value());
         LP.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
     end;
 
-    // The rest of a route cell after the page opened: every read, the SetValue of ViewBy.
+    // The rest of a route cell after the page opened: every read, the rows of the table after them, the SetValue of ViewBy.
     local procedure ReadsThenSet(var LP: TestPage "XA ModVarLP ListPlus")
+    var
+        Row: Record "XA ModVarPT Row";
     begin
         Observer.Observe('open', Log.Take());
         Log.TakePart();
         Observer.Observe('reads', AllReads(LP));
         Observer.Observe('after reads', Log.Take());
         Observer.Observe('parts at reads', Log.TakePart());
+        Observer.Observe('rows after reads', Format(Row.Count()));
         LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
         Observer.Observe('set month', Log.Take());
+        Observer.Observe('parts at set month', Log.TakePart());
         Observer.Observe('value month', LP.ViewBy.Value());
     end;
 
@@ -451,8 +546,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -466,8 +563,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -481,8 +580,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -496,8 +597,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -511,8 +614,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -526,8 +631,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -541,8 +648,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -556,8 +665,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -571,8 +682,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -586,8 +699,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -601,8 +716,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -616,8 +733,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -631,8 +750,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -646,8 +767,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -661,8 +784,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -676,8 +801,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -700,9 +827,11 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Observe('parts at reads', Log.TakePart());
         LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
         Observer.Observe('set month', Log.Take());
+        Observer.Observe('parts at set month', Log.TakePart());
         Observer.Observe('value month', LP.ViewBy.Value());
         LP.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
         Observer.Expect('open', '');
         Observer.Expect('set week', 'page.ViewBy(Week);ext.after.ViewBy(Week);');
         Observer.Expect('parts at set week', '');
@@ -710,8 +839,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -729,13 +860,17 @@ codeunit 78835 "PAG ModVarLP Tests"
         ReadsThenSet(LP);
         LP.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
         Observer.Expect('open', '');
         Observer.Expect('reads', 'true,false,true,false,false,false,false,true,false,false,false,false,false,true,false');
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
+        Observer.Expect('rows after reads', '1');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -753,15 +888,19 @@ codeunit 78835 "PAG ModVarLP Tests"
         ReadsThenSet(LP);
         LP.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
         Observer.Observe('rows', Format(Row.Count()));
         Observer.Expect('rows at open', '1');
         Observer.Expect('open', '');
         Observer.Expect('reads', 'true,false,true,false,false,false,false,true,false,false,true,false,false,true,false');
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
+        Observer.Expect('rows after reads', '2');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Expect('rows', '2');
         Observer.Verify();
     end;
@@ -777,14 +916,18 @@ codeunit 78835 "PAG ModVarLP Tests"
         ReadsThenSet(LP);
         LP.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
         Observer.Observe('rows', Format(Row.Count()));
         Observer.Expect('open', '');
         Observer.Expect('reads', 'true,false,true,false,false,false,false,true,false,false,true,false,false,true,false');
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
+        Observer.Expect('rows after reads', '0');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
@@ -802,13 +945,17 @@ codeunit 78835 "PAG ModVarLP Tests"
         ReadsThenSet(LP);
         LP.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
         Observer.Expect('open', '');
         Observer.Expect('reads', 'true,false,true,false,false,false,false,true,false,false,true,false,false,true,false');
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
+        Observer.Expect('rows after reads', '1');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -822,13 +969,17 @@ codeunit 78835 "PAG ModVarLP Tests"
         InsertRow(Row);
         Page.Run(Page::"XA ModVarLP ListPlus", Row);
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
         Observer.Expect('open', '');
         Observer.Expect('reads', 'true,false,true,false,false,false,false,true,false,false,true,false,false,true,false');
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
+        Observer.Expect('rows after reads', '1');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -842,13 +993,17 @@ codeunit 78835 "PAG ModVarLP Tests"
         InsertRow(Row);
         Page.RunModal(Page::"XA ModVarLP ListPlus", Row);
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
         Observer.Expect('open', '');
         Observer.Expect('reads', 'true,false,true,false,false,false,false,true,false,false,true,false,false,true,false');
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
+        Observer.Expect('rows after reads', '1');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -862,13 +1017,17 @@ codeunit 78835 "PAG ModVarLP Tests"
         InsertRow(Row);
         Page.RunModal(Page::"XA ModVarLP ListPlus");
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
         Observer.Expect('open', '');
         Observer.Expect('reads', 'true,false,true,false,false,false,false,true,false,false,true,false,false,true,false');
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
+        Observer.Expect('rows after reads', '1');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -884,8 +1043,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -899,8 +1060,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -914,8 +1077,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -929,8 +1094,10 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after read', '');
         Observer.Expect('parts at read', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -961,9 +1128,11 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Observe('parts at read', Log.TakePart());
         BP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
         Observer.Observe('set month', Log.Take());
+        Observer.Observe('parts at set month', Log.TakePart());
         Observer.Observe('value month', BP.ViewBy.Value());
         BP.Close();
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
     end;
 
     // ---- The reported sequence: Page.RunModal with a filtered record, the reads and the SetValue in a ModalPageHandler ----
@@ -982,9 +1151,11 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('actions', 'false,false');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -1002,9 +1173,11 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Expect('after reads', '');
         Observer.Expect('parts at reads', '');
         Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
         Observer.Expect('value month', 'Month');
         Observer.Expect('actions', 'false,false');
         Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
         Observer.Verify();
     end;
 
@@ -1017,6 +1190,108 @@ codeunit 78835 "PAG ModVarLP Tests"
         Row.SetRange("No.", Row."No.");
         Page.RunModal(Page::"XA ModVarLP ListPlus", Row);
         Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
+    end;
+
+    // ---- The part triggers the open and the close run (the read cells take the open's and do not assert it) ----
+
+    [Test]
+    procedure ModifyVariableControl_AfterLoadPartReads_OpenEdit_PartTriggersAtOpenAndClose()
+    begin
+        Initialize();
+        OpenThenClose();
+        Observer.Expect('open', '');
+        Observer.Expect('open parts', 'lines.OnOpenPage;linesext.OnOpenPage;coded.OnOpenPage;shown.OnOpenPage;lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);coded.OnFindRecord(=>);coded.OnAfterGetRecord(1);coded.OnNextRecord(1);coded.OnAfterGetRecord(2);coded.OnNextRecord(1);coded.OnAfterGetRecord(1);coded.OnNextRecord(-1);shown.OnFindRecord(=>);shown.OnAfterGetRecord(1);shown.OnNextRecord(1);shown.OnAfterGetRecord(2);shown.OnNextRecord(1);shown.OnAfterGetRecord(1);shown.OnNextRecord(-1);');
+        Observer.Expect('close', '');
+        Observer.Expect('close parts', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ModifyVariableControl_AfterLoadPartReads_FlagTrue_OpenEdit_PartTriggersAtOpenAndClose()
+    begin
+        Initialize();
+        Way.SetExtensionsWay(true);
+        OpenThenClose();
+        Observer.Expect('open', '');
+        Observer.Expect('open parts', 'lines.OnOpenPage;linesext.OnOpenPage;coded.OnOpenPage;shown.OnOpenPage;lines.OnFindRecord(=>);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(1);lines.OnAfterGetRecord(2);linesext.OnAfterGetRecord(2);lines.OnNextRecord(1);lines.OnAfterGetRecord(1);linesext.OnAfterGetRecord(1);lines.OnNextRecord(-1);coded.OnFindRecord(=>);coded.OnAfterGetRecord(1);coded.OnNextRecord(1);coded.OnAfterGetRecord(2);coded.OnNextRecord(1);coded.OnAfterGetRecord(1);coded.OnNextRecord(-1);shown.OnFindRecord(=>);shown.OnAfterGetRecord(1);shown.OnNextRecord(1);shown.OnAfterGetRecord(2);shown.OnNextRecord(1);shown.OnAfterGetRecord(1);shown.OnNextRecord(-1);');
+        Observer.Expect('close', '');
+        Observer.Expect('close parts', '');
+        Observer.Verify();
+    end;
+
+    // OpenEdit of the extended page and Close, nothing between: the parts' log of each.
+    local procedure OpenThenClose()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "XA ModVarLP ListPlus";
+    begin
+        InsertRow(Row);
+        LP.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('open parts', Log.TakePart());
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('close parts', Log.TakePart());
+    end;
+
+    // ---- The extensions' Flag true: the added columns and the hidden parts shown, ViewAs not editable, and the actions shown by
+    // the extension's code ----
+
+    [Test]
+    procedure ModifyVariableControl_AfterLoadPartReads_FlagTrue_OpenEdit_AllReads()
+    var
+        Row: Record "XA ModVarPT Row";
+        LP: TestPage "XA ModVarLP ListPlus";
+    begin
+        Initialize();
+        Way.SetExtensionsWay(true);
+        InsertRow(Row);
+        LP.OpenEdit();
+        Observer.Observe('viewas editable', ReadAnswer(LP.ViewAs.Editable()));
+        Observer.Observe('actions at open', ReadAnswer(LP.PreviousSet.Visible()) + ',' + ReadAnswer(LP.NextSet.Visible()));
+        ReadsThenSet(LP);
+        Observer.Observe('actions', ReadAnswer(LP.PreviousSet.Visible()) + ',' + ReadAnswer(LP.NextSet.Visible()));
+        LP.Close();
+        Observer.Observe('close', Log.Take());
+        Observer.Observe('parts at close', Log.TakePart());
+        Observer.Expect('viewas editable', 'false');
+        Observer.Expect('actions at open', 'true,true');
+        Observer.Expect('open', '');
+        Observer.Expect('reads', 'true,false,false,false,true,true,false,true,false,true,true,true,false,true,false');
+        Observer.Expect('after reads', '');
+        Observer.Expect('parts at reads', '');
+        Observer.Expect('rows after reads', '1');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('actions', 'true,true');
+        Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReportedSequenceModalHandler')]
+    procedure ModifyVariableControl_AfterLoadPartReads_FlagTrue_ReportedSequence_SetViewAs()
+    begin
+        Initialize();
+        Way.SetExtensionsWay(true);
+        RunReportedSequence(true);
+        Observer.Expect('open', '');
+        Observer.Expect('viewas value', 'Day');
+        Observer.Expect('viewas editable', 'false');
+        Observer.Expect('set viewas', '');
+        Observer.Expect('reads', 'true,true,false,true');
+        Observer.Expect('after reads', '');
+        Observer.Expect('parts at reads', '');
+        Observer.Expect('set month', 'page.ViewBy(Month);ext.after.ViewBy(Month);');
+        Observer.Expect('parts at set month', '');
+        Observer.Expect('value month', 'Month');
+        Observer.Expect('actions', 'true,true');
+        Observer.Expect('close', '');
+        Observer.Expect('parts at close', '');
+        Observer.Verify();
     end;
 
     [PageHandler]
@@ -1048,6 +1323,7 @@ codeunit 78835 "PAG ModVarLP Tests"
         Observer.Observe('parts at reads', Log.TakePart());
         LP.ViewBy.SetValue(Enum::"XA ModVarPT Period"::Month);
         Observer.Observe('set month', Log.Take());
+        Observer.Observe('parts at set month', Log.TakePart());
         Observer.Observe('value month', LP.ViewBy.Value());
         Observer.Observe('actions', ReadAnswer(LP.PreviousSet.Visible()) + ',' + ReadAnswer(LP.NextSet.Visible()));
         LP.OK().Invoke();
