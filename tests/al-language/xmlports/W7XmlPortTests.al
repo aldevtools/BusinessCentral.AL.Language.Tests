@@ -662,7 +662,7 @@ codeunit 68520 "W7 XmlPort Probes"
     // U+2591, U+03A3 and U+2248 repeat the three of XmlPortExport_CodePageSweep_*.
     // Measured on BC 27.5, 28.5 and 29.0: no TextEncoding and MSDOS write the same bytes, and only U+258C keeps its code
     // page 437 byte (DD); the other 73 get a single-byte replacement (box drawing to 2B or 2D, shades and blocks to DD,
-    // Greek letters and math signs to ASCII letters or signs, U+2248 to C8 and U+2219 to FA as in the 2033 sweep).
+    // Greek letters and math signs to ASCII letters or signs, U+2248 to C8 as in the 2033 sweep, U+2219 to FA).
     local procedure ObserveCp437OnlySweep(var Observer: Codeunit "Probe Observer"; PortId: Integer)
     var
         Points: List of [Integer];
