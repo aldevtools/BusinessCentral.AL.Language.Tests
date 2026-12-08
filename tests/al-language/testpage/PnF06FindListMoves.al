@@ -3333,7 +3333,7 @@ codeunit 73874 "LT PnF Find List Moves"
     begin
         WD_SeedHostRows(WD_Repeat('P', 21), 'R');
         Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
-        WD_VerifyClose('?', '?', '?');
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;XC;');
     end;
 
     [Test]
@@ -3342,7 +3342,7 @@ codeunit 73874 "LT PnF Find List Moves"
     begin
         WD_SeedHostRows(WD_Repeat('P', 5), 'R');
         Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
-        WD_VerifyClose('?', '?', '?');
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), WD_Steps('PYes', 29, 25), 'R25;XC;');
     end;
 
     [Test]
@@ -3351,7 +3351,25 @@ codeunit 73874 "LT PnF Find List Moves"
     begin
         WD_SeedHostRows(WD_Repeat('P', 21), 'R');
         Page.RunModal(Page::"TP FL Wide Day Close Host", WD_HostRowA());
-        WD_VerifyClose('?', '?', '?');
+        WD_VerifyClose(WD_RefillLog('R', ''), WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;HQ;HC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_Refill_NoMove_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), '', 'R30;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayExtHostHandler')]
+    procedure WD_DayExtHost_RunModal_Refill_ThenNextAndPrevious_Ok()
+    begin
+        WD_SeedHostRows('NP', 'R');
+        Page.RunModal(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), 'NYes:31[],PYes:30[],', 'R30;XC;');
     end;
 
     [Test]
@@ -3364,7 +3382,7 @@ codeunit 73874 "LT PnF Find List Moves"
         Page.Run(Page::"TP FL Wide Day Ext Host", WD_HostRowA());
         WD_ExtHostWalk(Host);
         Host.Close();
-        WD_VerifyClose('?', '?', '?');
+        WD_VerifyClose(WD_RefillLog('R', 'XV;'), WD_Steps('PYes', 29, 10) + 'PNo:10[' + WD_StepUpFromTopLog(10) + '],', 'R10;XC;');
     end;
 
     // On the close list opened on day 30 of 60, walks Steps (N: Next, P: Previous), then closes it.
@@ -3410,6 +3428,23 @@ codeunit 73874 "LT PnF Find List Moves"
         WdRefillCode := RefillCode;
     end;
 
+    // The day the part shows after the refill, then the log of the SetValue: the host control's OnValidate refills the part from
+    // the day its last read left (day 10), AfterValidate is the log of a page extension's OnAfterValidate of that control, then
+    // the part reads its row, finds from it (=>), reads on to day 49, reads day 30 again and steps back to day 10.
+    local procedure WD_RefillLog(RefillCode: Text; AfterValidate: Text): Text
+    var
+        Day: Integer;
+        Result: Text;
+    begin
+        Result := '30|U(' + RefillCode + '):10;' + AfterValidate + 'R30;F(=>)=Y:30;R30;';
+        for Day := 31 to 49 do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'R30;';
+        for Day := 29 downto 10 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+        exit(Result);
+    end;
+
     local procedure WD_HostRowA() HostRow: Record "LT SF Day Host"
     begin
         HostRow.SetRange(Code, 'A');
@@ -3429,13 +3464,17 @@ codeunit 73874 "LT PnF Find List Moves"
         HostRow: Record "LT SF Day Host";
         Observer: Codeunit "Probe Observer";
     begin
-        Observer.Observe('refill', WdRefillSeen);
         Observer.Observe('walk', WdPartSeen);
         Observer.Observe('close', Log.Take());
+        Observer.Observe('refill', CopyStr(WdRefillSeen, 1, 400));
+        Observer.Observe('refill2', CopyStr(WdRefillSeen, 401, 400));
+        Observer.Observe('refill3', CopyStr(WdRefillSeen, 801));
         HostRow.Reset();
         HostRow.DeleteAll();
         WD_ResetDays();
-        Observer.Expect('refill', ExpectRefill);
+        Observer.Expect('refill', CopyStr(ExpectRefill, 1, 400));
+        Observer.Expect('refill2', CopyStr(ExpectRefill, 401, 400));
+        Observer.Expect('refill3', CopyStr(ExpectRefill, 801));
         Observer.Expect('walk', ExpectWalk);
         Observer.Expect('close', ExpectClose);
         Observer.Verify();
@@ -4930,10 +4969,22 @@ page 89329 "TP FL Wide Day Ext Host"
         RefillCode: Code[10];
 }
 
-// Writer WD, al-runner issue 10469: OnClosePage of a page extension sets the variable behind a control of the host, then logs.
+// Writer WD, al-runner issue 10469: OnClosePage of a page extension sets the variable behind a control of the host, then logs;
+// its OnAfterValidate of the refill control logs XV.
 // local object: its OnClosePage is what the tests check.
 pageextension 89328 "TP FL Wide Day Ext Host Close" extends "TP FL Wide Day Ext Host"
 {
+    layout
+    {
+        modify(RefillCode)
+        {
+            trigger OnAfterValidate()
+            begin
+                Log.Add('XV');
+            end;
+        }
+    }
+
     trigger OnClosePage()
     begin
         Shown := 7;
