@@ -665,6 +665,7 @@ codeunit 97433 "TP TmpFilter Tests"
         Observer.Verify();
     end;
 
+    // Same on two runs: Shown reads Yes after the first SetFilter (a field without a filter) and 1 after the second, which replaces the handed field's filter.
     [Test]
     procedure Handed_ThenTestPageSetFilter()
     var
