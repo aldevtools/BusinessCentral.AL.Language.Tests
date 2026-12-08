@@ -103,7 +103,7 @@ table 54060 "XA XNV Other Line"
     end;
 }
 
-page 54063 "XA XNV Other Card"
+page 54072 "XA XNV Other Card"
 {
     PageType = Card;
     SourceTable = "XA XNV Other Line";
@@ -213,7 +213,7 @@ table 54064 "XA XNV Same Line"
     end;
 }
 
-page 54067 "XA XNV Same Card"
+page 54073 "XA XNV Same Card"
 {
     PageType = Card;
     SourceTable = "XA XNV Same Line";
