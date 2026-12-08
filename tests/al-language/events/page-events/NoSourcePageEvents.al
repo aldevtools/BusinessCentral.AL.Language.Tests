@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-events
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); NoSourcePageFixtures.al (pages 97610-97625 (97622 is a ConfirmationDialog) without SourceTable, subscribers 97630-97650, log 97600)
+// Fixtures used: Probe Observer (codeunit 69160); NoSourcePageFixtures.al (pages 97610-97625 without SourceTable (97622 is the ConfirmationDialog), subscribers 97630-97650, log 97600)
 // Probe: written against a BC service tier (al-runner issue 7430); every literal asserted below is what that tier produced.
 // local object: the test codeunit only; its page and subscriber objects are in NoSourcePageFixtures.al.
 // Facts: the nine page trigger events (OnOpenPageEvent, OnClosePageEvent, OnQueryClosePageEvent, OnAfterGetRecordEvent, OnAfterGetCurrRecordEvent,
@@ -15,7 +15,8 @@
 //     OnQueryClosePageEvent, OnClosePage, OnClosePageEvent. OnAfterGetRecordEvent, OnNewRecordEvent, OnInsertRecordEvent, OnModifyRecordEvent and
 //     OnDeleteRecordEvent never fire (no record), not even for TestPage.New, which fails (DB:ClientInsertDenied).
 //   - OpenNew: Card, List, ListPlus, CardPart, ListPart fail with DB:ClientInsertDenied after OnOpenPage and OnOpenPageEvent; Worksheet fails with
-//     NotSupportedPageViewMode; StandardDialog and NavigatePage open as with OpenView.
+//     NotSupportedPageViewMode; StandardDialog, NavigatePage and ConfirmationDialog open as with OpenView (the same log, a field read, an action
+//     that is not found on the page, and the close).
 //   - A subscriber with a Rec or xRec parameter does not compile (AL0441, must-not-compile case 3132); a Role Center cannot have triggers (AL0378, case 3133).
 //   - In a part host, the host's triggers and events come first, then each part's; on close the parts close first, the host last. A Role Center
 //     logs its parts the same way; its cue part with a SourceTable reads 0 through the TestPage even after the cue part found a record.
@@ -941,7 +942,18 @@ codeunit 97690 "LT PNS Events"
                 Observer.ObserveError('close error');
             Observer.Observe('log after close', Log.Dump());
         end;
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('log after open', 'ConfirmDialog.page.OnOpenPage;ConfirmDialog.OnOpenPageEvent;ConfirmDialog.page.OnAfterGetCurrRecord;ConfirmDialog.OnAfterGetCurrRecordEvent;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read value', '');
+        Observer.Expect('log after read', '');
+        Observer.Expect('action ok', 'No');
+        Observer.Expect('action error|text', 'The action with ID = n is not found on the page.');
+        Observer.Expect('action error|code', 'TestActionNotFound');
+        Observer.Expect('log after action', '');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('log after close', 'ConfirmDialog.page.OnQueryClosePage;ConfirmDialog.OnQueryClosePageEvent;ConfirmDialog.page.OnClosePage;ConfirmDialog.OnClosePageEvent;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -983,7 +995,18 @@ codeunit 97690 "LT PNS Events"
                 Observer.ObserveError('close error');
             Observer.Observe('log after close', Log.Dump());
         end;
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('log after open', 'ConfirmDialog.page.OnOpenPage;ConfirmDialog.OnOpenPageEvent;ConfirmDialog.page.OnAfterGetCurrRecord;ConfirmDialog.OnAfterGetCurrRecordEvent;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read value', '');
+        Observer.Expect('log after read', '');
+        Observer.Expect('action ok', 'No');
+        Observer.Expect('action error|text', 'The action with ID = n is not found on the page.');
+        Observer.Expect('action error|code', 'TestActionNotFound');
+        Observer.Expect('log after action', '');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('log after close', 'ConfirmDialog.page.OnQueryClosePage;ConfirmDialog.OnQueryClosePageEvent;ConfirmDialog.page.OnClosePage;ConfirmDialog.OnClosePageEvent;');
+        Observer.Verify();
     end;
 
     [Test]
