@@ -408,7 +408,8 @@ codeunit 68520 "W7 XmlPort Probes"
     // not one code page 437 best fit: subscripts and Greek map to ASCII (32, 30, 61) but U+00B9 writes D8, euro B1, U+2019 C2,
     // en dash C6, registered D3, copyright D1, trade mark C9, OE BC. Cyrillic, Hiragana and each surrogate write 3F.
     // Not measured: FixedText ports, TextEncoding = UTF16, and field types other than Text (Code, BigText, a Blob through a
-    // stream).
+    // stream); the import direction (the export table is not one to one, so import cannot be read from it); the five code
+    // points code page 1252 leaves undefined (U+0081, U+008D, U+008F, U+0090, U+009D).
     local procedure ExportOneChar(PortId: Integer; First: Integer; Second: Integer): Text
     var
         Row: Record "W7 XP Row";
@@ -555,9 +556,11 @@ codeunit 68520 "W7 XmlPort Probes"
     // A0..FF ascending, then 80 82 83 84 85 86 87 88 89 8A 8B 8C 8E 91 92 93 94 95 96 97 98 99 9A 9B 9C 9E 9F as 1252
     // maps them, then U+2591, U+03A3, U+2248.
     // Measured on BC 27.5, 28.5 and 29.0: the same bytes on all three versions and for both ports (none and MSDOS).
-    // Not code page 437 alone: 437 characters keep their 437 byte, the 1252 characters 437 lacks take the free 437 slots
-    // (for example U+00A4 -> 0F, U+00A6 -> DD, U+20AC -> B1), U+2591 -> DD, U+03A3 -> 53 (S) and U+2248 -> C8, so
-    // the table is not one to one.
+    // Not code page 437 alone: 437 characters keep their 437 byte, and the 1252 characters 437 lacks write bytes that 437 gives
+    // to characters 1252 lacks (U+00F0 writes F7, which is U+2248 in 437, while U+2248 itself writes C8; U+00A6 writes DD,
+    // which is U+258C in 437; also U+00A4 -> 0F, U+20AC -> B1). The three 437-only characters follow no one rule:
+    // U+2591 -> DD (not B0), U+03A3 -> 53 (S), U+2248 -> C8 (not F7), so the table is not one to one and the other 437-only
+    // characters (box drawing, U+2592, U+2593, Greek, math signs) cannot be derived from it.
     local procedure ExportChars(PortId: Integer; Points: List of [Integer]): Text
     var
         Row: Record "W7 XP Row";
