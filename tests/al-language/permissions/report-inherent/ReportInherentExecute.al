@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
-// Object ids 93750-93795 (reports 93750-93782, table 93790, permission sets 93791-93794, test codeunit 93795).
+// Object ids 93750-93795 (reports 93750-93782, tables 93789, 93790, permission sets 93791-93794, test codeunit 93795).
 // One report per group and entry point, so no cell runs on an object another cell already loaded (Execute is checked when the session loads an object).
 // Probe: runner PR 10501. Fixtures: Probe Observer (69160), Permissions Mock (131006).
 
@@ -13,6 +13,7 @@ codeunit 93795 "LT RI Report Execute"
         Observer: Codeunit "Probe Observer";
         Mock: Codeunit "Permissions Mock";
         Row: Record "LT RI Row" temporary;
+        Log: Record "LT RI Log";
         OutS: OutStream;
 
     [Test]
@@ -97,8 +98,11 @@ codeunit 93795 "LT RI Report Execute"
     local procedure RunPlain(Name: Text; Which: Integer)
     begin
         Row.Data.CreateOutStream(OutS);
+        Log.DeleteAll();
+        Commit();
         asserterror Op(Which);
         Observer.ObserveError(Name);
+        Observer.Observe(Name + '|OnPreReport rows', Format(Log.Count()));
     end;
 
     local procedure RunExact(Name: Text; SetName: Code[20]; Which: Integer)
@@ -107,6 +111,8 @@ codeunit 93795 "LT RI Report Execute"
         ErrorCode: Text;
     begin
         Row.Data.CreateOutStream(OutS);
+        Log.DeleteAll();
+        Commit();
         Mock.ClearAssignments();
         Mock.SetExactPermissionSet(SetName);
         asserterror Op(Which);
@@ -116,6 +122,7 @@ codeunit 93795 "LT RI Report Execute"
         ClearLastError();
         Observer.Observe(Name + '|text', ErrorText);
         Observer.Observe(Name + '|code', ErrorCode);
+        Observer.Observe(Name + '|OnPreReport rows', Format(Log.Count()));
     end;
 
     local procedure Op(Which: Integer)
@@ -190,6 +197,7 @@ codeunit 93795 "LT RI Report Execute"
             33:
                 Result := Report.SaveAs(Report::"LT RI U Save", '', ReportFormat::Xml, OutS);
         end;
+        Commit();
         Error('LT RI no error %1', Result);
     end;
 
