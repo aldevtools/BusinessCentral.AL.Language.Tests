@@ -158,6 +158,7 @@ codeunit 76278 "LT SBI MS Tests"
         Observer.Observe('modify false', L.Take());
         Method.Delete(true);
         Observer.Observe('delete true', L.Take());
+        Method.Code := 'SBI1';
         Method.Delete(false);
         Observer.Observe('delete false', L.Take());
         L.Stop();
@@ -186,6 +187,7 @@ codeunit 76278 "LT SBI MS Tests"
         Observer.Observe('modify false', L.Take());
         Method.Delete(true);
         Observer.Observe('delete true', L.Take());
+        Method.Code := 'SBI1';
         Method.Delete(false);
         Observer.Observe('delete false', L.Take());
         L.Stop();
