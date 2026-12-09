@@ -3,7 +3,7 @@
 // Fixtures used: tests/al-language-xapp-b/SbiXbSubs.al (table 76272, log 76273, subscribers 76274 and 76275), the log and subscribers below
 //   (76276, 76277), Probe Observer (69160).
 // Probe (al-runner issue 10531, follow-up of issue 8470): is a subscriber that names its publisher by object id called for the events of a
-//   Microsoft table (table 10 "Shipment Method", [EventSubscriber(ObjectType::Table, 10, ...)]), and is it called the same way as the subscriber
+//   Microsoft table (table 3 "Payment Terms", [EventSubscriber(ObjectType::Table, 3, ...)]), and is it called the same way as the subscriber
 //   that names the table, in the app under test and in a dependency app (the cross-app fixture app B)? Events: OnBeforeInsertEvent,
 //   OnAfterInsertEvent, OnAfterModifyEvent, OnAfterDeleteEvent and OnAfterValidateEvent of a field, on a temporary record (no Microsoft table
 //   data is written). The same events of a table of the dependency app (76272) by id and by name. Order: the subscribers of one codeunit, one
@@ -49,80 +49,80 @@ codeunit 76276 "LT SBI MS Log"
 
 codeunit 76277 "LT SBI MS Subs"
 {
-    [EventSubscriber(ObjectType::Table, 10, 'OnBeforeInsertEvent', '', false, false)]
-    local procedure A_BeforeInsertId(var Rec: Record "Shipment Method"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, 3, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure A_BeforeInsertId(var Rec: Record "Payment Terms"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('A_BeforeInsertId(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"Shipment Method", 'OnBeforeInsertEvent', '', false, false)]
-    local procedure B_BeforeInsertName(var Rec: Record "Shipment Method"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"Payment Terms", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure B_BeforeInsertName(var Rec: Record "Payment Terms"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('B_BeforeInsertName(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"Shipment Method", 'OnAfterInsertEvent', '', false, false)]
-    local procedure C_AfterInsertName(var Rec: Record "Shipment Method"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"Payment Terms", 'OnAfterInsertEvent', '', false, false)]
+    local procedure C_AfterInsertName(var Rec: Record "Payment Terms"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('C_AfterInsertName(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, 10, 'OnAfterInsertEvent', '', false, false)]
-    local procedure D_AfterInsertId(var Rec: Record "Shipment Method"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, 3, 'OnAfterInsertEvent', '', false, false)]
+    local procedure D_AfterInsertId(var Rec: Record "Payment Terms"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('D_AfterInsertId(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, 10, 'OnAfterModifyEvent', '', false, false)]
-    local procedure E_AfterModifyId(var Rec: Record "Shipment Method"; var xRec: Record "Shipment Method"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, 3, 'OnAfterModifyEvent', '', false, false)]
+    local procedure E_AfterModifyId(var Rec: Record "Payment Terms"; var xRec: Record "Payment Terms"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('E_AfterModifyId(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"Shipment Method", 'OnAfterModifyEvent', '', false, false)]
-    local procedure F_AfterModifyName(var Rec: Record "Shipment Method"; var xRec: Record "Shipment Method"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"Payment Terms", 'OnAfterModifyEvent', '', false, false)]
+    local procedure F_AfterModifyName(var Rec: Record "Payment Terms"; var xRec: Record "Payment Terms"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('F_AfterModifyName(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"Shipment Method", 'OnAfterDeleteEvent', '', false, false)]
-    local procedure G_AfterDeleteName(var Rec: Record "Shipment Method"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"Payment Terms", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure G_AfterDeleteName(var Rec: Record "Payment Terms"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('G_AfterDeleteName(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, 10, 'OnAfterDeleteEvent', '', false, false)]
-    local procedure H_AfterDeleteId(var Rec: Record "Shipment Method"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, 3, 'OnAfterDeleteEvent', '', false, false)]
+    local procedure H_AfterDeleteId(var Rec: Record "Payment Terms"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('H_AfterDeleteId(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, 10, 'OnAfterValidateEvent', 'Description', false, false)]
-    local procedure I_AfterValidateId(var Rec: Record "Shipment Method"; var xRec: Record "Shipment Method"; CurrFieldNo: Integer)
+    [EventSubscriber(ObjectType::Table, 3, 'OnAfterValidateEvent', 'Description', false, false)]
+    local procedure I_AfterValidateId(var Rec: Record "Payment Terms"; var xRec: Record "Payment Terms"; CurrFieldNo: Integer)
     var
         L: Codeunit "LT SBI MS Log";
     begin
         L.Add('I_AfterValidateId(' + Format(Rec.Code) + ',' + Rec.Description + ')');
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"Shipment Method", 'OnAfterValidateEvent', 'Description', false, false)]
-    local procedure J_AfterValidateName(var Rec: Record "Shipment Method"; var xRec: Record "Shipment Method"; CurrFieldNo: Integer)
+    [EventSubscriber(ObjectType::Table, Database::"Payment Terms", 'OnAfterValidateEvent', 'Description', false, false)]
+    local procedure J_AfterValidateName(var Rec: Record "Payment Terms"; var xRec: Record "Payment Terms"; CurrFieldNo: Integer)
     var
         L: Codeunit "LT SBI MS Log";
     begin
@@ -139,7 +139,7 @@ codeunit 76278 "LT SBI MS Tests"
     [Test]
     procedure MsTable_AppUnderTest_ByIdAndName_Events()
     var
-        Method: Record "Shipment Method" temporary;
+        Method: Record "Payment Terms" temporary;
         L: Codeunit "LT SBI MS Log";
         Observer: Codeunit "Probe Observer";
     begin
@@ -167,7 +167,7 @@ codeunit 76278 "LT SBI MS Tests"
     [Test]
     procedure MsTable_DependencyApp_ByIdAndName_Events()
     var
-        Method: Record "Shipment Method" temporary;
+        Method: Record "Payment Terms" temporary;
         L: Codeunit "LT SBI XB Log";
         Observer: Codeunit "Probe Observer";
     begin
