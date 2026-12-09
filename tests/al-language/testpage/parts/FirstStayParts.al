@@ -82,7 +82,7 @@
 //   than in cells 39-41 and 51; a SetValue on a key field or on a field a link reads before First; a host whose part waits for
 //   a refresh; a part on a new line other than the linked ListPart after one New (cells 64-65); a part linked by a Provider; a
 //   part hidden other than by Visible; a TestPage the test traps instead of opens.
-// BC versions: 29.1 on a local service tier; 27.5, 28.5 and 29.0 on the corpus legs (every cell on each), and in CI (cells 1-80).
+// BC versions: 29.1 on a local service tier; 27.5, 28.5 and 29.0 on the corpus legs (every cell on each), and in CI (every cell).
 
 codeunit 62522 "TP FSP First Stay Tests"
 {
