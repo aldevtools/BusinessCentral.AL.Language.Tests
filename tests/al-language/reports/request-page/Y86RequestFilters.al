@@ -519,9 +519,12 @@ codeunit 94586 "LT Y86 Filter Tests"
         First: Report "LT Y86 Saved Report";
         Second: Report "LT Y86 Saved Report";
         Third: Report "LT Y86 Saved Report";
+        Zero: Report "LT Y86 Saved Report";
     begin
         Seed();
         ResetStored();
+        Mode := 9; // stores the marker m1 that the test before leaves, which the expected pages below show
+        Zero.RunModal();
         Mode := 2;
         First.RunModal();
         Mode := 6;
@@ -625,6 +628,7 @@ codeunit 94586 "LT Y86 Filter Tests"
                 begin
                     RP.RowDi.SetFilter(Code, '');
                     RP.RowDi.SetFilter(Name, '');
+                    RP.Marker.SetValue('');
                     RP.OK().Invoke();
                 end;
             9:
