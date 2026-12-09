@@ -82,13 +82,19 @@ codeunit 75847 "LT MZ Step"
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
     end;
 
-    local procedure Describe(var Pic: Media; var Pics: MediaSet): Text
+    local procedure Describe(var Row: Record "LT MZ Row"): Text
     begin
-        exit('pic hasvalue=' + Format(Pic.HasValue()) + ' null=' + Format(IsNullGuid(Pic.MediaId())) +
-            ' / pics count=' + Format(Pics.Count()) + ' null=' + Format(IsNullGuid(Pics.MediaId())));
+        exit('pic hasvalue=' + Format(Row.Pic.HasValue()) + ' null=' + Format(IsNullGuid(Row.Pic.MediaId())) +
+            ' / pics count=' + Format(Row.Pics.Count()) + ' null=' + Format(IsNullGuid(Row.Pics.MediaId())));
     end;
 
-    local procedure ImportInto(var Pic: Media; var Pics: MediaSet)
+    local procedure DescribeTemp(var Row: Record "LT MZ Temp Row"): Text
+    begin
+        exit('pic hasvalue=' + Format(Row.Pic.HasValue()) + ' null=' + Format(IsNullGuid(Row.Pic.MediaId())) +
+            ' / pics count=' + Format(Row.Pics.Count()) + ' null=' + Format(IsNullGuid(Row.Pics.MediaId())));
+    end;
+
+    local procedure ImportInto(var Row: Record "LT MZ Row")
     var
         TempBlob: Codeunit "Temp Blob";
         InS: InStream;
@@ -97,16 +103,38 @@ codeunit 75847 "LT MZ Step"
             exit;
         if Target = 'pic' then begin
             TextStream(TempBlob, InS);
-            Pic.ImportStream(InS, 'd');
-            OldId := Pic.MediaId();
+            Row.Pic.ImportStream(InS, 'd');
+            OldId := Row.Pic.MediaId();
         end else begin
             TextStream(TempBlob, InS);
-            Pics.ImportStream(InS, 'a');
+            Row.Pics.ImportStream(InS, 'a');
             TextStream(TempBlob, InS);
-            Pics.ImportStream(InS, 'b');
-            OldId := Pics.MediaId();
-            OldItem1 := Pics.Item(1);
-            OldItem2 := Pics.Item(2);
+            Row.Pics.ImportStream(InS, 'b');
+            OldId := Row.Pics.MediaId();
+            OldItem1 := Row.Pics.Item(1);
+            OldItem2 := Row.Pics.Item(2);
+        end;
+    end;
+
+    local procedure ImportIntoTemp(var Row: Record "LT MZ Temp Row")
+    var
+        TempBlob: Codeunit "Temp Blob";
+        InS: InStream;
+    begin
+        if Prepare <> 'imported' then
+            exit;
+        if Target = 'pic' then begin
+            TextStream(TempBlob, InS);
+            Row.Pic.ImportStream(InS, 'd');
+            OldId := Row.Pic.MediaId();
+        end else begin
+            TextStream(TempBlob, InS);
+            Row.Pics.ImportStream(InS, 'a');
+            TextStream(TempBlob, InS);
+            Row.Pics.ImportStream(InS, 'b');
+            OldId := Row.Pics.MediaId();
+            OldItem1 := Row.Pics.Item(1);
+            OldItem2 := Row.Pics.Item(2);
         end;
     end;
 
@@ -232,18 +260,18 @@ codeunit 75847 "LT MZ Step"
                     Stored.Init();
                     Stored.Id := 1;
                     Stored.Insert();
-                    ImportInto(Stored.Pic, Stored.Pics);
+                    ImportInto(Stored);
                     Stored.Modify();
                     RecRef.GetTable(Stored);
                     Assign(RecRef);
                     Result := 'set: ' + ReadBack(RecRef);
                     RecRef.SetTable(Stored);
-                    Result += ' / ' + Describe(Stored.Pic, Stored.Pics);
+                    Result += ' / ' + Describe(Stored);
                     Ok := RecRef.Modify();
                     Result += ' / modify=' + Format(Ok);
                     Clear(Stored);
                     Stored.Get(1);
-                    Result += ' / after get: ' + Describe(Stored.Pic, Stored.Pics) + OldRows();
+                    Result += ' / after get: ' + Describe(Stored) + OldRows();
                     Stored.Delete();
                 end;
             'temp var':
@@ -251,36 +279,36 @@ codeunit 75847 "LT MZ Step"
                     TempVar.Init();
                     TempVar.Id := 1;
                     TempVar.Insert();
-                    ImportInto(TempVar.Pic, TempVar.Pics);
+                    ImportInto(TempVar);
                     TempVar.Modify();
                     RecRef.GetTable(TempVar);
                     Assign(RecRef);
                     Result := 'set: ' + ReadBack(RecRef);
                     RecRef.SetTable(TempVar);
-                    Result += ' / ' + Describe(TempVar.Pic, TempVar.Pics);
+                    Result += ' / ' + Describe(TempVar);
                     Ok := RecRef.Modify();
                     Result += ' / modify=' + Format(Ok);
                     Clear(TempVar);
                     TempVar.Get(1);
-                    Result += ' / after get: ' + Describe(TempVar.Pic, TempVar.Pics) + OldRows();
+                    Result += ' / after get: ' + Describe(TempVar) + OldRows();
                 end;
             'temp table':
                 begin
                     TempTab.Init();
                     TempTab.Id := 1;
                     TempTab.Insert();
-                    ImportInto(TempTab.Pic, TempTab.Pics);
+                    ImportIntoTemp(TempTab);
                     TempTab.Modify();
                     RecRef.GetTable(TempTab);
                     Assign(RecRef);
                     Result := 'set: ' + ReadBack(RecRef);
                     RecRef.SetTable(TempTab);
-                    Result += ' / ' + Describe(TempTab.Pic, TempTab.Pics);
+                    Result += ' / ' + DescribeTemp(TempTab);
                     Ok := RecRef.Modify();
                     Result += ' / modify=' + Format(Ok);
                     Clear(TempTab);
                     TempTab.Get(1);
-                    Result += ' / after get: ' + Describe(TempTab.Pic, TempTab.Pics) + OldRows();
+                    Result += ' / after get: ' + DescribeTemp(TempTab) + OldRows();
                 end;
         end;
         CleanOld();

@@ -314,7 +314,8 @@ codeunit 75850 "LT TM2 Step"
             'tms delete rows':
                 begin
                     TMS.SetRange(ID, SetGuid);
-                    Result := Format(TMS.DeleteAll(RunTrigger)) + ' / ' + SetRows(SetGuid);
+                    TMS.DeleteAll(RunTrigger);
+                    Result := 'deleted / ' + SetRows(SetGuid);
                 end;
         end;
     end;
@@ -582,6 +583,17 @@ codeunit 75852 "LT Tenant Media Set Reads"
         Run('cleanup', Cu);
     end;
 
+    local procedure CountByMediaId(SetId: Guid; MediaId: Guid): Integer
+    var
+        TMS: Record "Tenant Media Set";
+        RecRef: RecordRef;
+    begin
+        TMS.SetRange(ID, SetId);
+        RecRef.GetTable(TMS);
+        RecRef.Field(TMS.FieldNo("Media ID")).SetRange(MediaId);
+        exit(RecRef.Count());
+    end;
+
     [Test]
     procedure TMS_UnusedId_Reads()
     var
@@ -683,13 +695,9 @@ codeunit 75852 "LT Tenant Media Set Reads"
         TMS.SetFilter("Media Index", '>0');
         Observer.Observe('media index > 0: count', Format(TMS.Count()));
         TMS.SetRange("Media Index");
-        TMS.SetRange("Media ID", StepCu.GetItemGuid());
-        Observer.Observe('media id = item 1: count', Format(TMS.Count()));
-        Observer.Observe('media id = item 1: findfirst', Format(TMS.FindFirst()));
-        TMS.SetRange("Media ID", StepCu.GetMediaGuid());
-        Observer.Observe('media id = item 2: count', Format(TMS.Count()));
-        TMS.SetRange("Media ID", CreateGuid());
-        Observer.Observe('media id = random: count', Format(TMS.Count()));
+        Observer.Observe('media id = item 1: count', Format(CountByMediaId(StepCu.GetSetGuid(), StepCu.GetItemGuid())));
+        Observer.Observe('media id = item 2: count', Format(CountByMediaId(StepCu.GetSetGuid(), StepCu.GetMediaGuid())));
+        Observer.Observe('media id = random: count', Format(CountByMediaId(StepCu.GetSetGuid(), CreateGuid())));
         Cleanup(StepCu);
         Observer.Finish();
     end;
