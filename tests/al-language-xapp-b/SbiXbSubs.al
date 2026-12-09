@@ -321,103 +321,103 @@ codeunit 76293 "LT SBI XB Skip Subs"
     end;
 }
 
-// Skip flags true, true on the other events (see the app under test, SbiMsTableTests.al): codes DSI and DSN.
+// Skip flags true, true on the other events (see the app under test, SbiMsTableTests.al): codes DEI and DEN.
 codeunit 76297 "LT SBI XB Skip Ev Subs"
 {
     [EventSubscriber(ObjectType::Table, 259, 'OnBeforeInsertEvent', '', true, true)]
-    local procedure BeforeInsertDSI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure BeforeInsertDEI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSI', 'BeforeInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEI', 'BeforeInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnBeforeInsertEvent', '', true, true)]
-    local procedure BeforeInsertDSN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure BeforeInsertDEN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSN', 'BeforeInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEN', 'BeforeInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, 259, 'OnAfterInsertEvent', '', true, true)]
-    local procedure AfterInsertDSI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure AfterInsertDEI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSI', 'AfterInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEI', 'AfterInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterInsertEvent', '', true, true)]
-    local procedure AfterInsertDSN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure AfterInsertDEN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSN', 'AfterInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEN', 'AfterInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, 259, 'OnAfterModifyEvent', '', true, true)]
-    local procedure AfterModifyDSI(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure AfterModifyDEI(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSI', 'AfterModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEI', 'AfterModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterModifyEvent', '', true, true)]
-    local procedure AfterModifyDSN(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure AfterModifyDEN(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSN', 'AfterModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEN', 'AfterModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, 259, 'OnBeforeDeleteEvent', '', true, true)]
-    local procedure BeforeDeleteDSI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure BeforeDeleteDEI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSI', 'BeforeDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEI', 'BeforeDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnBeforeDeleteEvent', '', true, true)]
-    local procedure BeforeDeleteDSN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure BeforeDeleteDEN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSN', 'BeforeDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEN', 'BeforeDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, 259, 'OnAfterDeleteEvent', '', true, true)]
-    local procedure AfterDeleteDSI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure AfterDeleteDEI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSI', 'AfterDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEI', 'AfterDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterDeleteEvent', '', true, true)]
-    local procedure AfterDeleteDSN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    local procedure AfterDeleteDEN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSN', 'AfterDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+        L.Add('DEN', 'AfterDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, 259, 'OnAfterValidateEvent', 'Description', true, true)]
-    local procedure AfterValidateDSI(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
+    local procedure AfterValidateDEI(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSI', 'AfterValidate(' + Format(Rec.Code) + ',' + Rec.Description + ')');
+        L.Add('DEI', 'AfterValidate(' + Format(Rec.Code) + ',' + Rec.Description + ')');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterValidateEvent', 'Description', true, true)]
-    local procedure AfterValidateDSN(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
+    local procedure AfterValidateDEN(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
     var
         L: Codeunit "LT SBI XB Ord Log";
     begin
-        L.Add('DSN', 'AfterValidate(' + Format(Rec.Code) + ',' + Rec.Description + ')');
+        L.Add('DEN', 'AfterValidate(' + Format(Rec.Code) + ',' + Rec.Description + ')');
     end;
 }
 
