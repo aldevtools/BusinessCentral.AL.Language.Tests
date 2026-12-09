@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-minoccurs-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), System Application codeunit "Temp Blob"; tables XP NMO Head and XP NMO Line (75184-75185,
-//   XpNestedMinOnceExport.al); own xmlports 80120-80146, test codeunits 80110-80111.
+//   XpNestedMinOnceExport.al); own xmlports 80120-80147, test codeunits 80110-80112.
 // local object: the declarations, triggers and assignments of the root and the linked line in an Xml export are what is under test.
 // Probe: al-runner pull request 10526 (issue 6924), the neighbors of the ROZL_* cells of XpRootTableOnceZeroExport.al. The ports have a
 //   root table element (MaxOccurs = Once, MinOccurs = Zero) on XP NMO Head with a linked line table element on XP NMO Line, Encoding = UTF8,
@@ -569,6 +569,155 @@ codeunit 80111 "XP ROZM Triggers"
             Result += Part;
         end;
         Observer.Observe(Name, Result);
+    end;
+}
+
+codeunit 80112 "XP ROZM PreFilters"
+{
+    Subtype = Test;
+
+    var
+        Observer: Codeunit "Probe Observer";
+
+    local procedure SeedPre()
+    var
+        Head: Record "XP NMO Head";
+        Line: Record "XP NMO Line";
+    begin
+        Head.DeleteAll();
+        Line.DeleteAll();
+        Head."No." := 'H1';
+        Head.Name := 'A';
+        Head.Insert();
+        Head."No." := 'H2';
+        Head.Name := 'B';
+        Head.Insert();
+        Head."No." := 'H3';
+        Head.Name := 'A';
+        Head.Insert();
+        Line."Head No." := 'H1';
+        Line."Line No." := 10;
+        Line.Qty := 5;
+        Line.Insert();
+        Line."Head No." := 'H1';
+        Line."Line No." := 20;
+        Line.Qty := 7;
+        Line.Insert();
+        Line."Head No." := 'H3';
+        Line."Line No." := 10;
+        Line.Qty := 9;
+        Line.Insert();
+    end;
+
+    local procedure ObserveBlob(var TempBlob: Codeunit "Temp Blob"; Name: Text)
+    var
+        InS: InStream;
+        Part: Text;
+        Result: Text;
+    begin
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+        while not InS.EOS() do begin
+            InS.ReadText(Part);
+            if Result <> '' then
+                Result += '|';
+            Result += Part;
+        end;
+        Observer.Observe(Name, Result);
+    end;
+
+    local procedure ExportStatic(var Head: Record "XP NMO Head"; Name: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutS);
+        if not Xmlport.Export(Xmlport::"XP ROZM PreFiltersHead", OutS, Head) then begin
+            Observer.ObserveError(Name + ' error');
+            exit;
+        end;
+        ObserveBlob(TempBlob, Name);
+    end;
+
+    [Test]
+    procedure ROZM_PreFiltersHead_NameA()
+    // XP ROZM PreFiltersHead (OnPreXmlPort sets "No." = H3 on the root) with a passed filter on another field: Name = A (heads H1 and H3).
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedPre();
+        Head.SetRange(Name, 'A');
+        ExportStatic(Head, 'name a');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ROZM_PreFiltersHead_NameB()
+    // XP ROZM PreFiltersHead with a passed filter Name = B (head H2 only).
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedPre();
+        Head.SetRange(Name, 'B');
+        ExportStatic(Head, 'name b');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ROZM_PreFiltersHead_FilterGroupTwo()
+    // XP ROZM PreFiltersHead with the passed filter "No." = H1 set in FilterGroup(2).
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedPre();
+        Head.FilterGroup(2);
+        Head.SetRange("No.", 'H1');
+        Head.FilterGroup(0);
+        ExportStatic(Head, 'group two');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ROZM_PreFiltersHead_InstanceView()
+    // XP ROZM PreFiltersHead as an instance (SetTableView with "No." = H1, SetDestination, Export).
+    var
+        Head: Record "XP NMO Head";
+        Xp: XmlPort "XP ROZM PreFiltersHead";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        SeedPre();
+        Head.SetRange("No.", 'H1');
+        TempBlob.CreateOutStream(OutS);
+        Xp.SetTableView(Head);
+        Xp.SetDestination(OutS);
+        Xp.Export();
+        ObserveBlob(TempBlob, 'instance view');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ROZM_NmoTempLineTextTrigger()
+    // XP ROZM NmoTempLineTrig: Root > Head > linked temporary line with MinOccurs = Once, a field attribute, a text element and a line OnAfterGetRecord.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedPre();
+        Head.SetRange("No.", 'H1');
+        TempExport(Head);
+        Observer.Verify();
+    end;
+
+    local procedure TempExport(var Head: Record "XP NMO Head")
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutS);
+        if not Xmlport.Export(Xmlport::"XP ROZM NmoTempLineTrig", OutS, Head) then begin
+            Observer.ObserveError('temp trigger error');
+            exit;
+        end;
+        ObserveBlob(TempBlob, 'temp trigger');
     end;
 }
 
@@ -2008,6 +2157,44 @@ xmlport 80146 "XP ROZM NmoViewLine"
                     SourceTableView = where("Line No." = filter(20));
                     fieldattribute(LineNo; Line."Line No.") { }
                     fieldelement(Qty; Line.Qty) { }
+                }
+            }
+        }
+    }
+}
+
+xmlport 80147 "XP ROZM NmoTempLineTrig"
+{
+    // local object: Root > Head > linked line with MinOccurs = Once, UseTemporary = true, a text element and a line trigger.
+    Format = Xml;
+    FormatEvaluate = Legacy;
+    UseRequestPage = false;
+    Direction = Export;
+    Encoding = UTF8;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Head; "XP NMO Head")
+            {
+                fieldattribute(No; Head."No.") { }
+                tableelement(Line; "XP NMO Line")
+                {
+                    LinkTable = Head;
+                    LinkFields = "Head No." = field("No.");
+                    MinOccurs = Once;
+                    UseTemporary = true;
+                    fieldattribute(LineNo; Line."Line No.") { }
+                    textelement(Reference)
+                    {
+                        TextType = Text;
+                    }
+
+                    trigger OnAfterGetRecord()
+                    begin
+                        Reference := 'trig ' + Format(Line."Line No.");
+                    end;
                 }
             }
         }
