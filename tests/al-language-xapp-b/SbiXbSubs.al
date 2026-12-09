@@ -281,7 +281,7 @@ codeunit 76291 "LT SBI XB Ord Id"
 
 }
 
-codeunit 76292 "LT SBI XB Ord Name"
+codeunit 79661 "LT SBI XB Ord Name"
 {
     [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnBeforeInsertEvent', '', false, false)]
     local procedure BInsert(var Rec: Record "Transport Method"; RunTrigger: Boolean)
@@ -302,7 +302,7 @@ codeunit 76292 "LT SBI XB Ord Name"
 }
 
 // Skip flags: the attribute's SkipOnMissingLicense and SkipOnMissingPermission are true, true. One subscriber by id, one by name.
-codeunit 76293 "LT SBI XB Skip Subs"
+codeunit 79662 "LT SBI XB Skip Subs"
 {
     [EventSubscriber(ObjectType::Table, 259, 'OnBeforeModifyEvent', '', true, true)]
     local procedure ModifyId(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
@@ -514,3 +514,294 @@ codeunit 76300 "LT SBI XB Ord2 Name"
     end;
 }
 
+// Round 3. Order probe on the dependency's OWN table 76272: one subscriber codeunit per form (by id TDI, by name TDN), each on all seven events
+// (OnBeforeInsert, OnAfterInsert, OnBeforeModify, OnAfterModify, OnBeforeDelete, OnAfterDelete, OnAfterValidate of Name), one shared log (Ord Log).
+codeunit 79663 "LT SBI XB Tord Id"
+{
+    [EventSubscriber(ObjectType::Table, 76272, 'OnBeforeInsertEvent', '', false, false)]
+    local procedure BITDI(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDI', 'BI(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnAfterInsertEvent', '', false, false)]
+    local procedure AITDI(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDI', 'AI(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnBeforeModifyEvent', '', false, false)]
+    local procedure BMTDI(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDI', 'BM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnAfterModifyEvent', '', false, false)]
+    local procedure AMTDI(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDI', 'AM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure BDTDI(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDI', 'BD(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnAfterDeleteEvent', '', false, false)]
+    local procedure ADTDI(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDI', 'AD(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnAfterValidateEvent', 'Name', false, false)]
+    local procedure AVTDI(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDI', 'AV(' + Format(Rec.Id) + ',' + Rec.Name + ')');
+    end;
+}
+
+codeunit 79664 "LT SBI XB Tord Name"
+{
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure BITDN(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDN', 'BI(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnAfterInsertEvent', '', false, false)]
+    local procedure AITDN(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDN', 'AI(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure BMTDN(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDN', 'BM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnAfterModifyEvent', '', false, false)]
+    local procedure AMTDN(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDN', 'AM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure BDTDN(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDN', 'BD(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure ADTDN(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDN', 'AD(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnAfterValidateEvent', 'Name', false, false)]
+    local procedure AVTDN(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TDN', 'AV(' + Format(Rec.Id) + ',' + Rec.Name + ')');
+    end;
+}
+
+// Skip flags true, true on table 76272, all seven events, by id (TSDI) and by name (TSDN).
+codeunit 79665 "LT SBI XB Tskip Subs"
+{
+    [EventSubscriber(ObjectType::Table, 76272, 'OnBeforeInsertEvent', '', true, true)]
+    local procedure BITSDI(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDI', 'BI(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnAfterInsertEvent', '', true, true)]
+    local procedure AITSDI(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDI', 'AI(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnBeforeModifyEvent', '', true, true)]
+    local procedure BMTSDI(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDI', 'BM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnAfterModifyEvent', '', true, true)]
+    local procedure AMTSDI(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDI', 'AM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnBeforeDeleteEvent', '', true, true)]
+    local procedure BDTSDI(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDI', 'BD(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnAfterDeleteEvent', '', true, true)]
+    local procedure ADTSDI(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDI', 'AD(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnAfterValidateEvent', 'Name', true, true)]
+    local procedure AVTSDI(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDI', 'AV(' + Format(Rec.Id) + ',' + Rec.Name + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnBeforeInsertEvent', '', true, true)]
+    local procedure BITSDN(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDN', 'BI(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnAfterInsertEvent', '', true, true)]
+    local procedure AITSDN(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDN', 'AI(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnBeforeModifyEvent', '', true, true)]
+    local procedure BMTSDN(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDN', 'BM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnAfterModifyEvent', '', true, true)]
+    local procedure AMTSDN(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDN', 'AM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnBeforeDeleteEvent', '', true, true)]
+    local procedure BDTSDN(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDN', 'BD(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnAfterDeleteEvent', '', true, true)]
+    local procedure ADTSDN(var Rec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDN', 'AD(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnAfterValidateEvent', 'Name', true, true)]
+    local procedure AVTSDN(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TSDN', 'AV(' + Format(Rec.Id) + ',' + Rec.Name + ')');
+    end;
+}
+
+// Mixed skip flags on table 76272 OnBeforeModify: true, false (TMDTFI, TMDTFN) and false, true (TMDFTI, TMDFTN).
+codeunit 79666 "LT SBI XB Tmix Subs"
+{
+    [EventSubscriber(ObjectType::Table, 76272, 'OnBeforeModifyEvent', '', true, false)]
+    local procedure BeforeModifyTMDTFI(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TMDTFI', 'BM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnBeforeModifyEvent', '', true, false)]
+    local procedure BeforeModifyTMDTFN(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TMDTFN', 'BM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 76272, 'OnBeforeModifyEvent', '', false, true)]
+    local procedure BeforeModifyTMDFTI(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TMDFTI', 'BM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"LT SBI XB Row", 'OnBeforeModifyEvent', '', false, true)]
+    local procedure BeforeModifyTMDFTN(var Rec: Record "LT SBI XB Row"; var xRec: Record "LT SBI XB Row"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('TMDFTN', 'BM(' + Format(Rec.Id) + ',' + Format(RunTrigger) + ')');
+    end;
+}
+
+// Skip flags false, false (the default) on OnBeforeDelete of table 259, by id (GDI) and by name (GDN).
+codeunit 79667 "LT SBI XB Bdel Subs"
+{
+    [EventSubscriber(ObjectType::Table, 259, 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure BeforeDeleteGDI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('GDI', 'BD(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure BeforeDeleteGDN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('GDN', 'BD(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+}
