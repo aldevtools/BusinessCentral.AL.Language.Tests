@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
+// Object ids 93750-93795 (reports 93750-93782, table 93790, permission sets 93791-93794, test codeunit 93795).
+// One report per group and entry point, so no cell runs on an object another cell already loaded (Execute is checked when the session loads an object).
 // Probe: runner PR 10501. Fixtures: Probe Observer (69160), Permissions Mock (131006).
-// Object ids 93750-93767 (reports 93750-93764, table 93765, permission sets 93766, 93767).
-// One report per shape and entry point, so no cell runs on an object another cell already loaded (Execute is checked when the session loads an object).
 
-codeunit 93768 "LT RI Report Execute"
+codeunit 93795 "LT RI Report Execute"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -16,58 +16,89 @@ codeunit 93768 "LT RI Report Execute"
         OutS: OutStream;
 
     [Test]
-    procedure Report_Run_ExactSetWithoutExecute()
+    procedure Report_NoReportManagement_ExactSet()
     var
         WasStarted: Boolean;
     begin
         WasStarted := StartMock();
-        RunExact('n_run', 'LT RI No Exec', 1);
-        RunExact('p_run', 'LT RI No Exec', 2);
-        RunExact('e_run', 'LT RI No Exec', 3);
-        RunExact('b_run', 'LT RI No Exec', 4);
+        RunExact('an_run', 'LT RI A', 1);
+        RunExact('an_modal', 'LT RI A', 2);
+        RunExact('an_save', 'LT RI A', 3);
+        RunExact('ap_run', 'LT RI A', 4);
+        RunExact('ap_modal', 'LT RI A', 5);
+        RunExact('ap_save', 'LT RI A', 6);
+        RunExact('ae_run', 'LT RI A', 7);
+        RunExact('ae_modal', 'LT RI A', 8);
+        RunExact('ae_save', 'LT RI A', 9);
+        RunExact('ab_run', 'LT RI A', 10);
+        RunExact('ab_modal', 'LT RI A', 11);
+        RunExact('ab_save', 'LT RI A', 12);
         RestoreMock(WasStarted);
         Observer.Finish();
     end;
 
     [Test]
-    procedure Report_Modal_ExactSetWithoutExecute()
+    procedure Report_ReportManagement_ExactSet()
     var
         WasStarted: Boolean;
     begin
         WasStarted := StartMock();
-        RunExact('n_modal', 'LT RI No Exec', 5);
-        RunExact('p_modal', 'LT RI No Exec', 6);
-        RunExact('e_modal', 'LT RI No Exec', 7);
-        RunExact('b_modal', 'LT RI No Exec', 8);
+        RunExact('bn_run', 'LT RI B', 13);
+        RunExact('bn_modal', 'LT RI B', 14);
+        RunExact('bn_save', 'LT RI B', 15);
+        RunExact('bp_run', 'LT RI B', 16);
+        RunExact('bp_modal', 'LT RI B', 17);
+        RunExact('bp_save', 'LT RI B', 18);
+        RunExact('be_run', 'LT RI B', 19);
+        RunExact('be_modal', 'LT RI B', 20);
+        RunExact('be_save', 'LT RI B', 21);
+        RunExact('bb_run', 'LT RI B', 22);
+        RunExact('bb_modal', 'LT RI B', 23);
+        RunExact('bb_save', 'LT RI B', 24);
         RestoreMock(WasStarted);
         Observer.Finish();
     end;
 
     [Test]
-    procedure Report_Save_ExactSetWithoutExecute()
+    procedure Report_ExecuteOnReportsOnly_ExactSet()
     var
         WasStarted: Boolean;
     begin
         WasStarted := StartMock();
-        RunExact('n_save', 'LT RI No Exec', 9);
-        RunExact('p_save', 'LT RI No Exec', 10);
-        RunExact('e_save', 'LT RI No Exec', 11);
-        RunExact('b_save', 'LT RI No Exec', 12);
+        RunExact('x_run', 'LT RI X', 25);
+        RunExact('x_modal', 'LT RI X', 26);
+        RunExact('x_save', 'LT RI X', 27);
         RestoreMock(WasStarted);
         Observer.Finish();
     end;
 
     [Test]
-    procedure Report_Control_ExactSetWithExecute()
+    procedure Report_ExecuteOnAll_ExactSet()
     var
         WasStarted: Boolean;
     begin
         WasStarted := StartMock();
-        RunExact('control_run', 'LT RI Exec', 13);
-        RunExact('control_modal', 'LT RI Exec', 14);
-        RunExact('control_save', 'LT RI Exec', 15);
+        RunExact('c_run', 'LT RI C', 28);
+        RunExact('c_modal', 'LT RI C', 29);
+        RunExact('c_save', 'LT RI C', 30);
         RestoreMock(WasStarted);
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_NoPermissionAssignment()
+    begin
+        RunPlain('u_run', 31);
+        RunPlain('u_modal', 32);
+        RunPlain('u_save', 33);
+        Observer.Finish();
+    end;
+
+    local procedure RunPlain(Name: Text; Which: Integer)
+    begin
+        Row.Data.CreateOutStream(OutS);
+        asserterror Op(Which);
+        Observer.ObserveError(Name);
     end;
 
     local procedure RunExact(Name: Text; SetName: Code[20]; Which: Integer)
@@ -75,7 +106,6 @@ codeunit 93768 "LT RI Report Execute"
         ErrorText: Text;
         ErrorCode: Text;
     begin
-        Row.Id := Which;
         Row.Data.CreateOutStream(OutS);
         Mock.ClearAssignments();
         Mock.SetExactPermissionSet(SetName);
@@ -94,35 +124,71 @@ codeunit 93768 "LT RI Report Execute"
     begin
         case Which of
             1:
-                Report.Run(Report::"LT RI N Run");
+                Report.Run(Report::"LT RI AN Run");
             2:
-                Report.Run(Report::"LT RI P Run");
+                Report.RunModal(Report::"LT RI AN Modal");
             3:
-                Report.Run(Report::"LT RI E Run");
+                Result := Report.SaveAs(Report::"LT RI AN Save", '', ReportFormat::Xml, OutS);
             4:
-                Report.Run(Report::"LT RI B Run");
+                Report.Run(Report::"LT RI AP Run");
             5:
-                Report.RunModal(Report::"LT RI N Modal");
+                Report.RunModal(Report::"LT RI AP Modal");
             6:
-                Report.RunModal(Report::"LT RI P Modal");
+                Result := Report.SaveAs(Report::"LT RI AP Save", '', ReportFormat::Xml, OutS);
             7:
-                Report.RunModal(Report::"LT RI E Modal");
+                Report.Run(Report::"LT RI AE Run");
             8:
-                Report.RunModal(Report::"LT RI B Modal");
+                Report.RunModal(Report::"LT RI AE Modal");
             9:
-                Result := Report.SaveAs(Report::"LT RI N Save", '', ReportFormat::Xml, OutS);
+                Result := Report.SaveAs(Report::"LT RI AE Save", '', ReportFormat::Xml, OutS);
             10:
-                Result := Report.SaveAs(Report::"LT RI P Save", '', ReportFormat::Xml, OutS);
+                Report.Run(Report::"LT RI AB Run");
             11:
-                Result := Report.SaveAs(Report::"LT RI E Save", '', ReportFormat::Xml, OutS);
+                Report.RunModal(Report::"LT RI AB Modal");
             12:
-                Result := Report.SaveAs(Report::"LT RI B Save", '', ReportFormat::Xml, OutS);
+                Result := Report.SaveAs(Report::"LT RI AB Save", '', ReportFormat::Xml, OutS);
             13:
-                Report.Run(Report::"LT RI C Run");
+                Report.Run(Report::"LT RI BN Run");
             14:
-                Report.RunModal(Report::"LT RI C Modal");
+                Report.RunModal(Report::"LT RI BN Modal");
             15:
+                Result := Report.SaveAs(Report::"LT RI BN Save", '', ReportFormat::Xml, OutS);
+            16:
+                Report.Run(Report::"LT RI BP Run");
+            17:
+                Report.RunModal(Report::"LT RI BP Modal");
+            18:
+                Result := Report.SaveAs(Report::"LT RI BP Save", '', ReportFormat::Xml, OutS);
+            19:
+                Report.Run(Report::"LT RI BE Run");
+            20:
+                Report.RunModal(Report::"LT RI BE Modal");
+            21:
+                Result := Report.SaveAs(Report::"LT RI BE Save", '', ReportFormat::Xml, OutS);
+            22:
+                Report.Run(Report::"LT RI BB Run");
+            23:
+                Report.RunModal(Report::"LT RI BB Modal");
+            24:
+                Result := Report.SaveAs(Report::"LT RI BB Save", '', ReportFormat::Xml, OutS);
+            25:
+                Report.Run(Report::"LT RI X Run");
+            26:
+                Report.RunModal(Report::"LT RI X Modal");
+            27:
+                Result := Report.SaveAs(Report::"LT RI X Save", '', ReportFormat::Xml, OutS);
+            28:
+                Report.Run(Report::"LT RI C Run");
+            29:
+                Report.RunModal(Report::"LT RI C Modal");
+            30:
                 Result := Report.SaveAs(Report::"LT RI C Save", '', ReportFormat::Xml, OutS);
+            31:
+                Report.Run(Report::"LT RI U Run");
+            32:
+                Report.RunModal(Report::"LT RI U Modal");
+            33:
+                Result := Report.SaveAs(Report::"LT RI U Save", '', ReportFormat::Xml, OutS);
         end;
         Error('LT RI no error %1', Result);
     end;
