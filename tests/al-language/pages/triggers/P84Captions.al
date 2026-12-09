@@ -139,7 +139,8 @@ page 73038 "LT P84 Cap Card"
 
 codeunit 73039 "LT P84 Cap Log"
 {
-    SingleInstance = true;
+    // Manual: the test codeunit binds it, so a test that stops before it sets the mode back does not leave a mode that answers the captions of other codeunits.
+    EventSubscriberInstance = Manual;
 
     var
         Mode: Text;
@@ -184,6 +185,7 @@ codeunit 73040 "LT P84 Cap Tests"
 
     var
         CapLog: Codeunit "LT P84 Cap Log";
+        Bound: Boolean;
 
     // Resolving an area 1 caption makes SingleInstance codeunit 343 keep the General Ledger Setup row of its first read in the session. Every test
     // fills that cache with the corpus setup first (QkSetupRows.al), so this codeunit never decides what codeunit 86504 reads. It runs before
@@ -192,7 +194,55 @@ codeunit 73040 "LT P84 Cap Tests"
     var
         QkRows: Codeunit "LT QK Setup Rows";
     begin
+        if not Bound then begin
+            BindSubscription(CapLog);
+            Bound := true;
+        end;
         QkRows.PrimeDimensionCaptionCache();
+    end;
+
+    // Reads every caption once with no subscriber answering, as Table_NoSubscriber and Page_NoSubscriber do: the tests that log or resolve
+    // expect the captions an earlier read left in the session, so each of them reads them first and does not depend on the order of the tests.
+    local procedure Warm()
+    var
+        Rec: Record "LT P84 Cap Rec";
+        Page: TestPage "LT P84 Cap Card";
+        Dummy: Text;
+    begin
+        CapLog.SetMode('');
+        Dummy := Rec.FieldCaption(Id);
+        Dummy := Rec.FieldCaption(Plain);
+        Dummy := Rec.FieldCaption(F01);
+        Dummy := Rec.FieldCaption(F02);
+        Dummy := Rec.FieldCaption(F03);
+        Dummy := Rec.FieldCaption(F04);
+        Dummy := Rec.FieldCaption(F05);
+        Dummy := Rec.FieldCaption(F06);
+        Dummy := Rec.FieldCaption(F07);
+        Dummy := Rec.FieldCaption(F08);
+        Dummy := Rec.FieldCaption(F09);
+        Dummy := Rec.FieldCaption(F10);
+        Dummy := Rec.FieldCaption(F11);
+        Dummy := Rec.FieldCaption(F12);
+        Dummy := Rec.FieldCaption(F13);
+        Dummy := Rec.FieldCaption(F14);
+        Page.OpenNew();
+        Dummy := Page.C01.Caption();
+        Dummy := Page.C02.Caption();
+        Dummy := Page.C03.Caption();
+        Dummy := Page.C04.Caption();
+        Dummy := Page.C05.Caption();
+        Dummy := Page.C06.Caption();
+        Dummy := Page.C07.Caption();
+        Dummy := Page.C08.Caption();
+        Dummy := Page.C09.Caption();
+        Dummy := Page.C10.Caption();
+        Dummy := Page.C11.Caption();
+        Dummy := Page.C12.Caption();
+        Dummy := Page.C13.Caption();
+        Dummy := Page.C14.Caption();
+        Dummy := Page.CPlain.Caption();
+        Page.Close();
     end;
 
     local procedure Tbl(var Observer: Codeunit "Probe Observer"; Name: Text; Caption: Text)
@@ -294,6 +344,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Rec: Record "LT P84 Cap Rec";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('log');
         Tbl(Observer, 'f01', Rec.FieldCaption(F01));
         Tbl(Observer, 'f02', Rec.FieldCaption(F02));
@@ -327,6 +378,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Page: TestPage "LT P84 Cap Card";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('log');
         Page.OpenNew();
         Observer.Observe('open_calls', CapLog.Take());
@@ -364,6 +416,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Rec: Record "LT P84 Cap Rec";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('log');
         Tbl(Observer, 'f08', Rec.FieldCaption(F08));
         Tbl(Observer, 'f09', Rec.FieldCaption(F09));
@@ -397,6 +450,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Page: TestPage "LT P84 Cap Card";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('log');
         Page.OpenNew();
         Observer.Observe('open_calls', CapLog.Take());
@@ -434,6 +488,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Rec: Record "LT P84 Cap Rec";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('resolve');
         Tbl(Observer, 'f01', Rec.FieldCaption(F01));
         Tbl(Observer, 'f02', Rec.FieldCaption(F02));
@@ -467,6 +522,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Page: TestPage "LT P84 Cap Card";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('resolve');
         Page.OpenNew();
         Observer.Observe('open_calls', CapLog.Take());
@@ -504,6 +560,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Rec: Record "LT P84 Cap Rec";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('resolve');
         Tbl(Observer, 'f08', Rec.FieldCaption(F08));
         Tbl(Observer, 'f09', Rec.FieldCaption(F09));
@@ -537,6 +594,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Page: TestPage "LT P84 Cap Card";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('resolve');
         Page.OpenNew();
         Observer.Observe('open_calls', CapLog.Take());
@@ -574,6 +632,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Rec: Record "LT P84 Cap Rec";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('caption-only');
         Tbl(Observer, 'f01', Rec.FieldCaption(F01));
         Tbl(Observer, 'f03', Rec.FieldCaption(F03));
@@ -601,6 +660,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Page: TestPage "LT P84 Cap Card";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('caption-only');
         Page.OpenNew();
         Observer.Observe('open_calls', CapLog.Take());
@@ -632,6 +692,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Rec: Record "LT P84 Cap Rec";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('resolved-only');
         Tbl(Observer, 'f01', Rec.FieldCaption(F01));
         Tbl(Observer, 'f03', Rec.FieldCaption(F03));
@@ -659,6 +720,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Page: TestPage "LT P84 Cap Card";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('resolved-only');
         Page.OpenNew();
         Observer.Observe('open_calls', CapLog.Take());
@@ -725,6 +787,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Index: Integer;
     begin
         Prime();
+        Warm();
         CapLog.SetMode('resolve');
         RecRef.Open(Database::"LT P84 Cap Rec");
         for Index := 11 to 17 do begin
@@ -758,6 +821,7 @@ codeunit 73040 "LT P84 Cap Tests"
         Rec: Record "LT P84 Cap Rec";
     begin
         Prime();
+        Warm();
         CapLog.SetMode('resolve');
         Observer.Observe('first', Rec.FieldCaption(F03));
         Observer.Observe('first_calls', CapLog.Take());

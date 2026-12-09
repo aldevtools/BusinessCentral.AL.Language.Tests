@@ -1,0 +1,49 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
+// Scope: in-scope
+// Part of ReportExtRequestPageTriggerOrder.al (see its header): the second file of "RXO Files Base", lower id, name B.
+// BC versions: 27, 28, 29
+
+reportextension 92770 "RXO Files B" extends "RXO Files Base"
+{
+    requestpage
+    {
+        layout
+        {
+            modify(BaseCtl)
+            {
+                trigger OnBeforeValidate()
+                begin
+                    Log.Add('B 92770 OnBeforeValidate');
+                end;
+
+                trigger OnAfterValidate()
+                begin
+                    Log.Add('B 92770 OnAfterValidate');
+                end;
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            Log.Add('B 92770 OnOpenPage');
+        end;
+
+        trigger OnClosePage()
+        begin
+            Log.Add('B 92770 OnClosePage');
+        end;
+    }
+
+    var
+        Log: Codeunit "RXO Log";
+
+    trigger OnPreReport()
+    begin
+        Log.Add('B 92770 OnPreReport');
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('B 92770 OnPostReport');
+    end;
+}

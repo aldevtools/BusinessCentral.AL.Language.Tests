@@ -65,7 +65,7 @@ codeunit 70122 "LT P147 SaveValues Filter"
     TestPermissions = Disabled;
 
     var
-        Mode: Integer; // 0 read and Cancel, 1 set 'A*' on Code and OK, 2 read and OK
+        Mode: Integer; // 0 read and Cancel, 1 set 'A*' on Code and OK, 2 read and OK, 3 clear the filters and OK
         SeenCode: Text;
         SeenName: Text;
 
@@ -128,6 +128,7 @@ codeunit 70122 "LT P147 SaveValues Filter"
         View: Record "LT P147 Row";
         Caller: Report "LT P147 Saved Filter";
         Caller2: Report "LT P147 Saved Filter";
+        Cleanup: Report "LT P147 Saved Filter";
     begin
         Row.DeleteAll();
         asserterror Seed();
@@ -142,6 +143,8 @@ codeunit 70122 "LT P147 SaveValues Filter"
         Mode := 0;
         Caller2.RunModal();
         ObserveSeen(Observer, 'plain after OK on the SetTableView run');
+        Mode := 3; // stores blank filters again, so the filter this test stored does not reach P147_Filter_ProcedureFilterVsStored
+        Cleanup.RunModal();
         Observer.Expect('af125|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
         Observer.Expect('af125|code', 'DB:Ok');
         Observer.Expect('SetTableView C*, OK code filter', '[C*]');
@@ -160,7 +163,11 @@ codeunit 70122 "LT P147 SaveValues Filter"
         end else begin
             SeenCode := RequestPage.RowDi.GetFilter(Code);
             SeenName := RequestPage.RowDi.GetFilter(Name);
-            if Mode = 2 then
+            if Mode = 3 then begin
+                RequestPage.RowDi.SetFilter(Code, '');
+                RequestPage.RowDi.SetFilter(Name, '');
+            end;
+            if Mode in [2, 3] then
                 RequestPage.OK().Invoke()
             else
                 RequestPage.Cancel().Invoke();
