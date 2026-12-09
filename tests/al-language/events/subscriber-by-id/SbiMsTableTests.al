@@ -15,7 +15,10 @@
 //   dependency app. The events are raised for Insert(false), Modify(false) and Delete(false) as well. The subscribers of one codeunit run in the
 //   alphabetical order of their method names, whichever form each one uses. Across the apps on one event the subscribers of the dependency
 //   app run first, then those of the app under test, each app by codeunit id, whatever the forms and whatever the codeunit ids of the two apps.
-//   Skip flags true, true do not change any of this.
+//   Skip flags true, true do not change any of this: not on OnBeforeInsert, OnAfterInsert, OnAfterValidate, OnAfterModify, OnBeforeDelete and
+//   OnAfterDelete either. Mixed flags (true, false and false, true) on OnBeforeModify: all four subscribers of each app are called, in the same
+//   order as with true, true. The cross-app order (dependency app first, then the app under test, whatever the forms and the codeunit ids)
+//   also holds on OnAfterValidateEvent, OnAfterModifyEvent and OnAfterDeleteEvent.
 // Probe: written against a local BC service tier; every literal asserted below is what BC produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 27 - 29
 
@@ -849,7 +852,14 @@ codeunit 76278 "LT SBI MS Tests"
         Observer: Codeunit "Probe Observer";
     begin
         SkipOtherEvents(Method, Observer);
-        Observer.Finish();
+        Observer.Expect('insert true', 'DEI.BeforeInsert(SKP1,Yes);DEN.BeforeInsert(SKP1,Yes);AEI.BeforeInsert(SKP1,Yes);AEN.BeforeInsert(SKP1,Yes);DEI.AfterInsert(SKP1,Yes);DEN.AfterInsert(SKP1,Yes);AEI.AfterInsert(SKP1,Yes);AEN.AfterInsert(SKP1,Yes);');
+        Observer.Expect('insert false', 'DEI.BeforeInsert(SKP2,No);DEN.BeforeInsert(SKP2,No);AEI.BeforeInsert(SKP2,No);AEN.BeforeInsert(SKP2,No);DEI.AfterInsert(SKP2,No);DEN.AfterInsert(SKP2,No);AEI.AfterInsert(SKP2,No);AEN.AfterInsert(SKP2,No);');
+        Observer.Expect('validate', 'DEI.AfterValidate(SKP2,d1);DEN.AfterValidate(SKP2,d1);AEI.AfterValidate(SKP2,d1);AEN.AfterValidate(SKP2,d1);');
+        Observer.Expect('modify true', 'DEI.AfterModify(SKP2,Yes);DEN.AfterModify(SKP2,Yes);AEI.AfterModify(SKP2,Yes);AEN.AfterModify(SKP2,Yes);');
+        Observer.Expect('modify false', 'DEI.AfterModify(SKP2,No);DEN.AfterModify(SKP2,No);AEI.AfterModify(SKP2,No);AEN.AfterModify(SKP2,No);');
+        Observer.Expect('delete true', 'DEI.BeforeDelete(SKP2,Yes);DEN.BeforeDelete(SKP2,Yes);AEI.BeforeDelete(SKP2,Yes);AEN.BeforeDelete(SKP2,Yes);DEI.AfterDelete(SKP2,Yes);DEN.AfterDelete(SKP2,Yes);AEI.AfterDelete(SKP2,Yes);AEN.AfterDelete(SKP2,Yes);');
+        Observer.Expect('delete false', 'DEI.BeforeDelete(SKP1,No);DEN.BeforeDelete(SKP1,No);AEI.BeforeDelete(SKP1,No);AEN.BeforeDelete(SKP1,No);DEI.AfterDelete(SKP1,No);DEN.AfterDelete(SKP1,No);AEI.AfterDelete(SKP1,No);AEN.AfterDelete(SKP1,No);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -861,7 +871,14 @@ codeunit 76278 "LT SBI MS Tests"
         CleanMethods();
         SkipOtherEvents(Method, Observer);
         CleanMethods();
-        Observer.Finish();
+        Observer.Expect('insert true', 'DEI.BeforeInsert(SKP1,Yes);DEN.BeforeInsert(SKP1,Yes);AEI.BeforeInsert(SKP1,Yes);AEN.BeforeInsert(SKP1,Yes);DEI.AfterInsert(SKP1,Yes);DEN.AfterInsert(SKP1,Yes);AEI.AfterInsert(SKP1,Yes);AEN.AfterInsert(SKP1,Yes);');
+        Observer.Expect('insert false', 'DEI.BeforeInsert(SKP2,No);DEN.BeforeInsert(SKP2,No);AEI.BeforeInsert(SKP2,No);AEN.BeforeInsert(SKP2,No);DEI.AfterInsert(SKP2,No);DEN.AfterInsert(SKP2,No);AEI.AfterInsert(SKP2,No);AEN.AfterInsert(SKP2,No);');
+        Observer.Expect('validate', 'DEI.AfterValidate(SKP2,d1);DEN.AfterValidate(SKP2,d1);AEI.AfterValidate(SKP2,d1);AEN.AfterValidate(SKP2,d1);');
+        Observer.Expect('modify true', 'DEI.AfterModify(SKP2,Yes);DEN.AfterModify(SKP2,Yes);AEI.AfterModify(SKP2,Yes);AEN.AfterModify(SKP2,Yes);');
+        Observer.Expect('modify false', 'DEI.AfterModify(SKP2,No);DEN.AfterModify(SKP2,No);AEI.AfterModify(SKP2,No);AEN.AfterModify(SKP2,No);');
+        Observer.Expect('delete true', 'DEI.BeforeDelete(SKP2,Yes);DEN.BeforeDelete(SKP2,Yes);AEI.BeforeDelete(SKP2,Yes);AEN.BeforeDelete(SKP2,Yes);DEI.AfterDelete(SKP2,Yes);DEN.AfterDelete(SKP2,Yes);AEI.AfterDelete(SKP2,Yes);AEN.AfterDelete(SKP2,Yes);');
+        Observer.Expect('delete false', 'DEI.BeforeDelete(SKP1,No);DEN.BeforeDelete(SKP1,No);AEI.BeforeDelete(SKP1,No);AEN.BeforeDelete(SKP1,No);DEI.AfterDelete(SKP1,No);DEN.AfterDelete(SKP1,No);AEI.AfterDelete(SKP1,No);AEN.AfterDelete(SKP1,No);');
+        Observer.Verify();
     end;
 
     // Mixed flags on OnBeforeModify: SkipOnMissingLicense, SkipOnMissingPermission = true, false (T) and false, true (F).
@@ -888,7 +905,9 @@ codeunit 76278 "LT SBI MS Tests"
         Observer: Codeunit "Probe Observer";
     begin
         SkipMixed(Method, Observer);
-        Observer.Finish();
+        Observer.Expect('modify true', 'DFTI.BeforeModify(SKP1,Yes);DFTN.BeforeModify(SKP1,Yes);DTFI.BeforeModify(SKP1,Yes);DTFN.BeforeModify(SKP1,Yes);AFTI.BeforeModify(SKP1,Yes);AFTN.BeforeModify(SKP1,Yes);ATFI.BeforeModify(SKP1,Yes);ATFN.BeforeModify(SKP1,Yes);');
+        Observer.Expect('modify false', 'DFTI.BeforeModify(SKP1,No);DFTN.BeforeModify(SKP1,No);DTFI.BeforeModify(SKP1,No);DTFN.BeforeModify(SKP1,No);AFTI.BeforeModify(SKP1,No);AFTN.BeforeModify(SKP1,No);ATFI.BeforeModify(SKP1,No);ATFN.BeforeModify(SKP1,No);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -900,7 +919,9 @@ codeunit 76278 "LT SBI MS Tests"
         CleanMethods();
         SkipMixed(Method, Observer);
         CleanMethods();
-        Observer.Finish();
+        Observer.Expect('modify true', 'DFTI.BeforeModify(SKP1,Yes);DFTN.BeforeModify(SKP1,Yes);DTFI.BeforeModify(SKP1,Yes);DTFN.BeforeModify(SKP1,Yes);AFTI.BeforeModify(SKP1,Yes);AFTN.BeforeModify(SKP1,Yes);ATFI.BeforeModify(SKP1,Yes);ATFN.BeforeModify(SKP1,Yes);');
+        Observer.Expect('modify false', 'DFTI.BeforeModify(SKP1,No);DFTN.BeforeModify(SKP1,No);DTFI.BeforeModify(SKP1,No);DTFN.BeforeModify(SKP1,No);AFTI.BeforeModify(SKP1,No);AFTN.BeforeModify(SKP1,No);ATFI.BeforeModify(SKP1,No);ATFN.BeforeModify(SKP1,No);');
+        Observer.Verify();
     end;
 
     // Order on three more events (OnAfterValidateEvent of Description, OnAfterModifyEvent, OnAfterDeleteEvent): app subscribers by id/name with codeunit
@@ -952,7 +973,34 @@ codeunit 76278 "LT SBI MS Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OrderPairs2(Method, Observer);
-        Observer.Finish();
+        Observer.Expect('OIL+XI validate', 'XI.V(ORD11);OIL.V(ORD11);');
+        Observer.Expect('OIL+XI modify', 'XI.M(ORD11);OIL.M(ORD11);');
+        Observer.Expect('OIL+XI delete', 'XI.D(ORD11);OIL.D(ORD11);');
+        Observer.Expect('OIL+XN validate', 'XN.V(ORD12);OIL.V(ORD12);');
+        Observer.Expect('OIL+XN modify', 'XN.M(ORD12);OIL.M(ORD12);');
+        Observer.Expect('OIL+XN delete', 'XN.D(ORD12);OIL.D(ORD12);');
+        Observer.Expect('ONL+XI validate', 'XI.V(ORD13);ONL.V(ORD13);');
+        Observer.Expect('ONL+XI modify', 'XI.M(ORD13);ONL.M(ORD13);');
+        Observer.Expect('ONL+XI delete', 'XI.D(ORD13);ONL.D(ORD13);');
+        Observer.Expect('ONL+XN validate', 'XN.V(ORD14);ONL.V(ORD14);');
+        Observer.Expect('ONL+XN modify', 'XN.M(ORD14);ONL.M(ORD14);');
+        Observer.Expect('ONL+XN delete', 'XN.D(ORD14);ONL.D(ORD14);');
+        Observer.Expect('OIH+XI validate', 'XI.V(ORD15);OIH.V(ORD15);');
+        Observer.Expect('OIH+XI modify', 'XI.M(ORD15);OIH.M(ORD15);');
+        Observer.Expect('OIH+XI delete', 'XI.D(ORD15);OIH.D(ORD15);');
+        Observer.Expect('OIH+XN validate', 'XN.V(ORD16);OIH.V(ORD16);');
+        Observer.Expect('OIH+XN modify', 'XN.M(ORD16);OIH.M(ORD16);');
+        Observer.Expect('OIH+XN delete', 'XN.D(ORD16);OIH.D(ORD16);');
+        Observer.Expect('ONH+XI validate', 'XI.V(ORD17);ONH.V(ORD17);');
+        Observer.Expect('ONH+XI modify', 'XI.M(ORD17);ONH.M(ORD17);');
+        Observer.Expect('ONH+XI delete', 'XI.D(ORD17);ONH.D(ORD17);');
+        Observer.Expect('ONH+XN validate', 'XN.V(ORD18);ONH.V(ORD18);');
+        Observer.Expect('ONH+XN modify', 'XN.M(ORD18);ONH.M(ORD18);');
+        Observer.Expect('ONH+XN delete', 'XN.D(ORD18);ONH.D(ORD18);');
+        Observer.Expect('all six validate', 'XI.V(ORD19);XN.V(ORD19);OIL.V(ORD19);ONL.V(ORD19);OIH.V(ORD19);ONH.V(ORD19);');
+        Observer.Expect('all six modify', 'XI.M(ORD19);XN.M(ORD19);OIL.M(ORD19);ONL.M(ORD19);OIH.M(ORD19);ONH.M(ORD19);');
+        Observer.Expect('all six delete', 'XI.D(ORD19);XN.D(ORD19);OIL.D(ORD19);ONL.D(ORD19);OIH.D(ORD19);ONH.D(ORD19);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -964,6 +1012,33 @@ codeunit 76278 "LT SBI MS Tests"
         CleanMethods();
         OrderPairs2(Method, Observer);
         CleanMethods();
-        Observer.Finish();
+        Observer.Expect('OIL+XI validate', 'XI.V(ORD11);OIL.V(ORD11);');
+        Observer.Expect('OIL+XI modify', 'XI.M(ORD11);OIL.M(ORD11);');
+        Observer.Expect('OIL+XI delete', 'XI.D(ORD11);OIL.D(ORD11);');
+        Observer.Expect('OIL+XN validate', 'XN.V(ORD12);OIL.V(ORD12);');
+        Observer.Expect('OIL+XN modify', 'XN.M(ORD12);OIL.M(ORD12);');
+        Observer.Expect('OIL+XN delete', 'XN.D(ORD12);OIL.D(ORD12);');
+        Observer.Expect('ONL+XI validate', 'XI.V(ORD13);ONL.V(ORD13);');
+        Observer.Expect('ONL+XI modify', 'XI.M(ORD13);ONL.M(ORD13);');
+        Observer.Expect('ONL+XI delete', 'XI.D(ORD13);ONL.D(ORD13);');
+        Observer.Expect('ONL+XN validate', 'XN.V(ORD14);ONL.V(ORD14);');
+        Observer.Expect('ONL+XN modify', 'XN.M(ORD14);ONL.M(ORD14);');
+        Observer.Expect('ONL+XN delete', 'XN.D(ORD14);ONL.D(ORD14);');
+        Observer.Expect('OIH+XI validate', 'XI.V(ORD15);OIH.V(ORD15);');
+        Observer.Expect('OIH+XI modify', 'XI.M(ORD15);OIH.M(ORD15);');
+        Observer.Expect('OIH+XI delete', 'XI.D(ORD15);OIH.D(ORD15);');
+        Observer.Expect('OIH+XN validate', 'XN.V(ORD16);OIH.V(ORD16);');
+        Observer.Expect('OIH+XN modify', 'XN.M(ORD16);OIH.M(ORD16);');
+        Observer.Expect('OIH+XN delete', 'XN.D(ORD16);OIH.D(ORD16);');
+        Observer.Expect('ONH+XI validate', 'XI.V(ORD17);ONH.V(ORD17);');
+        Observer.Expect('ONH+XI modify', 'XI.M(ORD17);ONH.M(ORD17);');
+        Observer.Expect('ONH+XI delete', 'XI.D(ORD17);ONH.D(ORD17);');
+        Observer.Expect('ONH+XN validate', 'XN.V(ORD18);ONH.V(ORD18);');
+        Observer.Expect('ONH+XN modify', 'XN.M(ORD18);ONH.M(ORD18);');
+        Observer.Expect('ONH+XN delete', 'XN.D(ORD18);ONH.D(ORD18);');
+        Observer.Expect('all six validate', 'XI.V(ORD19);XN.V(ORD19);OIL.V(ORD19);ONL.V(ORD19);OIH.V(ORD19);ONH.V(ORD19);');
+        Observer.Expect('all six modify', 'XI.M(ORD19);XN.M(ORD19);OIL.M(ORD19);ONL.M(ORD19);OIH.M(ORD19);ONH.M(ORD19);');
+        Observer.Expect('all six delete', 'XI.D(ORD19);XN.D(ORD19);OIL.D(ORD19);ONL.D(ORD19);OIH.D(ORD19);ONH.D(ORD19);');
+        Observer.Verify();
     end;
 }
