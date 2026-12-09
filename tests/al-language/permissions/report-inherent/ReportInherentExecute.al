@@ -26,46 +26,90 @@ codeunit 93795 "LT RI Report Execute"
     end;
 
     [Test]
-    procedure Report_ExactSetWithoutExecute()
+    procedure Report_Run_ExactSetWithoutExecute()
     var
         WasStarted: Boolean;
     begin
         Warm();
         WasStarted := StartMock();
         RunExact('an_run', 'LT RI A', 1);
-        RunExact('an_modal', 'LT RI A', 2);
-        RunExact('an_save', 'LT RI A', 3);
         RunExact('ap_run', 'LT RI A', 4);
-        RunExact('ap_modal', 'LT RI A', 5);
-        RunExact('ap_save', 'LT RI A', 6);
         RunExact('ae_run', 'LT RI A', 7);
-        RunExact('ae_modal', 'LT RI A', 8);
-        RunExact('ae_save', 'LT RI A', 9);
         RunExact('ab_run', 'LT RI A', 10);
+        RestoreMock(WasStarted);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Modal_ExactSetWithoutExecute()
+    var
+        WasStarted: Boolean;
+    begin
+        Warm();
+        WasStarted := StartMock();
+        RunExact('an_modal', 'LT RI A', 2);
+        RunExact('ap_modal', 'LT RI A', 5);
+        RunExact('ae_modal', 'LT RI A', 8);
         RunExact('ab_modal', 'LT RI A', 11);
+        RestoreMock(WasStarted);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Save_ExactSetWithoutExecute()
+    var
+        WasStarted: Boolean;
+    begin
+        Warm();
+        WasStarted := StartMock();
+        RunExact('an_save', 'LT RI A', 3);
+        RunExact('ap_save', 'LT RI A', 6);
+        RunExact('ae_save', 'LT RI A', 9);
         RunExact('ab_save', 'LT RI A', 12);
         RestoreMock(WasStarted);
         Observer.Finish();
     end;
 
     [Test]
-    procedure Report_ExactSetWithExecute()
+    procedure Report_Run_ExactSetWithExecute()
     var
         WasStarted: Boolean;
     begin
         Warm();
         WasStarted := StartMock();
         RunExact('cn_run', 'LT RI C', 13);
-        RunExact('cn_modal', 'LT RI C', 14);
-        RunExact('cn_save', 'LT RI C', 15);
         RunExact('cp_run', 'LT RI C', 16);
-        RunExact('cp_modal', 'LT RI C', 17);
-        RunExact('cp_save', 'LT RI C', 18);
         RunExact('ce_run', 'LT RI C', 19);
-        RunExact('ce_modal', 'LT RI C', 20);
-        RunExact('ce_save', 'LT RI C', 21);
         RunExact('cb_run', 'LT RI C', 22);
+        RestoreMock(WasStarted);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Modal_ExactSetWithExecute()
+    var
+        WasStarted: Boolean;
+    begin
+        Warm();
+        WasStarted := StartMock();
+        RunExact('cn_modal', 'LT RI C', 14);
+        RunExact('cp_modal', 'LT RI C', 17);
+        RunExact('ce_modal', 'LT RI C', 20);
         RunExact('cb_modal', 'LT RI C', 23);
+        RestoreMock(WasStarted);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_Save_ExactSetWithExecute()
+    var
+        WasStarted: Boolean;
+    begin
+        Warm();
+        WasStarted := StartMock();
+        RunExact('cn_save', 'LT RI C', 15);
+        RunExact('cp_save', 'LT RI C', 18);
+        RunExact('ce_save', 'LT RI C', 21);
         RunExact('cb_save', 'LT RI C', 24);
         RestoreMock(WasStarted);
         Observer.Finish();
@@ -75,7 +119,9 @@ codeunit 93795 "LT RI Report Execute"
     // codeunits, tables and event subscribers that a report run loads are then loaded, and the cells below reach the check of the report itself.
     local procedure Warm()
     begin
-        RunPlain('warm', 25);
+        Seed();
+        Row.Data.CreateOutStream(OutS);
+        asserterror Op(25);
         ClearLastError();
     end;
 
