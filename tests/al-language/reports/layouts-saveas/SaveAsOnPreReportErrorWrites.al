@@ -193,7 +193,7 @@ report 74079 "SOW Excel Rpt"
 report 74080 "SOW Multi Rpt"
 {
     UsageCategory = None;
-    DefaultRenderingLayout = Word;
+    DefaultRenderingLayout = MWord;
 
     dataset
     {
