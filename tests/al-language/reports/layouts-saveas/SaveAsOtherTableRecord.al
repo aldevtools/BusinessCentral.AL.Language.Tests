@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); report 80040 "RXD Decl Word" and table 80041 "RXD Row" of RxdDeclFixtures.al;
+// Fixtures used: Probe Observer (codeunit 69160); report 80040 "RXD Decl Word", table 80041 "RXD Row" and codeunit 80042 "RXD Decl Helper" of RxdDeclFixtures.al;
 //   table 77380 "SAE Blob" of SaveAsTriggerErrors.al; own objects 88054..88057 (SXT Mode, SXT Statement, SXT Boolean,
 //   SXT SaveAs Other Table Tests)
 // Probe (al-runner issue 6924): Report.SaveAs(Id, '', Format, OutStream, RecordRef) of a report whose one data item is over table
@@ -35,7 +35,8 @@
 //   the row is deleted and committed again at the end of the cell): ArgForm 6 a Variant holding that RecordRef, passed to
 //   Report.SaveAs with Report::"RXD Decl Word"; ArgForm 7 the same with the report id in an Integer variable; ArgForm 8 the same
 //   Variant passed through four by-value Variant parameters before the call. Each cell also reads the row count of table A.
-//   Predicted: the report saves in both forms and formats (nonempty=Yes). Measuring with Observer.Finish.
+//   Measured on BC 27.5 and 28.5 (identical): rows=1 and the report saves in all three cells, in both forms and formats (statement
+//   'returned, nonempty=Yes', Boolean 'true, nonempty=Yes, last='). The 29.0 leg of that CI run gave no reading (publish timeout).
 
 // local object: "SXT Mode" carries the cell's format, argument form and table from the test into the two Codeunit.Run callees.
 codeunit 88054 "SXT Mode"
@@ -504,7 +505,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
     begin
         RowCell(Observer, 6);
         ExpectSaved(Observer);
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -514,7 +515,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
     begin
         RowCell(Observer, 7);
         ExpectSaved(Observer);
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -524,6 +525,6 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
     begin
         RowCell(Observer, 8);
         ExpectSaved(Observer);
-        Observer.Finish();
+        Observer.Verify();
     end;
 }
