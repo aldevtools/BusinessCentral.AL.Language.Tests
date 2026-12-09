@@ -84,14 +84,14 @@ codeunit 75847 "LT MZ Step"
 
     local procedure Describe(var Row: Record "LT MZ Row"): Text
     begin
-        exit('pic hasvalue=' + Format(Row.Pic.HasValue()) + ' null=' + Format(IsNullGuid(Row.Pic.MediaId())) +
-            ' / pics count=' + Format(Row.Pics.Count()) + ' null=' + Format(IsNullGuid(Row.Pics.MediaId())));
+        exit('pic hv=' + Format(Row.Pic.HasValue()) + ' null=' + Format(IsNullGuid(Row.Pic.MediaId())) +
+            ' pics n=' + Format(Row.Pics.Count()) + ' null=' + Format(IsNullGuid(Row.Pics.MediaId())));
     end;
 
     local procedure DescribeTemp(var Row: Record "LT MZ Temp Row"): Text
     begin
-        exit('pic hasvalue=' + Format(Row.Pic.HasValue()) + ' null=' + Format(IsNullGuid(Row.Pic.MediaId())) +
-            ' / pics count=' + Format(Row.Pics.Count()) + ' null=' + Format(IsNullGuid(Row.Pics.MediaId())));
+        exit('pic hv=' + Format(Row.Pic.HasValue()) + ' null=' + Format(IsNullGuid(Row.Pic.MediaId())) +
+            ' pics n=' + Format(Row.Pics.Count()) + ' null=' + Format(IsNullGuid(Row.Pics.MediaId())));
     end;
 
     local procedure ImportInto(var Row: Record "LT MZ Row")
@@ -209,10 +209,10 @@ codeunit 75847 "LT MZ Step"
         FR := RecRef.Field(FieldNumber);
         V := FR.Value;
         if not V.IsGuid() then
-            exit('not a guid: text=' + Format(V.IsText()) + ' code=' + Format(V.IsCode()) + ' len=' + Format(StrLen(Format(V))) +
-                ' = zero with braces=' + Format(Format(V) = '{00000000-0000-0000-0000-000000000000}') + ' = assigned=' + Format(Format(V) = Format(AssignedGuid)));
+            exit('rb other text=' + Format(V.IsText()) + ' len=' + Format(StrLen(Format(V))) +
+                ' zero=' + Format(Format(V) = '{00000000-0000-0000-0000-000000000000}') + ' assigned=' + Format(Format(V) = Format(AssignedGuid)));
         G := V;
-        exit('guid null=' + Format(IsNullGuid(G)) + ' = assigned=' + Format(G = AssignedGuid) + ' = old=' + Format(G = OldId));
+        exit('rb guid null=' + Format(IsNullGuid(G)) + ' assigned=' + Format(G = AssignedGuid) + ' old=' + Format(G = OldId));
     end;
 
     local procedure OldRows(): Text
@@ -223,9 +223,9 @@ codeunit 75847 "LT MZ Step"
         if Prepare <> 'imported' then
             exit('');
         if Target = 'pic' then
-            exit(' / old tm row=' + Format(TM.Get(OldId)));
-        Rows := ' / old tm item 1=' + Format(TM.Get(OldItem1));
-        Rows += ' item 2=' + Format(TM.Get(OldItem2));
+            exit(' / old tm=' + Format(TM.Get(OldId)));
+        Rows := ' / old tm 1=' + Format(TM.Get(OldItem1));
+        Rows += ' 2=' + Format(TM.Get(OldItem2));
         exit(Rows);
     end;
 
@@ -265,14 +265,14 @@ codeunit 75847 "LT MZ Step"
                     Stored.Modify();
                     RecRef.GetTable(Stored);
                     Assign(RecRef);
-                    Result := 'set: ' + ReadBack(RecRef);
+                    Result := ReadBack(RecRef);
                     RecRef.SetTable(Stored);
                     Result += ' / ' + Describe(Stored);
                     Ok := RecRef.Modify();
-                    Result += ' / modify=' + Format(Ok);
+                    Result += ' / mod=' + Format(Ok);
                     Clear(Stored);
                     Stored.Get(1);
-                    Result += ' / after get: ' + Describe(Stored) + OldRows();
+                    Result += ' / get: ' + Describe(Stored) + OldRows();
                     Stored.Delete();
                 end;
             'temp var':
@@ -284,14 +284,14 @@ codeunit 75847 "LT MZ Step"
                     TempVar.Modify();
                     RecRef.GetTable(TempVar);
                     Assign(RecRef);
-                    Result := 'set: ' + ReadBack(RecRef);
+                    Result := ReadBack(RecRef);
                     RecRef.SetTable(TempVar);
                     Result += ' / ' + Describe(TempVar);
                     Ok := RecRef.Modify();
-                    Result += ' / modify=' + Format(Ok);
+                    Result += ' / mod=' + Format(Ok);
                     Clear(TempVar);
                     TempVar.Get(1);
-                    Result += ' / after get: ' + Describe(TempVar) + OldRows();
+                    Result += ' / get: ' + Describe(TempVar) + OldRows();
                 end;
             'temp table':
                 begin
@@ -302,14 +302,14 @@ codeunit 75847 "LT MZ Step"
                     TempTab.Modify();
                     RecRef.GetTable(TempTab);
                     Assign(RecRef);
-                    Result := 'set: ' + ReadBack(RecRef);
+                    Result := ReadBack(RecRef);
                     RecRef.SetTable(TempTab);
                     Result += ' / ' + DescribeTemp(TempTab);
                     Ok := RecRef.Modify();
-                    Result += ' / modify=' + Format(Ok);
+                    Result += ' / mod=' + Format(Ok);
                     Clear(TempTab);
                     TempTab.Get(1);
-                    Result += ' / after get: ' + DescribeTemp(TempTab) + OldRows();
+                    Result += ' / get: ' + DescribeTemp(TempTab) + OldRows();
                 end;
         end;
         CleanOld();
@@ -434,6 +434,13 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp var', 'pic', 'imported');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Media_TempVar_Imported_OwnKinds()
+    begin
+        Clear(Observer);
         OwnKinds('temp var', 'pic', 'imported');
         Observer.Finish();
     end;
@@ -467,6 +474,13 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp table', 'pics', 'none');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure MediaSet_TempTable_RandomKinds()
+    begin
+        Clear(Observer);
         RandomKinds('temp table', 'pics', 'none');
         Observer.Finish();
     end;
@@ -493,6 +507,13 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp var', 'pics', 'imported');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure MediaSet_TempVar_Imported_OwnKinds()
+    begin
+        Clear(Observer);
         OwnKinds('temp var', 'pics', 'imported');
         Observer.Finish();
     end;
