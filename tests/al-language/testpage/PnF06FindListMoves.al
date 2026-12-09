@@ -3808,6 +3808,8 @@ codeunit 73874 "LT PnF Find List Moves"
         WdCloseSteps := Steps;
         WdRefillCode := RefillCode;
         WdCancel := false;
+        WdHostNext := false;
+        WdLastDayAtSet := 0;
     end;
 
     // The day the part shows after the refill, then the log of the SetValue: the host control's OnValidate refills the part from
@@ -3904,13 +3906,18 @@ codeunit 73874 "LT PnF Find List Moves"
                 WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
     end;
 
+    // WdLastDayAtSet (when not 0): the last day the walker serves from the SetValue on. WdHostNext: after the part's steps, the
+    // host's own Next (H), whose OnAfterGetRecord asks the part's Update again.
     local procedure WD_ReadHostWalk(var Host: TestPage "TP FL Wide Day Read Host")
     var
         Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP FL Wide Day Walker";
         I: Integer;
     begin
         Log.Take();
         if WdRefillCode <> '' then begin
+            if WdLastDayAtSet <> 0 then
+                Walker.SetDays(WdLastDayAtSet, 30);
             Host.RefillCode.SetValue(WdRefillCode);
             WdRefillSeen := Host.Lines."Day No.".Value() + '|' + Log.Take();
         end;
@@ -3919,6 +3926,8 @@ codeunit 73874 "LT PnF Find List Moves"
                 WD_PartStep('N', Host.Lines.Next(), Host.Lines."Day No.".Value())
             else
                 WD_PartStep('P', Host.Lines.Previous(), Host.Lines."Day No.".Value());
+        if WdHostNext then
+            WD_PartStep('H', Host.Next(), Host.Lines."Day No.".Value());
     end;
 
     local procedure WD_ClosePartHostWalk(var Host: TestPage "TP FL Wide Day Close Part Host")
@@ -4232,6 +4241,73 @@ codeunit 73874 "LT PnF Find List Moves"
         Host.OK().Invoke();
     end;
 
+    // Writer WD, al-runner issue 10515, review round 1 of al-runner PR 10521: after the refill of the part with page extension
+    // 89335, the host's own Next onto row B (its OnAfterGetRecord asks the part's Update(false) again), and a refill whose
+    // OnFindRecord('=>') finds nothing (the walker serves days 1 to 29 from the SetValue on, the part on day 30). The host
+    // shows rows A and B, opened on A.
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_ThenHostNext_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowAOfTwo());
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextLog(), 'R30;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_ThenHostNext_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdHostNext := true;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_RefillLog('R', 'XV;')), WD_HostNextLog(), 'R30;XR;XC;');
+    end;
+
+    [Test]
+    [HandlerFunctions('WD_DayReadHostHandler')]
+    procedure WD_DayReadHost_RunModal_Refill_FindForwardFindsNothing_Ok()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdLastDayAtSet := 29;
+        Page.RunModal(Page::"TP FL Wide Day Read Host", WD_HostRowA());
+        WD_VerifyClose(WD_WithExtReads(WD_FindBackRefillLog()), '', 'R29;XR;XC;');
+    end;
+
+    [Test]
+    procedure WD_DayReadHost_OpenEdit_Refill_FindForwardFindsNothing_Close()
+    begin
+        WD_SeedHostRows('', 'R');
+        WdLastDayAtSet := 29;
+        WD_OpenEditReadHostWalk();
+        WD_VerifyClose(WD_WithExtReads(WD_FindBackRefillLog()), '', 'R29;XR;XC;');
+    end;
+
+    // Row A of the host without a filter: the host shows rows A and B.
+    local procedure WD_HostRowAOfTwo() HostRow: Record "LT SF Day Host"
+    begin
+        HostRow.Get('A');
+    end;
+
+    // The host's Next onto row B: its OnAfterGetRecord refills the part from the day its last read left (day 10), and the part
+    // reads again as after the SetValue.
+    local procedure WD_HostNextLog(): Text
+    begin
+        exit('HYes:30[' + WD_WithExtReads(CopyStr(WD_RefillLog('B', ''), 4)) + '],');
+    end;
+
+    // The refill when OnFindRecord('=>') finds nothing: OnFindRecord('=><') finds day 29, the last day, OnNextRecord(1) finds
+    // no row after it, and the part reads back from it to day 9.
+    local procedure WD_FindBackRefillLog() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := '29|U(R):10;XV;R30;F(=>)=N:30;F(=><)=Y:29;R29;N(1)=0:29;';
+        for Day := 28 downto 9 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+    end;
+
     var
         WdPartSeen: Text;
         WdRefillSeen: Text;
@@ -4240,6 +4316,8 @@ codeunit 73874 "LT PnF Find List Moves"
         WdCancel: Boolean;
         WdExtFieldSeen: Text;
         WdReadExtField: Boolean;
+        WdHostNext: Boolean;
+        WdLastDayAtSet: Integer;
 }
 
 // Writer PW: an OnFindRecord / OnNextRecord / OnAfterGetRecord list that positions itself on the last row in OnOpenPage (with OnAfterGetCurrRecord).
