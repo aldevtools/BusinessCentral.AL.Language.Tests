@@ -5,7 +5,7 @@
 // Probe (AL Runner issue 9264, review of AL Runner pull request 10355): FR.Value(X) and FR.Value := X with X an Integer of 1 on the Date
 //   field, on the record states listed below. FvcTemporalIntoNumberPlaces.al (codeunit 73493) measures the same calls on a fresh
 //   RecordRef.Open(Table) only. This file measures exactly these states, each before FR := RR.Field(5) and the write:
-//   Asserted (first round, merged with corpus pull request 1979):
+//   First round (merged with corpus pull request 1979):
 //     control        RR.Open(Table), nothing written (the 73493 cell, repeated so each run has a known reading)
 //     gettable_new   RR.GetTable(Row), Row a local Record never used (no Init, Insert, Get or assignment)
 //     gettable_var   RR.GetTable(V), V a Variant holding that never-used Row
@@ -15,7 +15,7 @@
 //     fetched        Row.Insert() (Id 1), Row.Get(1) into another Record, then RR.GetTable of that Record
 //     otherfield     RR.Open(Table), field 2 (IntT) written through a FieldRef first
 //     samefield      RR.Open(Table), the Date field written with 2026-01-15 through the FieldRef first
-//   Observe round (the RecordRef's own states; every test ends with Observer.Finish(), so CI reports the readings; asserts follow):
+//   Second round (the RecordRef's own states):
 //     rr_findfirst   a row stored (Id 1, IntT 7), RR.Open(Table), then RR.FindFirst()
 //     rr_getrecid    a row stored (Id 1, IntT 7), RR.Open(Table), then RR.Get(the row's RecordId)
 //     rr_init        RR.Open(Table), then RR.Init()
@@ -27,19 +27,23 @@
 //     temporary Record passed to GetTable.
 //   Each call runs in a TryFunction whose result is used, and records <cell>_<call>_try (the returned Boolean), <cell>_<call> as
 //   "ok: <Format(field, 0, 9)>" or "E: <GetLastErrorText> | <GetLastErrorCode>", and <cell>_<call>_after (Format(field, 0, 9) after the
-//   call); <call> is value for FR.Value(1) and assign for FR.Value := 1. The observe-round cells also record <cell>_<call>_state, read
+//   call); <call> is value for FR.Value(1) and assign for FR.Value := 1. The second-round cells also record <cell>_<call>_state, read
 //   right before FR := RR.Field(5): fields 1, 2 and 5 of the RecordRef and RR.Count(). Each call builds its record state anew in the
-//   locals of one procedure (Cell for the asserted cells, RecordRefCell for the observe-round cells), so a GetTable cell's Row is declared
+//   locals of one procedure (Cell for the first round, RecordRefCell for the second), so a GetTable cell's Row is declared
 //   there and untouched before GetTable. Writes (Insert, DeleteAll) run outside the TryFunction; every test starts with Initialize()
 //   (DeleteAll of the table) and every cell ends with a DeleteAll.
-//   Results of the asserted cells, measured by CI run 47521472447 on 27.5, 28.5 and 29.0 and asserted verbatim: the record state does
-//   not matter. In every asserted state, both FR.Value(1) and FR.Value := 1 fail and the TryFunction returns false (No):
+//   Results of the first round, measured by CI run 47521472447 on 27.5, 28.5 and 29.0, and of the second round, measured by CI run
+//   48346606832 on the same versions; all asserted verbatim. The record state does not matter. In every state above, both FR.Value(1)
+//   and FR.Value := 1 fail and the TryFunction returns false (No):
 //     BC 28.5 and 29.0: 'The format of the Date '1' does not match your device's date settings.\\Make sure that the day, month, and year
 //       are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format
 //       'yyyy-mm-dd'.' (Evaluate:Conversion), the same as on a fresh RecordRef.Open (codeunit 73493)
 //     BC 27.5 (#else): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.' (Conversion)
-//   The failed write leaves the field unchanged on every version: blank ('') in every asserted state except samefield, which keeps
+//   The failed write leaves the field unchanged on every version: blank ('') in every state except samefield and stored_date, which keep
 //   2026-01-15.
+//   The _state readings of the second round, the same on every version: rr_findfirst and rr_getrecid 'id=1 intt=7 date= count=1';
+//   rr_init and rr_temporary 'id=0 intt=0 date= count=0'; rr_fieldinsert 'id=1 intt=0 date= count=1'; stored_date
+//   'id=1 intt=0 date=2026-01-15 count=1'.
 // BC versions: 27, 28, 29 by CI
 codeunit 73494 "LT FVR Date RecState Tests"
 {
@@ -153,7 +157,7 @@ codeunit 73494 "LT FVR Date RecState Tests"
         Row.DeleteAll();
     end;
 
-    // The RecordRef's own states (observe round). Builds State in this procedure's own locals, records <State>_<Call>_state (fields 1, 2
+    // The RecordRef's own states (second round). Builds State in this procedure's own locals, records <State>_<Call>_state (fields 1, 2
     // and 5 of the RecordRef and its Count) right before FR := RR.Field(5) and the write, then runs Call through the used TryFunction.
     local procedure RecordRefCell(var Observer: Codeunit "Probe Observer"; State: Text; Call: Text)
     var
@@ -448,7 +452,7 @@ codeunit 73494 "LT FVR Date RecState Tests"
         Observer.Verify();
     end;
 
-    // RR.Open(Table), then RR.FindFirst() on a stored row (Id 1, IntT 7). FR.Value(1). Observe round.
+    // RR.Open(Table), then RR.FindFirst() on a stored row (Id 1, IntT 7). FR.Value(1).
     [Test]
     procedure RROpen_FindFirst_Value()
     var
@@ -456,10 +460,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_findfirst', 'value');
-        Observer.Finish();
+        Observer.Expect('rr_findfirst_value_state', 'id=1 intt=7 date= count=1');
+        Observer.Expect('rr_findfirst_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_findfirst_value', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_findfirst_value', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_findfirst_value_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Open(Table), then RR.FindFirst() on a stored row (Id 1, IntT 7). FR.Value := 1. Observe round.
+    // RR.Open(Table), then RR.FindFirst() on a stored row (Id 1, IntT 7). FR.Value := 1.
     [Test]
     procedure RROpen_FindFirst_Assign()
     var
@@ -467,10 +479,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_findfirst', 'assign');
-        Observer.Finish();
+        Observer.Expect('rr_findfirst_assign_state', 'id=1 intt=7 date= count=1');
+        Observer.Expect('rr_findfirst_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_findfirst_assign', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_findfirst_assign', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_findfirst_assign_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Open(Table), then RR.Get(RecordId) of a stored row (Id 1, IntT 7). FR.Value(1). Observe round.
+    // RR.Open(Table), then RR.Get(RecordId) of a stored row (Id 1, IntT 7). FR.Value(1).
     [Test]
     procedure RROpen_GetRecordId_Value()
     var
@@ -478,10 +498,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_getrecid', 'value');
-        Observer.Finish();
+        Observer.Expect('rr_getrecid_value_state', 'id=1 intt=7 date= count=1');
+        Observer.Expect('rr_getrecid_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_getrecid_value', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_getrecid_value', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_getrecid_value_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Open(Table), then RR.Get(RecordId) of a stored row (Id 1, IntT 7). FR.Value := 1. Observe round.
+    // RR.Open(Table), then RR.Get(RecordId) of a stored row (Id 1, IntT 7). FR.Value := 1.
     [Test]
     procedure RROpen_GetRecordId_Assign()
     var
@@ -489,10 +517,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_getrecid', 'assign');
-        Observer.Finish();
+        Observer.Expect('rr_getrecid_assign_state', 'id=1 intt=7 date= count=1');
+        Observer.Expect('rr_getrecid_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_getrecid_assign', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_getrecid_assign', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_getrecid_assign_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Open(Table), then RR.Init(). FR.Value(1). Observe round.
+    // RR.Open(Table), then RR.Init(). FR.Value(1).
     [Test]
     procedure RROpen_Init_Value()
     var
@@ -500,10 +536,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_init', 'value');
-        Observer.Finish();
+        Observer.Expect('rr_init_value_state', 'id=0 intt=0 date= count=0');
+        Observer.Expect('rr_init_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_init_value', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_init_value', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_init_value_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Open(Table), then RR.Init(). FR.Value := 1. Observe round.
+    // RR.Open(Table), then RR.Init(). FR.Value := 1.
     [Test]
     procedure RROpen_Init_Assign()
     var
@@ -511,10 +555,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_init', 'assign');
-        Observer.Finish();
+        Observer.Expect('rr_init_assign_state', 'id=0 intt=0 date= count=0');
+        Observer.Expect('rr_init_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_init_assign', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_init_assign', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_init_assign_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Open(Table), the Id (field 1) set to 1 through a FieldRef, then RR.Insert(). FR.Value(1). Observe round.
+    // RR.Open(Table), the Id (field 1) set to 1 through a FieldRef, then RR.Insert(). FR.Value(1).
     [Test]
     procedure RROpen_FieldRefIdInsert_Value()
     var
@@ -522,10 +574,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_fieldinsert', 'value');
-        Observer.Finish();
+        Observer.Expect('rr_fieldinsert_value_state', 'id=1 intt=0 date= count=1');
+        Observer.Expect('rr_fieldinsert_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_fieldinsert_value', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_fieldinsert_value', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_fieldinsert_value_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Open(Table), the Id (field 1) set to 1 through a FieldRef, then RR.Insert(). FR.Value := 1. Observe round.
+    // RR.Open(Table), the Id (field 1) set to 1 through a FieldRef, then RR.Insert(). FR.Value := 1.
     [Test]
     procedure RROpen_FieldRefIdInsert_Assign()
     var
@@ -533,10 +593,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_fieldinsert', 'assign');
-        Observer.Finish();
+        Observer.Expect('rr_fieldinsert_assign_state', 'id=1 intt=0 date= count=1');
+        Observer.Expect('rr_fieldinsert_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_fieldinsert_assign', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_fieldinsert_assign', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_fieldinsert_assign_after', '');
+        Observer.Verify();
     end;
 
-    // A temporary RecordRef: RR.Open(Table, true). FR.Value(1). Observe round.
+    // A temporary RecordRef: RR.Open(Table, true). FR.Value(1).
     [Test]
     procedure RROpen_Temporary_Value()
     var
@@ -544,10 +612,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_temporary', 'value');
-        Observer.Finish();
+        Observer.Expect('rr_temporary_value_state', 'id=0 intt=0 date= count=0');
+        Observer.Expect('rr_temporary_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_temporary_value', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_temporary_value', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_temporary_value_after', '');
+        Observer.Verify();
     end;
 
-    // A temporary RecordRef: RR.Open(Table, true). FR.Value := 1. Observe round.
+    // A temporary RecordRef: RR.Open(Table, true). FR.Value := 1.
     [Test]
     procedure RROpen_Temporary_Assign()
     var
@@ -555,10 +631,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'rr_temporary', 'assign');
-        Observer.Finish();
+        Observer.Expect('rr_temporary_assign_state', 'id=0 intt=0 date= count=0');
+        Observer.Expect('rr_temporary_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('rr_temporary_assign', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rr_temporary_assign', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('rr_temporary_assign_after', '');
+        Observer.Verify();
     end;
 
-    // A row stored with DateF 2026-01-15, fetched with Get, then RR.GetTable. FR.Value(1). Observe round.
+    // A row stored with DateF 2026-01-15, fetched with Get, then RR.GetTable. FR.Value(1).
     [Test]
     procedure GetTable_StoredDate_Value()
     var
@@ -566,10 +650,18 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'stored_date', 'value');
-        Observer.Finish();
+        Observer.Expect('stored_date_value_state', 'id=1 intt=0 date=2026-01-15 count=1');
+        Observer.Expect('stored_date_value_try', 'No');
+#if BC28PLUS
+        Observer.Expect('stored_date_value', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('stored_date_value', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('stored_date_value_after', '2026-01-15');
+        Observer.Verify();
     end;
 
-    // A row stored with DateF 2026-01-15, fetched with Get, then RR.GetTable. FR.Value := 1. Observe round.
+    // A row stored with DateF 2026-01-15, fetched with Get, then RR.GetTable. FR.Value := 1.
     [Test]
     procedure GetTable_StoredDate_Assign()
     var
@@ -577,6 +669,14 @@ codeunit 73494 "LT FVR Date RecState Tests"
     begin
         Initialize();
         RecordRefCell(Observer, 'stored_date', 'assign');
-        Observer.Finish();
+        Observer.Expect('stored_date_assign_state', 'id=1 intt=0 date=2026-01-15 count=1');
+        Observer.Expect('stored_date_assign_try', 'No');
+#if BC28PLUS
+        Observer.Expect('stored_date_assign', 'E: The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48346606832 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('stored_date_assign', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Expect('stored_date_assign_after', '2026-01-15');
+        Observer.Verify();
     end;
 }
