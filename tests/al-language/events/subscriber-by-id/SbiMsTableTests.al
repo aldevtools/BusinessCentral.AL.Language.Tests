@@ -235,6 +235,142 @@ codeunit 76296 "LT SBI MS Skip Subs"
     end;
 }
 
+// Skip flags true, true on the other events: OnBeforeInsert, OnAfterInsert, OnAfterModify, OnBeforeDelete, OnAfterDelete, OnAfterValidate (Description), by id and by name. Codes ASI and ASN.
+codeunit 76279 "LT SBI MS Skip Ev Subs"
+{
+    [EventSubscriber(ObjectType::Table, 259, 'OnBeforeInsertEvent', '', true, true)]
+    local procedure BeforeInsertASI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASI', 'BeforeInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnBeforeInsertEvent', '', true, true)]
+    local procedure BeforeInsertASN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASN', 'BeforeInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterInsertEvent', '', true, true)]
+    local procedure AfterInsertASI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASI', 'AfterInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterInsertEvent', '', true, true)]
+    local procedure AfterInsertASN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASN', 'AfterInsert(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterModifyEvent', '', true, true)]
+    local procedure AfterModifyASI(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASI', 'AfterModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterModifyEvent', '', true, true)]
+    local procedure AfterModifyASN(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASN', 'AfterModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnBeforeDeleteEvent', '', true, true)]
+    local procedure BeforeDeleteASI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASI', 'BeforeDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnBeforeDeleteEvent', '', true, true)]
+    local procedure BeforeDeleteASN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASN', 'BeforeDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterDeleteEvent', '', true, true)]
+    local procedure AfterDeleteASI(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASI', 'AfterDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterDeleteEvent', '', true, true)]
+    local procedure AfterDeleteASN(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASN', 'AfterDelete(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterValidateEvent', 'Description', true, true)]
+    local procedure AfterValidateASI(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASI', 'AfterValidate(' + Format(Rec.Code) + ',' + Rec.Description + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterValidateEvent', 'Description', true, true)]
+    local procedure AfterValidateASN(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ASN', 'AfterValidate(' + Format(Rec.Code) + ',' + Rec.Description + ')');
+    end;
+}
+
+// Mixed skip flags on OnBeforeModify, by id and by name: SkipOnMissingLicense, SkipOnMissingPermission = true, false (codes ATFI, ATFN) and false, true (AFTI, AFTN).
+codeunit 76280 "LT SBI MS Skip Mixed Subs"
+{
+    [EventSubscriber(ObjectType::Table, 259, 'OnBeforeModifyEvent', '', true, false)]
+    local procedure BeforeModifyATFI(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ATFI', 'BeforeModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnBeforeModifyEvent', '', true, false)]
+    local procedure BeforeModifyATFN(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ATFN', 'BeforeModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnBeforeModifyEvent', '', false, true)]
+    local procedure BeforeModifyAFTI(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('AFTI', 'BeforeModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnBeforeModifyEvent', '', false, true)]
+    local procedure BeforeModifyAFTN(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('AFTN', 'BeforeModify(' + Format(Rec.Code) + ',' + Format(RunTrigger) + ')');
+    end;
+}
+
 codeunit 76278 "LT SBI MS Tests"
 {
     Subtype = Test;
@@ -566,5 +702,92 @@ codeunit 76278 "LT SBI MS Tests"
         Observer.Expect('modify true', 'DSI.BeforeModify(SKP1,Yes);DSN.BeforeModify(SKP1,Yes);ASI.BeforeModify(SKP1,Yes);ASN.BeforeModify(SKP1,Yes);');
         Observer.Expect('modify false', 'DSI.BeforeModify(SKP1,No);DSN.BeforeModify(SKP1,No);ASI.BeforeModify(SKP1,No);ASN.BeforeModify(SKP1,No);');
         Observer.Verify();
+    end;
+
+    // The other events with SkipOnMissingLicense = true and SkipOnMissingPermission = true: the six subscribers per form of both apps in one log.
+    local procedure SkipOtherEvents(var Method: Record "Transport Method"; var Observer: Codeunit "Probe Observer")
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Start('ASI,ASN,DSI,DSN');
+        Method.Code := 'SKP1';
+        Method.Insert(true);
+        Observer.Observe('insert true', L.Take());
+        Method.Code := 'SKP2';
+        Method.Insert(false);
+        Observer.Observe('insert false', L.Take());
+        Method.Validate(Description, 'd1');
+        Observer.Observe('validate', L.Take());
+        Method.Modify(true);
+        Observer.Observe('modify true', L.Take());
+        Method.Modify(false);
+        Observer.Observe('modify false', L.Take());
+        Method.Delete(true);
+        Observer.Observe('delete true', L.Take());
+        Method.Code := 'SKP1';
+        Method.Delete(false);
+        Observer.Observe('delete false', L.Take());
+        L.Stop();
+    end;
+
+    [Test]
+    procedure MsTable_SkipFlagsTrue_OtherEvents_Temporary()
+    var
+        Method: Record "Transport Method" temporary;
+        Observer: Codeunit "Probe Observer";
+    begin
+        SkipOtherEvents(Method, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure MsTable_SkipFlagsTrue_OtherEvents_Stored()
+    var
+        Method: Record "Transport Method";
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanMethods();
+        SkipOtherEvents(Method, Observer);
+        CleanMethods();
+        Observer.Finish();
+    end;
+
+    // Mixed flags on OnBeforeModify: SkipOnMissingLicense, SkipOnMissingPermission = true, false (T) and false, true (F).
+    local procedure SkipMixed(var Method: Record "Transport Method"; var Observer: Codeunit "Probe Observer")
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        Method.Code := 'SKP1';
+        Method.Insert(false);
+        L.Start('ATFI,ATFN,AFTI,AFTN,DTFI,DTFN,DFTI,DFTN');
+        Method.Description := 'd1';
+        Method.Modify(true);
+        Observer.Observe('modify true', L.Take());
+        Method.Modify(false);
+        Observer.Observe('modify false', L.Take());
+        L.Stop();
+        Method.Delete(false);
+    end;
+
+    [Test]
+    procedure MsTable_SkipFlagsMixed_BeforeModify_Temporary()
+    var
+        Method: Record "Transport Method" temporary;
+        Observer: Codeunit "Probe Observer";
+    begin
+        SkipMixed(Method, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure MsTable_SkipFlagsMixed_BeforeModify_Stored()
+    var
+        Method: Record "Transport Method";
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanMethods();
+        SkipMixed(Method, Observer);
+        CleanMethods();
+        Observer.Finish();
     end;
 }
