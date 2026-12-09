@@ -67,7 +67,7 @@ reportextension 52012 "RPT Breaks Link Extension" extends "RPT Breaks Link"
 report 52014 "RPT Breaks Pdf"
 {
     DefaultLayout = Word;
-    WordLayout = '../layouts-html-text/HtDefaults.docx';
+    WordLayout = './reports/layouts-html-text/HtDefaults.docx';
 
     dataset
     {
