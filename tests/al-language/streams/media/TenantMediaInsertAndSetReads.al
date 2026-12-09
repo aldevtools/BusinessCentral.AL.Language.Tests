@@ -1,0 +1,766 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-tables
+// Scope: in-scope (Tenant Media and Tenant Media Set are Scope = Cloud)
+// Fixtures used: Probe Observer (69160); self-contained objects 75849 - 75852
+// Probe: runner issue 10540.
+//        (1) Tenant Media: Insert(true) and Insert(false) of a new row (ID, Content written through an OutStream, Mime Type,
+//        Description, File Name, Company Name, no content, null ID), the row afterwards (Get, Count of its ID, every column,
+//        the content read back), a second Insert of the same ID, Modify and Delete with and without triggers, and what a Media
+//        field that holds the ID shows (HasValue, ExportStream) before and after the Tenant Media row is deleted.
+//        (2) Tenant Media Set: FindSet, FindFirst, FindLast, Find('-'), IsEmpty and Count on an unused set ID; the rows of a
+//        set of two imported items (FindSet loop, filters on Company Name, Media ID, Media Index), the rows of a set imported
+//        into a temporary record, what Delete of the owning row, MediaSet.Insert and MediaSet.Remove do to the rows, and an
+//        Insert and Delete of a Tenant Media Set row from AL code.
+//        Every write runs in a codeunit of its own (Codeunit.Run): an error BC raises is observed and the test goes on.
+//        Media ids are GUIDs and are never printed: relations only. Rows written to Tenant Media and Tenant Media Set are deleted
+//        at the end of each case.
+// BC versions: 27, 28, 29
+
+table 75849 "LT TM2 Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Pic; Media) { }
+        field(3; Pics; MediaSet) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+codeunit 75850 "LT TM2 Step"
+{
+    var
+        Step: Text;
+        RunTrigger: Boolean;
+        WithCompany: Boolean;
+        WithContent: Boolean;
+        WithNullId: Boolean;
+        Mime: Text;
+        Extra: Text;
+        MediaGuid: Guid;
+        SetGuid: Guid;
+        ItemGuid: Guid;
+        Result: Text;
+
+    procedure SetStep(NewStep: Text; NewRunTrigger: Boolean; NewMediaGuid: Guid)
+    begin
+        Step := NewStep;
+        RunTrigger := NewRunTrigger;
+        MediaGuid := NewMediaGuid;
+        Result := '';
+        WithCompany := false;
+        WithContent := true;
+        WithNullId := false;
+        Mime := '';
+        Extra := '';
+    end;
+
+    procedure SetInsert(NewWithCompany: Boolean; NewWithContent: Boolean; NewWithNullId: Boolean; NewMime: Text; NewExtra: Text)
+    begin
+        WithCompany := NewWithCompany;
+        WithContent := NewWithContent;
+        WithNullId := NewWithNullId;
+        Mime := NewMime;
+        Extra := NewExtra;
+    end;
+
+    procedure SetSets(NewSetGuid: Guid; NewItemGuid: Guid)
+    begin
+        SetGuid := NewSetGuid;
+        ItemGuid := NewItemGuid;
+    end;
+
+    procedure GetResult(): Text
+    begin
+        exit(Result);
+    end;
+
+    procedure GetMediaGuid(): Guid
+    begin
+        exit(MediaGuid);
+    end;
+
+    procedure GetSetGuid(): Guid
+    begin
+        exit(SetGuid);
+    end;
+
+    procedure GetItemGuid(): Guid
+    begin
+        exit(ItemGuid);
+    end;
+
+    local procedure TextStream(var TempBlob: Codeunit "Temp Blob"; var InS: InStream)
+    var
+        OutS: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutS, TextEncoding::UTF8);
+        OutS.WriteText('Test content');
+        TempBlob.CreateInStream(InS, TextEncoding::UTF8);
+    end;
+
+    local procedure OwnRow(var Row: Record "LT TM2 Row"; Id: Integer)
+    begin
+        if not Row.Get(Id) then begin
+            Row.Init();
+            Row.Id := Id;
+            Row.Insert();
+        end;
+    end;
+
+    local procedure Row(Id: Guid): Text
+    var
+        TM: Record "Tenant Media";
+        InS: InStream;
+        Company: Text;
+        Content: Text;
+    begin
+        TM.SetRange(ID, Id);
+        if TM.IsEmpty() then
+            exit('no row');
+        TM.FindFirst();
+        TM.CalcFields(Content);
+        if TM."Company Name" = CompanyName() then
+            Company := '<CompanyName()>'
+        else
+            Company := '[' + TM."Company Name" + ']';
+        if TM.Content.HasValue() then begin
+            TM.Content.CreateInStream(InS);
+            InS.ReadText(Content);
+        end;
+        exit('count=' + Format(TM.Count()) + '|Description=' + TM.Description + '|Mime Type=' + TM."Mime Type" + '|File Name=' + TM."File Name" +
+            '|Height=' + Format(TM.Height) + '|Width=' + Format(TM.Width) + '|Company Name=' + Company + '|Prohibit Cache=' + Format(TM."Prohibit Cache") +
+            '|Creating User empty=' + Format(TM."Creating User" = '') + '|Expiration empty=' + Format(TM."Expiration Date" = 0DT) +
+            '|Security Token empty=' + Format(TM."Security Token" = '') + '|hasvalue=' + Format(TM.Content.HasValue()) + '|len=' + Format(TM.Content.Length()) + '|content=' + Content);
+    end;
+
+    local procedure PicFacts(RowId: Integer): Text
+    var
+        PicRow: Record "LT TM2 Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        Facts: Text;
+    begin
+        PicRow.Get(RowId);
+        Facts := 'pic hasvalue=' + Format(PicRow.Pic.HasValue()) + ' mediaid = id=' + Format(PicRow.Pic.MediaId() = MediaGuid);
+        TempBlob.CreateOutStream(OutS);
+        if TryExport(PicRow, OutS) then
+            Facts += ' export len=' + Format(TempBlob.Length())
+        else
+            Facts += ' export error';
+        exit(Facts);
+    end;
+
+    [TryFunction]
+    local procedure TryExport(var PicRow: Record "LT TM2 Row"; var OutS: OutStream)
+    begin
+        PicRow.Pic.ExportStream(OutS);
+    end;
+
+    local procedure SetRows(Id: Guid): Text
+    var
+        TMS: Record "Tenant Media Set";
+    begin
+        TMS.SetRange(ID, Id);
+        exit('tms count=' + Format(TMS.Count()));
+    end;
+
+    trigger OnRun()
+    var
+        TM: Record "Tenant Media";
+        TMS: Record "Tenant Media Set";
+        PicRow: Record "LT TM2 Row";
+        TempPics: Record "LT TM2 Row" temporary;
+        TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
+        InS: InStream;
+        OutS: OutStream;
+        NullGuid: Guid;
+    begin
+        case Step of
+            // WithCompany, WithContent, WithNullId, Mime and Extra ('details' sets Description, File Name, Height, Width) are set by SetInsert.
+            'tm insert':
+                begin
+                    TM.Init();
+                    if WithNullId then
+                        MediaGuid := NullGuid
+                    else
+                        TM.ID := MediaGuid;
+                    if WithCompany then
+                        TM."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(TM."Company Name"));
+                    if Mime <> '' then
+                        TM."Mime Type" := CopyStr(Mime, 1, MaxStrLen(TM."Mime Type"));
+                    if Extra = 'details' then begin
+                        TM.Description := 'desc';
+                        TM."File Name" := 'f.png';
+                        TM.Height := 7;
+                        TM.Width := 9;
+                    end;
+                    if WithContent then begin
+                        TM.Content.CreateOutStream(OutS);
+                        OutS.WriteText('Test content');
+                    end;
+                    Result := Format(TM.Insert(RunTrigger));
+                    if not WithNullId then
+                        Result += ' / ' + Row(MediaGuid);
+                end;
+            'tm modify':
+                begin
+                    TM.Get(MediaGuid);
+                    TM.Description := 'changed';
+                    Result := Format(TM.Modify(RunTrigger)) + ' / ' + Row(MediaGuid);
+                end;
+            'tm delete':
+                begin
+                    TM.Get(MediaGuid);
+                    Result := Format(TM.Delete(RunTrigger)) + ' / ' + Row(MediaGuid);
+                end;
+            'tm delete if exists':
+                begin
+                    if TM.Get(MediaGuid) then
+                        TM.Delete();
+                    Result := Row(MediaGuid);
+                end;
+            // A media field of an own row that holds the id of the Tenant Media row.
+            'pic set':
+                begin
+                    OwnRow(PicRow, 1);
+                    RecRef.GetTable(PicRow);
+                    RecRef.Field(PicRow.FieldNo(Pic)).Value(MediaGuid);
+                    RecRef.Modify();
+                    Result := PicFacts(1);
+                end;
+            'pic facts':
+                Result := PicFacts(1);
+            'pic row delete':
+                begin
+                    if PicRow.Get(1) then
+                        PicRow.Delete();
+                    Result := 'deleted';
+                end;
+            // The Tenant Media Set rows. Own row 2 gets a MediaSet of two imported items.
+            'set import':
+                begin
+                    OwnRow(PicRow, 2);
+                    TextStream(TempBlob, InS);
+                    PicRow.Pics.ImportStream(InS, 'a');
+                    TextStream(TempBlob, InS);
+                    PicRow.Pics.ImportStream(InS, 'b');
+                    PicRow.Modify();
+                    SetGuid := PicRow.Pics.MediaId();
+                    ItemGuid := PicRow.Pics.Item(1);
+                    MediaGuid := PicRow.Pics.Item(2);
+                    Result := 'imported / ' + SetRows(SetGuid);
+                end;
+            'set import into temp':
+                begin
+                    TempPics.Init();
+                    TempPics.Id := 3;
+                    TempPics.Insert();
+                    TextStream(TempBlob, InS);
+                    TempPics.Pics.ImportStream(InS, 'a');
+                    TempPics.Modify();
+                    SetGuid := TempPics.Pics.MediaId();
+                    ItemGuid := TempPics.Pics.Item(1);
+                    Result := 'imported / pics count=' + Format(TempPics.Pics.Count()) + ' / ' + SetRows(SetGuid);
+                end;
+            'set row delete':
+                begin
+                    PicRow.Get(2);
+                    PicRow.Delete();
+                    Result := 'row deleted / ' + SetRows(SetGuid) + ' / item 1 tm row=' + Format(TM.Get(ItemGuid));
+                end;
+            'set remove item':
+                begin
+                    PicRow.Get(2);
+                    Result := 'remove=' + Format(PicRow.Pics.Remove(ItemGuid));
+                    PicRow.Modify();
+                    Result += ' / pics count=' + Format(PicRow.Pics.Count()) + ' / ' + SetRows(SetGuid) + ' / item 1 tm row=' + Format(TM.Get(ItemGuid));
+                end;
+            // MediaGuid is the id of an inserted Tenant Media row.
+            'set insert item':
+                begin
+                    PicRow.Get(2);
+                    Result := 'insert=' + Format(PicRow.Pics.Insert(MediaGuid));
+                    PicRow.Modify();
+                    Result += ' / pics count=' + Format(PicRow.Pics.Count()) + ' / ' + SetRows(SetGuid);
+                end;
+            'set cleanup':
+                begin
+                    if PicRow.Get(2) then
+                        PicRow.Delete();
+                    if TM.Get(ItemGuid) then
+                        TM.Delete();
+                    if TM.Get(MediaGuid) then
+                        TM.Delete();
+                    TMS.SetRange(ID, SetGuid);
+                    TMS.DeleteAll();
+                    Result := SetRows(SetGuid);
+                end;
+            // A Tenant Media Set row from AL code; MediaGuid is the Media ID, SetGuid the set id.
+            'tms insert row':
+                begin
+                    TMS.Init();
+                    TMS.ID := SetGuid;
+                    TMS."Media Index" := 5;
+                    TMS."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(TMS."Company Name"));
+                    Result := Format(TMS.Insert(RunTrigger)) + ' / ' + SetRows(SetGuid);
+                end;
+            'tms delete rows':
+                begin
+                    TMS.SetRange(ID, SetGuid);
+                    Result := Format(TMS.DeleteAll(RunTrigger)) + ' / ' + SetRows(SetGuid);
+                end;
+        end;
+    end;
+}
+
+codeunit 75851 "LT Tenant Media Insert"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+
+    // Error texts can carry a media id: it changes per run.
+    local procedure ScrubIds(Value: Text): Text
+    var
+        StartPos: Integer;
+        EndPos: Integer;
+    begin
+        StartPos := StrPos(Value, '''');
+        if StartPos = 0 then
+            exit(Value);
+        EndPos := StrPos(CopyStr(Value, StartPos + 1), '''');
+        if EndPos = 0 then
+            exit(Value);
+        exit(CopyStr(Value, 1, StartPos) + '<id>' + CopyStr(Value, StartPos + EndPos));
+    end;
+
+    local procedure Run(Name: Text; var StepCu: Codeunit "LT TM2 Step")
+    begin
+        ClearLastError();
+        if StepCu.Run() then
+            Observer.Observe(Name, 'ok: ' + StepCu.GetResult())
+        else
+            Observer.Observe(Name, 'error: ' + ScrubIds(GetLastErrorText()) + ' | ' + GetLastErrorCode());
+    end;
+
+    local procedure Insert(Name: Text; RunTrigger: Boolean; Id: Guid; WithCompany: Boolean; WithContent: Boolean; WithNullId: Boolean; Mime: Text; Extra: Text)
+    var
+        StepCu: Codeunit "LT TM2 Step";
+    begin
+        StepCu.SetStep('tm insert', RunTrigger, Id);
+        StepCu.SetInsert(WithCompany, WithContent, WithNullId, Mime, Extra);
+        Run(Name, StepCu);
+    end;
+
+    local procedure Other(Name: Text; Step: Text; RunTrigger: Boolean; Id: Guid)
+    var
+        StepCu: Codeunit "LT TM2 Step";
+    begin
+        StepCu.SetStep(Step, RunTrigger, Id);
+        Run(Name, StepCu);
+    end;
+
+    local procedure Cleanup(Id: Guid)
+    begin
+        Other('cleanup', 'tm delete if exists', false, Id);
+    end;
+
+    // The statements of the reporter's case, inline: Init, ID, Content through an OutStream, Insert(true), Get.
+    [Test]
+    procedure TM_InsertTrue_Inline_Get()
+    var
+        TM: Record "Tenant Media";
+        OutS: OutStream;
+        MediaId: Guid;
+    begin
+        Clear(Observer);
+        MediaId := CreateGuid();
+        TM.Init();
+        TM.ID := MediaId;
+        TM.Content.CreateOutStream(OutS);
+        OutS.WriteText('Test content');
+        Observer.Observe('insert(true)', Format(TM.Insert(true)));
+        Clear(TM);
+        Observer.Observe('get', Format(TM.Get(MediaId)));
+        TM.SetRange(ID, MediaId);
+        Observer.Observe('count', Format(TM.Count()));
+        TM.Get(MediaId);
+        TM.Delete();
+        Observer.Observe('get after delete', Format(TM.Get(MediaId)));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_InsertFalse_Inline_Get()
+    var
+        TM: Record "Tenant Media";
+        OutS: OutStream;
+        MediaId: Guid;
+    begin
+        Clear(Observer);
+        MediaId := CreateGuid();
+        TM.Init();
+        TM.ID := MediaId;
+        TM.Content.CreateOutStream(OutS);
+        OutS.WriteText('Test content');
+        Observer.Observe('insert(false)', Format(TM.Insert(false)));
+        Clear(TM);
+        Observer.Observe('get', Format(TM.Get(MediaId)));
+        TM.SetRange(ID, MediaId);
+        Observer.Observe('count', Format(TM.Count()));
+        TM.Get(MediaId);
+        TM.Delete();
+        Observer.Observe('get after delete', Format(TM.Get(MediaId)));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_Insert_WithCompanyAndContent()
+    var
+        IdTrue: Guid;
+        IdFalse: Guid;
+    begin
+        Clear(Observer);
+        IdTrue := CreateGuid();
+        IdFalse := CreateGuid();
+        Insert('insert(true)', true, IdTrue, true, true, false, '', '');
+        Insert('insert(false)', false, IdFalse, true, true, false, '', '');
+        Insert('insert(true) again', true, IdTrue, true, true, false, '', '');
+        Insert('insert(false) again', false, IdFalse, true, true, false, '', '');
+        Cleanup(IdTrue);
+        Cleanup(IdFalse);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_Insert_WithoutCompany()
+    var
+        IdTrue: Guid;
+        IdFalse: Guid;
+    begin
+        Clear(Observer);
+        IdTrue := CreateGuid();
+        IdFalse := CreateGuid();
+        Insert('insert(true)', true, IdTrue, false, true, false, '', '');
+        Insert('insert(false)', false, IdFalse, false, true, false, '', '');
+        Cleanup(IdTrue);
+        Cleanup(IdFalse);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_Insert_WithoutContent()
+    var
+        IdTrue: Guid;
+        IdFalse: Guid;
+    begin
+        Clear(Observer);
+        IdTrue := CreateGuid();
+        IdFalse := CreateGuid();
+        Insert('insert(true)', true, IdTrue, true, false, false, '', '');
+        Insert('insert(false)', false, IdFalse, true, false, false, '', '');
+        Cleanup(IdTrue);
+        Cleanup(IdFalse);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_Insert_NullId()
+    var
+        NullGuid: Guid;
+    begin
+        Clear(Observer);
+        Insert('insert(true)', true, NullGuid, true, true, true, '', '');
+        Insert('insert(false)', false, NullGuid, true, true, true, '', '');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_Insert_MimeAndDetails()
+    var
+        IdTrue: Guid;
+        IdFalse: Guid;
+    begin
+        Clear(Observer);
+        IdTrue := CreateGuid();
+        IdFalse := CreateGuid();
+        Insert('insert(true)', true, IdTrue, true, true, false, 'image/png', 'details');
+        Insert('insert(false)', false, IdFalse, true, true, false, 'image/png', 'details');
+        Cleanup(IdTrue);
+        Cleanup(IdFalse);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_ModifyAndDelete_WithAndWithoutTriggers()
+    var
+        IdTrue: Guid;
+        IdFalse: Guid;
+    begin
+        Clear(Observer);
+        IdTrue := CreateGuid();
+        IdFalse := CreateGuid();
+        Insert('insert(true)', true, IdTrue, true, true, false, '', '');
+        Insert('insert(false)', false, IdFalse, true, true, false, '', '');
+        Other('modify(true) of insert(true)', 'tm modify', true, IdTrue);
+        Other('modify(false) of insert(true)', 'tm modify', false, IdTrue);
+        Other('modify(true) of insert(false)', 'tm modify', true, IdFalse);
+        Other('delete(true) of insert(true)', 'tm delete', true, IdTrue);
+        Other('delete(false) of insert(false)', 'tm delete', false, IdFalse);
+        Other('delete(true) of a missing row', 'tm delete', true, IdTrue);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_InsertTrue_ThenMediaFieldHoldsId()
+    var
+        Id: Guid;
+    begin
+        Clear(Observer);
+        Id := CreateGuid();
+        Insert('insert(true)', true, Id, true, true, false, '', '');
+        Other('pic set', 'pic set', false, Id);
+        Other('tm delete', 'tm delete', true, Id);
+        Other('pic facts after tm delete', 'pic facts', false, Id);
+        Other('pic row delete', 'pic row delete', false, Id);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_InsertTrue_NoCompany_ThenMediaFieldHoldsId()
+    var
+        Id: Guid;
+    begin
+        Clear(Observer);
+        Id := CreateGuid();
+        Insert('insert(true)', true, Id, false, true, false, '', '');
+        Other('pic set', 'pic set', false, Id);
+        Other('tm delete', 'tm delete', true, Id);
+        Other('pic row delete', 'pic row delete', false, Id);
+        Observer.Finish();
+    end;
+}
+
+codeunit 75852 "LT Tenant Media Set Reads"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+
+    local procedure Run(Name: Text; var StepCu: Codeunit "LT TM2 Step")
+    begin
+        ClearLastError();
+        if StepCu.Run() then
+            Observer.Observe(Name, 'ok: ' + StepCu.GetResult())
+        else
+            Observer.Observe(Name, 'error: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+    end;
+
+    local procedure ImportSet(Name: Text; var StepCu: Codeunit "LT TM2 Step")
+    begin
+        StepCu.SetStep('set import', false, CreateGuid());
+        Run(Name, StepCu);
+    end;
+
+    local procedure Cleanup(var StepCu: Codeunit "LT TM2 Step")
+    var
+        Cu: Codeunit "LT TM2 Step";
+    begin
+        Cu.SetStep('set cleanup', false, StepCu.GetMediaGuid());
+        Cu.SetSets(StepCu.GetSetGuid(), StepCu.GetItemGuid());
+        Run('cleanup', Cu);
+    end;
+
+    [Test]
+    procedure TMS_UnusedId_Reads()
+    var
+        TMS: Record "Tenant Media Set";
+        Iterations: Integer;
+    begin
+        Clear(Observer);
+        TMS.SetRange(ID, CreateGuid());
+        Observer.Observe('findset', Format(TMS.FindSet()));
+        Observer.Observe('findset(true)', Format(TMS.FindSet(true)));
+        Observer.Observe('findfirst', Format(TMS.FindFirst()));
+        Observer.Observe('findlast', Format(TMS.FindLast()));
+        Observer.Observe('find(-)', Format(TMS.Find('-')));
+        Observer.Observe('find(+)', Format(TMS.Find('+')));
+        Observer.Observe('isempty', Format(TMS.IsEmpty()));
+        Observer.Observe('count', Format(TMS.Count()));
+        Observer.Observe('next', Format(TMS.Next()));
+        if TMS.FindSet() then
+            repeat
+                Iterations += 1;
+            until TMS.Next() = 0;
+        Observer.Observe('loop iterations', Format(Iterations));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TMS_NoFilter_BeforeAndAfterImport()
+    var
+        TMS: Record "Tenant Media Set";
+        StepCu: Codeunit "LT TM2 Step";
+        Before: Integer;
+        After: Integer;
+    begin
+        Clear(Observer);
+        Before := TMS.Count();
+        ImportSet('import set', StepCu);
+        After := TMS.Count();
+        Observer.Observe('count delta after import of two items', Format(After - Before));
+        TMS.Reset();
+        Observer.Observe('findset', Format(TMS.FindSet()));
+        Observer.Observe('findfirst', Format(TMS.FindFirst()));
+        Observer.Observe('findlast', Format(TMS.FindLast()));
+        Observer.Observe('isempty', Format(TMS.IsEmpty()));
+        Cleanup(StepCu);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TMS_ImportedSet_FindSetLoop()
+    var
+        TMS: Record "Tenant Media Set";
+        StepCu: Codeunit "LT TM2 Step";
+        Iterations: Integer;
+        SameSetId: Boolean;
+        Item1Seen: Integer;
+        Item2Seen: Integer;
+    begin
+        Clear(Observer);
+        ImportSet('import set', StepCu);
+        TMS.SetRange(ID, StepCu.GetSetGuid());
+        SameSetId := true;
+        if TMS.FindSet() then
+            repeat
+                Iterations += 1;
+                if TMS.ID <> StepCu.GetSetGuid() then
+                    SameSetId := false;
+                if TMS."Media ID".MediaId() = StepCu.GetItemGuid() then
+                    Item1Seen += 1;
+                if TMS."Media ID".MediaId() = StepCu.GetMediaGuid() then
+                    Item2Seen += 1;
+            until TMS.Next() = 0;
+        Observer.Observe('loop iterations', Format(Iterations));
+        Observer.Observe('every row has the set id', Format(SameSetId));
+        Observer.Observe('item 1 seen', Format(Item1Seen));
+        Observer.Observe('item 2 seen', Format(Item2Seen));
+        Observer.Observe('findset(true)', Format(TMS.FindSet(true)));
+        Observer.Observe('findfirst', Format(TMS.FindFirst()));
+        Observer.Observe('findlast', Format(TMS.FindLast()));
+        Observer.Observe('first <> last', Format(TMS."Media ID".MediaId() <> StepCu.GetMediaGuid()) + '/' + Format(TMS."Media ID".MediaId() = StepCu.GetMediaGuid()));
+        Cleanup(StepCu);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TMS_ImportedSet_Filters()
+    var
+        TMS: Record "Tenant Media Set";
+        StepCu: Codeunit "LT TM2 Step";
+    begin
+        Clear(Observer);
+        ImportSet('import set', StepCu);
+        TMS.SetRange(ID, StepCu.GetSetGuid());
+        TMS.SetRange("Company Name", CompanyName());
+        Observer.Observe('company filter = CompanyName(): count', Format(TMS.Count()));
+        TMS.SetRange("Company Name", 'No Such Company');
+        Observer.Observe('company filter other: count', Format(TMS.Count()));
+        Observer.Observe('company filter other: findset', Format(TMS.FindSet()));
+        TMS.SetRange("Company Name");
+        TMS.SetFilter("Media Index", '>0');
+        Observer.Observe('media index > 0: count', Format(TMS.Count()));
+        TMS.SetRange("Media Index");
+        TMS.SetRange("Media ID", StepCu.GetItemGuid());
+        Observer.Observe('media id = item 1: count', Format(TMS.Count()));
+        Observer.Observe('media id = item 1: findfirst', Format(TMS.FindFirst()));
+        TMS.SetRange("Media ID", StepCu.GetMediaGuid());
+        Observer.Observe('media id = item 2: count', Format(TMS.Count()));
+        TMS.SetRange("Media ID", CreateGuid());
+        Observer.Observe('media id = random: count', Format(TMS.Count()));
+        Cleanup(StepCu);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TMS_ImportIntoTempRecord()
+    var
+        StepCu: Codeunit "LT TM2 Step";
+        TM: Record "Tenant Media";
+    begin
+        Clear(Observer);
+        StepCu.SetStep('set import into temp', false, CreateGuid());
+        Run('import into temp', StepCu);
+        Observer.Observe('item 1 tm row', Format(TM.Get(StepCu.GetItemGuid())));
+        if TM.Get(StepCu.GetItemGuid()) then
+            TM.Delete();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TMS_OwnerRowDelete_RemoveAndInsertItem()
+    var
+        StepCu: Codeunit "LT TM2 Step";
+        Cu: Codeunit "LT TM2 Step";
+        Id: Guid;
+    begin
+        Clear(Observer);
+        ImportSet('import set', StepCu);
+        Cu.SetStep('set remove item', false, StepCu.GetMediaGuid());
+        Cu.SetSets(StepCu.GetSetGuid(), StepCu.GetItemGuid());
+        Run('remove item 1', Cu);
+        Clear(Cu);
+        Cu.SetStep('set insert item', false, StepCu.GetItemGuid());
+        Cu.SetSets(StepCu.GetSetGuid(), StepCu.GetItemGuid());
+        Run('insert item 1 again', Cu);
+        Clear(Cu);
+        Cu.SetStep('set row delete', false, StepCu.GetMediaGuid());
+        Cu.SetSets(StepCu.GetSetGuid(), StepCu.GetItemGuid());
+        Run('owner row delete', Cu);
+        Cleanup(StepCu);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TMS_InsertAndDeleteRowFromCode()
+    var
+        TMS: Record "Tenant Media Set";
+        StepCu: Codeunit "LT TM2 Step";
+        SetId: Guid;
+        NullGuid: Guid;
+    begin
+        Clear(Observer);
+        SetId := CreateGuid();
+        StepCu.SetStep('tms insert row', true, NullGuid);
+        StepCu.SetSets(SetId, NullGuid);
+        Run('insert(true)', StepCu);
+        Clear(StepCu);
+        StepCu.SetStep('tms delete rows', true, NullGuid);
+        StepCu.SetSets(SetId, NullGuid);
+        Run('delete rows(true)', StepCu);
+        Clear(StepCu);
+        StepCu.SetStep('tms insert row', false, NullGuid);
+        StepCu.SetSets(SetId, NullGuid);
+        Run('insert(false)', StepCu);
+        TMS.SetRange(ID, SetId);
+        Observer.Observe('findfirst', Format(TMS.FindFirst()));
+        Observer.Observe('media index', Format(TMS."Media Index"));
+        Clear(StepCu);
+        StepCu.SetStep('tms delete rows', false, NullGuid);
+        StepCu.SetSets(SetId, NullGuid);
+        Run('delete rows(false)', StepCu);
+        Observer.Finish();
+    end;
+}
