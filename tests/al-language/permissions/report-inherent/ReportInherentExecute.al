@@ -17,7 +17,7 @@ codeunit 93795 "LT RI Report Execute"
         OutS: OutStream;
 
     [Test]
-    procedure Report_NoReportManagement_ExactSet()
+    procedure Report_NoCodeunitExecute_ExactSet()
     var
         WasStarted: Boolean;
     begin
@@ -39,7 +39,7 @@ codeunit 93795 "LT RI Report Execute"
     end;
 
     [Test]
-    procedure Report_ReportManagement_ExactSet()
+    procedure Report_ExecuteOnAllCodeunits_ExactSet()
     var
         WasStarted: Boolean;
     begin
@@ -61,7 +61,7 @@ codeunit 93795 "LT RI Report Execute"
     end;
 
     [Test]
-    procedure Report_ExecuteOnReportsOnly_ExactSet()
+    procedure Report_ExecuteOnReportsNoCodeunits_ExactSet()
     var
         WasStarted: Boolean;
     begin
@@ -74,7 +74,7 @@ codeunit 93795 "LT RI Report Execute"
     end;
 
     [Test]
-    procedure Report_ExecuteOnAll_ExactSet()
+    procedure Report_ExecuteOnReportsAndCodeunits_ExactSet()
     var
         WasStarted: Boolean;
     begin
