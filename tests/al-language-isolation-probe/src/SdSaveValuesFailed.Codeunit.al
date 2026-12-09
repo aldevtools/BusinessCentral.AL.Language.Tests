@@ -17,6 +17,17 @@ namespace ALLanguage.IsolationProbe;
 //     RequiredTestIsolation = Function (see SdSaveValuesRequiredFunction.Codeunit.al); FR is not measured there.
 //   - The nightly runs the codeunits of this file under runner 61300 (Function), 130450 (default) and 61301
 //     (control, TestIsolation = Codeunit) in that order; only the 61300 run is the reading above.
+// The request page after a failed test (FQ, FQR; AL Runner PR 10528 review round 1), standalone app, BC 27.5, 28.5
+// and 29.0, 2026-12-09, the same on all three:
+//   - Under a runner codeunit with TestIsolation = Function (FQ, codeunit 57887, report "LT SD SV Failed Report"):
+//     every request page opens blank, also after FQ1 stored 'va' and committed, also after FQ3 stored 'vb' without a
+//     Commit, and after FQ5 stored 'vz' (FQ2, FQ4, FQ5 and FQ6 pass, FQ0, FQ1 and FQ3 fail on purpose).
+//   - Under the default runner with RequiredTestIsolation = Function (FQR, codeunit 57907, report "LT SD SV Failed
+//     Report Req") the values survive, also on 28.5 and 29.0, also the uncommitted ones of a failed test: FQR1 opens
+//     with 'v0' (stored by FQR0, no Commit, failed), FQR2 and FQR3 with 'va', FQR4 and FQR5 with 'vb', FQR6 with
+//     'vz'. A request page is opened by a test that has a RequestPageHandler, and a Required codeunit with a handler
+//     does not get the Function reset of the cells FR without handlers (see SdSaveValuesKindsRequired.Codeunit.al).
+//     FQR0, FQR1 and FQR3 fail on purpose.
 codeunit 57863 "LT SD SV Failed Card"
 {
     Subtype = Test;
@@ -303,5 +314,210 @@ codeunit 57892 "LT SD SV Failed Card Req"
     procedure FR7_AfterThePassedTestThatStored()
     begin
         Expect('FR7', Visit(''), 'E=[] Cnt=0');
+    end;
+}
+
+// The request page of a report with SaveValues = true after a test of the same codeunit that stored a value in it and
+// ENDED WITH AN UNHANDLED ERROR (AL Runner PR 10528, review round 1): Report.Run with a RequestPageHandler that closes
+// by OK. The cells FQ are the cells FC of "LT SD SV Failed Card" with the request page of "LT SD SV Failed Report" in
+// place of the Card: 0 stores 'v0' without a Commit and fails on purpose; 1 opens, stores 'va', commits and fails on
+// purpose; 2 opens; 3 stores 'vb' without a Commit and fails on purpose; 4 opens; 5 opens and stores 'vz'; 6 opens.
+// Tests 0, 1 and 3 FAIL ON PURPOSE in every run.
+codeunit 57887 "LT SD SV Failed Request"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Want: Text;
+        SeenG: Text;
+
+    [RequestPageHandler]
+    procedure Hd(var TP: TestRequestPage "LT SD SV Failed Report")
+    var
+        V: Text;
+    begin
+        V := Want;
+        SeenG := 'E=[' + TP.EC.Value() + ']';
+        if V <> '' then begin
+            TP.EC.SetValue(V);
+        end;
+        TP.OK().Invoke();
+    end;
+
+    local procedure Visit(V: Text): Text
+    begin
+        Want := V;
+        SeenG := '(handler not called)';
+        Report.Run(Report::"LT SD SV Failed Report", true);
+        exit(SeenG);
+    end;
+
+    local procedure Expect(Cell: Text; Observed: Text; Expected: Text)
+    begin
+        if Observed <> Expected then
+            Error('%1: the request page opened with %2, expected %3', Cell, Observed, Expected);
+    end;
+
+    // The first test of the codeunit stores 'v0' without a Commit and ends with an unhandled error. FAILS ON PURPOSE with
+    // the text of its Error call.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQ0_StoresAndFailsFirst()
+    begin
+        Visit('v0');
+        Error('FQ0 fails on purpose without Commit');
+    end;
+
+    // Stores 'va', commits and then ends with an unhandled error. FAILS ON PURPOSE with the text of its Error call.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQ1_StoresCommitsAndFails()
+    begin
+        Expect('FQ1', Visit('va'), 'E=[]');
+        Commit();
+        Error('FQ1 fails on purpose after Commit');
+    end;
+
+    // Opens after the failed test that committed.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQ2_AfterFailedCommittedTest()
+    begin
+        Expect('FQ2', Visit(''), 'E=[]');
+    end;
+
+    // Stores 'vb' without a Commit and ends with an unhandled error. FAILS ON PURPOSE with the text of its Error call.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQ3_StoresAndFailsWithoutCommit()
+    begin
+        Expect('FQ3', Visit('vb'), 'E=[]');
+        Error('FQ3 fails on purpose without Commit');
+    end;
+
+    // Opens after the failed test that did not commit.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQ4_AfterFailedUncommittedTest()
+    begin
+        Expect('FQ4', Visit(''), 'E=[]');
+    end;
+
+    // Opens after the passed test 4 and stores 'vz' (a test that passes after the failed tests).
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQ5_StoresAfterTheFailures()
+    begin
+        Expect('FQ5', Visit('vz'), 'E=[]');
+    end;
+
+    // Opens after the passed test 5 that stored.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQ6_AfterThePassedTestThatStored()
+    begin
+        Expect('FQ6', Visit(''), 'E=[]');
+    end;
+}
+
+// The cells FQ with RequiredTestIsolation = Function (cells FQR), run by the default runner: the values survive (see the
+// header of this file). The report is "LT SD SV Failed Report Req". FQR0, FQR1 and FQR3 FAIL ON PURPOSE.
+codeunit 57907 "LT SD SV Failed Request Req"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Function;
+
+    var
+        Want: Text;
+        SeenG: Text;
+
+    [RequestPageHandler]
+    procedure Hd(var TP: TestRequestPage "LT SD SV Failed Report Req")
+    var
+        V: Text;
+    begin
+        V := Want;
+        SeenG := 'E=[' + TP.EC.Value() + ']';
+        if V <> '' then begin
+            TP.EC.SetValue(V);
+        end;
+        TP.OK().Invoke();
+    end;
+
+    local procedure Visit(V: Text): Text
+    begin
+        Want := V;
+        SeenG := '(handler not called)';
+        Report.Run(Report::"LT SD SV Failed Report Req", true);
+        exit(SeenG);
+    end;
+
+    local procedure Expect(Cell: Text; Observed: Text; Expected: Text)
+    begin
+        if Observed <> Expected then
+            Error('%1: the request page opened with %2, expected %3', Cell, Observed, Expected);
+    end;
+
+    // The first test of the codeunit stores 'v0' without a Commit and ends with an unhandled error. FAILS ON PURPOSE with
+    // the text of its Error call.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQR0_StoresAndFailsFirst()
+    begin
+        Visit('v0');
+        Error('FQR0 fails on purpose without Commit');
+    end;
+
+    // Stores 'va', commits and then ends with an unhandled error. FAILS ON PURPOSE with the text of its Error call.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQR1_StoresCommitsAndFails()
+    begin
+        Expect('FQR1', Visit('va'), 'E=[v0]');
+        Commit();
+        Error('FQR1 fails on purpose after Commit');
+    end;
+
+    // Opens after the failed test that committed.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQR2_AfterFailedCommittedTest()
+    begin
+        Expect('FQR2', Visit(''), 'E=[va]');
+    end;
+
+    // Stores 'vb' without a Commit and ends with an unhandled error. FAILS ON PURPOSE with the text of its Error call.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQR3_StoresAndFailsWithoutCommit()
+    begin
+        Expect('FQR3', Visit('vb'), 'E=[va]');
+        Error('FQR3 fails on purpose without Commit');
+    end;
+
+    // Opens after the failed test that did not commit.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQR4_AfterFailedUncommittedTest()
+    begin
+        Expect('FQR4', Visit(''), 'E=[vb]');
+    end;
+
+    // Opens after the passed test 4 and stores 'vz' (a test that passes after the failed tests).
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQR5_StoresAfterTheFailures()
+    begin
+        Expect('FQR5', Visit('vz'), 'E=[vb]');
+    end;
+
+    // Opens after the passed test 5 that stored.
+    [Test]
+    [HandlerFunctions('Hd')]
+    procedure FQR6_AfterThePassedTestThatStored()
+    begin
+        Expect('FQR6', Visit(''), 'E=[vz]');
     end;
 }

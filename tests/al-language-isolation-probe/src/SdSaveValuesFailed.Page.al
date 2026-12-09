@@ -96,3 +96,47 @@ page 57912 "LT SD SV Failed Card Req"
         EV: Text[30];
         Cnt: Integer;
 }
+
+report 57915 "LT SD SV Failed Report"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    requestpage
+    {
+        SaveValues = true;
+
+        layout
+        {
+            area(Content)
+            {
+                field(EC; EV) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        EV: Text[30];
+}
+
+report 57916 "LT SD SV Failed Report Req"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    requestpage
+    {
+        SaveValues = true;
+
+        layout
+        {
+            area(Content)
+            {
+                field(EC; EV) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        EV: Text[30];
+}
