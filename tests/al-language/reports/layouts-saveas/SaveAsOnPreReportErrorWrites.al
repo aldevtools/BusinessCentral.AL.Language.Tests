@@ -201,16 +201,16 @@ report 74080 "SOW Multi Rpt"
         {
             column(N; Number) { }
 
-            trigger OnPreDataItem()
-            begin
-                SetRange(Number, 1, 1);
-            end;
-
             dataitem(Line; Integer)
             {
                 DataItemLink = Number = field(Number);
                 column(M; Number) { }
             }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 1, 1);
+            end;
         }
         dataitem(Tail; Integer)
         {
@@ -257,16 +257,16 @@ report 74081 "SOW Tri Rpt"
         {
             column(N; Number) { }
 
-            trigger OnPreDataItem()
-            begin
-                SetRange(Number, 1, 1);
-            end;
-
             dataitem(Line; Integer)
             {
                 DataItemLink = Number = field(Number);
                 column(M; Number) { }
             }
+
+            trigger OnPreDataItem()
+            begin
+                SetRange(Number, 1, 1);
+            end;
         }
         dataitem(Tail; Integer)
         {
