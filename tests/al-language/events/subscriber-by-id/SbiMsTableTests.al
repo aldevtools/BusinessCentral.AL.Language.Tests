@@ -1,18 +1,21 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-eventsubscriber-attribute
 // Scope: in-scope
-// Fixtures used: tests/al-language-xapp-b/SbiXbSubs.al (table 76272, log 76273, subscribers 76274 and 76275), the log and subscribers below
-//   (76276, 76277), Probe Observer (69160).
+// Fixtures used: tests/al-language-xapp-b/SbiXbSubs.al (table 76272, logs 76273 and 76290, subscribers 76274, 76275 and 76291 to 76293), the log,
+//   subscribers and order and skip subscribers below (76276, 76277, 76286, 76287, 76294 to 76296), Probe Observer (69160).
 // Probe (al-runner issue 10531, follow-up of issue 8470): is a subscriber that names its publisher by object id called for the events of a
-//   Microsoft table (table 3 "Payment Terms", [EventSubscriber(ObjectType::Table, 3, ...)]), and is it called the same way as the subscriber
-//   that names the table, in the app under test and in a dependency app (the cross-app fixture app B)? Events: OnBeforeInsertEvent,
-//   OnAfterInsertEvent, OnAfterModifyEvent, OnAfterDeleteEvent and OnAfterValidateEvent of a field, on a temporary record (no Microsoft table
-//   data is written). The same events of a table of the dependency app (76272) by id and by name. Order: the subscribers of one codeunit, one
-//   by id and one by name per event, run in the alphabetical order of their method names (the form that sorts first alternates by event).
-// Facts (BC 27, 28 and 29 gave the same): a subscriber written by object id is called for every event above exactly as the subscriber that
-//   names the table, with the same record and the same RunTrigger: for table 3 "Payment Terms" in the app under test and in a
-//   dependency app, for the temporary record and for the table 76272 of the dependency app (a temporary and a stored record alike). The events
-//   are raised for Insert(false), Modify(false) and Delete(false) as well (RunTrigger is false then). The subscribers of one codeunit run in
-//   the alphabetical order of their method names, whichever of the two forms each one uses.
+//   Microsoft table (table 259 "Transport Method", [EventSubscriber(ObjectType::Table, 259, ...)]; no other corpus test uses this table), and is it
+//   called the same way as the subscriber that names the table, in the app under test and in a dependency app (the cross-app fixture app B)?
+//   Events: OnBeforeInsertEvent, OnAfterInsertEvent, OnAfterModifyEvent, OnAfterDeleteEvent and OnAfterValidateEvent of a field, with RunTrigger
+//   true and false, on a temporary record and on a stored record (deleted again at the end). The same events of a table of the dependency app
+//   (76272). Order within one codeunit, and across the two apps on one event (OnBeforeInsertEvent and OnAfterInsertEvent), for every pair of
+//   forms (id, name) and with the codeunit ids of the app under test below and above those of the dependency. The attribute with
+//   SkipOnMissingLicense = true and SkipOnMissingPermission = true, on a subscriber by id and by name, in both apps.
+// Facts (BC 27, 28 and 29 gave the same): see the Expect lines. A subscriber written by object id is called exactly as the subscriber that
+//   names the table, with the same record and the same RunTrigger, for a temporary and a stored record, in the app under test and in the
+//   dependency app. The events are raised for Insert(false), Modify(false) and Delete(false) as well. The subscribers of one codeunit run in the
+//   alphabetical order of their method names, whichever form each one uses. Across the apps on one event the subscribers of the dependency
+//   app run first, then those of the app under test, each app by codeunit id, whatever the forms and whatever the codeunit ids of the two apps.
+//   Skip flags true, true do not change any of this.
 // Probe: written against a local BC service tier; every literal asserted below is what BC produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 27 - 29
 
@@ -308,7 +311,14 @@ codeunit 76278 "LT SBI MS Tests"
         Observer: Codeunit "Probe Observer";
     begin
         FiveEvents(Method, false, Observer);
-        Observer.Finish();
+        Observer.Expect('insert true', 'A_BeforeInsertId(SBI1,Yes);B_BeforeInsertName(SBI1,Yes);C_AfterInsertName(SBI1,Yes);D_AfterInsertId(SBI1,Yes);');
+        Observer.Expect('insert false', 'A_BeforeInsertId(SBI2,No);B_BeforeInsertName(SBI2,No);C_AfterInsertName(SBI2,No);D_AfterInsertId(SBI2,No);');
+        Observer.Expect('validate', 'I_AfterValidateId(SBI2,d1);J_AfterValidateName(SBI2,d1);');
+        Observer.Expect('modify true', 'E_AfterModifyId(SBI2,Yes);F_AfterModifyName(SBI2,Yes);');
+        Observer.Expect('modify false', 'E_AfterModifyId(SBI2,No);F_AfterModifyName(SBI2,No);');
+        Observer.Expect('delete true', 'G_AfterDeleteName(SBI2,Yes);H_AfterDeleteId(SBI2,Yes);');
+        Observer.Expect('delete false', 'G_AfterDeleteName(SBI1,No);H_AfterDeleteId(SBI1,No);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -318,7 +328,14 @@ codeunit 76278 "LT SBI MS Tests"
         Observer: Codeunit "Probe Observer";
     begin
         FiveEvents(Method, true, Observer);
-        Observer.Finish();
+        Observer.Expect('insert true', 'A_BeforeInsertId(SBI1,Yes);B_BeforeInsertName(SBI1,Yes);C_AfterInsertName(SBI1,Yes);D_AfterInsertId(SBI1,Yes);');
+        Observer.Expect('insert false', 'A_BeforeInsertId(SBI2,No);B_BeforeInsertName(SBI2,No);C_AfterInsertName(SBI2,No);D_AfterInsertId(SBI2,No);');
+        Observer.Expect('validate', 'I_AfterValidateId(SBI2,d1);J_AfterValidateName(SBI2,d1);');
+        Observer.Expect('modify true', 'E_AfterModifyId(SBI2,Yes);F_AfterModifyName(SBI2,Yes);');
+        Observer.Expect('modify false', 'E_AfterModifyId(SBI2,No);F_AfterModifyName(SBI2,No);');
+        Observer.Expect('delete true', 'G_AfterDeleteName(SBI2,Yes);H_AfterDeleteId(SBI2,Yes);');
+        Observer.Expect('delete false', 'G_AfterDeleteName(SBI1,No);H_AfterDeleteId(SBI1,No);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -330,7 +347,14 @@ codeunit 76278 "LT SBI MS Tests"
         CleanMethods();
         FiveEvents(Method, false, Observer);
         CleanMethods();
-        Observer.Finish();
+        Observer.Expect('insert true', 'A_BeforeInsertId(SBI1,Yes);B_BeforeInsertName(SBI1,Yes);C_AfterInsertName(SBI1,Yes);D_AfterInsertId(SBI1,Yes);');
+        Observer.Expect('insert false', 'A_BeforeInsertId(SBI2,No);B_BeforeInsertName(SBI2,No);C_AfterInsertName(SBI2,No);D_AfterInsertId(SBI2,No);');
+        Observer.Expect('validate', 'I_AfterValidateId(SBI2,d1);J_AfterValidateName(SBI2,d1);');
+        Observer.Expect('modify true', 'E_AfterModifyId(SBI2,Yes);F_AfterModifyName(SBI2,Yes);');
+        Observer.Expect('modify false', 'E_AfterModifyId(SBI2,No);F_AfterModifyName(SBI2,No);');
+        Observer.Expect('delete true', 'G_AfterDeleteName(SBI2,Yes);H_AfterDeleteId(SBI2,Yes);');
+        Observer.Expect('delete false', 'G_AfterDeleteName(SBI1,No);H_AfterDeleteId(SBI1,No);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -342,7 +366,14 @@ codeunit 76278 "LT SBI MS Tests"
         CleanMethods();
         FiveEvents(Method, true, Observer);
         CleanMethods();
-        Observer.Finish();
+        Observer.Expect('insert true', 'A_BeforeInsertId(SBI1,Yes);B_BeforeInsertName(SBI1,Yes);C_AfterInsertName(SBI1,Yes);D_AfterInsertId(SBI1,Yes);');
+        Observer.Expect('insert false', 'A_BeforeInsertId(SBI2,No);B_BeforeInsertName(SBI2,No);C_AfterInsertName(SBI2,No);D_AfterInsertId(SBI2,No);');
+        Observer.Expect('validate', 'I_AfterValidateId(SBI2,d1);J_AfterValidateName(SBI2,d1);');
+        Observer.Expect('modify true', 'E_AfterModifyId(SBI2,Yes);F_AfterModifyName(SBI2,Yes);');
+        Observer.Expect('modify false', 'E_AfterModifyId(SBI2,No);F_AfterModifyName(SBI2,No);');
+        Observer.Expect('delete true', 'G_AfterDeleteName(SBI2,Yes);H_AfterDeleteId(SBI2,Yes);');
+        Observer.Expect('delete false', 'G_AfterDeleteName(SBI1,No);H_AfterDeleteId(SBI1,No);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -371,7 +402,14 @@ codeunit 76278 "LT SBI MS Tests"
         Row.Delete(false);
         Observer.Observe('delete false', L.Take());
         L.Stop();
-        Observer.Finish();
+        Observer.Expect('insert true', 'A_BeforeInsertId(1,Yes);B_BeforeInsertName(1,Yes);C_AfterInsertName(1,Yes);D_AfterInsertId(1,Yes);');
+        Observer.Expect('insert false', 'A_BeforeInsertId(2,No);B_BeforeInsertName(2,No);C_AfterInsertName(2,No);D_AfterInsertId(2,No);');
+        Observer.Expect('validate', 'I_AfterValidateId(2,n1);J_AfterValidateName(2,n1);');
+        Observer.Expect('modify true', 'E_AfterModifyId(2,Yes);F_AfterModifyName(2,Yes);');
+        Observer.Expect('modify false', 'E_AfterModifyId(2,No);F_AfterModifyName(2,No);');
+        Observer.Expect('delete true', 'G_AfterDeleteName(2,Yes);H_AfterDeleteId(2,Yes);');
+        Observer.Expect('delete false', 'G_AfterDeleteName(1,No);H_AfterDeleteId(1,No);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -402,7 +440,14 @@ codeunit 76278 "LT SBI MS Tests"
         Observer.Observe('delete false', L.Take());
         L.Stop();
         Row.DeleteAll();
-        Observer.Finish();
+        Observer.Expect('insert true', 'A_BeforeInsertId(1,Yes);B_BeforeInsertName(1,Yes);C_AfterInsertName(1,Yes);D_AfterInsertId(1,Yes);');
+        Observer.Expect('insert false', 'A_BeforeInsertId(2,No);B_BeforeInsertName(2,No);C_AfterInsertName(2,No);D_AfterInsertId(2,No);');
+        Observer.Expect('validate', 'I_AfterValidateId(2,n1);J_AfterValidateName(2,n1);');
+        Observer.Expect('modify true', 'E_AfterModifyId(2,Yes);F_AfterModifyName(2,Yes);');
+        Observer.Expect('modify false', 'E_AfterModifyId(2,No);F_AfterModifyName(2,No);');
+        Observer.Expect('delete true', 'G_AfterDeleteName(2,Yes);H_AfterDeleteId(2,Yes);');
+        Observer.Expect('delete false', 'G_AfterDeleteName(1,No);H_AfterDeleteId(1,No);');
+        Observer.Verify();
     end;
 
     // One event (Transport Method insert), the subscribers of both apps in one log. Pairs: app form and codeunit id (Lo below, Hi above the
@@ -446,7 +491,16 @@ codeunit 76278 "LT SBI MS Tests"
         Observer: Codeunit "Probe Observer";
     begin
         OrderPairs(Method, Observer);
-        Observer.Finish();
+        Observer.Expect('AIL+DI', 'DI.B(ORD1);AIL.B(ORD1);DI.A(ORD1);AIL.A(ORD1);');
+        Observer.Expect('AIL+DN', 'DN.B(ORD2);AIL.B(ORD2);DN.A(ORD2);AIL.A(ORD2);');
+        Observer.Expect('ANL+DI', 'DI.B(ORD3);ANL.B(ORD3);DI.A(ORD3);ANL.A(ORD3);');
+        Observer.Expect('ANL+DN', 'DN.B(ORD4);ANL.B(ORD4);DN.A(ORD4);ANL.A(ORD4);');
+        Observer.Expect('AIH+DI', 'DI.B(ORD5);AIH.B(ORD5);DI.A(ORD5);AIH.A(ORD5);');
+        Observer.Expect('AIH+DN', 'DN.B(ORD6);AIH.B(ORD6);DN.A(ORD6);AIH.A(ORD6);');
+        Observer.Expect('ANH+DI', 'DI.B(ORD7);ANH.B(ORD7);DI.A(ORD7);ANH.A(ORD7);');
+        Observer.Expect('ANH+DN', 'DN.B(ORD8);ANH.B(ORD8);DN.A(ORD8);ANH.A(ORD8);');
+        Observer.Expect('all six', 'DI.B(ORD9);DN.B(ORD9);AIL.B(ORD9);ANL.B(ORD9);AIH.B(ORD9);ANH.B(ORD9);DI.A(ORD9);DN.A(ORD9);AIL.A(ORD9);ANL.A(ORD9);AIH.A(ORD9);ANH.A(ORD9);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -458,7 +512,16 @@ codeunit 76278 "LT SBI MS Tests"
         CleanMethods();
         OrderPairs(Method, Observer);
         CleanMethods();
-        Observer.Finish();
+        Observer.Expect('AIL+DI', 'DI.B(ORD1);AIL.B(ORD1);DI.A(ORD1);AIL.A(ORD1);');
+        Observer.Expect('AIL+DN', 'DN.B(ORD2);AIL.B(ORD2);DN.A(ORD2);AIL.A(ORD2);');
+        Observer.Expect('ANL+DI', 'DI.B(ORD3);ANL.B(ORD3);DI.A(ORD3);ANL.A(ORD3);');
+        Observer.Expect('ANL+DN', 'DN.B(ORD4);ANL.B(ORD4);DN.A(ORD4);ANL.A(ORD4);');
+        Observer.Expect('AIH+DI', 'DI.B(ORD5);AIH.B(ORD5);DI.A(ORD5);AIH.A(ORD5);');
+        Observer.Expect('AIH+DN', 'DN.B(ORD6);AIH.B(ORD6);DN.A(ORD6);AIH.A(ORD6);');
+        Observer.Expect('ANH+DI', 'DI.B(ORD7);ANH.B(ORD7);DI.A(ORD7);ANH.A(ORD7);');
+        Observer.Expect('ANH+DN', 'DN.B(ORD8);ANH.B(ORD8);DN.A(ORD8);ANH.A(ORD8);');
+        Observer.Expect('all six', 'DI.B(ORD9);DN.B(ORD9);AIL.B(ORD9);ANL.B(ORD9);AIH.B(ORD9);ANH.B(ORD9);DI.A(ORD9);DN.A(ORD9);AIL.A(ORD9);ANL.A(ORD9);AIH.A(ORD9);ANH.A(ORD9);');
+        Observer.Verify();
     end;
 
     // Subscriber attribute with SkipOnMissingLicense = true and SkipOnMissingPermission = true, on OnBeforeModifyEvent, by id and by name,
@@ -486,7 +549,9 @@ codeunit 76278 "LT SBI MS Tests"
         Observer: Codeunit "Probe Observer";
     begin
         SkipFlags(Method, Observer);
-        Observer.Finish();
+        Observer.Expect('modify true', 'DSI.BeforeModify(SKP1,Yes);DSN.BeforeModify(SKP1,Yes);ASI.BeforeModify(SKP1,Yes);ASN.BeforeModify(SKP1,Yes);');
+        Observer.Expect('modify false', 'DSI.BeforeModify(SKP1,No);DSN.BeforeModify(SKP1,No);ASI.BeforeModify(SKP1,No);ASN.BeforeModify(SKP1,No);');
+        Observer.Verify();
     end;
 
     [Test]
@@ -498,6 +563,8 @@ codeunit 76278 "LT SBI MS Tests"
         CleanMethods();
         SkipFlags(Method, Observer);
         CleanMethods();
-        Observer.Finish();
+        Observer.Expect('modify true', 'DSI.BeforeModify(SKP1,Yes);DSN.BeforeModify(SKP1,Yes);ASI.BeforeModify(SKP1,Yes);ASN.BeforeModify(SKP1,Yes);');
+        Observer.Expect('modify false', 'DSI.BeforeModify(SKP1,No);DSN.BeforeModify(SKP1,No);ASI.BeforeModify(SKP1,No);ASN.BeforeModify(SKP1,No);');
+        Observer.Verify();
     end;
 }
