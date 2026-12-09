@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-minoccurs-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), System Application codeunit "Temp Blob"; tables XP NMO Head and XP NMO Line (75184-75185,
-//   XpNestedMinOnceExport.al); own xmlports 80120-80147, test codeunits 80110-80112.
+//   XpNestedMinOnceExport.al); own xmlports 80120-80148, test codeunits 80110-80112.
 // local object: the declarations, triggers and assignments of the root and the linked line in an Xml export are what is under test.
 // Probe: al-runner pull request 10526 (issue 6924), the neighbors of the ROZL_* cells of XpRootTableOnceZeroExport.al. The ports have a
 //   root table element (MaxOccurs = Once, MinOccurs = Zero) on XP NMO Head with a linked line table element on XP NMO Line, Encoding = UTF8,
@@ -703,21 +703,33 @@ codeunit 80112 "XP ROZM PreFilters"
     begin
         SeedPre();
         Head.SetRange("No.", 'H1');
-        TempExport(Head);
+        TempExport(Head, Xmlport::"XP ROZM NmoTempLineTrig", 'temp trigger');
         Observer.Verify();
     end;
 
-    local procedure TempExport(var Head: Record "XP NMO Head")
+    [Test]
+    procedure ROZM_NmoViewLineTextTrigger()
+    // XP ROZM NmoViewLineTrig: as NmoTempLineTrig with SourceTableView = where("Line No." = filter(20)) instead of UseTemporary.
+    var
+        Head: Record "XP NMO Head";
+    begin
+        SeedPre();
+        Head.SetRange("No.", 'H1');
+        TempExport(Head, Xmlport::"XP ROZM NmoViewLineTrig", 'view trigger');
+        Observer.Verify();
+    end;
+
+    local procedure TempExport(var Head: Record "XP NMO Head"; PortId: Integer; Name: Text)
     var
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
         TempBlob.CreateOutStream(OutS);
-        if not Xmlport.Export(Xmlport::"XP ROZM NmoTempLineTrig", OutS, Head) then begin
-            Observer.ObserveError('temp trigger error');
+        if not Xmlport.Export(PortId, OutS, Head) then begin
+            Observer.ObserveError(Name + ' error');
             exit;
         end;
-        ObserveBlob(TempBlob, 'temp trigger');
+        ObserveBlob(TempBlob, Name);
     end;
 }
 
@@ -2185,6 +2197,43 @@ xmlport 80147 "XP ROZM NmoTempLineTrig"
                     LinkFields = "Head No." = field("No.");
                     MinOccurs = Once;
                     UseTemporary = true;
+                    fieldattribute(LineNo; Line."Line No.") { }
+                    textelement(Reference)
+                    {
+                        TextType = Text;
+                    }
+
+                    trigger OnAfterGetRecord()
+                    begin
+                        Reference := 'trig ' + Format(Line."Line No.");
+                    end;
+                }
+            }
+        }
+    }
+}
+xmlport 80148 "XP ROZM NmoViewLineTrig"
+{
+    // local object: Root > Head > linked line with MinOccurs = Once, SourceTableView = where("Line No." = filter(20)), a text element and a line trigger.
+    Format = Xml;
+    FormatEvaluate = Legacy;
+    UseRequestPage = false;
+    Direction = Export;
+    Encoding = UTF8;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Head; "XP NMO Head")
+            {
+                fieldattribute(No; Head."No.") { }
+                tableelement(Line; "XP NMO Line")
+                {
+                    LinkTable = Head;
+                    LinkFields = "Head No." = field("No.");
+                    MinOccurs = Once;
+                    SourceTableView = where("Line No." = filter(20));
                     fieldattribute(LineNo; Line."Line No.") { }
                     textelement(Reference)
                     {
