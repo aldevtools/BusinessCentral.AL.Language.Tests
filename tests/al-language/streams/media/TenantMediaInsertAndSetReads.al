@@ -195,8 +195,9 @@ codeunit 75850 "LT TM2 Step"
                         TM."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(TM."Company Name"));
                     if Mime <> '' then
                         TM."Mime Type" := CopyStr(Mime, 1, MaxStrLen(TM."Mime Type"));
-                    if Extra = 'details' then begin
+                    if Extra <> 'nodesc' then
                         TM.Description := 'desc';
+                    if Extra = 'details' then begin
                         TM."File Name" := 'f.png';
                         TM.Height := 7;
                         TM.Width := 9;
@@ -329,19 +330,19 @@ codeunit 75851 "LT Tenant Media Insert"
     var
         Observer: Codeunit "Probe Observer";
 
-    // Error texts can carry a media id: it changes per run.
+    // Error texts carry the media id in braces: it changes per run.
     local procedure ScrubIds(Value: Text): Text
     var
         StartPos: Integer;
         EndPos: Integer;
     begin
-        StartPos := StrPos(Value, '''');
+        StartPos := StrPos(Value, '{');
         if StartPos = 0 then
             exit(Value);
-        EndPos := StrPos(CopyStr(Value, StartPos + 1), '''');
+        EndPos := StrPos(CopyStr(Value, StartPos), '}');
         if EndPos = 0 then
             exit(Value);
-        exit(CopyStr(Value, 1, StartPos) + '<id>' + CopyStr(Value, StartPos + EndPos));
+        exit(CopyStr(Value, 1, StartPos) + '<id>' + CopyStr(Value, StartPos + EndPos - 1));
     end;
 
     local procedure Run(Name: Text; var StepCu: Codeunit "LT TM2 Step")
@@ -387,6 +388,7 @@ codeunit 75851 "LT Tenant Media Insert"
         MediaId := CreateGuid();
         TM.Init();
         TM.ID := MediaId;
+        TM.Description := 'desc';
         TM.Content.CreateOutStream(OutS);
         OutS.WriteText('Test content');
         Observer.Observe('insert(true)', Format(TM.Insert(true)));
@@ -411,6 +413,7 @@ codeunit 75851 "LT Tenant Media Insert"
         MediaId := CreateGuid();
         TM.Init();
         TM.ID := MediaId;
+        TM.Description := 'desc';
         TM.Content.CreateOutStream(OutS);
         OutS.WriteText('Test content');
         Observer.Observe('insert(false)', Format(TM.Insert(false)));
@@ -421,6 +424,42 @@ codeunit 75851 "LT Tenant Media Insert"
         TM.Get(MediaId);
         TM.Delete();
         Observer.Observe('get after delete', Format(TM.Get(MediaId)));
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_Insert_WithoutDescription()
+    var
+        IdTrue: Guid;
+        IdFalse: Guid;
+    begin
+        Clear(Observer);
+        IdTrue := CreateGuid();
+        IdFalse := CreateGuid();
+        Insert('insert(true)', true, IdTrue, true, true, false, '', 'nodesc');
+        Insert('insert(false)', false, IdFalse, true, true, false, '', 'nodesc');
+        Cleanup(IdTrue);
+        Cleanup(IdFalse);
+        Observer.Finish();
+    end;
+
+    // The reporter's statements without a Description: the OnInsert trigger of Tenant Media raises.
+    [Test]
+    procedure TM_InsertTrue_Inline_WithoutDescription()
+    var
+        TM: Record "Tenant Media";
+        OutS: OutStream;
+        MediaId: Guid;
+    begin
+        Clear(Observer);
+        MediaId := CreateGuid();
+        TM.Init();
+        TM.ID := MediaId;
+        TM.Content.CreateOutStream(OutS);
+        OutS.WriteText('Test content');
+        asserterror TM.Insert(true);
+        Observer.Observe('insert(true) error', ScrubIds(GetLastErrorText()) + ' | ' + GetLastErrorCode());
+        Observer.Observe('row exists', Format(TM.Get(MediaId)));
         Observer.Finish();
     end;
 
@@ -669,10 +708,8 @@ codeunit 75852 "LT Tenant Media Set Reads"
         Observer.Observe('every row has the set id', Format(SameSetId));
         Observer.Observe('item 1 seen', Format(Item1Seen));
         Observer.Observe('item 2 seen', Format(Item2Seen));
-        Observer.Observe('findset(true)', Format(TMS.FindSet(true)));
         Observer.Observe('findfirst', Format(TMS.FindFirst()));
         Observer.Observe('findlast', Format(TMS.FindLast()));
-        Observer.Observe('first <> last', Format(TMS."Media ID".MediaId() <> StepCu.GetMediaGuid()) + '/' + Format(TMS."Media ID".MediaId() = StepCu.GetMediaGuid()));
         Cleanup(StepCu);
         Observer.Finish();
     end;

@@ -209,7 +209,8 @@ codeunit 75847 "LT MZ Step"
         FR := RecRef.Field(FieldNumber);
         V := FR.Value;
         if not V.IsGuid() then
-            exit('not a guid');
+            exit('not a guid: text=' + Format(V.IsText()) + ' code=' + Format(V.IsCode()) + ' len=' + Format(StrLen(Format(V))) +
+                ' = zero with braces=' + Format(Format(V) = '{00000000-0000-0000-0000-000000000000}') + ' = assigned=' + Format(Format(V) = Format(AssignedGuid)));
         G := V;
         exit('guid null=' + Format(IsNullGuid(G)) + ' = assigned=' + Format(G = AssignedGuid) + ' = old=' + Format(G = OldId));
     end;
