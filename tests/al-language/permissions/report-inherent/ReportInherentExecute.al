@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
-// Object ids 93750-93795 (reports 93750-93782, tables 93789, 93790, permission sets 93791-93794, test codeunit 93795).
+// Object ids 93750-93795 (reports 93750-93776, tables 93789, 93790, permission sets 93791, 93792, test codeunit 93795).
 // One report per group and entry point, so no cell runs on an object another cell already loaded (Execute is checked when the session loads an object).
 // Probe: runner PR 10501. Fixtures: Probe Observer (69160), Permissions Mock (131006).
 
@@ -17,10 +17,20 @@ codeunit 93795 "LT RI Report Execute"
         OutS: OutStream;
 
     [Test]
-    procedure Report_NoCodeunitExecute_ExactSet()
+    procedure Report_NoAssignment_Baseline()
+    begin
+        RunPlain('u_run', 25);
+        RunPlain('u_modal', 26);
+        RunPlain('u_save', 27);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Report_ExactSetWithoutExecute()
     var
         WasStarted: Boolean;
     begin
+        Warm();
         WasStarted := StartMock();
         RunExact('an_run', 'LT RI A', 1);
         RunExact('an_modal', 'LT RI A', 2);
@@ -39,67 +49,51 @@ codeunit 93795 "LT RI Report Execute"
     end;
 
     [Test]
-    procedure Report_ExecuteOnAllCodeunits_ExactSet()
+    procedure Report_ExactSetWithExecute()
     var
         WasStarted: Boolean;
     begin
+        Warm();
         WasStarted := StartMock();
-        RunExact('bn_run', 'LT RI B', 13);
-        RunExact('bn_modal', 'LT RI B', 14);
-        RunExact('bn_save', 'LT RI B', 15);
-        RunExact('bp_run', 'LT RI B', 16);
-        RunExact('bp_modal', 'LT RI B', 17);
-        RunExact('bp_save', 'LT RI B', 18);
-        RunExact('be_run', 'LT RI B', 19);
-        RunExact('be_modal', 'LT RI B', 20);
-        RunExact('be_save', 'LT RI B', 21);
-        RunExact('bb_run', 'LT RI B', 22);
-        RunExact('bb_modal', 'LT RI B', 23);
-        RunExact('bb_save', 'LT RI B', 24);
+        RunExact('cn_run', 'LT RI C', 13);
+        RunExact('cn_modal', 'LT RI C', 14);
+        RunExact('cn_save', 'LT RI C', 15);
+        RunExact('cp_run', 'LT RI C', 16);
+        RunExact('cp_modal', 'LT RI C', 17);
+        RunExact('cp_save', 'LT RI C', 18);
+        RunExact('ce_run', 'LT RI C', 19);
+        RunExact('ce_modal', 'LT RI C', 20);
+        RunExact('ce_save', 'LT RI C', 21);
+        RunExact('cb_run', 'LT RI C', 22);
+        RunExact('cb_modal', 'LT RI C', 23);
+        RunExact('cb_save', 'LT RI C', 24);
         RestoreMock(WasStarted);
         Observer.Finish();
     end;
 
-    [Test]
-    procedure Report_ExecuteOnReportsNoCodeunits_ExactSet()
-    var
-        WasStarted: Boolean;
+    // The first load of an object is what the Execute check looks at, so every test first runs one report with no assignment: the platform
+    // codeunits, tables and event subscribers that a report run loads are then loaded, and the cells below reach the check of the report itself.
+    local procedure Warm()
     begin
-        WasStarted := StartMock();
-        RunExact('x_run', 'LT RI X', 25);
-        RunExact('x_modal', 'LT RI X', 26);
-        RunExact('x_save', 'LT RI X', 27);
-        RestoreMock(WasStarted);
-        Observer.Finish();
+        RunPlain('warm', 25);
+        ClearLastError();
     end;
 
-    [Test]
-    procedure Report_ExecuteOnReportsAndCodeunits_ExactSet()
+    local procedure Seed()
     var
-        WasStarted: Boolean;
+        Seeded: Record "LT RI Row";
     begin
-        WasStarted := StartMock();
-        RunExact('c_run', 'LT RI C', 28);
-        RunExact('c_modal', 'LT RI C', 29);
-        RunExact('c_save', 'LT RI C', 30);
-        RestoreMock(WasStarted);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Report_NoPermissionAssignment()
-    begin
-        RunPlain('u_run', 31);
-        RunPlain('u_modal', 32);
-        RunPlain('u_save', 33);
-        Observer.Finish();
+        Seeded.DeleteAll();
+        Log.DeleteAll();
+        Seeded.Id := 1;
+        Seeded.Insert();
+        Commit();
     end;
 
     local procedure RunPlain(Name: Text; Which: Integer)
     begin
+        Seed();
         Row.Data.CreateOutStream(OutS);
-        Log.DeleteAll();
-        Commit();
         asserterror Op(Which);
         Observer.ObserveError(Name);
         Observer.Observe(Name + '|OnPreReport rows', Format(Log.Count()));
@@ -110,9 +104,8 @@ codeunit 93795 "LT RI Report Execute"
         ErrorText: Text;
         ErrorCode: Text;
     begin
+        Seed();
         Row.Data.CreateOutStream(OutS);
-        Log.DeleteAll();
-        Commit();
         Mock.ClearAssignments();
         Mock.SetExactPermissionSet(SetName);
         asserterror Op(Which);
@@ -155,46 +148,34 @@ codeunit 93795 "LT RI Report Execute"
             12:
                 Result := Report.SaveAs(Report::"LT RI AB Save", '', ReportFormat::Xml, OutS);
             13:
-                Report.Run(Report::"LT RI BN Run");
+                Report.Run(Report::"LT RI CN Run");
             14:
-                Report.RunModal(Report::"LT RI BN Modal");
+                Report.RunModal(Report::"LT RI CN Modal");
             15:
-                Result := Report.SaveAs(Report::"LT RI BN Save", '', ReportFormat::Xml, OutS);
+                Result := Report.SaveAs(Report::"LT RI CN Save", '', ReportFormat::Xml, OutS);
             16:
-                Report.Run(Report::"LT RI BP Run");
+                Report.Run(Report::"LT RI CP Run");
             17:
-                Report.RunModal(Report::"LT RI BP Modal");
+                Report.RunModal(Report::"LT RI CP Modal");
             18:
-                Result := Report.SaveAs(Report::"LT RI BP Save", '', ReportFormat::Xml, OutS);
+                Result := Report.SaveAs(Report::"LT RI CP Save", '', ReportFormat::Xml, OutS);
             19:
-                Report.Run(Report::"LT RI BE Run");
+                Report.Run(Report::"LT RI CE Run");
             20:
-                Report.RunModal(Report::"LT RI BE Modal");
+                Report.RunModal(Report::"LT RI CE Modal");
             21:
-                Result := Report.SaveAs(Report::"LT RI BE Save", '', ReportFormat::Xml, OutS);
+                Result := Report.SaveAs(Report::"LT RI CE Save", '', ReportFormat::Xml, OutS);
             22:
-                Report.Run(Report::"LT RI BB Run");
+                Report.Run(Report::"LT RI CB Run");
             23:
-                Report.RunModal(Report::"LT RI BB Modal");
+                Report.RunModal(Report::"LT RI CB Modal");
             24:
-                Result := Report.SaveAs(Report::"LT RI BB Save", '', ReportFormat::Xml, OutS);
+                Result := Report.SaveAs(Report::"LT RI CB Save", '', ReportFormat::Xml, OutS);
             25:
-                Report.Run(Report::"LT RI X Run");
-            26:
-                Report.RunModal(Report::"LT RI X Modal");
-            27:
-                Result := Report.SaveAs(Report::"LT RI X Save", '', ReportFormat::Xml, OutS);
-            28:
-                Report.Run(Report::"LT RI C Run");
-            29:
-                Report.RunModal(Report::"LT RI C Modal");
-            30:
-                Result := Report.SaveAs(Report::"LT RI C Save", '', ReportFormat::Xml, OutS);
-            31:
                 Report.Run(Report::"LT RI U Run");
-            32:
+            26:
                 Report.RunModal(Report::"LT RI U Modal");
-            33:
+            27:
                 Result := Report.SaveAs(Report::"LT RI U Save", '', ReportFormat::Xml, OutS);
         end;
         Commit();

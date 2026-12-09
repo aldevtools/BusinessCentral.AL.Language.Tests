@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-inherentpermissions-property
 // Scope: in-scope
-// Object ids 93750-93795 (reports 93750-93782, tables 93789, 93790, permission sets 93791-93794, test codeunit 93795).
+// Object ids 93750-93795 (reports 93750-93776, tables 93789, 93790, permission sets 93791, 93792, test codeunit 93795).
 // One report per group and entry point, so no cell runs on an object another cell already loaded (Execute is checked when the session loads an object).
 
 report 93750 "LT RI AN Run"
@@ -543,12 +543,12 @@ report 93761 "LT RI AB Save"
     end;
 }
 
-report 93762 "LT RI BN Run"
+report 93762 "LT RI CN Run"
 {
-    // no property, group BN, reached through Run.
+    // no property, group CN, reached through Run.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBNRun;
+    DefaultRenderingLayout = LtRiCNRun;
 
     dataset
     {
@@ -568,7 +568,7 @@ report 93762 "LT RI BN Run"
 
     rendering
     {
-        layout(LtRiBNRun)
+        layout(LtRiCNRun)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -582,17 +582,17 @@ report 93762 "LT RI BN Run"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BN Run';
+        Log.Name := 'LT RI CN Run';
         Log.Insert();
     end;
 }
 
-report 93763 "LT RI BN Modal"
+report 93763 "LT RI CN Modal"
 {
-    // no property, group BN, reached through Modal.
+    // no property, group CN, reached through Modal.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBNModal;
+    DefaultRenderingLayout = LtRiCNModal;
 
     dataset
     {
@@ -612,7 +612,7 @@ report 93763 "LT RI BN Modal"
 
     rendering
     {
-        layout(LtRiBNModal)
+        layout(LtRiCNModal)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -626,17 +626,17 @@ report 93763 "LT RI BN Modal"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BN Modal';
+        Log.Name := 'LT RI CN Modal';
         Log.Insert();
     end;
 }
 
-report 93764 "LT RI BN Save"
+report 93764 "LT RI CN Save"
 {
-    // no property, group BN, reached through Save.
+    // no property, group CN, reached through Save.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBNSave;
+    DefaultRenderingLayout = LtRiCNSave;
 
     dataset
     {
@@ -656,7 +656,7 @@ report 93764 "LT RI BN Save"
 
     rendering
     {
-        layout(LtRiBNSave)
+        layout(LtRiCNSave)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -670,17 +670,17 @@ report 93764 "LT RI BN Save"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BN Save';
+        Log.Name := 'LT RI CN Save';
         Log.Insert();
     end;
 }
 
-report 93765 "LT RI BP Run"
+report 93765 "LT RI CP Run"
 {
-    // InherentPermissions = X, group BP, reached through Run.
+    // InherentPermissions = X, group CP, reached through Run.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBPRun;
+    DefaultRenderingLayout = LtRiCPRun;
     InherentPermissions = X;
 
     dataset
@@ -701,7 +701,7 @@ report 93765 "LT RI BP Run"
 
     rendering
     {
-        layout(LtRiBPRun)
+        layout(LtRiCPRun)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -715,17 +715,17 @@ report 93765 "LT RI BP Run"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BP Run';
+        Log.Name := 'LT RI CP Run';
         Log.Insert();
     end;
 }
 
-report 93766 "LT RI BP Modal"
+report 93766 "LT RI CP Modal"
 {
-    // InherentPermissions = X, group BP, reached through Modal.
+    // InherentPermissions = X, group CP, reached through Modal.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBPModal;
+    DefaultRenderingLayout = LtRiCPModal;
     InherentPermissions = X;
 
     dataset
@@ -746,7 +746,7 @@ report 93766 "LT RI BP Modal"
 
     rendering
     {
-        layout(LtRiBPModal)
+        layout(LtRiCPModal)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -760,17 +760,17 @@ report 93766 "LT RI BP Modal"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BP Modal';
+        Log.Name := 'LT RI CP Modal';
         Log.Insert();
     end;
 }
 
-report 93767 "LT RI BP Save"
+report 93767 "LT RI CP Save"
 {
-    // InherentPermissions = X, group BP, reached through Save.
+    // InherentPermissions = X, group CP, reached through Save.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBPSave;
+    DefaultRenderingLayout = LtRiCPSave;
     InherentPermissions = X;
 
     dataset
@@ -791,7 +791,7 @@ report 93767 "LT RI BP Save"
 
     rendering
     {
-        layout(LtRiBPSave)
+        layout(LtRiCPSave)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -805,17 +805,17 @@ report 93767 "LT RI BP Save"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BP Save';
+        Log.Name := 'LT RI CP Save';
         Log.Insert();
     end;
 }
 
-report 93768 "LT RI BE Run"
+report 93768 "LT RI CE Run"
 {
-    // InherentEntitlements = X, group BE, reached through Run.
+    // InherentEntitlements = X, group CE, reached through Run.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBERun;
+    DefaultRenderingLayout = LtRiCERun;
     InherentEntitlements = X;
 
     dataset
@@ -836,7 +836,7 @@ report 93768 "LT RI BE Run"
 
     rendering
     {
-        layout(LtRiBERun)
+        layout(LtRiCERun)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -850,17 +850,17 @@ report 93768 "LT RI BE Run"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BE Run';
+        Log.Name := 'LT RI CE Run';
         Log.Insert();
     end;
 }
 
-report 93769 "LT RI BE Modal"
+report 93769 "LT RI CE Modal"
 {
-    // InherentEntitlements = X, group BE, reached through Modal.
+    // InherentEntitlements = X, group CE, reached through Modal.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBEModal;
+    DefaultRenderingLayout = LtRiCEModal;
     InherentEntitlements = X;
 
     dataset
@@ -881,7 +881,7 @@ report 93769 "LT RI BE Modal"
 
     rendering
     {
-        layout(LtRiBEModal)
+        layout(LtRiCEModal)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -895,17 +895,17 @@ report 93769 "LT RI BE Modal"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BE Modal';
+        Log.Name := 'LT RI CE Modal';
         Log.Insert();
     end;
 }
 
-report 93770 "LT RI BE Save"
+report 93770 "LT RI CE Save"
 {
-    // InherentEntitlements = X, group BE, reached through Save.
+    // InherentEntitlements = X, group CE, reached through Save.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBESave;
+    DefaultRenderingLayout = LtRiCESave;
     InherentEntitlements = X;
 
     dataset
@@ -926,7 +926,7 @@ report 93770 "LT RI BE Save"
 
     rendering
     {
-        layout(LtRiBESave)
+        layout(LtRiCESave)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -940,63 +940,17 @@ report 93770 "LT RI BE Save"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BE Save';
+        Log.Name := 'LT RI CE Save';
         Log.Insert();
     end;
 }
 
-report 93771 "LT RI BB Run"
+report 93771 "LT RI CB Run"
 {
-    // both properties, group BB, reached through Run.
+    // both properties, group CB, reached through Run.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBBRun;
-    InherentPermissions = X;
-    InherentEntitlements = X;
-
-    dataset
-    {
-        dataitem(Row; "LT RI Row")
-        {
-            column(AmNum; Id)
-            {
-            }
-            column(AmReq; ReqText)
-            {
-            }
-            column(AmMark; 'AMMARK')
-            {
-            }
-        }
-    }
-
-    rendering
-    {
-        layout(LtRiBBRun)
-        {
-            Type = RDLC;
-            LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
-        }
-    }
-
-    var
-        ReqText: Text;
-
-    trigger OnPreReport()
-    var
-        Log: Record "LT RI Log";
-    begin
-        Log.Name := 'LT RI BB Run';
-        Log.Insert();
-    end;
-}
-
-report 93772 "LT RI BB Modal"
-{
-    // both properties, group BB, reached through Modal.
-    UsageCategory = None;
-    UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBBModal;
+    DefaultRenderingLayout = LtRiCBRun;
     InherentPermissions = X;
     InherentEntitlements = X;
 
@@ -1018,7 +972,7 @@ report 93772 "LT RI BB Modal"
 
     rendering
     {
-        layout(LtRiBBModal)
+        layout(LtRiCBRun)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -1032,17 +986,17 @@ report 93772 "LT RI BB Modal"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BB Modal';
+        Log.Name := 'LT RI CB Run';
         Log.Insert();
     end;
 }
 
-report 93773 "LT RI BB Save"
+report 93772 "LT RI CB Modal"
 {
-    // both properties, group BB, reached through Save.
+    // both properties, group CB, reached through Modal.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiBBSave;
+    DefaultRenderingLayout = LtRiCBModal;
     InherentPermissions = X;
     InherentEntitlements = X;
 
@@ -1064,7 +1018,7 @@ report 93773 "LT RI BB Save"
 
     rendering
     {
-        layout(LtRiBBSave)
+        layout(LtRiCBModal)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -1078,17 +1032,19 @@ report 93773 "LT RI BB Save"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI BB Save';
+        Log.Name := 'LT RI CB Modal';
         Log.Insert();
     end;
 }
 
-report 93774 "LT RI X Run"
+report 93773 "LT RI CB Save"
 {
-    // no property, group X, reached through Run.
+    // both properties, group CB, reached through Save.
     UsageCategory = None;
     UseRequestPage = false;
-    DefaultRenderingLayout = LtRiXRun;
+    DefaultRenderingLayout = LtRiCBSave;
+    InherentPermissions = X;
+    InherentEntitlements = X;
 
     dataset
     {
@@ -1108,7 +1064,7 @@ report 93774 "LT RI X Run"
 
     rendering
     {
-        layout(LtRiXRun)
+        layout(LtRiCBSave)
         {
             Type = RDLC;
             LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
@@ -1122,232 +1078,12 @@ report 93774 "LT RI X Run"
     var
         Log: Record "LT RI Log";
     begin
-        Log.Name := 'LT RI X Run';
+        Log.Name := 'LT RI CB Save';
         Log.Insert();
     end;
 }
 
-report 93775 "LT RI X Modal"
-{
-    // no property, group X, reached through Modal.
-    UsageCategory = None;
-    UseRequestPage = false;
-    DefaultRenderingLayout = LtRiXModal;
-
-    dataset
-    {
-        dataitem(Row; "LT RI Row")
-        {
-            column(AmNum; Id)
-            {
-            }
-            column(AmReq; ReqText)
-            {
-            }
-            column(AmMark; 'AMMARK')
-            {
-            }
-        }
-    }
-
-    rendering
-    {
-        layout(LtRiXModal)
-        {
-            Type = RDLC;
-            LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
-        }
-    }
-
-    var
-        ReqText: Text;
-
-    trigger OnPreReport()
-    var
-        Log: Record "LT RI Log";
-    begin
-        Log.Name := 'LT RI X Modal';
-        Log.Insert();
-    end;
-}
-
-report 93776 "LT RI X Save"
-{
-    // no property, group X, reached through Save.
-    UsageCategory = None;
-    UseRequestPage = false;
-    DefaultRenderingLayout = LtRiXSave;
-
-    dataset
-    {
-        dataitem(Row; "LT RI Row")
-        {
-            column(AmNum; Id)
-            {
-            }
-            column(AmReq; ReqText)
-            {
-            }
-            column(AmMark; 'AMMARK')
-            {
-            }
-        }
-    }
-
-    rendering
-    {
-        layout(LtRiXSave)
-        {
-            Type = RDLC;
-            LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
-        }
-    }
-
-    var
-        ReqText: Text;
-
-    trigger OnPreReport()
-    var
-        Log: Record "LT RI Log";
-    begin
-        Log.Name := 'LT RI X Save';
-        Log.Insert();
-    end;
-}
-
-report 93777 "LT RI C Run"
-{
-    // no property, group C, reached through Run.
-    UsageCategory = None;
-    UseRequestPage = false;
-    DefaultRenderingLayout = LtRiCRun;
-
-    dataset
-    {
-        dataitem(Row; "LT RI Row")
-        {
-            column(AmNum; Id)
-            {
-            }
-            column(AmReq; ReqText)
-            {
-            }
-            column(AmMark; 'AMMARK')
-            {
-            }
-        }
-    }
-
-    rendering
-    {
-        layout(LtRiCRun)
-        {
-            Type = RDLC;
-            LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
-        }
-    }
-
-    var
-        ReqText: Text;
-
-    trigger OnPreReport()
-    var
-        Log: Record "LT RI Log";
-    begin
-        Log.Name := 'LT RI C Run';
-        Log.Insert();
-    end;
-}
-
-report 93778 "LT RI C Modal"
-{
-    // no property, group C, reached through Modal.
-    UsageCategory = None;
-    UseRequestPage = false;
-    DefaultRenderingLayout = LtRiCModal;
-
-    dataset
-    {
-        dataitem(Row; "LT RI Row")
-        {
-            column(AmNum; Id)
-            {
-            }
-            column(AmReq; ReqText)
-            {
-            }
-            column(AmMark; 'AMMARK')
-            {
-            }
-        }
-    }
-
-    rendering
-    {
-        layout(LtRiCModal)
-        {
-            Type = RDLC;
-            LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
-        }
-    }
-
-    var
-        ReqText: Text;
-
-    trigger OnPreReport()
-    var
-        Log: Record "LT RI Log";
-    begin
-        Log.Name := 'LT RI C Modal';
-        Log.Insert();
-    end;
-}
-
-report 93779 "LT RI C Save"
-{
-    // no property, group C, reached through Save.
-    UsageCategory = None;
-    UseRequestPage = false;
-    DefaultRenderingLayout = LtRiCSave;
-
-    dataset
-    {
-        dataitem(Row; "LT RI Row")
-        {
-            column(AmNum; Id)
-            {
-            }
-            column(AmReq; ReqText)
-            {
-            }
-            column(AmMark; 'AMMARK')
-            {
-            }
-        }
-    }
-
-    rendering
-    {
-        layout(LtRiCSave)
-        {
-            Type = RDLC;
-            LayoutFile = './reports/layouts-saveas/LtAmRdlcText.rdlc';
-        }
-    }
-
-    var
-        ReqText: Text;
-
-    trigger OnPreReport()
-    var
-        Log: Record "LT RI Log";
-    begin
-        Log.Name := 'LT RI C Save';
-        Log.Insert();
-    end;
-}
-
-report 93780 "LT RI U Run"
+report 93774 "LT RI U Run"
 {
     // no property, group U, reached through Run.
     UsageCategory = None;
@@ -1391,7 +1127,7 @@ report 93780 "LT RI U Run"
     end;
 }
 
-report 93781 "LT RI U Modal"
+report 93775 "LT RI U Modal"
 {
     // no property, group U, reached through Modal.
     UsageCategory = None;
@@ -1435,7 +1171,7 @@ report 93781 "LT RI U Modal"
     end;
 }
 
-report 93782 "LT RI U Save"
+report 93776 "LT RI U Save"
 {
     // no property, group U, reached through Save.
     UsageCategory = None;
@@ -1509,34 +1245,24 @@ permissionset 93791 "LT RI A"
         tabledata "LT RI Log" = RIMD;
 }
 
-permissionset 93792 "LT RI B"
-{
-    Assignable = true;
-    Permissions =
-        tabledata "LT RI Row" = RIMD,
-        tabledata "LT RI Log" = RIMD,
-        codeunit * = X;
-}
-
-permissionset 93793 "LT RI X"
-{
-    Assignable = true;
-    Permissions =
-        tabledata "LT RI Row" = RIMD,
-        tabledata "LT RI Log" = RIMD,
-        report "LT RI X Run" = X,
-        report "LT RI X Modal" = X,
-        report "LT RI X Save" = X;
-}
-
-permissionset 93794 "LT RI C"
+permissionset 93792 "LT RI C"
 {
     Assignable = true;
     Permissions =
         tabledata "LT RI Row" = RIMD,
         tabledata "LT RI Log" = RIMD,
         codeunit * = X,
-        report "LT RI C Run" = X,
-        report "LT RI C Modal" = X,
-        report "LT RI C Save" = X;
+        table "Report Layout Selection" = X,
+        report "LT RI CN Run" = X,
+        report "LT RI CN Modal" = X,
+        report "LT RI CN Save" = X,
+        report "LT RI CP Run" = X,
+        report "LT RI CP Modal" = X,
+        report "LT RI CP Save" = X,
+        report "LT RI CE Run" = X,
+        report "LT RI CE Modal" = X,
+        report "LT RI CE Save" = X,
+        report "LT RI CB Run" = X,
+        report "LT RI CB Modal" = X,
+        report "LT RI CB Save" = X    ;
 }
