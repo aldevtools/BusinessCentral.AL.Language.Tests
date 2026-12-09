@@ -3,7 +3,7 @@
 // local object: List pages with page code and three CardPart FactBoxes whose third enqueues a page background task, whose table
 //   field's OnValidate inserts the page's new line, with a sorted SourceTableView and page properties, and whose later control
 //   with a TableRelation carries a part of its property set, none of it, or another control property, are what is under test
-// Fixtures used: own objects 65720-65771, 66100-66157, 61840-62204; test codeunits 65744, 65771, 66128, 66157, LT NV7 cNN Tests
+// Fixtures used: own objects 65720-65771, 66100-66157, 61840-62158; test codeunits 65744, 65771, 66128, 66157, 99987-99995 (LT NV7 cNN Tests)
 // Probe (al-runner issue 10023, review of al-runner pull request 10057): the two halves of
 //   ListNewLineExtraCodeCodedSortedViewPagePropertiesRelationEditable.al (pull request 1846), line for line: the later-relation
 //   half of ListNewLineExtraCodeCodedSortedViewPagePropertiesRelation.al (pull request 1761) with the two field and one const
@@ -20,6 +20,11 @@
 // Not measured: other value classes with these sets (1846 and 1897 measure them per count); two kinds without the set (but the
 //   Obsolete three, every kind); Decimal, Code, Option or Date comparisons; Visible comparing a temporary record's field; the
 //   landing control with part of its set; other views.
+// Test codeunit ids: the nine "LT NV7 cNN Tests" codeunits sit at the end of the id range on purpose. On BC 27 and 28 their
+//   tests that fail before the page's first reading leave the handler they bind behind (the page never opens), and the next
+//   modal dialog or NavigatePage test that runs later in the same session fails with a TargetException naming the earlier
+//   codeunit (corpus issue 757). The test runner runs codeunits in id order, so these run after every test that opens a
+//   modal page. Reproduced on a local BC 28.5 with these codeunits and codeunits 67036 and 68192 alone.
 // BC versions: 27, 28, 29
 table 65720 "LT NU8 Line"
 {
@@ -15042,7 +15047,7 @@ page 61893 "LT NV7 c00 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 61894 "LT NV7 c00 Tests"
+codeunit 99987 "LT NV7 c00 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -22438,7 +22443,7 @@ page 61937 "LT NV7 c11 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 61938 "LT NV7 c11 Tests"
+codeunit 99988 "LT NV7 c11 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -29823,7 +29828,7 @@ page 61981 "LT NV7 c20 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 61982 "LT NV7 c20 Tests"
+codeunit 99989 "LT NV7 c20 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -37219,7 +37224,7 @@ page 62025 "LT NV7 c22 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62026 "LT NV7 c22 Tests"
+codeunit 99990 "LT NV7 c22 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -44615,7 +44620,7 @@ page 62069 "LT NV7 c23 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62070 "LT NV7 c23 Tests"
+codeunit 99991 "LT NV7 c23 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -52011,7 +52016,7 @@ page 62113 "LT NV7 c31 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62114 "LT NV7 c31 Tests"
+codeunit 99992 "LT NV7 c31 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -59407,7 +59412,7 @@ page 62157 "LT NV7 c43 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62158 "LT NV7 c43 Tests"
+codeunit 99993 "LT NV7 c43 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -63711,7 +63716,7 @@ page 62179 "LT NV7 c21 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62180 "LT NV7 c21 Tests"
+codeunit 99994 "LT NV7 c21 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -67657,7 +67662,7 @@ page 62203 "LT NV7 c33 CapRecVar Lines"
         Choice: Record "LT NV7 Choice";
 }
 
-codeunit 62204 "LT NV7 c33 Tests"
+codeunit 99995 "LT NV7 c33 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
