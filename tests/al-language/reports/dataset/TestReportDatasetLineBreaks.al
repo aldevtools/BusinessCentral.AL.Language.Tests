@@ -83,11 +83,13 @@ report 52014 "RPT Breaks Pdf"
                 case Payload of
                     'plain':
                         PayloadText := 'Red Blue';
-                    'paired':
+                    'paired', 'stacked':
                         begin
                             CrLf[1] := 13;
                             CrLf[2] := 10;
                             PayloadText := 'Red' + CrLf + 'Blue';
+                            if Payload = 'stacked' then
+                                PayloadText += CrLf + 'Green';
                         end;
                     else
                         Error('The caller did not select the intended row.');
@@ -187,6 +189,13 @@ codeunit 52013 "RPT Breaks Link Tests"
     begin
         Initialize();
         AssertPdfForSelectedRow('plain');
+    end;
+
+    [Test]
+    procedure SavePdf_RecordRef_ComputedTextWithRepeatedCrLf()
+    begin
+        Initialize();
+        AssertPdfForSelectedRow('stacked');
     end;
 
     local procedure AssertPdfForSelectedRow(PayloadMode: Text[100])
