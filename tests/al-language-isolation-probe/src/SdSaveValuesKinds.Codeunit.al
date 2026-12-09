@@ -6,7 +6,7 @@ namespace ALLanguage.IsolationProbe;
 // 1 stores 'va' and reads it in the same test, 2 opens after a passed test, 3 stores and commits, 4 opens after the
 // committed test and again after an asserterror, 5 opens after that test.
 // Measured on BC 27.5, 28.5 and 29.0 under a runner codeunit with TestIsolation = Function (runner 61300 here),
-// standalone app, 2026-12-08: every test opened the page without the values of an earlier test. The request page
+// standalone app, 2026-12-09: every test opened the page without the values of an earlier test. The request page
 // keeps the value of its own test after the asserterror (RQ4). The ListPart's own variable is not stored (HV).
 // Under TestIsolation = Codeunit the values survive between the tests of one codeunit (corpus
 // SaveValuesAcrossCodeunits.al); a red row there is the measurement.

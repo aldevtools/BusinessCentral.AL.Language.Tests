@@ -8,12 +8,15 @@ namespace ALLanguage.IsolationProbe;
 //   2 opens; 3 stores 'vb' without a Commit and fails on purpose; 4 opens; 5 opens; 6 opens and stores 'vz'; 7 opens.
 // Tests 0, 1 and 3 FAIL ON PURPOSE in every run. A red row of the other tests is the measurement: its message says what
 // the page showed.
-// Measured on BC 27.5, 28.5 and 29.0 (FC, FM) and 28.5 and 29.0 (FR), standalone app, 2026-12-08:
-//   - Runner codeunit (FC, FM), the same on all three: test 1's committed 'va' stays for the tests after it (2, 3, 4 and 5
-//     open with 'va'; the 'vb' of test 3 is rolled back), and nothing is put back after them: test 6 stores 'vz' and
-//     test 7 opens with 'vz'. Before a failed test every test end puts the stored values back (the cells of
-//     SdSaveValuesKinds.Codeunit.al); test 0, the first test, fails and test 1 still opens blank.
-//   - TestRunnerHub (FR), the same on 28.5 and 29.0: every test opens blank, also after test 1 that committed.
+// Measured on BC 27.5, 28.5 and 29.0 (FC, FM) and 28.5 and 29.0 (FR), standalone app, 2026-12-09:
+//   - Under a runner codeunit with TestIsolation = Function (FC, FM), the same on all three: every test of the
+//     codeunit opens blank, also after test 1 that stored 'va' and committed, and also after the failed tests. The
+//     tests 0, 1 and 3 fail on purpose, the other 5 tests of FC and of FM pass. An earlier reading of "'va' stays
+//     after a failed test" came from the default runner, not from a Function runner.
+//   - Under the default runner (FR) every test opens blank, also after test 1 that committed. On BC 27.5 the default runner does not honor
+//     RequiredTestIsolation = Function (see SdSaveValuesRequiredFunction.Codeunit.al); FR is not measured there.
+//   - The nightly runs the codeunits of this file under runner 61300 (Function), 130450 (default) and 61301
+//     (control, TestIsolation = Codeunit) in that order; only the 61300 run is the reading above.
 codeunit 57863 "LT SD SV Failed Card"
 {
     Subtype = Test;

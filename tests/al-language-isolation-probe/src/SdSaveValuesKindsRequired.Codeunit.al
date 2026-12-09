@@ -3,8 +3,9 @@ namespace ALLanguage.IsolationProbe;
 // The TestPage cells of SdSaveValuesKinds.Codeunit.al with RequiredTestIsolation = Function, run by the default
 // runner (AL Runner issue 10450, PR 10477 fix round 1). A codeunit with a handler function does not run through the
 // TestRunnerHub, so the handler groups have no copy here.
-// Measured on BC 28.5 and 29.0 (standalone app, 2026-12-08): every test opened the page without the values of an
-// earlier test. In the two OnRun groups the codeunit's OnRun stores 'vo' first: every test then opens with 'vo', also
+// Measured on BC 28.5 and 29.0 (standalone app, 2026-12-09): every test opened the page without the values of an
+// earlier test. On BC 27.5 the default runner does not honor RequiredTestIsolation = Function: the values survive
+// between the tests and the observing rows are red; that is the measurement. In the two OnRun groups the codeunit's OnRun stores 'vo' first: every test then opens with 'vo', also
 // after a test that stored another value and committed. Under a runner codeunit with TestIsolation = Function BC
 // gives no test result for a codeunit whose OnRun opens a TestPage (27.5, 28.5, 29.0), so the OnRun groups exist
 // only here.
