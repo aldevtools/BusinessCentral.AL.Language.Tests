@@ -258,7 +258,7 @@ tableextension 76745 "REC TFR3 TB_Date Src Ext" extends "REC TFR3 TB_Date Src"
     }
 }
 
-table 76747 "REC TFR3 TT_DateTime Tgt"
+table 77773 "REC TFR3 TT_DateTime Tgt"
 {
     DataClassification = SystemMetadata;
 

@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); tables 76530-76541 of cross-app fixture A, 76542-76545 of B, codeunit 76546 of C, tables 76547-76548 of D
 //   (tests/al-language-xapp-{a,b,c,d}/TfrXa2Tables.al, TfrXb2Objects.al, TfrXc2Calls.al, TfrXd2Tables.al), tables 95850-95857 of
-//   TransferFieldsRemovedCrossApp.al; own tables 76550-76558 and 76560, table extension 76549, codeunit 76559
+//   TransferFieldsRemovedCrossApp.al; own tables 77764-77765, 76552-76558 and 76560, table extension 76549, codeunit 76559
 // Probe: al-runner issue 6924 (a partner suite transfers fields of Base Application's Sales Header, whose "Coupled to CRM" is declared
 //   ObsoleteState = Removed, into a table of its own app). TransferFieldsRemovedCrossApp.al measures the Boolean source with default arguments,
 //   (Src, false) and (Src, true, true). This file measures the shapes that file lists as not measured, and the fourth argument form.
@@ -21,7 +21,7 @@
 // local object: the owner app of the removed field and the type of each field are under test.
 // BC versions: 27.5, 28.5, 29.0 by CI
 
-table 76550 "REC TFR2 Main Tgt Int"
+table 77764 "REC TFR2 Main Tgt Int"
 {
     DataClassification = SystemMetadata;
 
@@ -38,7 +38,7 @@ table 76550 "REC TFR2 Main Tgt Int"
     }
 }
 
-table 76551 "REC TFR2 Main Tgt Code"
+table 77765 "REC TFR2 Main Tgt Code"
 {
     DataClassification = SystemMetadata;
 

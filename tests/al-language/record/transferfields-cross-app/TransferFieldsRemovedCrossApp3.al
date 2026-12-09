@@ -300,7 +300,7 @@ tableextension 76742 "REC TFR3 TM_Date Src Ext" extends "REC TFR3 TM_Date Src"
     }
 }
 
-table 76744 "REC TFR3 TB_Date Tgt"
+table 77766 "REC TFR3 TB_Date Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -317,7 +317,7 @@ table 76744 "REC TFR3 TB_Date Tgt"
     }
 }
 
-table 76751 "REC TFR3 TM_DateTime Tgt"
+table 77767 "REC TFR3 TM_DateTime Tgt"
 {
     DataClassification = SystemMetadata;
 
@@ -334,7 +334,7 @@ table 76751 "REC TFR3 TM_DateTime Tgt"
     }
 }
 
-tableextension 76752 "REC TFR3 TM_DateTime Src Ext" extends "REC TFR3 TM_DateTime Src"
+tableextension 77768 "REC TFR3 TM_DateTime Src Ext" extends "REC TFR3 TM_DateTime Src"
 {
     fields
     {

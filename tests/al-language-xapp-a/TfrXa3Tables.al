@@ -66,7 +66,7 @@ table 76519 "REC TFR3 TT_Bool Src"
     }
 }
 
-table 76524 "REC TFR3 TB_Bool Src"
+table 77769 "REC TFR3 TB_Bool Src"
 {
     DataClassification = SystemMetadata;
 
@@ -82,7 +82,7 @@ table 76524 "REC TFR3 TB_Bool Src"
     }
 }
 
-table 76527 "REC TFR3 TT_Int Src"
+table 77770 "REC TFR3 TT_Int Src"
 {
     DataClassification = SystemMetadata;
 
@@ -418,7 +418,7 @@ table 76743 "REC TFR3 TB_Date Src"
     }
 }
 
-table 76746 "REC TFR3 TT_DateTime Src"
+table 77771 "REC TFR3 TT_DateTime Src"
 {
     DataClassification = SystemMetadata;
 
@@ -434,7 +434,7 @@ table 76746 "REC TFR3 TT_DateTime Src"
     }
 }
 
-table 76750 "REC TFR3 TM_DateTime Src"
+table 77772 "REC TFR3 TM_DateTime Src"
 {
     DataClassification = SystemMetadata;
 
