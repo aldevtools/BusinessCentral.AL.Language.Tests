@@ -695,7 +695,7 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP First Card Host";
     begin
         Initialize();
-        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        // A warm open first: on BC 27.5 the first open of this file's first host in the session ran the part's OnOpenPage twice.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -744,7 +744,7 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Get Card Host";
     begin
         Initialize();
-        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        // A warm open first: on BC 27.5 the first open of this file's first host in the session ran the part's OnOpenPage twice.
         Host.OpenView();
         Host.Close();
         Warm();
@@ -793,7 +793,7 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP First Host";
     begin
         Initialize();
-        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        // A warm open first: on BC 27.5 the first open of this file's first host in the session ran the part's OnOpenPage twice.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -842,7 +842,7 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Empty Host";
     begin
         Initialize();
-        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        // A warm open first: on BC 27.5 the first open of this file's first host in the session ran the part's OnOpenPage twice.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -891,7 +891,7 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Plain Get Host";
     begin
         Initialize();
-        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        // A warm open first: on BC 27.5 the first open of this file's first host in the session ran the part's OnOpenPage twice.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -940,7 +940,7 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Own After Host";
     begin
         Initialize();
-        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        // A warm open first: on BC 27.5 the first open of this file's first host in the session ran the part's OnOpenPage twice.
         Host.OpenEdit();
         Host.Close();
         Warm();
@@ -989,7 +989,7 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Own Before Host";
     begin
         Initialize();
-        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        // A warm open first: on BC 27.5 the first open of this file's first host in the session ran the part's OnOpenPage twice.
         Host.OpenEdit();
         Host.Close();
         Warm();
