@@ -15,8 +15,8 @@
 //   - a ListPlus host whose OnAfterGetRecord asks its own CurrPage.Update(false) after the part's procedure, and one that asks
 //     it before (once per test).
 //   Log as in PartOpenReadsTwiceShapes.al, plus O<day> where the part's OnOpenPage left Rec, H when the host's
-//   OnAfterGetRecord runs and HU when it asks its own Update. Each test observes the part's row and the log of the open, then
-//   the log of Close.
+//   OnAfterGetRecord runs and HU when it asks its own Update. Each test opens the host once and closes it (a warm open), then
+//   observes the part's row and the log of the second open, then the log of Close.
 // BC versions: 27-29
 
 // The walker and log of PartOpenReadsTwiceShapes.al, a copy of this file's own (a SingleInstance codeunit serves one test codeunit).
@@ -670,6 +670,16 @@ codeunit 69922 "PAG OP Open Page Tests"
         Once.Reset();
     end;
 
+    // After the warm open: an empty log and the once-flag reset.
+    local procedure Warm()
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Once: Codeunit "PAG OP Once";
+    begin
+        Walker.Take();
+        Once.Reset();
+    end;
+
     // Initialize deletes the host rows too; this keeps the table empty for the other files that use it.
     local procedure Cleanup()
     var
@@ -685,6 +695,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP First Card Host";
     begin
         Initialize();
+        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        Host.OpenView();
+        Host.Close();
+        Warm();
         Host.OpenView();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -730,6 +744,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Get Card Host";
     begin
         Initialize();
+        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        Host.OpenView();
+        Host.Close();
+        Warm();
         Host.OpenView();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -775,6 +793,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP First Host";
     begin
         Initialize();
+        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -820,6 +842,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Empty Host";
     begin
         Initialize();
+        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -865,6 +891,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Plain Get Host";
     begin
         Initialize();
+        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -910,6 +940,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Own After Host";
     begin
         Initialize();
+        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
         Host.Close();
@@ -955,6 +989,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host: TestPage "PAG OP Own Before Host";
     begin
         Initialize();
+        // A warm open first: the first open of a page in the session runs the part's OnOpenPage twice on BC.
+        Host.OpenEdit();
+        Host.Close();
+        Warm();
         Host.OpenEdit();
         Observer.Observe('open', Host.Lines."Day No.".Value() + '|' + Walker.Take());
         Host.Close();
