@@ -35,8 +35,8 @@
 //   the row is deleted and committed again at the end of the cell): ArgForm 6 a Variant holding that RecordRef, passed to
 //   Report.SaveAs with Report::"RXD Decl Word"; ArgForm 7 the same with the report id in an Integer variable; ArgForm 8 the same
 //   Variant passed through four by-value Variant parameters before the call. Each cell also reads the row count of table A.
-//   Measured on BC 27.5 and 28.5 (identical): rows=1 and the report saves in all three cells, in both forms and formats (statement
-//   'returned, nonempty=Yes', Boolean 'true, nonempty=Yes, last='). The 29.0 leg of that CI run gave no reading (publish timeout).
+//   Measured on BC 27.5, 28.5 and 29.0 (identical): rows=1 and the report saves in all three cells, in both forms and formats
+//   (statement 'returned, nonempty=Yes', Boolean 'true, nonempty=Yes, last=').
 
 // local object: "SXT Mode" carries the cell's format, argument form and table from the test into the two Codeunit.Run callees.
 codeunit 88054 "SXT Mode"
