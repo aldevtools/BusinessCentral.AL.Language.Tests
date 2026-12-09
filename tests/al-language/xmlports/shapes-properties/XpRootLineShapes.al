@@ -3,7 +3,15 @@
 // Fixtures used: Probe Observer (codeunit 69160), System Application codeunit "Temp Blob"; tables XP NMO Head and XP NMO Line (75184-75185,
 //   XpNestedMinOnceExport.al); own xmlports 80120-80146, test codeunits 80110-80111.
 // local object: the declarations, triggers and assignments of the root and the linked line in an Xml export are what is under test.
-// Probe: DRAFT
+// Probe: al-runner pull request 10526 (issue 6924), the neighbors of the ROZL_* cells of XpRootTableOnceZeroExport.al. The ports have a
+//   root table element (MaxOccurs = Once, MinOccurs = Zero) on XP NMO Head with a linked line table element on XP NMO Line, Encoding = UTF8,
+//   Xml export through Xmlport.Export(Id, OutStream, Head). Each test exports head H1 (two lines), H2 (no lines) and a filter that selects
+//   no head, and records the text (lines joined with |). Ports of codeunit 80110: which of MinOccurs / MaxOccurs the root texts, the line
+//   and the line texts declare (RootDecLineBare .. LineTextMinMax); no OnAfterGetRecord on the line, the root or both. Ports of codeunit
+//   80111: which element the root and line triggers assign (RootSetsLineText .. BothSetLineText); OnInitXmlPort, OnPreXmlPort (also with
+//   a filter on the root), a port procedure, a requestpage section; a temporary line and a line with SourceTableView, below the root
+//   (Roz*) and in the XP NMO Linked Min shape (Nmo*); ROZM_Existing_* run XP ROZL Utf8 MinOnce with three heads, as an instance
+//   (SetTableView, SetDestination, Export) and without a record.
 // BC versions: 27, 28, 29
 
 codeunit 80110 "XP ROZM Shapes"
@@ -88,7 +96,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM RootDecLineBare: root texts MinOccurs = Once + MaxOccurs = Once, bare line and line texts: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootDecLineBare");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -96,7 +107,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM RootBareLineMinMax: bare root texts, line MinOccurs = Once + MaxOccurs = Unbounded, bare line texts: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootBareLineMinMax");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -104,7 +118,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM RootBareLineMin: bare root texts, line MinOccurs = Once only, bare line texts: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootBareLineMin");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -112,7 +129,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM RootBareLineMax: bare root texts, line MaxOccurs = Unbounded only, bare line texts: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootBareLineMax");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -120,7 +140,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM RootTextMinOnly: root texts with MinOccurs = Once only, bare line and line texts: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootTextMinOnly");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -128,7 +151,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM RootTextMaxOnly: root texts with MaxOccurs = Once only, bare line and line texts: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootTextMaxOnly");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -136,7 +162,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM RootTextMixed: first root text MinOccurs = Once + MaxOccurs = Once, second root text bare, bare line: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootTextMixed");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -144,7 +173,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM LineTextMinOnly: bare root texts and line, line texts with MinOccurs = Once only: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM LineTextMinOnly");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -152,7 +184,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM LineTextMaxOnly: bare root texts and line, line texts with MaxOccurs = Once only: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM LineTextMaxOnly");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -160,7 +195,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM LineTextMinMax: bare root texts and line, line texts MinOccurs = Once + MaxOccurs = Once: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM LineTextMinMax");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -168,7 +206,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM DecNoLineTrigger: all declared as in XP ROZL Utf8 MinOnce, but the line has no OnAfterGetRecord: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM DecNoLineTrigger");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -176,7 +217,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM BareNoLineTrigger: nothing declared, the line has no OnAfterGetRecord: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM BareNoLineTrigger");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -184,7 +228,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM DecNoRootTrigger: all declared as in XP ROZL Utf8 MinOnce, but the root has no OnAfterGetRecord: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM DecNoRootTrigger");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber />|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber />|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -192,7 +239,10 @@ codeunit 80110 "XP ROZM Shapes"
     // XP ROZM DecNoTriggers: all declared as in XP ROZL Utf8 MinOnce, neither root nor line has an OnAfterGetRecord: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM DecNoTriggers");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber />|  <Line>|    <Reference />|    <Status />|  </Line>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber />|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 }
 
@@ -278,7 +328,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM RootSetsLineText: all declared; the root trigger sets the line text Reference, the line trigger sets Status: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootSetsLineText");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>root H1</Reference>|    <Status>10</Status>|  </Line>|  <Line>|    <Reference>root H1</Reference>|    <Status>20</Status>|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference>root H2</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -286,7 +339,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM LineSetsRootText: all declared; the line trigger sets the root text SenderID besides Reference: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM LineSetsRootText");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,7 +350,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM BothSetRootText: all declared; root and line trigger both set the root text DocumentNumber: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM BothSetRootText");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>root H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>root H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -302,7 +361,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM BothSetLineText: all declared; root and line trigger both set the line text Reference: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM BothSetLineText");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>line 10</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>line 20</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference>root H2</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -310,7 +372,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM InitSetsSender: all declared; OnInitXmlPort sets SenderID: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM InitSetsSender");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID>init</SenderID>|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID>init</SenderID>|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -318,7 +383,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM PreSetsSender: all declared; OnPreXmlPort sets SenderID: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM PreSetsSender");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID>pre</SenderID>|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID>pre</SenderID>|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -326,7 +394,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM PreFiltersHead: all declared; OnPreXmlPort sets a filter on the root table element: Document.SetRange("No.", 'H3'): head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM PreFiltersHead");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -334,7 +405,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM RootProcedure: all declared; the root trigger calls a procedure of the port that sets DocumentNumber: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RootProcedure");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -342,7 +416,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM RequestPageDefined: all declared; a requestpage section is declared (UseRequestPage = false): head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RequestPageDefined");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -350,7 +427,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM RozTempLine: all declared as in XP ROZL Utf8 MinOnce, line UseTemporary = true: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RozTempLine");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -358,7 +438,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM RozViewLine: all declared as in XP ROZL Utf8 MinOnce, line SourceTableView = where("Line No." = filter(20)): head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM RozViewLine");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -366,7 +449,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM NmoTempLine: Root > Head > linked line with MinOccurs = Once as XP NMO Linked Min, line UseTemporary = true: head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM NmoTempLine");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root>|  <Head No="H1">|    <Line LineNo="0">|      <Qty>0</Qty>|    </Line>|  </Head>|</Root>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root>|  <Head No="H2">|    <Line LineNo="0">|      <Qty>0</Qty>|    </Line>|  </Head>|</Root>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root>|  <Head No="">|    <Line LineNo="0">|      <Qty>0</Qty>|    </Line>|  </Head>|</Root>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -374,7 +460,10 @@ codeunit 80111 "XP ROZM Triggers"
     // XP ROZM NmoViewLine: Root > Head > linked line with MinOccurs = Once as XP NMO Linked Min, line SourceTableView = where("Line No." = filter(20)): head with two lines, head without lines, no head.
     begin
         ExportThree(Xmlport::"XP ROZM NmoViewLine");
-        Observer.Finish();
+        Observer.Expect('h1 two lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root>|  <Head No="H1">|    <Line LineNo="20">|      <Qty>7</Qty>|    </Line>|  </Head>|</Root>');
+        Observer.Expect('h2 no lines', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root>|  <Head No="H2">|    <Line LineNo="0">|      <Qty>0</Qty>|    </Line>|  </Head>|</Root>');
+        Observer.Expect('no head', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root>|  <Head No="">|    <Line LineNo="0">|      <Qty>0</Qty>|    </Line>|  </Head>|</Root>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -389,7 +478,10 @@ codeunit 80111 "XP ROZM Triggers"
         ExportRozm(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'heads one and three');
         Head.SetFilter("No.", 'H3|H1|H2');
         ExportRozm(Xmlport::"XP ROZL Utf8 MinOnce", Head, 'filter in reverse order');
-        Observer.Finish();
+        Observer.Expect('all three heads', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('heads one and three', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('filter in reverse order', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -410,7 +502,10 @@ codeunit 80111 "XP ROZM Triggers"
         Head.Reset();
         Head.SetRange("No.", 'NONE');
         ExportInstance(Xp, Head, 'view none');
-        Observer.Finish();
+        Observer.Expect('view h1', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Expect('view h2', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
+        Observer.Expect('view none', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -426,7 +521,8 @@ codeunit 80111 "XP ROZM Triggers"
         Xp.SetDestination(OutS);
         Xp.Export();
         ObserveBlob(TempBlob, 'no view');
-        Observer.Finish();
+        Observer.Expect('no view', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -442,7 +538,8 @@ codeunit 80111 "XP ROZM Triggers"
             Observer.ObserveError('no record error')
         else
             ObserveBlob(TempBlob, 'no record');
-        Observer.Finish();
+        Observer.Expect('no record', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
+        Observer.Verify();
     end;
 
     local procedure ExportInstance(var Xp: XmlPort "XP ROZL Utf8 MinOnce"; var Head: Record "XP NMO Head"; Name: Text)
