@@ -12,6 +12,9 @@
 //   a filter on the root), a port procedure, a requestpage section; a temporary line and a line with SourceTableView, below the root
 //   (Roz*) and in the XP NMO Linked Min shape (Nmo*); ROZM_Existing_* run XP ROZL Utf8 MinOnce with three heads, as an instance
 //   (SetTableView, SetDestination, Export) and without a record.
+//   Codeunit 80112: the passed filter of XP ROZM PreFiltersHead (OnPreXmlPort sets "No." = H3) when it is on another field (Name = A, Name = B),
+//   in FilterGroup(2) and in the instance form (SetTableView); the Root > Head > Line port with a temporary line or a SourceTableView, a text
+//   element and a line OnAfterGetRecord (NmoTempLineTrig, NmoViewLineTrig).
 // BC versions: 27, 28, 29
 
 codeunit 80110 "XP ROZM Shapes"
@@ -647,6 +650,7 @@ codeunit 80112 "XP ROZM PreFilters"
         SeedPre();
         Head.SetRange(Name, 'A');
         ExportStatic(Head, 'name a');
+        Observer.Expect('name a', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -659,6 +663,7 @@ codeunit 80112 "XP ROZM PreFilters"
         SeedPre();
         Head.SetRange(Name, 'B');
         ExportStatic(Head, 'name b');
+        Observer.Expect('name b', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H2</DocumentNumber>|  <Line>|    <Reference />|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -673,6 +678,7 @@ codeunit 80112 "XP ROZM PreFilters"
         Head.SetRange("No.", 'H1');
         Head.FilterGroup(0);
         ExportStatic(Head, 'group two');
+        Observer.Expect('group two', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -692,6 +698,7 @@ codeunit 80112 "XP ROZM PreFilters"
         Xp.SetDestination(OutS);
         Xp.Export();
         ObserveBlob(TempBlob, 'instance view');
+        Observer.Expect('instance view', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Document>|  <SenderID />|  <DocumentNumber>H1</DocumentNumber>|  <Line>|    <Reference>10/5</Reference>|    <Status />|  </Line>|  <Line>|    <Reference>20/7</Reference>|    <Status />|  </Line>|</Document>');
         Observer.Verify();
     end;
 
@@ -704,6 +711,7 @@ codeunit 80112 "XP ROZM PreFilters"
         SeedPre();
         Head.SetRange("No.", 'H1');
         TempExport(Head, Xmlport::"XP ROZM NmoTempLineTrig", 'temp trigger');
+        Observer.Expect('temp trigger', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root>|  <Head No="H1">|    <Line LineNo="0">|      <Reference />|    </Line>|  </Head>|</Root>');
         Observer.Verify();
     end;
 
@@ -716,6 +724,7 @@ codeunit 80112 "XP ROZM PreFilters"
         SeedPre();
         Head.SetRange("No.", 'H1');
         TempExport(Head, Xmlport::"XP ROZM NmoViewLineTrig", 'view trigger');
+        Observer.Expect('view trigger', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Root>|  <Head No="H1">|    <Line LineNo="20">|      <Reference>trig 20</Reference>|    </Line>|  </Head>|</Root>');
         Observer.Verify();
     end;
 
@@ -2212,6 +2221,7 @@ xmlport 80147 "XP ROZM NmoTempLineTrig"
         }
     }
 }
+
 xmlport 80148 "XP ROZM NmoViewLineTrig"
 {
     // local object: Root > Head > linked line with MinOccurs = Once, SourceTableView = where("Line No." = filter(20)), a text element and a line trigger.
