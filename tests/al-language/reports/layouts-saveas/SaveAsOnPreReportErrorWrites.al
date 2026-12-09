@@ -14,7 +14,7 @@
 //   SaveAsTriggerErrors.al measures one layout, one data item and no row written. Here: what the caller sees of the error and
 //   of the rows written before it.
 // Error sites ("SOW Mode"): 1 OnPreReport Error('E1'); 6 OnPreReport inserts the row "REPORT" into "SOW Row", then Error('E6').
-//   Before every call the caller inserts the row "CALLER" (no Commit).
+//   Before every call the caller inserts the row "CALLER" (no Commit), except in the Run form, which starts without it, and the RunAfterCommit form, which commits it first.
 // Call forms, each followed by GetLastErrorCode and GetLastErrorText and by the rows left in "SOW Row" ("caller=<Yes|No>
 //   report=<Yes|No>"): bool = if Report.SaveAs(Id, '', Format, OutStream) then; run = if Codeunit.Run of a codeunit that
 //   calls Report.SaveAs as a statement; try = a [TryFunction] that calls Report.SaveAs as a statement; assert = asserterror
@@ -386,7 +386,7 @@ codeunit 74085 "SOW Try"
     end;
 }
 
-// One cell: the report, the format, the error site and one call form (1 bool, 2 run, 3 try, 4 assert).
+// One cell: the report, the format, the error site and one call form (1 bool, 2 run, 3 try, 4 assert, 5 run after a Commit).
 codeunit 74086 "SOW Cells"
 {
     procedure Cell(var Observer: Codeunit "Probe Observer"; Rep: Integer; Site: Integer; Fmt: ReportFormat; Form: Integer)
@@ -397,7 +397,9 @@ codeunit 74086 "SOW Cells"
         OutS: OutStream;
         Ok: Boolean;
     begin
-        Start();
+        Start(Form <> 2);
+        if Form = 5 then
+            Commit();
         Mode.Set(Rep, Site, Fmt);
         ClearLastError();
         TempB.Data.CreateOutStream(OutS);
@@ -407,7 +409,7 @@ codeunit 74086 "SOW Cells"
                     Observer.Observe('bool', 'true, last=' + GetLastErrorText())
                 else
                     Observer.Observe('bool', 'false, last=' + GetLastErrorCode() + '/' + GetLastErrorText());
-            2:
+            2, 5:
                 if Codeunit.Run(Codeunit::"SOW Statement") then
                     Observer.Observe('run', 'returned')
                 else
@@ -426,11 +428,13 @@ codeunit 74086 "SOW Cells"
         Observer.Observe('rows', Rows());
     end;
 
-    local procedure Start()
+    local procedure Start(WithCaller: Boolean)
     var
         Row: Record "SOW Row";
     begin
         Row.DeleteAll();
+        if not WithCaller then
+            exit;
         Row.Init();
         Row.Code := 'CALLER';
         Row.Insert();
@@ -467,6 +471,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 5);
         Observer.Finish();
     end;
 
@@ -511,6 +525,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Word_Pdf_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Word_Pdf_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -547,6 +571,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Word, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Word_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Word, 5);
         Observer.Finish();
     end;
 
@@ -591,6 +625,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Word_Word_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Word, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Word_Word_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -627,6 +671,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Xml, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Xml_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Xml, 5);
         Observer.Finish();
     end;
 
@@ -671,6 +725,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Word_Xml_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Xml, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Word_Xml_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -707,6 +771,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 1, ReportFormat::Pdf, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Rdlc_Pdf_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 1, ReportFormat::Pdf, 5);
         Observer.Finish();
     end;
 
@@ -751,6 +825,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Rdlc_Pdf_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 6, ReportFormat::Pdf, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Rdlc_Pdf_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -787,6 +871,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 1, ReportFormat::Word, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Rdlc_Word_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 1, ReportFormat::Word, 5);
         Observer.Finish();
     end;
 
@@ -831,6 +925,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Rdlc_Word_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 6, ReportFormat::Word, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Rdlc_Word_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -867,6 +971,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 1, ReportFormat::Xml, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Rdlc_Xml_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 1, ReportFormat::Xml, 5);
         Observer.Finish();
     end;
 
@@ -911,6 +1025,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Rdlc_Xml_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Rdlc Rpt", 6, ReportFormat::Xml, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Rdlc_Xml_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -947,6 +1071,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Excel Rpt", 1, ReportFormat::Pdf, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Excel_Pdf_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Excel Rpt", 1, ReportFormat::Pdf, 5);
         Observer.Finish();
     end;
 
@@ -991,6 +1125,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Excel_Pdf_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Excel Rpt", 6, ReportFormat::Pdf, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Excel_Pdf_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1027,6 +1171,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Excel Rpt", 1, ReportFormat::Word, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Excel_Word_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Excel Rpt", 1, ReportFormat::Word, 5);
         Observer.Finish();
     end;
 
@@ -1071,6 +1225,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Excel_Word_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Excel Rpt", 6, ReportFormat::Word, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Excel_Word_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1107,6 +1271,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Excel Rpt", 1, ReportFormat::Xml, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Excel_Xml_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Excel Rpt", 1, ReportFormat::Xml, 5);
         Observer.Finish();
     end;
 
@@ -1151,6 +1325,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Excel_Xml_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Excel Rpt", 6, ReportFormat::Xml, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Excel_Xml_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1187,6 +1371,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 5);
         Observer.Finish();
     end;
 
@@ -1231,6 +1425,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Multi_Pdf_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Multi_Pdf_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1267,6 +1471,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Word, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Word_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Word, 5);
         Observer.Finish();
     end;
 
@@ -1311,6 +1525,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Multi_Word_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Word, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Multi_Word_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1347,6 +1571,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Xml, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Xml_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Xml, 5);
         Observer.Finish();
     end;
 
@@ -1391,6 +1625,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Multi_Xml_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Xml, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Multi_Xml_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1427,6 +1671,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Tri Rpt", 1, ReportFormat::Pdf, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Tri_Pdf_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Tri Rpt", 1, ReportFormat::Pdf, 5);
         Observer.Finish();
     end;
 
@@ -1471,6 +1725,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Tri_Pdf_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Tri Rpt", 6, ReportFormat::Pdf, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Tri_Pdf_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1507,6 +1771,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Tri Rpt", 1, ReportFormat::Word, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Tri_Word_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Tri Rpt", 1, ReportFormat::Word, 5);
         Observer.Finish();
     end;
 
@@ -1551,6 +1825,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Tri_Word_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Tri Rpt", 6, ReportFormat::Word, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Tri_Word_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1587,6 +1871,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Tri Rpt", 1, ReportFormat::Xml, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Tri_Xml_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Tri Rpt", 1, ReportFormat::Xml, 5);
         Observer.Finish();
     end;
 
@@ -1631,6 +1925,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Tri_Xml_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Tri Rpt", 6, ReportFormat::Xml, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Tri_Xml_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1667,6 +1971,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Ext Rpt", 1, ReportFormat::Pdf, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Ext_Pdf_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Ext Rpt", 1, ReportFormat::Pdf, 5);
         Observer.Finish();
     end;
 
@@ -1711,6 +2025,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Ext_Pdf_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Ext Rpt", 6, ReportFormat::Pdf, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Ext_Pdf_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1747,6 +2071,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Ext Rpt", 1, ReportFormat::Word, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Ext_Word_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Ext Rpt", 1, ReportFormat::Word, 5);
         Observer.Finish();
     end;
 
@@ -1791,6 +2125,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Ext_Word_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Ext Rpt", 6, ReportFormat::Word, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Ext_Word_S6_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1831,6 +2175,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
     end;
 
     [Test]
+    procedure SaveAs_Ext_Xml_S1_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Ext Rpt", 1, ReportFormat::Xml, 5);
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SaveAs_Ext_Xml_S1_Try()
     var
         Observer: Codeunit "Probe Observer";
@@ -1867,6 +2221,16 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Ext Rpt", 6, ReportFormat::Xml, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Ext_Xml_S6_RunAfterCommit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Ext Rpt", 6, ReportFormat::Xml, 5);
         Observer.Finish();
     end;
 
