@@ -183,7 +183,7 @@ codeunit 75850 "LT TM2 Step"
         NullGuid: Guid;
     begin
         case Step of
-            // WithCompany, WithContent, WithNullId, Mime and Extra ('details' sets Description, File Name, Height, Width) are set by SetInsert.
+            // WithCompany, WithContent, WithNullId, Mime and Extra (the columns to set, see below) come from SetInsert.
             'tm insert':
                 begin
                     TM.Init();
@@ -195,13 +195,15 @@ codeunit 75850 "LT TM2 Step"
                         TM."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(TM."Company Name"));
                     if Mime <> '' then
                         TM."Mime Type" := CopyStr(Mime, 1, MaxStrLen(TM."Mime Type"));
-                    if Extra <> 'nodesc' then
+                    // Extra: letters of the columns to set: D Description, F File Name, H Height, W Width.
+                    if StrPos(Extra, 'D') > 0 then
                         TM.Description := 'desc';
-                    if Extra = 'details' then begin
+                    if StrPos(Extra, 'F') > 0 then
                         TM."File Name" := 'f.png';
+                    if StrPos(Extra, 'H') > 0 then
                         TM.Height := 7;
+                    if StrPos(Extra, 'W') > 0 then
                         TM.Width := 9;
-                    end;
                     if WithContent then begin
                         TM.Content.CreateOutStream(OutS);
                         OutS.WriteText('Test content');
@@ -389,6 +391,8 @@ codeunit 75851 "LT Tenant Media Insert"
         TM.Init();
         TM.ID := MediaId;
         TM.Description := 'desc';
+        TM.Height := 7;
+        TM.Width := 9;
         TM.Content.CreateOutStream(OutS);
         OutS.WriteText('Test content');
         Observer.Observe('insert(true)', Format(TM.Insert(true)));
@@ -414,6 +418,8 @@ codeunit 75851 "LT Tenant Media Insert"
         TM.Init();
         TM.ID := MediaId;
         TM.Description := 'desc';
+        TM.Height := 7;
+        TM.Width := 9;
         TM.Content.CreateOutStream(OutS);
         OutS.WriteText('Test content');
         Observer.Observe('insert(false)', Format(TM.Insert(false)));
@@ -436,8 +442,8 @@ codeunit 75851 "LT Tenant Media Insert"
         Clear(Observer);
         IdTrue := CreateGuid();
         IdFalse := CreateGuid();
-        Insert('insert(true)', true, IdTrue, true, true, false, '', 'nodesc');
-        Insert('insert(false)', false, IdFalse, true, true, false, '', 'nodesc');
+        Insert('insert(true)', true, IdTrue, true, true, false, '', 'HW');
+        Insert('insert(false)', false, IdFalse, true, true, false, '', 'HW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
         Observer.Finish();
@@ -455,11 +461,36 @@ codeunit 75851 "LT Tenant Media Insert"
         MediaId := CreateGuid();
         TM.Init();
         TM.ID := MediaId;
+        TM.Height := 7;
+        TM.Width := 9;
         TM.Content.CreateOutStream(OutS);
         OutS.WriteText('Test content');
         asserterror TM.Insert(true);
         Observer.Observe('insert(true) error', ScrubIds(GetLastErrorText()) + ' | ' + GetLastErrorCode());
         Observer.Observe('row exists', Format(TM.Get(MediaId)));
+        Observer.Finish();
+    end;
+
+    // Which columns Insert(true) requires: the OnInsert trigger raises TestField errors.
+    [Test]
+    procedure TM_InsertTrue_RequiredColumns()
+    var
+        Id: Guid;
+    begin
+        Clear(Observer);
+        Id := CreateGuid();
+        Insert('none', true, Id, true, true, false, '', '');
+        Insert('D', true, Id, true, true, false, '', 'D');
+        Insert('H', true, Id, true, true, false, '', 'H');
+        Insert('DH', true, Id, true, true, false, '', 'DH');
+        Insert('DW', true, Id, true, true, false, '', 'DW');
+        Insert('HW', true, Id, true, true, false, '', 'HW');
+        Insert('DHW without content', true, Id, true, false, false, '', 'DHW');
+        Cleanup(Id);
+        Insert('DHW without company', true, Id, false, true, false, '', 'DHW');
+        Cleanup(Id);
+        Insert('DHW', true, Id, true, true, false, '', 'DHW');
+        Cleanup(Id);
         Observer.Finish();
     end;
 
@@ -472,10 +503,10 @@ codeunit 75851 "LT Tenant Media Insert"
         Clear(Observer);
         IdTrue := CreateGuid();
         IdFalse := CreateGuid();
-        Insert('insert(true)', true, IdTrue, true, true, false, '', '');
-        Insert('insert(false)', false, IdFalse, true, true, false, '', '');
-        Insert('insert(true) again', true, IdTrue, true, true, false, '', '');
-        Insert('insert(false) again', false, IdFalse, true, true, false, '', '');
+        Insert('insert(true)', true, IdTrue, true, true, false, '', 'DHW');
+        Insert('insert(false)', false, IdFalse, true, true, false, '', 'DHW');
+        Insert('insert(true) again', true, IdTrue, true, true, false, '', 'DHW');
+        Insert('insert(false) again', false, IdFalse, true, true, false, '', 'DHW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
         Observer.Finish();
@@ -490,8 +521,8 @@ codeunit 75851 "LT Tenant Media Insert"
         Clear(Observer);
         IdTrue := CreateGuid();
         IdFalse := CreateGuid();
-        Insert('insert(true)', true, IdTrue, false, true, false, '', '');
-        Insert('insert(false)', false, IdFalse, false, true, false, '', '');
+        Insert('insert(true)', true, IdTrue, false, true, false, '', 'DHW');
+        Insert('insert(false)', false, IdFalse, false, true, false, '', 'DHW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
         Observer.Finish();
@@ -506,8 +537,8 @@ codeunit 75851 "LT Tenant Media Insert"
         Clear(Observer);
         IdTrue := CreateGuid();
         IdFalse := CreateGuid();
-        Insert('insert(true)', true, IdTrue, true, false, false, '', '');
-        Insert('insert(false)', false, IdFalse, true, false, false, '', '');
+        Insert('insert(true)', true, IdTrue, true, false, false, '', 'DHW');
+        Insert('insert(false)', false, IdFalse, true, false, false, '', 'DHW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
         Observer.Finish();
@@ -519,8 +550,9 @@ codeunit 75851 "LT Tenant Media Insert"
         NullGuid: Guid;
     begin
         Clear(Observer);
-        Insert('insert(true)', true, NullGuid, true, true, true, '', '');
-        Insert('insert(false)', false, NullGuid, true, true, true, '', '');
+        Insert('insert(true)', true, NullGuid, true, true, true, '', 'DHW');
+        Insert('insert(false)', false, NullGuid, true, true, true, '', 'DHW');
+        Cleanup(NullGuid);
         Observer.Finish();
     end;
 
@@ -533,8 +565,8 @@ codeunit 75851 "LT Tenant Media Insert"
         Clear(Observer);
         IdTrue := CreateGuid();
         IdFalse := CreateGuid();
-        Insert('insert(true)', true, IdTrue, true, true, false, 'image/png', 'details');
-        Insert('insert(false)', false, IdFalse, true, true, false, 'image/png', 'details');
+        Insert('insert(true)', true, IdTrue, true, true, false, 'image/png', 'DFHW');
+        Insert('insert(false)', false, IdFalse, true, true, false, 'image/png', 'DFHW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
         Observer.Finish();
@@ -549,8 +581,8 @@ codeunit 75851 "LT Tenant Media Insert"
         Clear(Observer);
         IdTrue := CreateGuid();
         IdFalse := CreateGuid();
-        Insert('insert(true)', true, IdTrue, true, true, false, '', '');
-        Insert('insert(false)', false, IdFalse, true, true, false, '', '');
+        Insert('insert(true)', true, IdTrue, true, true, false, '', 'DHW');
+        Insert('insert(false)', false, IdFalse, true, true, false, '', 'DHW');
         Other('modify(true) of insert(true)', 'tm modify', true, IdTrue);
         Other('modify(false) of insert(true)', 'tm modify', false, IdTrue);
         Other('modify(true) of insert(false)', 'tm modify', true, IdFalse);
@@ -567,7 +599,7 @@ codeunit 75851 "LT Tenant Media Insert"
     begin
         Clear(Observer);
         Id := CreateGuid();
-        Insert('insert(true)', true, Id, true, true, false, '', '');
+        Insert('insert(true)', true, Id, true, true, false, '', 'DHW');
         Other('pic set', 'pic set', false, Id);
         Other('tm delete', 'tm delete', true, Id);
         Other('pic facts after tm delete', 'pic facts', false, Id);
@@ -582,7 +614,7 @@ codeunit 75851 "LT Tenant Media Insert"
     begin
         Clear(Observer);
         Id := CreateGuid();
-        Insert('insert(true)', true, Id, false, true, false, '', '');
+        Insert('insert(true)', true, Id, false, true, false, '', 'DHW');
         Other('pic set', 'pic set', false, Id);
         Other('tm delete', 'tm delete', true, Id);
         Other('pic row delete', 'pic row delete', false, Id);
