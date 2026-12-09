@@ -14,7 +14,7 @@ namespace ALLanguage.IsolationProbe;
 //     test 7 opens with 'vz'. Before a failed test every test end puts the stored values back (the cells of
 //     SdSaveValuesKinds.Codeunit.al); test 0, the first test, fails and test 1 still opens blank.
 //   - TestRunnerHub (FR), the same on 28.5 and 29.0: every test opens blank, also after test 1 that committed.
-codeunit 55805 "LT SD SV Failed Card"
+codeunit 57863 "LT SD SV Failed Card"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -65,14 +65,14 @@ codeunit 55805 "LT SD SV Failed Card"
     [Test]
     procedure FC2_AfterFailedCommittedTest()
     begin
-        Expect('FC2', Visit(''), 'E=[va] Cnt=1');
+        Expect('FC2', Visit(''), 'E=[] Cnt=0');
     end;
 
     // Stores 'vb' without a Commit and ends with an unhandled error. FAILS ON PURPOSE with the text of its Error call.
     [Test]
     procedure FC3_StoresAndFailsWithoutCommit()
     begin
-        Expect('FC3', Visit('vb'), 'E=[va] Cnt=1');
+        Expect('FC3', Visit('vb'), 'E=[] Cnt=0');
         Error('FC3 fails on purpose without Commit');
     end;
 
@@ -80,32 +80,32 @@ codeunit 55805 "LT SD SV Failed Card"
     [Test]
     procedure FC4_AfterFailedUncommittedTest()
     begin
-        Expect('FC4', Visit(''), 'E=[va] Cnt=1');
+        Expect('FC4', Visit(''), 'E=[] Cnt=0');
     end;
 
     // Opens after the passed test 4.
     [Test]
     procedure FC5_AfterPassedTestAfterTheFailures()
     begin
-        Expect('FC5', Visit(''), 'E=[va] Cnt=1');
+        Expect('FC5', Visit(''), 'E=[] Cnt=0');
     end;
 
     // Opens after the passed test 5 and stores 'vz' (a test that passes after the failed tests).
     [Test]
     procedure FC6_StoresAfterTheFailures()
     begin
-        Expect('FC6', Visit('vz'), 'E=[va] Cnt=1');
+        Expect('FC6', Visit('vz'), 'E=[] Cnt=0');
     end;
 
     // Opens after the passed test 6.
     [Test]
     procedure FC7_AfterThePassedTestThatStored()
     begin
-        Expect('FC7', Visit(''), 'E=[vz] Cnt=2');
+        Expect('FC7', Visit(''), 'E=[] Cnt=0');
     end;
 }
 
-codeunit 55809 "LT SD SV Failed Modal"
+codeunit 57864 "LT SD SV Failed Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -166,7 +166,7 @@ codeunit 55809 "LT SD SV Failed Modal"
     [HandlerFunctions('Hd')]
     procedure FM2_AfterFailedCommittedTest()
     begin
-        Expect('FM2', Visit(''), 'E=[va] Cnt=1');
+        Expect('FM2', Visit(''), 'E=[] Cnt=0');
     end;
 
     // Stores 'vb' without a Commit and ends with an unhandled error. FAILS ON PURPOSE with the text of its Error call.
@@ -174,7 +174,7 @@ codeunit 55809 "LT SD SV Failed Modal"
     [HandlerFunctions('Hd')]
     procedure FM3_StoresAndFailsWithoutCommit()
     begin
-        Expect('FM3', Visit('vb'), 'E=[va] Cnt=1');
+        Expect('FM3', Visit('vb'), 'E=[] Cnt=0');
         Error('FM3 fails on purpose without Commit');
     end;
 
@@ -183,7 +183,7 @@ codeunit 55809 "LT SD SV Failed Modal"
     [HandlerFunctions('Hd')]
     procedure FM4_AfterFailedUncommittedTest()
     begin
-        Expect('FM4', Visit(''), 'E=[va] Cnt=1');
+        Expect('FM4', Visit(''), 'E=[] Cnt=0');
     end;
 
     // Opens after the passed test 4.
@@ -191,7 +191,7 @@ codeunit 55809 "LT SD SV Failed Modal"
     [HandlerFunctions('Hd')]
     procedure FM5_AfterPassedTestAfterTheFailures()
     begin
-        Expect('FM5', Visit(''), 'E=[va] Cnt=1');
+        Expect('FM5', Visit(''), 'E=[] Cnt=0');
     end;
 
     // Opens after the passed test 5 and stores 'vz' (a test that passes after the failed tests).
@@ -199,7 +199,7 @@ codeunit 55809 "LT SD SV Failed Modal"
     [HandlerFunctions('Hd')]
     procedure FM6_StoresAfterTheFailures()
     begin
-        Expect('FM6', Visit('vz'), 'E=[va] Cnt=1');
+        Expect('FM6', Visit('vz'), 'E=[] Cnt=0');
     end;
 
     // Opens after the passed test 6.
@@ -207,11 +207,11 @@ codeunit 55809 "LT SD SV Failed Modal"
     [HandlerFunctions('Hd')]
     procedure FM7_AfterThePassedTestThatStored()
     begin
-        Expect('FM7', Visit(''), 'E=[vz] Cnt=2');
+        Expect('FM7', Visit(''), 'E=[] Cnt=0');
     end;
 }
 
-codeunit 55817 "LT SD SV Failed Card Req"
+codeunit 57892 "LT SD SV Failed Card Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;

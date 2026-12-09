@@ -794,6 +794,13 @@ jobs:
             # fail and their messages carry the Codeunit readings.
             @{ runner = '61301'; range = '93111..93159'; out = 'xunit-sequence-commitkind-codeunit.xml' },
             @{ runner = '61300'; range = '93111..93159'; out = 'xunit-sequence-commitkind-function.xml' },
+            # Page SaveValues under TestIsolation = Function (SdSaveValues*.al, al-runner #10450): their own ids, 57860..57929,
+            # which no run above selects and no other run below shares. Each run is the first to run its codeunits in
+            # this session: the Function runner first, then Microsoft's runner for the RequiredTestIsolation = Function
+            # codeunits (57890..57906), the Codeunit runner last as the control (its rows are red by design).
+            @{ runner = '61300'; range = '57860..57886'; out = 'xunit-savevalues-function.xml' },
+            @{ runner = '130450'; range = '57890..57906'; out = 'xunit-savevalues-required-130450.xml' },
+            @{ runner = '61301'; range = '57860..57886'; out = 'xunit-savevalues-codeunit.xml' },
             # Two handlers of one kind in one [HandlerFunctions] list (79420..79421, RpP9TwoHandlers.al; al-runner #9712): the cells
             # (79420) fail on purpose with "The following UI handlers were not executed"; "LT RP Reader P9" (79421) asserts what the
             # probe runners recorded for each cell.
@@ -1042,6 +1049,42 @@ jobs:
             --run "TestIsolation = Codeunit (runner 61301)=xunit-sequence-commitkind-codeunit.xml" \
             --run "TestIsolation = Function (runner 61300)=xunit-sequence-commitkind-function.xml" \
             --outdir test-results/sequence-commitkind
+
+      # The SaveValues cells (SdSaveValues*.al, al-runner #10450). Rows are keyed by codeunit id and test name: the codeunits
+      # repeat the test names of their five-test shape. Without RequiredTestIsolation: codeunits 57860..57886, run under 61300
+      # (what BC shows) and under 61301 (the control: the stored value survives, those rows are red by design).
+      - name: Page SaveValues across tests under TestIsolation = Function -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "A page with SaveValues = true, opened by the next test after a test stored a value in it" \
+            --note "Not part of the headline above. Codeunits 57860-57886 have no RequiredTestIsolation: the rows under 61300 are the reading, the rows under 61301 are the control (TestIsolation = Codeunit keeps the value, so they fail by design and the message carries it). Each test asserts that the page opened as the checkpoint left it." \
+            --by-codeunit --ids 57860..57886 \
+            --fixture tests/al-language-isolation-probe/src/SdSaveValuesTestPage.Codeunit.al \
+            --fixture tests/al-language-isolation-probe/src/SdSaveValuesModal.Codeunit.al \
+            --fixture tests/al-language-isolation-probe/src/SdSaveValuesKinds.Codeunit.al \
+            --fixture tests/al-language-isolation-probe/src/SdSaveValuesFailed.Codeunit.al \
+            --run "TestIsolation = Function (runner 61300)=xunit-savevalues-function.xml" \
+            --run "TestIsolation = Codeunit control (runner 61301)=xunit-savevalues-codeunit.xml" \
+            --outdir test-results/savevalues-function
+
+      # With RequiredTestIsolation = Function (codeunits 57890..57906): Microsoft's runner 130450 runs them.
+      - name: Page SaveValues with RequiredTestIsolation = Function -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "A page with SaveValues = true under RequiredTestIsolation = Function, opened by the next test after a test stored a value in it" \
+            --note "Not part of the headline above. Codeunits 57890-57906 set RequiredTestIsolation = Function and run under Microsoft's runner 130450. Each test asserts that the page opened as the checkpoint left it." \
+            --by-codeunit --ids 57890..57906 \
+            --fixture tests/al-language-isolation-probe/src/SdSaveValuesRequiredFunction.Codeunit.al \
+            --fixture tests/al-language-isolation-probe/src/SdSaveValuesKindsRequired.Codeunit.al \
+            --fixture tests/al-language-isolation-probe/src/SdSaveValuesFailed.Codeunit.al \
+            --run "Runner 130450=xunit-savevalues-required-130450.xml" \
+            --outdir test-results/savevalues-required
 
       - name: Disk (after)
         if: always()

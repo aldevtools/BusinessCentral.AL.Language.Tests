@@ -10,7 +10,7 @@ namespace ALLanguage.IsolationProbe;
 // keeps the value of its own test after the asserterror (RQ4). The ListPart's own variable is not stored (HV).
 // Under TestIsolation = Codeunit the values survive between the tests of one codeunit (corpus
 // SaveValuesAcrossCodeunits.al); a red row there is the measurement.
-codeunit 55822 "LT SD SV Page Run"
+codeunit 57867 "LT SD SV Page Run"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -86,7 +86,7 @@ codeunit 55822 "LT SD SV Page Run"
     end;
 }
 
-codeunit 55823 "LT SD SV List"
+codeunit 57868 "LT SD SV List"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -146,7 +146,7 @@ codeunit 55823 "LT SD SV List"
     end;
 }
 
-codeunit 55825 "LT SD SV List Modal"
+codeunit 57869 "LT SD SV List Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -222,7 +222,7 @@ codeunit 55825 "LT SD SV List Modal"
     end;
 }
 
-codeunit 55826 "LT SD SV Worksheet"
+codeunit 57870 "LT SD SV Worksheet"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -282,7 +282,7 @@ codeunit 55826 "LT SD SV Worksheet"
     end;
 }
 
-codeunit 55828 "LT SD SV Navigate"
+codeunit 57871 "LT SD SV Navigate"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -342,7 +342,7 @@ codeunit 55828 "LT SD SV Navigate"
     end;
 }
 
-codeunit 55856 "LT SD SV Navigate Modal"
+codeunit 57872 "LT SD SV Navigate Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -418,7 +418,7 @@ codeunit 55856 "LT SD SV Navigate Modal"
     end;
 }
 
-codeunit 55857 "LT SD SV Confirm Modal"
+codeunit 57873 "LT SD SV Confirm Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -494,7 +494,7 @@ codeunit 55857 "LT SD SV Confirm Modal"
     end;
 }
 
-codeunit 55858 "LT SD SV Document"
+codeunit 57874 "LT SD SV Document"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -554,7 +554,7 @@ codeunit 55858 "LT SD SV Document"
     end;
 }
 
-codeunit 55860 "LT SD SV ListPlus"
+codeunit 57875 "LT SD SV ListPlus"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -614,7 +614,7 @@ codeunit 55860 "LT SD SV ListPlus"
     end;
 }
 
-codeunit 55862 "LT SD SV Page Ext"
+codeunit 57876 "LT SD SV Page Ext"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -675,7 +675,7 @@ codeunit 55862 "LT SD SV Page Ext"
     end;
 }
 
-codeunit 55864 "LT SD SV Table Card"
+codeunit 57877 "LT SD SV Table Card"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -746,7 +746,7 @@ codeunit 55864 "LT SD SV Table Card"
     end;
 }
 
-codeunit 55866 "LT SD SV Table Card Modal"
+codeunit 57878 "LT SD SV Table Card Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -833,7 +833,7 @@ codeunit 55866 "LT SD SV Table Card Modal"
     end;
 }
 
-codeunit 55867 "LT SD SV Table List"
+codeunit 57879 "LT SD SV Table List"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -904,7 +904,7 @@ codeunit 55867 "LT SD SV Table List"
     end;
 }
 
-codeunit 55869 "LT SD SV Table List Modal"
+codeunit 57880 "LT SD SV Table List Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -991,7 +991,7 @@ codeunit 55869 "LT SD SV Table List Modal"
     end;
 }
 
-codeunit 55888 "LT SD SV Part Modal"
+codeunit 57881 "LT SD SV Part Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1078,7 +1078,7 @@ codeunit 55888 "LT SD SV Part Modal"
     end;
 }
 
-codeunit 55889 "LT SD SV Part Var Modal"
+codeunit 57882 "LT SD SV Part Var Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1166,7 +1166,7 @@ codeunit 55889 "LT SD SV Part Var Modal"
     end;
 }
 
-codeunit 55890 "LT SD SV Part"
+codeunit 57883 "LT SD SV Part"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1237,7 +1237,7 @@ codeunit 55890 "LT SD SV Part"
     end;
 }
 
-codeunit 55892 "LT SD SV Close"
+codeunit 57884 "LT SD SV Close"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1297,7 +1297,7 @@ codeunit 55892 "LT SD SV Close"
     end;
 }
 
-codeunit 55894 "LT SD SV Table Close"
+codeunit 57885 "LT SD SV Table Close"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1368,7 +1368,7 @@ codeunit 55894 "LT SD SV Table Close"
     end;
 }
 
-codeunit 55896 "LT SD SV Left Open"
+codeunit 57886 "LT SD SV Left Open"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1427,7 +1427,7 @@ codeunit 55896 "LT SD SV Left Open"
     end;
 }
 
-codeunit 55801 "LT SD SV Request Page"
+codeunit 57860 "LT SD SV Request Page"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1503,7 +1503,7 @@ codeunit 55801 "LT SD SV Request Page"
     end;
 }
 
-codeunit 55802 "LT SD SV Types"
+codeunit 57861 "LT SD SV Types"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1572,7 +1572,7 @@ codeunit 55802 "LT SD SV Types"
     end;
 }
 
-codeunit 55804 "LT SD SV Types Modal"
+codeunit 57862 "LT SD SV Types Modal"
 {
     Subtype = Test;
     TestPermissions = Disabled;

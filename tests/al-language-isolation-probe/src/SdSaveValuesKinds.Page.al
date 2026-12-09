@@ -4,7 +4,7 @@ namespace ALLanguage.IsolationProbe;
 // SdSaveValuesKinds.Codeunit.al (codeunit "LT SD SV <group>") and SdSaveValuesKindsRequired.Codeunit.al
 // (codeunit and page "LT SD SV <group> Req"). Every page has SaveValues = true and counts the OnValidate calls of
 // its text field, so a restored value is told from a fresh one by the counter.
-table 55812 "LT SD SV Row"
+table 57872 "LT SD SV Row"
 {
     DataClassification = SystemMetadata;
 
@@ -19,14 +19,14 @@ table 55812 "LT SD SV Row"
     }
 }
 
-enum 55812 "LT SD SV Enum"
+enum 57872 "LT SD SV Enum"
 {
     value(0; A) { }
     value(1; B) { }
     value(2; C) { }
 }
 
-page 55810 "LT SD SV Lines"
+page 57870 "LT SD SV Lines"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -47,7 +47,7 @@ page 55810 "LT SD SV Lines"
     }
 }
 
-page 55811 "LT SD SV Lines Var"
+page 57871 "LT SD SV Lines Var"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -71,7 +71,7 @@ page 55811 "LT SD SV Lines Var"
         PV: Text[30];
 }
 
-report 55812 "LT SD SV Report"
+report 57872 "LT SD SV Report"
 {
     ProcessingOnly = true;
     UsageCategory = None;
@@ -93,7 +93,7 @@ report 55812 "LT SD SV Report"
         EV: Text[30];
 }
 
-page 55813 "LT SD SV Page Run"
+page 57873 "LT SD SV Page Run"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -125,7 +125,7 @@ page 55813 "LT SD SV Page Run"
         Cnt: Integer;
 }
 
-page 55814 "LT SD SV List"
+page 57874 "LT SD SV List"
 {
     PageType = List;
     ApplicationArea = All;
@@ -157,7 +157,7 @@ page 55814 "LT SD SV List"
         Cnt: Integer;
 }
 
-page 55815 "LT SD SV List Req"
+page 57875 "LT SD SV List Req"
 {
     PageType = List;
     ApplicationArea = All;
@@ -189,7 +189,7 @@ page 55815 "LT SD SV List Req"
         Cnt: Integer;
 }
 
-page 55816 "LT SD SV List Modal"
+page 57876 "LT SD SV List Modal"
 {
     PageType = List;
     ApplicationArea = All;
@@ -221,7 +221,7 @@ page 55816 "LT SD SV List Modal"
         Cnt: Integer;
 }
 
-page 55817 "LT SD SV Worksheet"
+page 57877 "LT SD SV Worksheet"
 {
     PageType = Worksheet;
     ApplicationArea = All;
@@ -253,7 +253,7 @@ page 55817 "LT SD SV Worksheet"
         Cnt: Integer;
 }
 
-page 55818 "LT SD SV Worksheet Req"
+page 57878 "LT SD SV Worksheet Req"
 {
     PageType = Worksheet;
     ApplicationArea = All;
@@ -285,7 +285,7 @@ page 55818 "LT SD SV Worksheet Req"
         Cnt: Integer;
 }
 
-page 55819 "LT SD SV Navigate"
+page 57879 "LT SD SV Navigate"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -317,7 +317,7 @@ page 55819 "LT SD SV Navigate"
         Cnt: Integer;
 }
 
-page 55820 "LT SD SV Navigate Req"
+page 57880 "LT SD SV Navigate Req"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -349,7 +349,7 @@ page 55820 "LT SD SV Navigate Req"
         Cnt: Integer;
 }
 
-page 55821 "LT SD SV Navigate Modal"
+page 57881 "LT SD SV Navigate Modal"
 {
     PageType = NavigatePage;
     ApplicationArea = All;
@@ -381,7 +381,7 @@ page 55821 "LT SD SV Navigate Modal"
         Cnt: Integer;
 }
 
-page 55822 "LT SD SV Confirm Modal"
+page 57882 "LT SD SV Confirm Modal"
 {
     PageType = ConfirmationDialog;
     ApplicationArea = All;
@@ -413,7 +413,7 @@ page 55822 "LT SD SV Confirm Modal"
         Cnt: Integer;
 }
 
-page 55823 "LT SD SV Document"
+page 57883 "LT SD SV Document"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -445,7 +445,7 @@ page 55823 "LT SD SV Document"
         Cnt: Integer;
 }
 
-page 55824 "LT SD SV Document Req"
+page 57884 "LT SD SV Document Req"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -477,7 +477,7 @@ page 55824 "LT SD SV Document Req"
         Cnt: Integer;
 }
 
-page 55825 "LT SD SV ListPlus"
+page 57885 "LT SD SV ListPlus"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -509,7 +509,7 @@ page 55825 "LT SD SV ListPlus"
         Cnt: Integer;
 }
 
-page 55826 "LT SD SV ListPlus Req"
+page 57886 "LT SD SV ListPlus Req"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -541,7 +541,7 @@ page 55826 "LT SD SV ListPlus Req"
         Cnt: Integer;
 }
 
-page 55827 "LT SD SV Page Ext"
+page 57887 "LT SD SV Page Ext"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -573,7 +573,7 @@ page 55827 "LT SD SV Page Ext"
         Cnt: Integer;
 }
 
-pageextension 55827 "LT SD SV Page Ext Ext" extends "LT SD SV Page Ext"
+pageextension 57887 "LT SD SV Page Ext Ext" extends "LT SD SV Page Ext"
 {
     layout
     {
@@ -587,7 +587,7 @@ pageextension 55827 "LT SD SV Page Ext Ext" extends "LT SD SV Page Ext"
         XV: Text[30];
 }
 
-page 55828 "LT SD SV Page Ext Req"
+page 57888 "LT SD SV Page Ext Req"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -619,7 +619,7 @@ page 55828 "LT SD SV Page Ext Req"
         Cnt: Integer;
 }
 
-pageextension 55828 "LT SD SV Page Ext Req Ext" extends "LT SD SV Page Ext Req"
+pageextension 57888 "LT SD SV Page Ext Req Ext" extends "LT SD SV Page Ext Req"
 {
     layout
     {
@@ -633,7 +633,7 @@ pageextension 55828 "LT SD SV Page Ext Req Ext" extends "LT SD SV Page Ext Req"
         XV: Text[30];
 }
 
-page 55829 "LT SD SV Table Card"
+page 57889 "LT SD SV Table Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -666,7 +666,7 @@ page 55829 "LT SD SV Table Card"
         Cnt: Integer;
 }
 
-page 55830 "LT SD SV Table Card Req"
+page 57890 "LT SD SV Table Card Req"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -699,7 +699,7 @@ page 55830 "LT SD SV Table Card Req"
         Cnt: Integer;
 }
 
-page 55831 "LT SD SV Table Card Modal"
+page 57891 "LT SD SV Table Card Modal"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -732,7 +732,7 @@ page 55831 "LT SD SV Table Card Modal"
         Cnt: Integer;
 }
 
-page 55832 "LT SD SV Table List"
+page 57892 "LT SD SV Table List"
 {
     PageType = List;
     ApplicationArea = All;
@@ -765,7 +765,7 @@ page 55832 "LT SD SV Table List"
         Cnt: Integer;
 }
 
-page 55833 "LT SD SV Table List Req"
+page 57893 "LT SD SV Table List Req"
 {
     PageType = List;
     ApplicationArea = All;
@@ -798,7 +798,7 @@ page 55833 "LT SD SV Table List Req"
         Cnt: Integer;
 }
 
-page 55834 "LT SD SV Table List Modal"
+page 57894 "LT SD SV Table List Modal"
 {
     PageType = List;
     ApplicationArea = All;
@@ -831,7 +831,7 @@ page 55834 "LT SD SV Table List Modal"
         Cnt: Integer;
 }
 
-page 55835 "LT SD SV Part Modal"
+page 57895 "LT SD SV Part Modal"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -865,7 +865,7 @@ page 55835 "LT SD SV Part Modal"
         Cnt: Integer;
 }
 
-page 55836 "LT SD SV Part Var Modal"
+page 57896 "LT SD SV Part Var Modal"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -899,7 +899,7 @@ page 55836 "LT SD SV Part Var Modal"
         Cnt: Integer;
 }
 
-page 55837 "LT SD SV Part"
+page 57897 "LT SD SV Part"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -933,7 +933,7 @@ page 55837 "LT SD SV Part"
         Cnt: Integer;
 }
 
-page 55838 "LT SD SV Part Req"
+page 57898 "LT SD SV Part Req"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -967,7 +967,7 @@ page 55838 "LT SD SV Part Req"
         Cnt: Integer;
 }
 
-page 55839 "LT SD SV Close"
+page 57899 "LT SD SV Close"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -999,7 +999,7 @@ page 55839 "LT SD SV Close"
         Cnt: Integer;
 }
 
-page 55840 "LT SD SV Close Req"
+page 57900 "LT SD SV Close Req"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1031,40 +1031,7 @@ page 55840 "LT SD SV Close Req"
         Cnt: Integer;
 }
 
-page 55841 "LT SD SV Table Close"
-{
-    PageType = Card;
-    ApplicationArea = All;
-    UsageCategory = None;
-    SaveValues = true;
-    SourceTable = "LT SD SV Row";
-
-    layout
-    {
-        area(Content)
-        {
-            field(EC; EV)
-            {
-                ApplicationArea = All;
-                trigger OnValidate()
-                begin
-                    Cnt += 1;
-                end;
-            }
-            field(CntC; Cnt)
-            {
-                ApplicationArea = All;
-                Editable = false;
-            }
-        }
-    }
-
-    var
-        EV: Text[30];
-        Cnt: Integer;
-}
-
-page 55842 "LT SD SV Table Close Req"
+page 57901 "LT SD SV Table Close"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1097,103 +1064,7 @@ page 55842 "LT SD SV Table Close Req"
         Cnt: Integer;
 }
 
-page 55843 "LT SD SV Left Open"
-{
-    PageType = Card;
-    ApplicationArea = All;
-    UsageCategory = None;
-    SaveValues = true;
-
-    layout
-    {
-        area(Content)
-        {
-            field(EC; EV)
-            {
-                ApplicationArea = All;
-                trigger OnValidate()
-                begin
-                    Cnt += 1;
-                end;
-            }
-            field(CntC; Cnt)
-            {
-                ApplicationArea = All;
-                Editable = false;
-            }
-        }
-    }
-
-    var
-        EV: Text[30];
-        Cnt: Integer;
-}
-
-page 55844 "LT SD SV Left Open Req"
-{
-    PageType = Card;
-    ApplicationArea = All;
-    UsageCategory = None;
-    SaveValues = true;
-
-    layout
-    {
-        area(Content)
-        {
-            field(EC; EV)
-            {
-                ApplicationArea = All;
-                trigger OnValidate()
-                begin
-                    Cnt += 1;
-                end;
-            }
-            field(CntC; Cnt)
-            {
-                ApplicationArea = All;
-                Editable = false;
-            }
-        }
-    }
-
-    var
-        EV: Text[30];
-        Cnt: Integer;
-}
-
-page 55845 "LT SD SV OnRun Req"
-{
-    PageType = Card;
-    ApplicationArea = All;
-    UsageCategory = None;
-    SaveValues = true;
-
-    layout
-    {
-        area(Content)
-        {
-            field(EC; EV)
-            {
-                ApplicationArea = All;
-                trigger OnValidate()
-                begin
-                    Cnt += 1;
-                end;
-            }
-            field(CntC; Cnt)
-            {
-                ApplicationArea = All;
-                Editable = false;
-            }
-        }
-    }
-
-    var
-        EV: Text[30];
-        Cnt: Integer;
-}
-
-page 55846 "LT SD SV Table OnRun Req"
+page 57902 "LT SD SV Table Close Req"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1226,7 +1097,136 @@ page 55846 "LT SD SV Table OnRun Req"
         Cnt: Integer;
 }
 
-page 55847 "LT SD SV Types"
+page 57903 "LT SD SV Left Open"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SaveValues = true;
+
+    layout
+    {
+        area(Content)
+        {
+            field(EC; EV)
+            {
+                ApplicationArea = All;
+                trigger OnValidate()
+                begin
+                    Cnt += 1;
+                end;
+            }
+            field(CntC; Cnt)
+            {
+                ApplicationArea = All;
+                Editable = false;
+            }
+        }
+    }
+
+    var
+        EV: Text[30];
+        Cnt: Integer;
+}
+
+page 57904 "LT SD SV Left Open Req"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SaveValues = true;
+
+    layout
+    {
+        area(Content)
+        {
+            field(EC; EV)
+            {
+                ApplicationArea = All;
+                trigger OnValidate()
+                begin
+                    Cnt += 1;
+                end;
+            }
+            field(CntC; Cnt)
+            {
+                ApplicationArea = All;
+                Editable = false;
+            }
+        }
+    }
+
+    var
+        EV: Text[30];
+        Cnt: Integer;
+}
+
+page 57905 "LT SD SV OnRun Req"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SaveValues = true;
+
+    layout
+    {
+        area(Content)
+        {
+            field(EC; EV)
+            {
+                ApplicationArea = All;
+                trigger OnValidate()
+                begin
+                    Cnt += 1;
+                end;
+            }
+            field(CntC; Cnt)
+            {
+                ApplicationArea = All;
+                Editable = false;
+            }
+        }
+    }
+
+    var
+        EV: Text[30];
+        Cnt: Integer;
+}
+
+page 57906 "LT SD SV Table OnRun Req"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SaveValues = true;
+    SourceTable = "LT SD SV Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(EC; EV)
+            {
+                ApplicationArea = All;
+                trigger OnValidate()
+                begin
+                    Cnt += 1;
+                end;
+            }
+            field(CntC; Cnt)
+            {
+                ApplicationArea = All;
+                Editable = false;
+            }
+        }
+    }
+
+    var
+        EV: Text[30];
+        Cnt: Integer;
+}
+
+page 57907 "LT SD SV Types"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1272,7 +1272,7 @@ page 55847 "LT SD SV Types"
         CoV: Code[10];
 }
 
-page 55848 "LT SD SV Types Req"
+page 57908 "LT SD SV Types Req"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -1318,7 +1318,7 @@ page 55848 "LT SD SV Types Req"
         CoV: Code[10];
 }
 
-page 55849 "LT SD SV Types Modal"
+page 57909 "LT SD SV Types Modal"
 {
     PageType = StandardDialog;
     ApplicationArea = All;

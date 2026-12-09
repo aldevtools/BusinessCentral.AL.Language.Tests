@@ -4,7 +4,7 @@ namespace ALLanguage.IsolationProbe;
 // earlier test stored, also when that test committed and also after an asserterror in the same test (AL Runner
 // issue 10450). Measured on BC 28.5 and 29.0 with the default runner (standalone app, 2026-12-07): every
 // observing cell opened with E=[] Cnt=0. S1 and S3 store 'a' and pass.
-codeunit 55819 "LT SD SaveValues Required Function"
+codeunit 57893 "LT SD SaveValues Req Function"
 {
     Subtype = Test;
     TestPermissions = Disabled;
