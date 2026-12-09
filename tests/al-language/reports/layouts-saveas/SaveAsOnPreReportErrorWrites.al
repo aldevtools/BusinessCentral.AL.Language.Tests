@@ -30,6 +30,12 @@
 //   - Held (not a test, it fails the test with 'An error occurred and the transaction is stopped.' on 27.5, 28.5 and 29.0 for
 //     every layout set, format and site): Codeunit.Run of the same codeunit while the caller's transaction holds an uncommitted
 //     write (the caller's row, or only DeleteAll()).
+//   - Round 2, the caller's transaction at the call (tests ..._NoWrite_, _Committed_, _Pending_; Word and Multi, Pdf): with nothing
+//     written, or the caller's row committed, the Boolean and Try forms give the same answers as with a pending row. Site 6: the
+//     OnPreReport row is kept in the transaction the Insert opened (report=Yes) and is gone after a later error in the test (not
+//     committed). Site 1: no row. asserterror: the OnPreReport row is gone, a committed caller row stays. Site 7 (OnPreReport Commit,
+//     then Error): the pending caller row is committed (survives a later error), the answer is false / raised E7. Site 8 (insert,
+//     Commit, Error): the OnPreReport row is committed and survives, also in the asserterror form.
 // BC versions: 27.5, 28.5, 29.0
 
 table 74075 "SOW Row"
@@ -2273,7 +2279,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 1, 1);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E6');
+        Observer.Expect('rows', 'caller=No report=Yes');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2283,7 +2292,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 1, 1);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E6');
+        Observer.Expect('rows', 'caller=No report=Yes');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2293,7 +2305,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 3, 1);
-        Observer.Finish();
+        Observer.Expect('try', 'No, last=Dialog/E6');
+        Observer.Expect('rows', 'caller=No report=Yes');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2303,7 +2318,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 3, 1);
-        Observer.Finish();
+        Observer.Expect('try', 'No, last=Dialog/E6');
+        Observer.Expect('rows', 'caller=No report=Yes');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2313,7 +2331,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 4, 1);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E6');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2323,7 +2344,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 4, 1);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E6');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2333,7 +2357,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 1, 2);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E6');
+        Observer.Expect('rows', 'caller=Yes report=Yes');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2343,7 +2370,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 1, 2);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E6');
+        Observer.Expect('rows', 'caller=Yes report=Yes');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2353,7 +2383,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 3, 2);
-        Observer.Finish();
+        Observer.Expect('try', 'No, last=Dialog/E6');
+        Observer.Expect('rows', 'caller=Yes report=Yes');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2363,7 +2396,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 3, 2);
-        Observer.Finish();
+        Observer.Expect('try', 'No, last=Dialog/E6');
+        Observer.Expect('rows', 'caller=Yes report=Yes');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2373,7 +2409,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 4, 2);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E6');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2383,7 +2422,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 4, 2);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E6');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2393,7 +2435,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 1, 1);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E1');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2403,7 +2448,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 1, 1);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E1');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2413,7 +2461,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 3, 1);
-        Observer.Finish();
+        Observer.Expect('try', 'No, last=Dialog/E1');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2423,7 +2474,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 3, 1);
-        Observer.Finish();
+        Observer.Expect('try', 'No, last=Dialog/E1');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2433,7 +2487,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 4, 1);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E1');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2443,7 +2500,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 4, 1);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E1');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2453,7 +2513,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 1, 2);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E1');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2463,7 +2526,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 1, 2);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E1');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2473,7 +2539,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 3, 2);
-        Observer.Finish();
+        Observer.Expect('try', 'No, last=Dialog/E1');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2483,7 +2552,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 3, 2);
-        Observer.Finish();
+        Observer.Expect('try', 'No, last=Dialog/E1');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2493,7 +2565,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 4, 2);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E1');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2503,7 +2578,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 4, 2);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E1');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2513,7 +2591,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 7, ReportFormat::Pdf, 1, 3);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E7');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2523,7 +2604,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 7, ReportFormat::Pdf, 1, 3);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E7');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2533,7 +2617,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 7, ReportFormat::Pdf, 4, 3);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E7');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2543,7 +2630,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 7, ReportFormat::Pdf, 4, 3);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E7');
+        Observer.Expect('rows', 'caller=Yes report=No');
+        Observer.Expect('later', 'caller=Yes report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2553,7 +2643,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 7, ReportFormat::Pdf, 1, 1);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E7');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2563,7 +2656,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 7, ReportFormat::Pdf, 1, 1);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E7');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2573,7 +2669,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Word Rpt", 7, ReportFormat::Pdf, 4, 1);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E7');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2583,7 +2682,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 7, ReportFormat::Pdf, 4, 1);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E7');
+        Observer.Expect('rows', 'caller=No report=No');
+        Observer.Expect('later', 'caller=No report=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2593,7 +2695,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 8, ReportFormat::Pdf, 1, 3);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E8');
+        Observer.Expect('rows', 'caller=Yes report=Yes');
+        Observer.Expect('later', 'caller=Yes report=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2603,7 +2708,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 8, ReportFormat::Pdf, 4, 3);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E8');
+        Observer.Expect('rows', 'caller=Yes report=Yes');
+        Observer.Expect('later', 'caller=Yes report=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2613,7 +2721,10 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 8, ReportFormat::Pdf, 1, 1);
-        Observer.Finish();
+        Observer.Expect('bool', 'false, last=Dialog/E8');
+        Observer.Expect('rows', 'caller=No report=Yes');
+        Observer.Expect('later', 'caller=No report=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2623,6 +2734,9 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Cells: Codeunit "SOW Caller Cells";
     begin
         Cells.Cell(Observer, Report::"SOW Multi Rpt", 8, ReportFormat::Pdf, 4, 1);
-        Observer.Finish();
+        Observer.Expect('assert', 'raised Dialog/E8');
+        Observer.Expect('rows', 'caller=No report=Yes');
+        Observer.Expect('later', 'caller=No report=Yes');
+        Observer.Verify();
     end;
 }
