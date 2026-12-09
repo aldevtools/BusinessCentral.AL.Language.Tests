@@ -88,6 +88,19 @@ codeunit 74076 "SOW Mode"
                     Row.Insert();
                     Error('E6');
                 end;
+            7:
+                begin
+                    Commit();
+                    Error('E7');
+                end;
+            8:
+                begin
+                    Row.Init();
+                    Row.Code := 'REPORT';
+                    Row.Insert();
+                    Commit();
+                    Error('E8');
+                end;
         end;
     end;
 }
@@ -447,6 +460,68 @@ codeunit 74086 "SOW Cells"
         Row.Init();
         Row.Code := 'CALLER';
         Row.Insert();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Row: Record "SOW Row";
+    begin
+        exit('caller=' + Format(Row.Get('CALLER')) + ' report=' + Format(Row.Get('REPORT')));
+    end;
+}
+
+// Round 2: the state of the caller's transaction at the call. State 1 nothing written (DeleteAll, Commit), 2 the caller's row inserted and
+// committed, 3 the caller's row inserted and not committed (the state of "SOW Cells"). Sites 7 (OnPreReport Commit, then Error('E7')) and 8
+// (OnPreReport inserts the row REPORT, Commit, Error('E8')). After the call a later error is raised in the test, to show which rows were committed.
+codeunit 74088 "SOW Caller Cells"
+{
+    procedure Cell(var Observer: Codeunit "Probe Observer"; Rep: Integer; Site: Integer; Fmt: ReportFormat; Form: Integer; State: Integer)
+    var
+        Mode: Codeunit "SOW Mode";
+        Try: Codeunit "SOW Try";
+        TempB: Record "SOW Row" temporary;
+        OutS: OutStream;
+        Ok: Boolean;
+    begin
+        Start(State);
+        Mode.Set(Rep, Site, Fmt);
+        ClearLastError();
+        TempB.Data.CreateOutStream(OutS);
+        case Form of
+            1:
+                if Report.SaveAs(Rep, '', Fmt, OutS) then
+                    Observer.Observe('bool', 'true, last=' + GetLastErrorText())
+                else
+                    Observer.Observe('bool', 'false, last=' + GetLastErrorCode() + '/' + GetLastErrorText());
+            3:
+                begin
+                    Ok := Try.Save(Rep, Fmt);
+                    Observer.Observe('try', Format(Ok) + ', last=' + GetLastErrorCode() + '/' + GetLastErrorText());
+                end;
+            4:
+                begin
+                    asserterror Report.SaveAs(Rep, '', Fmt, OutS);
+                    Observer.Observe('assert', 'raised ' + GetLastErrorCode() + '/' + GetLastErrorText());
+                end;
+        end;
+        Observer.Observe('rows', Rows());
+        asserterror Error('LATER');
+        Observer.Observe('later', Rows());
+    end;
+
+    local procedure Start(State: Integer)
+    var
+        Row: Record "SOW Row";
+    begin
+        Row.DeleteAll();
+        Commit();
+        if State = 1 then
+            exit;
+        Row.Init();
+        Row.Code := 'CALLER';
+        Row.Insert();
+        if State = 2 then
+            Commit();
     end;
 
     local procedure Rows(): Text
@@ -2189,5 +2264,365 @@ codeunit 74087 "SOW SaveAs Write Tests"
         Observer.Expect('assert', 'raised Dialog/E6');
         Observer.Expect('rows', 'caller=No report=No');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S6_NoWrite_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S6_NoWrite_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S6_NoWrite_Try()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 3, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S6_NoWrite_Try()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 3, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S6_NoWrite_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 4, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S6_NoWrite_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 4, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S6_Committed_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 1, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S6_Committed_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 1, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S6_Committed_Try()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 3, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S6_Committed_Try()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 3, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S6_Committed_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 6, ReportFormat::Pdf, 4, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S6_Committed_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 6, ReportFormat::Pdf, 4, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S1_NoWrite_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S1_NoWrite_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S1_NoWrite_Try()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 3, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S1_NoWrite_Try()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 3, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S1_NoWrite_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 4, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S1_NoWrite_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 4, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S1_Committed_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 1, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S1_Committed_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 1, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S1_Committed_Try()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 3, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S1_Committed_Try()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 3, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S1_Committed_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 1, ReportFormat::Pdf, 4, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S1_Committed_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 1, ReportFormat::Pdf, 4, 2);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S7_Pending_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 7, ReportFormat::Pdf, 1, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S7_Pending_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 7, ReportFormat::Pdf, 1, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S7_Pending_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 7, ReportFormat::Pdf, 4, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S7_Pending_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 7, ReportFormat::Pdf, 4, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S7_NoWrite_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 7, ReportFormat::Pdf, 1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S7_NoWrite_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 7, ReportFormat::Pdf, 1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Word_Pdf_S7_NoWrite_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Word Rpt", 7, ReportFormat::Pdf, 4, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S7_NoWrite_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 7, ReportFormat::Pdf, 4, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S8_Pending_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 8, ReportFormat::Pdf, 1, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S8_Pending_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 8, ReportFormat::Pdf, 4, 3);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S8_NoWrite_Bool()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 8, ReportFormat::Pdf, 1, 1);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Multi_Pdf_S8_NoWrite_Assert()
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "SOW Caller Cells";
+    begin
+        Cells.Cell(Observer, Report::"SOW Multi Rpt", 8, ReportFormat::Pdf, 4, 1);
+        Observer.Finish();
     end;
 }
