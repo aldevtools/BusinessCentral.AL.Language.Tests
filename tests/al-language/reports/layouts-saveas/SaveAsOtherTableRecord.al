@@ -29,6 +29,13 @@
 // No row is written before a call: the Boolean result of Codeunit.Run is not allowed in a write transaction, so both tables stay as
 //   they are and the record arguments are unfiltered.
 // BC versions: 27, 28, 29 by CI
+// Follow-up 2 (al-runner issue 6924, the partner attachment path): the partner suite fills a RecordRef with RecRef.GetTable(Rec)
+//   after Rec.Get, so it holds one row of the data item's own table, and hands it on in a Variant. Three cells, one fact each,
+//   with one committed row in table A ("RXD Decl Helper".Rows(1) of RxdDeclFixtures.al, then Commit so Codeunit.Run may answer;
+//   the row is deleted and committed again at the end of the cell): ArgForm 6 a Variant holding that RecordRef, passed to
+//   Report.SaveAs with Report::"RXD Decl Word"; ArgForm 7 the same with the report id in an Integer variable; ArgForm 8 the same
+//   Variant passed through four by-value Variant parameters before the call. Each cell also reads the row count of table A.
+//   Predicted: the report saves in both forms and formats (nonempty=Yes). Measuring with Observer.Finish.
 
 // local object: "SXT Mode" carries the cell's format, argument form and table from the test into the two Codeunit.Run callees.
 codeunit 88054 "SXT Mode"
@@ -131,6 +138,8 @@ codeunit 88054 "SXT Mode"
                     exit(SaveByValue(OutS, Blob))
                 else
                     exit(SaveByValue(OutS, Row));
+            6, 7, 8:
+                exit(SaveRowRef(OutS));
         end;
         Arg(V);
         exit(Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V));
@@ -173,6 +182,11 @@ codeunit 88054 "SXT Mode"
                         SaveStatementByValue(OutS, Row);
                     exit;
                 end;
+            6, 7, 8:
+                begin
+                    SaveStatementRowRef(OutS);
+                    exit;
+                end;
         end;
         Arg(V);
         Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V);
@@ -181,6 +195,98 @@ codeunit 88054 "SXT Mode"
     local procedure SaveStatementByValue(var OutS: OutStream; V: Variant)
     begin
         Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V);
+    end;
+
+    // ArgForms 6 to 8 (follow-up 2): a Variant holding a RecordRef of table A filled by GetTable after Get of its one row.
+    local procedure RowRef(var V: Variant)
+    var
+        Row: Record "RXD Row";
+        RecRef: RecordRef;
+    begin
+        Row.Get(1);
+        RecRef.GetTable(Row);
+        V := RecRef;
+    end;
+
+    local procedure SaveRowRef(var OutS: OutStream): Boolean
+    var
+        V: Variant;
+        ReportId: Integer;
+    begin
+        RowRef(V);
+        case ArgForm of
+            7:
+                begin
+                    ReportId := Report::"RXD Decl Word";
+                    exit(Report.SaveAs(ReportId, '', Fmt, OutS, V));
+                end;
+            8:
+                exit(PassBool1(OutS, V));
+        end;
+        exit(Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V));
+    end;
+
+    local procedure SaveStatementRowRef(var OutS: OutStream)
+    var
+        V: Variant;
+        ReportId: Integer;
+    begin
+        RowRef(V);
+        case ArgForm of
+            7:
+                begin
+                    ReportId := Report::"RXD Decl Word";
+                    Report.SaveAs(ReportId, '', Fmt, OutS, V);
+                    exit;
+                end;
+            8:
+                begin
+                    PassStmt1(OutS, V);
+                    exit;
+                end;
+        end;
+        Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, V);
+    end;
+
+    // ArgForm 8: four by-value Variant parameters between the Variant and the call.
+    local procedure PassBool1(var OutS: OutStream; SourceRecord: Variant): Boolean
+    begin
+        exit(PassBool2(OutS, SourceRecord));
+    end;
+
+    local procedure PassBool2(var OutS: OutStream; SourceRecord: Variant): Boolean
+    begin
+        exit(PassBool3(OutS, SourceRecord));
+    end;
+
+    local procedure PassBool3(var OutS: OutStream; SourceRecord: Variant): Boolean
+    begin
+        exit(PassBool4(OutS, SourceRecord));
+    end;
+
+    local procedure PassBool4(var OutS: OutStream; SourceRecord: Variant): Boolean
+    begin
+        exit(Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, SourceRecord));
+    end;
+
+    local procedure PassStmt1(var OutS: OutStream; SourceRecord: Variant)
+    begin
+        PassStmt2(OutS, SourceRecord);
+    end;
+
+    local procedure PassStmt2(var OutS: OutStream; SourceRecord: Variant)
+    begin
+        PassStmt3(OutS, SourceRecord);
+    end;
+
+    local procedure PassStmt3(var OutS: OutStream; SourceRecord: Variant)
+    begin
+        PassStmt4(OutS, SourceRecord);
+    end;
+
+    local procedure PassStmt4(var OutS: OutStream; SourceRecord: Variant)
+    begin
+        Report.SaveAs(Report::"RXD Decl Word", '', Fmt, OutS, SourceRecord);
     end;
 }
 
@@ -366,5 +472,58 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Cell(Observer, 5, false);
         ExpectTypeConversion(Observer);
         Observer.Verify();
+    end;
+
+    // Follow-up 2: one committed row in table A for the cell, removed again at the end.
+    local procedure RowCell(var Observer: Codeunit "Probe Observer"; ArgForm: Integer)
+    var
+        Helper: Codeunit "RXD Decl Helper";
+        Row: Record "RXD Row";
+    begin
+        Helper.Rows(1);
+        Commit();
+        Observer.Observe('rows', Format(Row.Count()));
+        Cell(Observer, ArgForm, false);
+        Helper.Rows(0);
+        Commit();
+    end;
+
+    local procedure ExpectSaved(var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Expect('rows', '1');
+        Observer.Expect('Pdf stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Pdf bool', 'true, nonempty=Yes, last=');
+        Observer.Expect('Xml stmt', 'returned, nonempty=Yes');
+        Observer.Expect('Xml bool', 'true, nonempty=Yes, last=');
+    end;
+
+    [Test]
+    procedure SaveAs_DataItemTable_VariantOfRecordRef_WithRow()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RowCell(Observer, 6);
+        ExpectSaved(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_DataItemTable_VariantOfRecordRef_WithRow_IntegerReportId()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RowCell(Observer, 7);
+        ExpectSaved(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_DataItemTable_VariantOfRecordRef_WithRow_ByValueVariantChain()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RowCell(Observer, 8);
+        ExpectSaved(Observer);
+        Observer.Finish();
     end;
 }
