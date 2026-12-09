@@ -21,10 +21,12 @@
 //     give `[P.OnInsertRecord:;H.OnInsert:/;]` (Last() then also runs the part's OnNewRecord and OnAfterGetCurrRecord
 //     twice); with two parts without a link the first Visible() inserts and the second runs nothing; a host with
 //     OnModifyRecord or OnQueryClosePage inserts the same way (OnQueryClosePage runs at Close).
-//   Round 6 (observe, review round 2 of PR 10508): a row New() started after OpenView, with a stored host and on an empty
-//   table, on the three hosts; an Error() raised by the host page's OnInsertRecord (ListPlus, Document) and by an
-//   OnBeforeInsertEvent subscriber of the host table (ListPlus, Card, Document), at Visible() of the part. These cells raise
-//   their observed values (`Observer.Finish()`) until the next round asserts them.
+//   - a row New() started after OpenView, with a stored host and on an empty table, on the three hosts: Visible() of the
+//     part inserts nothing (`[]`, the host rows as before, nothing at Close);
+//   - an Error() raised by the host page's OnInsertRecord (ListPlus, Document) or by an OnBeforeInsertEvent subscriber of
+//     the host table (ListPlus, Card, Document), at Visible() of the part: swallowed as the table OnInsert's error is
+//     (`read` = true, the log up to the error, nothing stored, nothing at Close). Measured on 27.5 and 28.5 in round 6
+//     (run 48239566463, whose 29.0 legs timed out while publishing the app).
 //   Asserted per cell: the call's answer, the log and the host rows right after it, and again after Close.
 // Skipped: a field-linked part (pinned by PartLineBeforeHostKey.al R6920_*; its failing OnInsert by R7031_*).
 // BC versions: 27-29
@@ -1489,7 +1491,15 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1509,7 +1519,15 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1530,7 +1548,15 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1550,7 +1576,15 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1571,7 +1605,15 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '1|H1/Stored');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '1|H1/Stored');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '1|H1/Stored');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1591,7 +1633,15 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('new_log', '[]');
+        Observer.Expect('new_rows', '0');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     // ---- an Error() raised by the host page's OnInsertRecord ----
@@ -1610,7 +1660,13 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[P.OnInsertRecord;]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1627,7 +1683,13 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', Rows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[P.OnInsertRecord;]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     // ---- an Error() raised by an OnBeforeInsertEvent subscriber of the host table ----
@@ -1646,7 +1708,13 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', SubRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[S.OnBeforeInsertEvent;]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1663,7 +1731,13 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', SubRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[S.OnBeforeInsertEvent;]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1680,7 +1754,13 @@ codeunit 78193 "LT NHR Route Tests"
         P.Close();
         Observer.Observe('close_log', Log.Take());
         Observer.Observe('close_rows', SubRows());
-        Observer.Finish();
+        Observer.Expect('open', '[]');
+        Observer.Expect('read', 'true');
+        Observer.Expect('read_log', '[S.OnBeforeInsertEvent;]');
+        Observer.Expect('read_rows', '0');
+        Observer.Expect('close_log', '[]');
+        Observer.Expect('close_rows', '0');
+        Observer.Verify();
     end;
 }
 
