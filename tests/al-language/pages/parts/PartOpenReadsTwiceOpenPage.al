@@ -17,6 +17,13 @@
 //   Log as in PartOpenReadsTwiceShapes.al, plus O<day> where the part's OnOpenPage left Rec, H when the host's
 //   OnAfterGetRecord runs and HU when it asks its own Update. Each test opens the host once and closes it (a warm open), then
 //   observes the part's row and the log of the second open, then the log of Close.
+// Result (BC 27.5, 28.5 and 29.0 alike): each find part reads twice whatever its OnOpenPage left (the open read on day 30,
+//   then R30;F(=>)=Y:30; and the same window again), as the find part without OnOpenPage does. The open read finds with '=>'
+//   after FindFirst or Get, with '=><' after the empty OnOpenPage. Close reads R30;. The plain part reads again as it opened,
+//   from the row its OnOpenPage got (U(G);P2;...;P21;P2;P1;, then P2; and the same again), and Close reads P2;. With the
+//   host's own Update, after or before the part's procedure, the part reads once, then re-reads its row
+//   (R30;F(=)=Y:30;R30;), the host's OnAfterGetRecord runs again (H;U(G);, without its own Update), and the part reads a
+//   second time with '=>'.
 // BC versions: 27-29
 
 // The walker and log of PartOpenReadsTwiceShapes.al, a copy of this file's own (a SingleInstance codeunit serves one test codeunit).
@@ -670,6 +677,29 @@ codeunit 69922 "PAG OP Open Page Tests"
         Once.Reset();
     end;
 
+    // The window the part reads from day 30: day 30, forward to day 49, day 30 again, back to day 10.
+    local procedure WindowFromDay30() Result: Text
+    var
+        Day: Integer;
+    begin
+        Result := 'R30;';
+        for Day := 31 to 49 do
+            Result += 'N(1)=1:' + Format(Day) + ';R' + Format(Day) + ';';
+        Result += 'R30;';
+        for Day := 29 downto 10 do
+            Result += 'N(-1)=-1:' + Format(Day) + ';R' + Format(Day) + ';';
+    end;
+
+    // The window the plain part reads from day 2: day 2 to day 21, then day 2 and day 1.
+    local procedure PlainWindowFromDay2() Result: Text
+    var
+        Day: Integer;
+    begin
+        for Day := 2 to 21 do
+            Result += 'P' + Format(Day) + ';';
+        Result += 'P2;P1;';
+    end;
+
     // After the warm open: an empty log and the once-flag reset.
     local procedure Warm()
     var
@@ -704,37 +734,9 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartFindFirst_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartFindFirst_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartFindFirst_More3()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartFindFirst_More4()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartFindFirst_More5()
-    begin
-        Observer.More();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;' + WindowFromDay30() + 'R30;F(=>)=Y:30;' + WindowFromDay30());
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -753,37 +755,9 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartGetDay29_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartGetDay29_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartGetDay29_More3()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartGetDay29_More4()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenView_CardHost_PartGetDay29_More5()
-    begin
-        Observer.More();
+        Observer.Expect('open', '30|O29;U(G);F(=>)=Y:30;' + WindowFromDay30() + 'R30;F(=>)=Y:30;' + WindowFromDay30());
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -802,37 +776,9 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartFindFirst_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartFindFirst_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartFindFirst_More3()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartFindFirst_More4()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartFindFirst_More5()
-    begin
-        Observer.More();
+        Observer.Expect('open', '30|O28;U(G);F(=>)=Y:30;' + WindowFromDay30() + 'R30;F(=>)=Y:30;' + WindowFromDay30());
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -851,37 +797,9 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartEmptyOnOpenPage_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartEmptyOnOpenPage_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartEmptyOnOpenPage_More3()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartEmptyOnOpenPage_More4()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PartEmptyOnOpenPage_More5()
-    begin
-        Observer.More();
+        Observer.Expect('open', '30|U(G);F(=><)=Y:30;' + WindowFromDay30() + 'R30;F(=>)=Y:30;' + WindowFromDay30());
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -900,37 +818,9 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PlainPartGetDay2_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PlainPartGetDay2_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PlainPartGetDay2_More3()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PlainPartGetDay2_More4()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_PlainPartGetDay2_More5()
-    begin
-        Observer.More();
+        Observer.Expect('open', '2|O2;U(G);' + PlainWindowFromDay2() + 'P2;' + PlainWindowFromDay2());
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -949,37 +839,10 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateAfterPart_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateAfterPart_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateAfterPart_More3()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateAfterPart_More4()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateAfterPart_More5()
-    begin
-        Observer.More();
+        Observer.Expect('open',
+            '30|H;U(G);HU;F(=><)=Y:30;' + WindowFromDay30() + 'R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;' + WindowFromDay30());
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -998,37 +861,11 @@ codeunit 69922 "PAG OP Open Page Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open',
+            '30|H;HU;U(G);F(=><)=Y:30;' + WindowFromDay30() + 'R30;F(=)=Y:30;R30;H;U(G);F(=>)=Y:30;' + WindowFromDay30());
+        Observer.Expect('close', 'R30;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_HostOwnUpdateBeforePart_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateBeforePart_More2()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateBeforePart_More3()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateBeforePart_More4()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure OpenEdit_HostOwnUpdateBeforePart_More5()
-    begin
-        Observer.More();
-    end;
 }
 
