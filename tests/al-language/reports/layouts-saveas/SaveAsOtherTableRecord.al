@@ -7,8 +7,8 @@
 //   A ("RXD Decl Word": WordLayout and RDLCLayout, DefaultLayout = Word, one data item over "RXD Row"), handed a record of table B
 //   ("SAE Blob"), with the result not used (the statement form, inside Codeunit.Run so a raise is caught) and with the result used
 //   (the Boolean form `if not Report.SaveAs(...)`, also inside Codeunit.Run, so a raise shows apart from false). The fifth argument
-//   is a RecordRef, a Variant holding the Record and a Variant holding the RecordRef (a partner suite hands its record on as a
-//   Variant). Format Pdf (the Word layout renders) and Xml (no layout). Controls: the same calls with a RecordRef and a Variant of
+//   is a RecordRef, a Variant holding the Record and a Variant holding the RecordRef (a partner suite hands on a Variant holding a
+//   RecordRef). Format Pdf (the Word layout renders) and Xml (no layout). Controls: the same calls with a RecordRef and a Variant of
 //   table A. Each call reads 'raised <code>/<text>', 'returned, nonempty=<Yes|No>', 'false, nonempty=<Yes|No>, last=<code>/<text>' or
 //   'true, nonempty=<Yes|No>, last=<text>', as in SaveAsTriggerErrorsReportExt.al.
 //   Known neighbours: P136Report.al, RptFilters.al and CiReportRunLeads.al measure the same error text from Report.Run,
@@ -22,10 +22,10 @@
 //   value.' in both forms and formats, also from the Boolean form (a raise, not false). The RecordRef control over the empty table A: Pdf raises
 //   ReportResultEmpty (statement) or answers false with it (Boolean); Xml saves a non-empty file in both forms.
 // Follow-up (review of corpus PR 2023): two more ways to fill the Variant with the Record, V := Rec in the procedure that calls
-//   SaveAs and a by-value Variant parameter that received the Record (the partner suite hands its record on that way, through
-//   several by-value Variant parameters), for table B and table A; and the Boolean form's 'false' reading says whether the stream
-//   got bytes. Measured on BC 27.5 and 28.5 (identical; the 29.0 leg of that CI run gave no results): both new ways raise the
-//   same TypeConversion as the var Variant parameter, in both forms and formats, for table B and for table A.
+//   SaveAs and a by-value Variant parameter that received the Record, for table B and table A; and the Boolean form's 'false'
+//   reading says whether the stream got bytes. Measured on BC 27.5, 28.5 and 29.0 (identical): both new ways raise the same
+//   TypeConversion as the var Variant parameter, in both forms and formats, for table B and for table A. Neither is the partner
+//   suite's shape: its Variant holds a RecordRef (RecRef.GetTable(Rec) after Rec.Get), the shape of ArgForm 3, not a Record.
 // No row is written before a call: the Boolean result of Codeunit.Run is not allowed in a write transaction, so both tables stay as
 //   they are and the record arguments are unfiltered.
 // BC versions: 27, 28, 29 by CI
@@ -73,7 +73,7 @@ codeunit 88054 "SXT Mode"
 
     // ArgForm 1: the RecordRef itself; 2: a Variant holding the Record, filled through a var Variant parameter of a helper; 3: a
     // Variant holding the RecordRef; 4: a Variant holding the Record, filled by V := Rec in the procedure that calls SaveAs; 5: a
-    // by-value Variant parameter that received the Record as its argument (the partner suite's shape).
+    // by-value Variant parameter that received the Record as its argument (not the partner suite's shape: see the header).
     local procedure Arg(var V: Variant)
     var
         Row: Record "RXD Row";

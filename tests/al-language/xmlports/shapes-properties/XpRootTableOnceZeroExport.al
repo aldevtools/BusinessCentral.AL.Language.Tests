@@ -12,6 +12,8 @@
 //   Each port runs through Xmlport.Export(Id, OutStream, Rec) on a record filtered by SetRecFilter to exactly one row (his call), and,
 //   as neighbors, on a filter that selects no row and on one that selects two rows. Each test records the exported text (lines joined
 //   with |) or the error.
+// ROZL_* read the export back with InStream.ReadText in the port's encoding, so they pin the text, not the bytes: the byte order
+//   mark, the byte order, the line terminator and a final line break of the UTF-16 output are not measured here.
 // BC versions: 27, 28, 29 (values observed on a local BC 27.5 and 28.5, identical; the corpus CI run checks all three)
 
 table 75193 "XP ROZ Party"
