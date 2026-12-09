@@ -371,6 +371,118 @@ codeunit 76280 "LT SBI MS Skip Mixed Subs"
     end;
 }
 
+// Order probe 2 (OnAfterValidateEvent of Description, OnAfterModifyEvent, OnAfterDeleteEvent): one subscriber per event, by id, app codeunit id below the dependency's.
+codeunit 76281 "LT SBI MS Ord2 Id Lo"
+{
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterValidateEvent', 'Description', false, false)]
+    local procedure AfterValidate(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('OIL', 'V(' + Format(Rec.Code) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterModifyEvent', '', false, false)]
+    local procedure AfterModify(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('OIL', 'M(' + Format(Rec.Code) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterDeleteEvent', '', false, false)]
+    local procedure AfterDelete(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('OIL', 'D(' + Format(Rec.Code) + ')');
+    end;
+}
+
+// Order probe 2 (OnAfterValidateEvent of Description, OnAfterModifyEvent, OnAfterDeleteEvent): one subscriber per event, by name, app codeunit id below.
+codeunit 76282 "LT SBI MS Ord2 Name Lo"
+{
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterValidateEvent', 'Description', false, false)]
+    local procedure AfterValidate(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ONL', 'V(' + Format(Rec.Code) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterModifyEvent', '', false, false)]
+    local procedure AfterModify(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ONL', 'M(' + Format(Rec.Code) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure AfterDelete(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ONL', 'D(' + Format(Rec.Code) + ')');
+    end;
+}
+
+// Order probe 2 (OnAfterValidateEvent of Description, OnAfterModifyEvent, OnAfterDeleteEvent): one subscriber per event, by id, app codeunit id above.
+codeunit 76301 "LT SBI MS Ord2 Id Hi"
+{
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterValidateEvent', 'Description', false, false)]
+    local procedure AfterValidate(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('OIH', 'V(' + Format(Rec.Code) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterModifyEvent', '', false, false)]
+    local procedure AfterModify(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('OIH', 'M(' + Format(Rec.Code) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, 259, 'OnAfterDeleteEvent', '', false, false)]
+    local procedure AfterDelete(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('OIH', 'D(' + Format(Rec.Code) + ')');
+    end;
+}
+
+// Order probe 2 (OnAfterValidateEvent of Description, OnAfterModifyEvent, OnAfterDeleteEvent): one subscriber per event, by name, app codeunit id above.
+codeunit 76302 "LT SBI MS Ord2 Name Hi"
+{
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterValidateEvent', 'Description', false, false)]
+    local procedure AfterValidate(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; CurrFieldNo: Integer)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ONH', 'V(' + Format(Rec.Code) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterModifyEvent', '', false, false)]
+    local procedure AfterModify(var Rec: Record "Transport Method"; var xRec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ONH', 'M(' + Format(Rec.Code) + ')');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Transport Method", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure AfterDelete(var Rec: Record "Transport Method"; RunTrigger: Boolean)
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        L.Add('ONH', 'D(' + Format(Rec.Code) + ')');
+    end;
+}
+
 codeunit 76278 "LT SBI MS Tests"
 {
     Subtype = Test;
@@ -787,6 +899,70 @@ codeunit 76278 "LT SBI MS Tests"
     begin
         CleanMethods();
         SkipMixed(Method, Observer);
+        CleanMethods();
+        Observer.Finish();
+    end;
+
+    // Order on three more events (OnAfterValidateEvent of Description, OnAfterModifyEvent, OnAfterDeleteEvent): app subscribers by id/name with codeunit
+    // ids below (OIL, ONL) and above (OIH, ONH) the dependency's, dependency by id (XI) and name (XN), one shared log.
+    local procedure OrderPairs2(var Method: Record "Transport Method"; var Observer: Codeunit "Probe Observer")
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+        AppCodes: List of [Text];
+        DepCodes: List of [Text];
+        AppCode: Text;
+        DepCode: Text;
+        n: Integer;
+    begin
+        AppCodes.Add('OIL');
+        AppCodes.Add('ONL');
+        AppCodes.Add('OIH');
+        AppCodes.Add('ONH');
+        DepCodes.Add('XI');
+        DepCodes.Add('XN');
+        foreach AppCode in AppCodes do
+            foreach DepCode in DepCodes do begin
+                n += 1;
+                OrderOne(Method, Observer, AppCode + ',' + DepCode, AppCode + '+' + DepCode, 'ORD1' + Format(n));
+            end;
+        OrderOne(Method, Observer, 'OIL,ONL,OIH,ONH,XI,XN', 'all six', 'ORD19');
+        L.Stop();
+    end;
+
+    local procedure OrderOne(var Method: Record "Transport Method"; var Observer: Codeunit "Probe Observer"; Codes: Text; ObsName: Text; MethodCode: Code[20])
+    var
+        L: Codeunit "LT SBI XB Ord Log";
+    begin
+        Method.Code := MethodCode;
+        Method.Insert(false);
+        L.Start(Codes);
+        Method.Validate(Description, 'd1');
+        Observer.Observe(ObsName + ' validate', L.Take());
+        Method.Modify(false);
+        Observer.Observe(ObsName + ' modify', L.Take());
+        Method.Delete(false);
+        Observer.Observe(ObsName + ' delete', L.Take());
+        L.Stop();
+    end;
+
+    [Test]
+    procedure MsTable_CrossApp_OtherEvents_Order_Temporary()
+    var
+        Method: Record "Transport Method" temporary;
+        Observer: Codeunit "Probe Observer";
+    begin
+        OrderPairs2(Method, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure MsTable_CrossApp_OtherEvents_Order_Stored()
+    var
+        Method: Record "Transport Method";
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanMethods();
+        OrderPairs2(Method, Observer);
         CleanMethods();
         Observer.Finish();
     end;
