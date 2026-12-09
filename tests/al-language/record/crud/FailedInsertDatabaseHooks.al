@@ -84,21 +84,21 @@ codeunit 69577 "REC Database Hook Observer"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure Enable(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
     begin
-        OnDatabaseInsert := OnDatabaseInsert or (TableId in [Database::"REC Database Hook Row", Database::"REC Insert Hook Only Row"]);
-        OnDatabaseModify := OnDatabaseModify or (TableId in [Database::"REC Database Hook Row", Database::"REC Modify Hook Only Row"]);
+        OnDatabaseInsert := OnDatabaseInsert or (TableId = Database::"REC Database Hook Row");
+        OnDatabaseModify := OnDatabaseModify or (TableId = Database::"REC Database Hook Row");
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'OnDatabaseInsert', '', false, false)]
     local procedure ObserveInsert(RecRef: RecordRef)
     begin
-        if RecRef.Number in [Database::"REC Database Hook Row", Database::"REC Insert Hook Only Row"] then
+        if RecRef.Number = Database::"REC Database Hook Row" then
             Inserts += 1;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'OnDatabaseModify', '', false, false)]
     local procedure ObserveModify(RecRef: RecordRef)
     begin
-        if RecRef.Number in [Database::"REC Database Hook Row", Database::"REC Modify Hook Only Row"] then
+        if RecRef.Number = Database::"REC Database Hook Row" then
             Modifies += 1;
     end;
 }

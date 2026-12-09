@@ -2,10 +2,57 @@
 // Scope: in-scope
 // BC versions: 27, 28, 29
 // Facts: compare the stale buffer before and after a write when neither or only one database hook is enabled.
-// Local fixture objects and the event observer are in FailedInsertDatabaseHooks.al.
+// The fixture tables are in FailedInsertDatabaseHooks.al.
 // The test deletes its seeded rows after the assertions and on the next Initialize if interrupted.
 
 using System.TestLibraries.Utilities;
+
+// local object: count only the callbacks of the single-hook control tables in this test codeunit.
+codeunit 69571 "REC Control Hook Observer"
+{
+    SingleInstance = true;
+
+    var
+        Inserts: Integer;
+        Modifies: Integer;
+
+    internal procedure Reset()
+    begin
+        Inserts := 0;
+        Modifies := 0;
+    end;
+
+    internal procedure InsertCount(): Integer
+    begin
+        exit(Inserts);
+    end;
+
+    internal procedure ModifyCount(): Integer
+    begin
+        exit(Modifies);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
+    local procedure Enable(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
+    begin
+        OnDatabaseInsert := OnDatabaseInsert or (TableId = Database::"REC Insert Hook Only Row");
+        OnDatabaseModify := OnDatabaseModify or (TableId = Database::"REC Modify Hook Only Row");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'OnDatabaseInsert', '', false, false)]
+    local procedure ObserveInsert(RecRef: RecordRef)
+    begin
+        if RecRef.Number = Database::"REC Insert Hook Only Row" then
+            Inserts += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'OnDatabaseModify', '', false, false)]
+    local procedure ObserveModify(RecRef: RecordRef)
+    begin
+        if RecRef.Number = Database::"REC Modify Hook Only Row" then
+            Modifies += 1;
+    end;
+}
 
 codeunit 69573 "REC Failed Insert Controls"
 {
@@ -14,7 +61,7 @@ codeunit 69573 "REC Failed Insert Controls"
 
     var
         Assert: Codeunit Assert;
-        Events: Codeunit "REC Database Hook Observer";
+        Events: Codeunit "REC Control Hook Observer";
 
     [Test]
     procedure Record_Modify_NoHooksReadBeforeWrite_RaisesRecordChanged()

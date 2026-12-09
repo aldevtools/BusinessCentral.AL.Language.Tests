@@ -407,6 +407,9 @@ codeunit 68520 "W7 XmlPort Probes"
     // Measured on BC 27.5, 28.5 and 29.0, identical on all three. No TextEncoding and MSDOS write the same bytes, and they are
     // not one code page 437 best fit: subscripts and Greek map to ASCII (32, 30, 61) but U+00B9 writes D8, euro B1, U+2019 C2,
     // en dash C6, registered D3, copyright D1, trade mark C9, OE BC. Cyrillic, Hiragana and each surrogate write 3F.
+    // Not measured: FixedText ports, TextEncoding = UTF16, and field types other than Text (Code, BigText, a Blob through a
+    // stream); the import direction (the export table is not one to one, so import cannot be read from it); the five code
+    // points code page 1252 leaves undefined (U+0081, U+008D, U+008F, U+0090, U+009D).
     local procedure ExportOneChar(PortId: Integer; First: Integer; Second: Integer): Text
     var
         Row: Record "W7 XP Row";
@@ -542,6 +545,177 @@ codeunit 68520 "W7 XmlPort Probes"
         Observer.Expect('U+2122 trade mark sign', 'EF BB BF 22 31 22 2C 22 78 E2 84 A2 22');
         Observer.Expect('U+0152 latin capital OE', 'EF BB BF 22 31 22 2C 22 78 C5 92 22');
         Observer.Expect('U+1F600 outside the basic plane', 'EF BB BF 22 31 22 2C 22 78 F0 9F 98 80 22');
+        Observer.Verify();
+    end;
+
+    // XmlPortExport_CodePageSweep_*: the bytes a VariableText export writes for one Text field value 'x' followed by 16
+    // characters (the last observation 14), for every character code page 1252 has above 7F: U+00A0 to U+00FF and the 27
+    // characters at 80 to 9F, then U+2591, U+03A3 and U+2248 (code page 437 has them, 1252 lacks them). Per declared
+    // TextEncoding: none and MSDOS, the two that XmlPortExport_NonCp437Chars_* found to follow no named code page.
+    // Each observation key names its first two and last code point and the count; the characters run in this order:
+    // A0..FF ascending, then 80 82 83 84 85 86 87 88 89 8A 8B 8C 8E 91 92 93 94 95 96 97 98 99 9A 9B 9C 9E 9F as 1252
+    // maps them, then U+2591, U+03A3, U+2248.
+    // Measured on BC 27.5, 28.5 and 29.0: the same bytes on all three versions and for both ports (none and MSDOS).
+    // Not code page 437 alone: 437 characters keep their 437 byte, and the 1252 characters 437 lacks write bytes that 437 gives
+    // to characters 1252 lacks (U+00F0 writes F7, which is U+2248 in 437, while U+2248 itself writes C8; U+00A6 writes DD,
+    // which is U+258C in 437; also U+00A4 -> 0F, U+20AC -> B1). The three 437-only characters follow no one rule:
+    // U+2591 -> DD (not B0), U+03A3 -> 53 (S), U+2248 -> C8 (not F7), so the table is not one to one and the other 437-only
+    // characters (box drawing, U+2592, U+2593, Greek, math signs) cannot be derived from it.
+    local procedure ExportChars(PortId: Integer; Points: List of [Integer]): Text
+    var
+        Row: Record "W7 XP Row";
+        C: Text[1];
+        S: Text;
+        P: Integer;
+    begin
+        S := 'x';
+        foreach P in Points do begin
+            C[1] := P;
+            S += C;
+        end;
+        Row.DeleteAll();
+        Row.Id := 1;
+        Row.Txt := CopyStr(S, 1, MaxStrLen(Row.Txt));
+        Row.Insert();
+        exit(ExportHead(PortId));
+    end;
+
+    local procedure ObserveCodePageSweep(var Observer: Codeunit "Probe Observer"; PortId: Integer)
+    var
+        Points: List of [Integer];
+    begin
+        Clear(Points);
+        Points.Add(160); Points.Add(161); Points.Add(162); Points.Add(163); Points.Add(164); Points.Add(165); Points.Add(166); Points.Add(167);
+        Points.Add(168); Points.Add(169); Points.Add(170); Points.Add(171); Points.Add(172); Points.Add(173); Points.Add(174); Points.Add(175);
+        Observer.Observe('U+00A0 U+00A1 ... U+00AF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(176); Points.Add(177); Points.Add(178); Points.Add(179); Points.Add(180); Points.Add(181); Points.Add(182); Points.Add(183);
+        Points.Add(184); Points.Add(185); Points.Add(186); Points.Add(187); Points.Add(188); Points.Add(189); Points.Add(190); Points.Add(191);
+        Observer.Observe('U+00B0 U+00B1 ... U+00BF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(192); Points.Add(193); Points.Add(194); Points.Add(195); Points.Add(196); Points.Add(197); Points.Add(198); Points.Add(199);
+        Points.Add(200); Points.Add(201); Points.Add(202); Points.Add(203); Points.Add(204); Points.Add(205); Points.Add(206); Points.Add(207);
+        Observer.Observe('U+00C0 U+00C1 ... U+00CF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(208); Points.Add(209); Points.Add(210); Points.Add(211); Points.Add(212); Points.Add(213); Points.Add(214); Points.Add(215);
+        Points.Add(216); Points.Add(217); Points.Add(218); Points.Add(219); Points.Add(220); Points.Add(221); Points.Add(222); Points.Add(223);
+        Observer.Observe('U+00D0 U+00D1 ... U+00DF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(224); Points.Add(225); Points.Add(226); Points.Add(227); Points.Add(228); Points.Add(229); Points.Add(230); Points.Add(231);
+        Points.Add(232); Points.Add(233); Points.Add(234); Points.Add(235); Points.Add(236); Points.Add(237); Points.Add(238); Points.Add(239);
+        Observer.Observe('U+00E0 U+00E1 ... U+00EF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(240); Points.Add(241); Points.Add(242); Points.Add(243); Points.Add(244); Points.Add(245); Points.Add(246); Points.Add(247);
+        Points.Add(248); Points.Add(249); Points.Add(250); Points.Add(251); Points.Add(252); Points.Add(253); Points.Add(254); Points.Add(255);
+        Observer.Observe('U+00F0 U+00F1 ... U+00FF (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(8364); Points.Add(8218); Points.Add(402); Points.Add(8222); Points.Add(8230); Points.Add(8224); Points.Add(8225); Points.Add(710);
+        Points.Add(8240); Points.Add(352); Points.Add(8249); Points.Add(338); Points.Add(381); Points.Add(8216); Points.Add(8217); Points.Add(8220);
+        Observer.Observe('U+20AC U+201A ... U+201C (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(8221); Points.Add(8226); Points.Add(8211); Points.Add(8212); Points.Add(732); Points.Add(8482); Points.Add(353); Points.Add(8250);
+        Points.Add(339); Points.Add(382); Points.Add(376); Points.Add(9617); Points.Add(931); Points.Add(8776);
+        Observer.Observe('U+201D U+2022 ... U+2248 (14)', ExportChars(PortId, Points));
+    end;
+
+    [Test]
+    procedure XmlPortExport_CodePageSweep_NoTextEncoding()
+    // CLAIM: a VariableText export with no TextEncoding (the default) writes these bytes for every code page 1252 character above 7F.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCodePageSweep(Observer, Xmlport::"W7 XP Enc Vt None");
+        Observer.Expect('U+00A0 U+00A1 ... U+00AF (16)', '22 31 22 2C 22 78 FF AD 9B 9C 0F 9D DD 15 D0 D1 A6 AE AA D2 D3 D4 22');
+        Observer.Expect('U+00B0 U+00B1 ... U+00BF (16)', '22 31 22 2C 22 78 F8 F1 FD D5 D6 E6 14 FA D7 D8 A7 AF AC AB D9 A8 22');
+        Observer.Expect('U+00C0 U+00C1 ... U+00CF (16)', '22 31 22 2C 22 78 DA DB DC DE 8E 8F 92 80 DF 90 E0 E2 E3 E4 E5 E7 22');
+        Observer.Expect('U+00D0 U+00D1 ... U+00DF (16)', '22 31 22 2C 22 78 E8 A5 E9 EA EB EC 99 ED EE EF F0 F2 9A F3 F4 E1 22');
+        Observer.Expect('U+00E0 U+00E1 ... U+00EF (16)', '22 31 22 2C 22 78 85 A0 83 F5 84 86 91 87 8A 82 88 89 8D A1 8C 8B 22');
+        Observer.Expect('U+00F0 U+00F1 ... U+00FF (16)', '22 31 22 2C 22 78 F7 A4 95 A2 93 F9 94 F6 FB 97 A3 96 81 FC FE 98 22');
+        Observer.Expect('U+20AC U+201A ... U+201C (16)', '22 31 22 2C 22 78 B1 B3 9F B4 B5 B6 B7 B8 B9 BA BB BC BE C1 C2 C3 22');
+        Observer.Expect('U+201D U+2022 ... U+2248 (14)', '22 31 22 2C 22 78 C4 C5 C6 C7 C8 C9 CA CB CC CE CF DD 53 C8 22');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPortExport_CodePageSweep_Msdos()
+    // CLAIM: a VariableText export with TextEncoding = MSDOS writes these bytes for every code page 1252 character above 7F.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCodePageSweep(Observer, Xmlport::"W7 XP Enc Vt Msdos");
+        Observer.Expect('U+00A0 U+00A1 ... U+00AF (16)', '22 31 22 2C 22 78 FF AD 9B 9C 0F 9D DD 15 D0 D1 A6 AE AA D2 D3 D4 22');
+        Observer.Expect('U+00B0 U+00B1 ... U+00BF (16)', '22 31 22 2C 22 78 F8 F1 FD D5 D6 E6 14 FA D7 D8 A7 AF AC AB D9 A8 22');
+        Observer.Expect('U+00C0 U+00C1 ... U+00CF (16)', '22 31 22 2C 22 78 DA DB DC DE 8E 8F 92 80 DF 90 E0 E2 E3 E4 E5 E7 22');
+        Observer.Expect('U+00D0 U+00D1 ... U+00DF (16)', '22 31 22 2C 22 78 E8 A5 E9 EA EB EC 99 ED EE EF F0 F2 9A F3 F4 E1 22');
+        Observer.Expect('U+00E0 U+00E1 ... U+00EF (16)', '22 31 22 2C 22 78 85 A0 83 F5 84 86 91 87 8A 82 88 89 8D A1 8C 8B 22');
+        Observer.Expect('U+00F0 U+00F1 ... U+00FF (16)', '22 31 22 2C 22 78 F7 A4 95 A2 93 F9 94 F6 FB 97 A3 96 81 FC FE 98 22');
+        Observer.Expect('U+20AC U+201A ... U+201C (16)', '22 31 22 2C 22 78 B1 B3 9F B4 B5 B6 B7 B8 B9 BA BB BC BE C1 C2 C3 22');
+        Observer.Expect('U+201D U+2022 ... U+2248 (14)', '22 31 22 2C 22 78 C4 C5 C6 C7 C8 C9 CA CB CC CE CF DD 53 C8 22');
+        Observer.Verify();
+    end;
+
+    // XmlPortExport_Cp437OnlySweep_*: the same export as XmlPortExport_CodePageSweep_* (ExportChars) for every character
+    // code page 437 has at 80 to FF that code page 1252 lacks (74: U+20A7, U+2310, the shades, the box drawing and block
+    // characters, Greek, the math signs, U+207F, U+25A0), 16 per observation (the last 10), in 437 byte order:
+    // 9E A9 B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 BA BB BC BD BE BF C0 C1 C2 C3 C4 C5 C6 C7 C8 C9 CA CB CC CD CE CF D0 D1 D2 D3
+    // D4 D5 D6 D7 D8 D9 DA DB DC DD DE DF E0 E2 E3 E4 E5 E7 E8 E9 EA EB EC ED EE EF F0 F2 F3 F4 F5 F7 F9 FB FC FE
+    // U+2591, U+03A3 and U+2248 repeat the three of XmlPortExport_CodePageSweep_*.
+    // Measured on BC 27.5, 28.5 and 29.0: no TextEncoding and MSDOS write the same bytes, and only U+258C keeps its code
+    // page 437 byte (DD); the other 73 get a single-byte replacement (box drawing to 2B or 2D, shades and blocks to DD,
+    // Greek letters and math signs to ASCII letters or signs, U+2248 to C8 as in the 2033 sweep, U+2219 to FA).
+    local procedure ObserveCp437OnlySweep(var Observer: Codeunit "Probe Observer"; PortId: Integer)
+    var
+        Points: List of [Integer];
+    begin
+        Clear(Points);
+        Points.Add(8359); Points.Add(8976); Points.Add(9617); Points.Add(9618); Points.Add(9619); Points.Add(9474); Points.Add(9508); Points.Add(9569);
+        Points.Add(9570); Points.Add(9558); Points.Add(9557); Points.Add(9571); Points.Add(9553); Points.Add(9559); Points.Add(9565); Points.Add(9564);
+        Observer.Observe('U+20A7 U+2310 ... U+255C (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(9563); Points.Add(9488); Points.Add(9492); Points.Add(9524); Points.Add(9516); Points.Add(9500); Points.Add(9472); Points.Add(9532);
+        Points.Add(9566); Points.Add(9567); Points.Add(9562); Points.Add(9556); Points.Add(9577); Points.Add(9574); Points.Add(9568); Points.Add(9552);
+        Observer.Observe('U+255B U+2510 ... U+2550 (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(9580); Points.Add(9575); Points.Add(9576); Points.Add(9572); Points.Add(9573); Points.Add(9561); Points.Add(9560); Points.Add(9554);
+        Points.Add(9555); Points.Add(9579); Points.Add(9578); Points.Add(9496); Points.Add(9484); Points.Add(9608); Points.Add(9604); Points.Add(9612);
+        Observer.Observe('U+256C U+2567 ... U+258C (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(9616); Points.Add(9600); Points.Add(945); Points.Add(915); Points.Add(960); Points.Add(931); Points.Add(963); Points.Add(964);
+        Points.Add(934); Points.Add(920); Points.Add(937); Points.Add(948); Points.Add(8734); Points.Add(966); Points.Add(949); Points.Add(8745);
+        Observer.Observe('U+2590 U+2580 ... U+2229 (16)', ExportChars(PortId, Points));
+        Clear(Points);
+        Points.Add(8801); Points.Add(8805); Points.Add(8804); Points.Add(8992); Points.Add(8993); Points.Add(8776); Points.Add(8729); Points.Add(8730);
+        Points.Add(8319); Points.Add(9632);
+        Observer.Observe('U+2261 U+2265 ... U+25A0 (10)', ExportChars(PortId, Points));
+    end;
+
+    [Test]
+    procedure XmlPortExport_Cp437OnlySweep_NoTextEncoding()
+    // CLAIM: a VariableText export with no TextEncoding (the default) writes these bytes for every code page 437 character above 7F that 1252 lacks.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCp437OnlySweep(Observer, Xmlport::"W7 XP Enc Vt None");
+        Observer.Expect('U+20A7 U+2310 ... U+255C (16)', '22 31 22 2C 22 78 50 AA DD DD DD DD DD DD DD 2B 2B DD DD 2B 2B 2B 22');
+        Observer.Expect('U+255B U+2510 ... U+2550 (16)', '22 31 22 2C 22 78 2B 2B 2B 2D 2D 2B 2D 2B DD DD 2B 2B 2D 2D DD 2D 22');
+        Observer.Expect('U+256C U+2567 ... U+258C (16)', '22 31 22 2C 22 78 2B 2D 2D 2D 2D 2B 2B 2B 2B 2B 2B 2B 2B DD 5F DD 22');
+        Observer.Expect('U+2590 U+2580 ... U+2229 (16)', '22 31 22 2C 22 78 DD D4 61 47 70 53 73 74 46 54 4F 64 38 66 65 6E 22');
+        Observer.Expect('U+2261 U+2265 ... U+25A0 (10)', '22 31 22 2C 22 78 3D 3D 3D 28 29 C8 FA 76 6E DD 22');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPortExport_Cp437OnlySweep_Msdos()
+    // CLAIM: a VariableText export with TextEncoding = MSDOS writes these bytes for every code page 437 character above 7F that 1252 lacks.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ObserveCp437OnlySweep(Observer, Xmlport::"W7 XP Enc Vt Msdos");
+        Observer.Expect('U+20A7 U+2310 ... U+255C (16)', '22 31 22 2C 22 78 50 AA DD DD DD DD DD DD DD 2B 2B DD DD 2B 2B 2B 22');
+        Observer.Expect('U+255B U+2510 ... U+2550 (16)', '22 31 22 2C 22 78 2B 2B 2B 2D 2D 2B 2D 2B DD DD 2B 2B 2D 2D DD 2D 22');
+        Observer.Expect('U+256C U+2567 ... U+258C (16)', '22 31 22 2C 22 78 2B 2D 2D 2D 2D 2B 2B 2B 2B 2B 2B 2B 2B DD 5F DD 22');
+        Observer.Expect('U+2590 U+2580 ... U+2229 (16)', '22 31 22 2C 22 78 DD D4 61 47 70 53 73 74 46 54 4F 64 38 66 65 6E 22');
+        Observer.Expect('U+2261 U+2265 ... U+25A0 (10)', '22 31 22 2C 22 78 3D 3D 3D 28 29 C8 FA 76 6E DD 22');
         Observer.Verify();
     end;
 }
