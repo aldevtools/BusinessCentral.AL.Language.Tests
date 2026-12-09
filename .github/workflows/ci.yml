@@ -989,6 +989,54 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-held, in a job of its own: the held objects. BC 29.0's server-side C# compile fails for 13 objects
+  # of the coverage app that the AL compiler accepts (codeunits 92450, 92500-92505, 92509, 92510 and 94259; three interfaces that extend an
+  # interface with a default member, which stay in al-language because tests use them). The server then recompiles the app in several rounds,
+  # which made every publish of al-language.app on 29.0 take 10 minutes and more (BC Login Session 29.0 reached the publish limit,
+  # master runs 48145129186 and 48312972707). The ten codeunits are no test and no test calls them, so they moved into this small app:
+  # the job that publishes it is the only one that pays for them. The app holds one test (LT Held App Installed), as every job needs a
+  # test result. Objects in 92450, 92500..92510 and 94259..94260.
+  #
+  # Not a required status check: its checks are named "BC Held Objects <ver> / test".
+  test-held-objects:
+    name: BC Held Objects ${{ matrix.bc_version }}
+    # Second wave, like test-install-session: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-held']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b657927202fbffd543c38661255a2a532dbb62aa"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The apps al-language depends on, as the test job publishes them, then al-language (the held objects use its LT Y31 Conv Util,
+      # LT Y31 Conv Fields, LT Y31 E and LT Y31 EI), then the held app.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language
+      test_app_dirs:        "tests/al-language-held"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-held'] || '94260..94260' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The results manifest of a green full master run (scheduled, or by hand without inputs) (CONTRIBUTING.md, "BC build and result provenance"): one JSON
   # file, the artifact results-manifest, that names the run, its commit and, per BC version, the build and the codeunits
   # of each leg. al-runtime-rs reads it when it takes this run's JUnit files as its oracle. It runs only when every leg
@@ -999,7 +1047,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-login-session, test-implied-app]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-install-session, test-login-session, test-implied-app, test-held-objects]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
