@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 68770, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68778, test codeunit 68775
+// Fixtures used: Probe Observer (69160); own objects table 68770, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68782, test codeunit 68775
 //   (writer OFR)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10481: the Which the first OnFindRecord of an open gets when OnOpenPage left Rec on the first row of the view.
@@ -16,6 +16,13 @@
 //   a find (pages/list-order/AiListOrderTests.al, OpenOnRow_SetPositionInOnOpenPage_LastRow_OpenLog). The two NoWarmOpen cells do not:
 //   each opens a copy of the List (68777 with FindFirst, 68778 with Get('R2')) that no other test opens, so its open is the first one of
 //   that page in the session whatever the order of the tests.
+//   Other sources of Rec on the first row (al-runner PR 10506, review round 1): OnOpenPage inserts R1 only and finds nothing (OneRow),
+//   inserts R1 only and calls Rec.FindFirst() (OneRowFirst), or inserts R3, R2, R1 in that order and finds nothing, so Insert leaves Rec
+//   on R1 (Reverse); on the List with OpenView.
+//   Other hosts of the ListPart (FindFirst), each a plain Card over a temporary table with the part, opened with OpenView: 68779 inserts
+//   no host row; 68780 inserts H and has an empty OnAfterGetRecord; 68781 inserts H and its OnAfterGetRecord calls the part's
+//   MoveToSecond (logs P:R2=<found> of Rec.Get('R2')); 68782 inserts H and its OnAfterGetRecord calls the part's UpdateNoSave (logs
+//   P:Update, then CurrPage.Update(false)). The log shows the reads before and after the part procedure.
 //   A cell observes 'open' (the log of the open) and 'current' (the row the page shows after the open).
 // Result (27.5, 28.5, 29.0 alike): the first OnFindRecord of the open gets '=>' on every route and in the part, also with Rec left on
 //   the first row: F:=>=Yes, then the rows from R1 down and back up to R1, which the page shows. The same when Rec reached R1 by
@@ -45,9 +52,9 @@ codeunit 68771 "LT OFR Log"
 
     var
         Entries: Text;
-        Mode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered;
+        Mode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered,OneRow,OneRowFirst,Reverse;
 
-    procedure SetMode(NewMode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered)
+    procedure SetMode(NewMode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered,OneRow,OneRowFirst,Reverse)
     begin
         Mode := NewMode;
     end;
@@ -69,16 +76,28 @@ codeunit 68771 "LT OFR Log"
 
     procedure Fill(var Row: Record "LT OFR Row")
     begin
-        Insert(Row, 'R1', 'alpha');
-        Insert(Row, 'R2', 'bravo');
-        Insert(Row, 'R3', 'charlie');
+        case Mode of
+            Mode::OneRow, Mode::OneRowFirst:
+                Insert(Row, 'R1', 'alpha');
+            Mode::Reverse:
+                begin
+                    Insert(Row, 'R3', 'charlie');
+                    Insert(Row, 'R2', 'bravo');
+                    Insert(Row, 'R1', 'alpha');
+                end;
+            else begin
+                Insert(Row, 'R1', 'alpha');
+                Insert(Row, 'R2', 'bravo');
+                Insert(Row, 'R3', 'charlie');
+            end;
+        end;
         Position(Row);
     end;
 
     procedure Position(var Row: Record "LT OFR Row")
     begin
         case Mode of
-            Mode::FirstRow:
+            Mode::FirstRow, Mode::OneRowFirst:
                 Row.FindFirst();
             Mode::SecondRow:
                 Row.Get('R2');
@@ -215,6 +234,21 @@ page 68773 "LT OFR Part"
         Log: Codeunit "LT OFR Log";
     begin
         Log.Add('R:' + Rec."No.");
+    end;
+
+    procedure MoveToSecond()
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        Log.Add('P:R2=' + Format(Rec.Get('R2')));
+    end;
+
+    procedure UpdateNoSave()
+    var
+        Log: Codeunit "LT OFR Log";
+    begin
+        Log.Add('P:Update');
+        CurrPage.Update(false);
     end;
 }
 
@@ -392,6 +426,117 @@ page 68778 "LT OFR Cold List 2"
     end;
 }
 
+// The host of the part with no row of its own.
+page 68779 "LT OFR Host No Row"
+{
+    PageType = Card;
+    SourceTable = "LT OFR Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFR Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+// The host with one row and an empty OnAfterGetRecord.
+page 68780 "LT OFR Host Empty AGR"
+{
+    PageType = Card;
+    SourceTable = "LT OFR Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFR Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+    end;
+}
+
+// The host whose OnAfterGetRecord moves the part's Rec to R2.
+page 68781 "LT OFR Host Move"
+{
+    PageType = Card;
+    SourceTable = "LT OFR Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFR Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.MoveToSecond();
+    end;
+}
+
+// The host whose OnAfterGetRecord asks the part's CurrPage.Update(false).
+page 68782 "LT OFR Host Update"
+{
+    PageType = Card;
+    SourceTable = "LT OFR Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            part(Lines; "LT OFR Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Rec.Init();
+        Rec."No." := 'H';
+        Rec.Insert();
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        CurrPage.Lines.Page.UpdateNoSave();
+    end;
+}
+
 codeunit 68775 "LT OFR Tests"
 {
     Subtype = Test;
@@ -400,7 +545,7 @@ codeunit 68775 "LT OFR Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT OFR Log";
-        Mode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered;
+        Mode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered,OneRow,OneRowFirst,Reverse;
 
     // The rows of the temporary pages are their own (each fills them in OnOpenPage); the normal table's are deleted. The log is a
     // SingleInstance codeunit.
@@ -423,7 +568,7 @@ codeunit 68775 "LT OFR Tests"
         Log.Clear();
     end;
 
-    local procedure OpenViewObserved(NewMode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered)
+    local procedure OpenViewObserved(NewMode: Option FirstRow,SecondRow,NoFind,GetFirst,Filtered,OneRow,OneRowFirst,Reverse)
     var
         P: TestPage "LT OFR List";
     begin
@@ -611,5 +756,97 @@ codeunit 68775 "LT OFR Tests"
         Observer.Expect('open', 'F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
         Observer.Expect('current', 'R1');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure List_OpenView_OneRow()
+    begin
+        Initialize();
+        OpenViewObserved(Mode::OneRow);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_OneRowFirstRow()
+    begin
+        Initialize();
+        OpenViewObserved(Mode::OneRowFirst);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_OpenView_ReverseInsertFirstRow()
+    begin
+        Initialize();
+        OpenViewObserved(Mode::Reverse);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostNoRow_OpenView_PartFirstRow()
+    var
+        H: TestPage "LT OFR Host No Row";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostEmptyAfterGetRecord_OpenView_PartFirstRow()
+    var
+        H: TestPage "LT OFR Host Empty AGR";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostMovesPartToSecond_OpenView_PartFirstRow()
+    var
+        H: TestPage "LT OFR Host Move";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure HostUpdatesPart_OpenView_PartFirstRow()
+    var
+        H: TestPage "LT OFR Host Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Observer.Observe('current', H.Lines.NoCtl.Value());
+        H.Close();
+        Observer.Finish();
     end;
 }
