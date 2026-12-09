@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); from pages/parts/PartOpenReadsTwiceShapes.al the codeunit "PAG OR Walker" (69902) and
-//   the page "PAG OR Find Part" (69903); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); own pages 69910 to 69919 and 69923, codeunit 69921 (a once-flag for the host's own Update), test
-//   codeunit 69922
+// Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
+//   "LT SF Day Host" (89311); own codeunit 69924 (the walker and log of pages/parts/PartOpenReadsTwiceShapes.al, copied) and
+//   page 69925 (that file's find part), pages 69910 to 69919 and 69923, codeunit 69921 (a once-flag for the host's own
+//   Update), test codeunit 69922
 // local object: the part's OnOpenPage (where it leaves Rec) and the host's own CurrPage.Update are what the tests measure.
 // Probe (al-runner issue 10489, review of runner PR 10509): PartOpenReadsTwiceShapes.al showed that when the OnAfterGetRecord of
 //   a ListPlus or Card host calls a procedure of its ListPart that asks CurrPage.Update, the part reads twice at the open. Its
@@ -18,6 +18,197 @@
 //   OnAfterGetRecord runs and HU when it asks its own Update. Each test observes the part's row and the log of the open, then
 //   the log of Close.
 // BC versions: 27-29
+
+// The walker and log of PartOpenReadsTwiceShapes.al, a copy of this file's own (a SingleInstance codeunit serves one test codeunit).
+codeunit 69924 "PAG OP Walker"
+{
+    // SingleInstance: the parts and the test share the log and the settings a test makes. The position stays in the part's
+    // own variable.
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        Updates: Integer;
+        Saves: Boolean;
+        KeepRows: Boolean;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+
+    // The part's procedure calls CurrPage.Update(NewSaves) NewUpdates times and empties its rows unless NewKeepRows.
+    procedure SetAsk(NewUpdates: Integer; NewSaves: Boolean; NewKeepRows: Boolean)
+    begin
+        Updates := NewUpdates;
+        Saves := NewSaves;
+        KeepRows := NewKeepRows;
+    end;
+
+    procedure AskedUpdates(): Integer
+    begin
+        exit(Updates);
+    end;
+
+    procedure AskedSaves(): Boolean
+    begin
+        exit(Saves);
+    end;
+
+    procedure KeepsRows(): Boolean
+    begin
+        exit(KeepRows);
+    end;
+
+    procedure DayNo(Day: Date): Integer
+    begin
+        exit(Day - DMY2Date(1, 1, 2030) + 1);
+    end;
+
+    procedure DayOf(No: Integer): Date
+    begin
+        exit(DMY2Date(1, 1, 2030) + No - 1);
+    end;
+
+    procedure Find(var Row: Record "LT SF Day Row" temporary; var Pos: Date; Which: Text): Boolean
+    var
+        i: Integer;
+        No: Integer;
+        Found: Boolean;
+    begin
+        if Pos = 0D then
+            Pos := DayOf(30);
+        No := DayNo(Pos);
+        for i := 1 to StrLen(Which) do
+            if not Found then
+                case Which[i] of
+                    '=':
+                        Found := (No >= 1) and (No <= 60);
+                    '>':
+                        if No < 60 then begin
+                            No += 1;
+                            Found := true;
+                        end;
+                    '<':
+                        if No > 1 then begin
+                            No -= 1;
+                            Found := true;
+                        end;
+                    '-':
+                        begin
+                            No := 1;
+                            Found := true;
+                        end;
+                    '+':
+                        begin
+                            No := 60;
+                            Found := true;
+                        end;
+                end;
+        if Found then begin
+            Pos := DayOf(No);
+            Fill(Row, Pos);
+        end;
+        Add('F(' + Which + ')=' + YesNo(Found) + ':' + Format(DayNo(Pos)));
+        exit(Found);
+    end;
+
+    procedure Next(var Row: Record "LT SF Day Row" temporary; var Pos: Date; Steps: Integer): Integer
+    var
+        No: Integer;
+        Target: Integer;
+    begin
+        Pos := Row.Day;
+        No := DayNo(Pos);
+        Target := No + Steps;
+        if Target < 1 then
+            Target := 1;
+        if Target > 60 then
+            Target := 60;
+        if Target <> No then begin
+            Pos := DayOf(Target);
+            Fill(Row, Pos);
+        end;
+        Add('N(' + Format(Steps) + ')=' + Format(Target - No) + ':' + Format(DayNo(Pos)));
+        exit(Target - No);
+    end;
+
+    local procedure Fill(var Row: Record "LT SF Day Row" temporary; Day: Date)
+    begin
+        if not Row.Get(Day) then begin
+            Row.Init();
+            Row.Day := Day;
+            Row."Day No." := DayNo(Day);
+            Row.Insert();
+        end;
+    end;
+
+    local procedure YesNo(Value: Boolean): Text
+    begin
+        if Value then
+            exit('Y');
+        exit('N');
+    end;
+}
+
+// PartOpenReadsTwiceShapes.al's find part on this file's walker.
+page 69925 "PAG OP Find Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Pos := Rec.Day;
+        Walker.Add('R' + Format(Walker.DayNo(Rec.Day)));
+    end;
+
+    var
+        Walker: Codeunit "PAG OP Walker";
+        Pos: Date;
+
+    procedure Ask(Who: Text)
+    var
+        i: Integer;
+    begin
+        Walker.Add('U(' + Who + ')');
+        if not Walker.KeepsRows() then
+            Rec.DeleteAll();
+        for i := 1 to Walker.AskedUpdates() do
+            CurrPage.Update(Walker.AskedSaves());
+    end;
+}
 
 // Once per test: the host's own CurrPage.Update runs only the first time its OnAfterGetRecord asks, so a host read it causes
 // does not ask again.
@@ -94,7 +285,7 @@ page 69910 "PAG OP First Part"
     end;
 
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Pos: Date;
 
     procedure Ask(Who: Text)
@@ -157,7 +348,7 @@ page 69911 "PAG OP Get Part"
     end;
 
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Pos: Date;
 
     procedure Ask(Who: Text)
@@ -210,7 +401,7 @@ page 69912 "PAG OP Empty Part"
     end;
 
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Pos: Date;
 
     procedure Ask(Who: Text)
@@ -262,7 +453,7 @@ page 69913 "PAG OP Plain Get Part"
     end;
 
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
 
     procedure Ask(Who: Text)
     begin
@@ -405,7 +596,7 @@ page 69919 "PAG OP Own After Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "PAG OR Find Part") { ApplicationArea = All; }
+            part(Lines; "PAG OP Find Part") { ApplicationArea = All; }
         }
     }
 
@@ -420,7 +611,7 @@ page 69919 "PAG OP Own After Host"
     end;
 
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Once: Codeunit "PAG OP Once";
 }
 
@@ -438,7 +629,7 @@ page 69923 "PAG OP Own Before Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "PAG OR Find Part") { ApplicationArea = All; }
+            part(Lines; "PAG OP Find Part") { ApplicationArea = All; }
         }
     }
 
@@ -453,7 +644,7 @@ page 69923 "PAG OP Own Before Host"
     end;
 
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Once: Codeunit "PAG OP Once";
 }
 
@@ -468,7 +659,7 @@ codeunit 69922 "PAG OP Open Page Tests"
     local procedure Initialize()
     var
         HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Once: Codeunit "PAG OP Once";
     begin
         HostRow.DeleteAll();
@@ -490,7 +681,7 @@ codeunit 69922 "PAG OP Open Page Tests"
     [Test]
     procedure OpenView_CardHost_PartFindFirst()
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Host: TestPage "PAG OP First Card Host";
     begin
         Initialize();
@@ -535,7 +726,7 @@ codeunit 69922 "PAG OP Open Page Tests"
     [Test]
     procedure OpenView_CardHost_PartGetDay29()
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Host: TestPage "PAG OP Get Card Host";
     begin
         Initialize();
@@ -580,7 +771,7 @@ codeunit 69922 "PAG OP Open Page Tests"
     [Test]
     procedure OpenEdit_ListPlus_PartFindFirst()
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Host: TestPage "PAG OP First Host";
     begin
         Initialize();
@@ -625,7 +816,7 @@ codeunit 69922 "PAG OP Open Page Tests"
     [Test]
     procedure OpenEdit_ListPlus_PartEmptyOnOpenPage()
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Host: TestPage "PAG OP Empty Host";
     begin
         Initialize();
@@ -670,7 +861,7 @@ codeunit 69922 "PAG OP Open Page Tests"
     [Test]
     procedure OpenEdit_ListPlus_PlainPartGetDay2()
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Host: TestPage "PAG OP Plain Get Host";
     begin
         Initialize();
@@ -715,7 +906,7 @@ codeunit 69922 "PAG OP Open Page Tests"
     [Test]
     procedure OpenEdit_HostOwnUpdateAfterPart()
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Host: TestPage "PAG OP Own After Host";
     begin
         Initialize();
@@ -760,7 +951,7 @@ codeunit 69922 "PAG OP Open Page Tests"
     [Test]
     procedure OpenEdit_HostOwnUpdateBeforePart()
     var
-        Walker: Codeunit "PAG OR Walker";
+        Walker: Codeunit "PAG OP Walker";
         Host: TestPage "PAG OP Own Before Host";
     begin
         Initialize();
