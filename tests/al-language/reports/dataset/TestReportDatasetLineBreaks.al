@@ -66,7 +66,8 @@ reportextension 52012 "RPT Breaks Link Extension" extends "RPT Breaks Link"
 // local object: the Word report's own global Text column is the line-break source under test.
 report 52014 "RPT Breaks Pdf"
 {
-    DefaultRenderingLayout = PdfWord;
+    DefaultLayout = Word;
+    WordLayout = '../layouts-html-text/HtDefaults.docx';
 
     dataset
     {
@@ -92,16 +93,6 @@ report 52014 "RPT Breaks Pdf"
                         Error('The caller did not select the intended row.');
                 end;
             end;
-        }
-    }
-
-    rendering
-    {
-        layout(PdfWord)
-        {
-            Type = Word;
-            // Reuse the neutral static Word layout. This test asserts the PDF route's acceptance of the dataset.
-            LayoutFile = '../layouts-html-text/HtDefaults.docx';
         }
     }
 
