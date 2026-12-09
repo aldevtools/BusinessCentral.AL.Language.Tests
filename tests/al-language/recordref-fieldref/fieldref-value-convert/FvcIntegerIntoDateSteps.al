@@ -20,16 +20,15 @@
 //   Each cell: Initialize() (DeleteAll of the table), X := 1, ClearLastError, RR.Open, then the step and the write in the order above.
 //   Readings: <cell>|text and <cell>|code (ObserveError; for a _tryfn cell whose TryFunction returned true, 'none' for both) and
 //   <cell>_after (Format(FR.Value, 0, 9) after the write). One test per cell.
-//   Asserted (the _tryfn and _aserr cells of every step, 12 cells), measured by this pull request's CI run 47785122705 on 27.5, 28.5 and
-//   29.0 and asserted verbatim: no step changes the answer. Every write fails, and every TryFunction returns false (No):
+//   Asserted, all 18 cells: the _tryfn and _aserr cells of every step (CI run 47785122705) and the _aserrv cells (CI run 48350196272),
+//   each measured on 27.5, 28.5 and 29.0 and asserted verbatim. No step changes the answer, and FR.Value(X) gives the same answer as
+//   FR.Value := X after every step. Every write fails, and every TryFunction returns false (No):
 //     BC 28.5 and 29.0: 'The format of the Date '1' does not match your device's date settings.\\Make sure that the day, month, and year
 //       are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format
 //       'yyyy-mm-dd'.' (Evaluate:Conversion), the same as codeunits 73493, 73494 and 73485 measure without a step
 //     BC 27.5 (#else): 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.' (Conversion)
 //   The failed write leaves the field unchanged on every version: blank ('') after every step except datefirst, where the field keeps
 //   2026-01-15.
-//   Observe round (the six _aserrv cells, FR.Value(X) after each step): these tests end with Observer.Finish(), so CI reports their
-//   readings (OBSERVE messages); the assertions follow.
 // BC versions: 27, 28, 29 by CI
 codeunit 73486 "LT FVR Date Steps Tests"
 {
@@ -430,7 +429,7 @@ codeunit 73486 "LT FVR Date Steps Tests"
         Observer.Verify();
     end;
 
-    // Commit() between RR.Field and the write. Write: asserterror FR.Value(X) in the test method. Observe round.
+    // Commit() between RR.Field and the write. Write: asserterror FR.Value(X) in the test method.
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
     procedure Commit_AssertErrorValue()
@@ -449,10 +448,18 @@ codeunit 73486 "LT FVR Date Steps Tests"
         asserterror FR.Value(X);
         Observer.ObserveError('commit_aserrv');
         Observer.Observe('commit_aserrv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('commit_aserrv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('commit_aserrv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48350196272 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('commit_aserrv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('commit_aserrv|code', 'Conversion');
+#endif
+        Observer.Expect('commit_aserrv_after', '');
+        Observer.Verify();
     end;
 
-    // RR.Close() and RR.Open() again before RR.Field. Write: asserterror FR.Value(X) in the test method. Observe round.
+    // RR.Close() and RR.Open() again before RR.Field. Write: asserterror FR.Value(X) in the test method.
     [Test]
     procedure Reopen_AssertErrorValue()
     var
@@ -471,10 +478,18 @@ codeunit 73486 "LT FVR Date Steps Tests"
         asserterror FR.Value(X);
         Observer.ObserveError('reopen_aserrv');
         Observer.Observe('reopen_aserrv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('reopen_aserrv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('reopen_aserrv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48350196272 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('reopen_aserrv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('reopen_aserrv|code', 'Conversion');
+#endif
+        Observer.Expect('reopen_aserrv_after', '');
+        Observer.Verify();
     end;
 
-    // RR2.Open(same table) between RR.Field and the write. Write: asserterror FR.Value(X) in the test method. Observe round.
+    // RR2.Open(same table) between RR.Field and the write. Write: asserterror FR.Value(X) in the test method.
     [Test]
     procedure SecondRecordRef_AssertErrorValue()
     var
@@ -493,10 +508,18 @@ codeunit 73486 "LT FVR Date Steps Tests"
         asserterror FR.Value(X);
         Observer.ObserveError('secondrr_aserrv');
         Observer.Observe('secondrr_aserrv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('secondrr_aserrv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('secondrr_aserrv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48350196272 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('secondrr_aserrv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('secondrr_aserrv|code', 'Conversion');
+#endif
+        Observer.Expect('secondrr_aserrv_after', '');
+        Observer.Verify();
     end;
 
-    // FR.Value := 2026-01-15 between RR.Field and the write. Write: asserterror FR.Value(X) in the test method. Observe round.
+    // FR.Value := 2026-01-15 between RR.Field and the write. Write: asserterror FR.Value(X) in the test method.
     [Test]
     procedure DateFirst_AssertErrorValue()
     var
@@ -514,10 +537,18 @@ codeunit 73486 "LT FVR Date Steps Tests"
         asserterror FR.Value(X);
         Observer.ObserveError('datefirst_aserrv');
         Observer.Observe('datefirst_aserrv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('datefirst_aserrv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('datefirst_aserrv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48350196272 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('datefirst_aserrv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('datefirst_aserrv|code', 'Conversion');
+#endif
+        Observer.Expect('datefirst_aserrv_after', '2026-01-15');
+        Observer.Verify();
     end;
 
-    // A call of a local procedure that does nothing between RR.Field and the write. Write: asserterror FR.Value(X) in the test method. Observe round.
+    // A call of a local procedure that does nothing between RR.Field and the write. Write: asserterror FR.Value(X) in the test method.
     [Test]
     procedure NoOpCall_AssertErrorValue()
     var
@@ -535,10 +566,18 @@ codeunit 73486 "LT FVR Date Steps Tests"
         asserterror FR.Value(X);
         Observer.ObserveError('nopcall_aserrv');
         Observer.Observe('nopcall_aserrv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('nopcall_aserrv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('nopcall_aserrv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48350196272 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('nopcall_aserrv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('nopcall_aserrv|code', 'Conversion');
+#endif
+        Observer.Expect('nopcall_aserrv_after', '');
+        Observer.Verify();
     end;
 
-    // asserterror Error('x') between RR.Field and the write. Write: asserterror FR.Value(X) in the test method. Observe round.
+    // asserterror Error('x') between RR.Field and the write. Write: asserterror FR.Value(X) in the test method.
     [Test]
     procedure RolledBackError_AssertErrorValue()
     var
@@ -556,6 +595,14 @@ codeunit 73486 "LT FVR Date Steps Tests"
         asserterror FR.Value(X);
         Observer.ObserveError('rolledback_aserrv');
         Observer.Observe('rolledback_aserrv_after', Format(FR.Value, 0, 9));
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('rolledback_aserrv|text', 'The format of the Date ''1'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('rolledback_aserrv|code', 'Evaluate:Conversion');
+#else // BC 27.5 gives another result, measured by this PR's CI run 48350196272 on 27.5 (every 27.5 leg agrees)
+        Observer.Expect('rolledback_aserrv|text', 'Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime.');
+        Observer.Expect('rolledback_aserrv|code', 'Conversion');
+#endif
+        Observer.Expect('rolledback_aserrv_after', '');
+        Observer.Verify();
     end;
 }
