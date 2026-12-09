@@ -13,6 +13,13 @@
 //        Every write runs in a codeunit of its own (Codeunit.Run): an error BC raises is observed and the test goes on.
 //        Media ids are GUIDs and are never printed: relations only. Rows written to Tenant Media and Tenant Media Set are deleted
 //        at the end of each case.
+// Facts (BC 27.5, 28.5 and 29.0, all the same):
+//   Tenant Media Insert(true) runs the OnInsert trigger, which raises TestField errors for ID, Description, Height and Width (in that order of
+//   the columns; Mime Type, File Name, Company Name and Content are not required). Insert(false) accepts any of them empty. Modify(true)
+//   raises 'Cannot modify a media record' (NotSupported); Modify(false) works. Delete(true) and Delete(false) work.
+//   Tenant Media Set: FindSet, FindFirst, FindLast, Find and Count on an unused set id find nothing and raise nothing; the rows of a
+//   MediaSet import are readable by set id, Company Name, Media Index and Media ID (Media ID filters through a FieldRef).
+//   Deleting the owner row of a MediaSet removes its Tenant Media Set rows and the Tenant Media rows of its items.
 // BC versions: 27, 28, 29
 
 table 75849 "LT TM2 Row"
@@ -403,7 +410,11 @@ codeunit 75851 "LT Tenant Media Insert"
         TM.Get(MediaId);
         TM.Delete();
         Observer.Observe('get after delete', Format(TM.Get(MediaId)));
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'Yes');
+        Observer.Expect('get', 'Yes');
+        Observer.Expect('count', '1');
+        Observer.Expect('get after delete', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -430,7 +441,11 @@ codeunit 75851 "LT Tenant Media Insert"
         TM.Get(MediaId);
         TM.Delete();
         Observer.Observe('get after delete', Format(TM.Get(MediaId)));
-        Observer.Finish();
+        Observer.Expect('insert(false)', 'Yes');
+        Observer.Expect('get', 'Yes');
+        Observer.Expect('count', '1');
+        Observer.Expect('get after delete', 'No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -446,7 +461,11 @@ codeunit 75851 "LT Tenant Media Insert"
         Insert('insert(false)', false, IdFalse, true, true, false, '', 'HW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'error: Description must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('insert(false)', 'ok: Yes / count=1|Description=|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Verify();
     end;
 
     // The reporter's statements without a Description: the OnInsert trigger of Tenant Media raises.
@@ -468,7 +487,9 @@ codeunit 75851 "LT Tenant Media Insert"
         asserterror TM.Insert(true);
         Observer.Observe('insert(true) error', ScrubIds(GetLastErrorText()) + ' | ' + GetLastErrorCode());
         Observer.Observe('row exists', Format(TM.Get(MediaId)));
-        Observer.Finish();
+        Observer.Expect('insert(true) error', 'Description must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('row exists', 'No');
+        Observer.Verify();
     end;
 
     // Which columns Insert(true) requires: the OnInsert trigger raises TestField errors.
@@ -491,7 +512,19 @@ codeunit 75851 "LT Tenant Media Insert"
         Cleanup(Id);
         Insert('DHW', true, Id, true, true, false, '', 'DHW');
         Cleanup(Id);
-        Observer.Finish();
+        Observer.Expect('none', 'error: Description must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('D', 'error: Height must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('H', 'error: Description must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('DH', 'error: Width must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('DW', 'error: Height must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('HW', 'error: Description must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('DHW without content', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=No|len=0|content=');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Expect('DHW without company', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=[]|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Expect('DHW', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Verify();
     end;
 
     [Test]
@@ -509,7 +542,13 @@ codeunit 75851 "LT Tenant Media Insert"
         Insert('insert(false) again', false, IdFalse, true, true, false, '', 'DHW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('insert(false)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('insert(true) again', 'ok: No / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('insert(false) again', 'ok: No / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Verify();
     end;
 
     [Test]
@@ -525,7 +564,11 @@ codeunit 75851 "LT Tenant Media Insert"
         Insert('insert(false)', false, IdFalse, false, true, false, '', 'DHW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=[]|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('insert(false)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=[]|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Verify();
     end;
 
     [Test]
@@ -541,7 +584,11 @@ codeunit 75851 "LT Tenant Media Insert"
         Insert('insert(false)', false, IdFalse, true, false, false, '', 'DHW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=No|len=0|content=');
+        Observer.Expect('insert(false)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=No|len=0|content=');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Verify();
     end;
 
     [Test]
@@ -553,7 +600,10 @@ codeunit 75851 "LT Tenant Media Insert"
         Insert('insert(true)', true, NullGuid, true, true, true, '', 'DHW');
         Insert('insert(false)', false, NullGuid, true, true, true, '', 'DHW');
         Cleanup(NullGuid);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'error: ID must have a value in Tenant Media: ID={<id>}. It cannot be zero or empty. | TestField');
+        Observer.Expect('insert(false)', 'ok: Yes');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Verify();
     end;
 
     [Test]
@@ -569,7 +619,11 @@ codeunit 75851 "LT Tenant Media Insert"
         Insert('insert(false)', false, IdFalse, true, true, false, 'image/png', 'DFHW');
         Cleanup(IdTrue);
         Cleanup(IdFalse);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'ok: Yes / count=1|Description=desc|Mime Type=image/png|File Name=f.png|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('insert(false)', 'ok: Yes / count=1|Description=desc|Mime Type=image/png|File Name=f.png|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Expect('cleanup', 'ok: no row');
+        Observer.Verify();
     end;
 
     [Test]
@@ -589,7 +643,15 @@ codeunit 75851 "LT Tenant Media Insert"
         Other('delete(true) of insert(true)', 'tm delete', true, IdTrue);
         Other('delete(false) of insert(false)', 'tm delete', false, IdFalse);
         Other('delete(true) of a missing row', 'tm delete', true, IdTrue);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('insert(false)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('modify(true) of insert(true)', 'error: Cannot modify a media record | NotSupported');
+        Observer.Expect('modify(false) of insert(true)', 'ok: Yes / count=1|Description=changed|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('modify(true) of insert(false)', 'error: Cannot modify a media record | NotSupported');
+        Observer.Expect('delete(true) of insert(true)', 'ok: Yes / no row');
+        Observer.Expect('delete(false) of insert(false)', 'ok: Yes / no row');
+        Observer.Expect('delete(true) of a missing row', 'error: The Tenant Media does not exist. Identification fields and values: ID=''{<id>}'' | DB:RecordNotFound');
+        Observer.Verify();
     end;
 
     [Test]
@@ -604,7 +666,12 @@ codeunit 75851 "LT Tenant Media Insert"
         Other('tm delete', 'tm delete', true, Id);
         Other('pic facts after tm delete', 'pic facts', false, Id);
         Other('pic row delete', 'pic row delete', false, Id);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=<CompanyName()>|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('pic set', 'ok: pic hasvalue=Yes mediaid = id=Yes export len=12');
+        Observer.Expect('tm delete', 'ok: Yes / no row');
+        Observer.Expect('pic facts after tm delete', 'ok: pic hasvalue=No mediaid = id=Yes export len=0');
+        Observer.Expect('pic row delete', 'ok: deleted');
+        Observer.Verify();
     end;
 
     [Test]
@@ -618,7 +685,11 @@ codeunit 75851 "LT Tenant Media Insert"
         Other('pic set', 'pic set', false, Id);
         Other('tm delete', 'tm delete', true, Id);
         Other('pic row delete', 'pic row delete', false, Id);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'ok: Yes / count=1|Description=desc|Mime Type=|File Name=|Height=7|Width=9|Company Name=[]|Prohibit Cache=No|Creating User empty=Yes|Expiration empty=Yes|Security Token empty=Yes|hasvalue=Yes|len=12|content=Test content');
+        Observer.Expect('pic set', 'ok: pic hasvalue=Yes mediaid = id=Yes export len=12');
+        Observer.Expect('tm delete', 'ok: Yes / no row');
+        Observer.Expect('pic row delete', 'ok: deleted');
+        Observer.Verify();
     end;
 }
 
@@ -687,7 +758,17 @@ codeunit 75852 "LT Tenant Media Set Reads"
                 Iterations += 1;
             until TMS.Next() = 0;
         Observer.Observe('loop iterations', Format(Iterations));
-        Observer.Finish();
+        Observer.Expect('findset', 'No');
+        Observer.Expect('findset(true)', 'No');
+        Observer.Expect('findfirst', 'No');
+        Observer.Expect('findlast', 'No');
+        Observer.Expect('find(-)', 'No');
+        Observer.Expect('find(+)', 'No');
+        Observer.Expect('isempty', 'Yes');
+        Observer.Expect('count', '0');
+        Observer.Expect('next', '0');
+        Observer.Expect('loop iterations', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -709,7 +790,14 @@ codeunit 75852 "LT Tenant Media Set Reads"
         Observer.Observe('findlast', Format(TMS.FindLast()));
         Observer.Observe('isempty', Format(TMS.IsEmpty()));
         Cleanup(StepCu);
-        Observer.Finish();
+        Observer.Expect('import set', 'ok: imported / tms count=2');
+        Observer.Expect('count delta after import of two items', '2');
+        Observer.Expect('findset', 'Yes');
+        Observer.Expect('findfirst', 'Yes');
+        Observer.Expect('findlast', 'Yes');
+        Observer.Expect('isempty', 'No');
+        Observer.Expect('cleanup', 'ok: tms count=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -743,7 +831,15 @@ codeunit 75852 "LT Tenant Media Set Reads"
         Observer.Observe('findfirst', Format(TMS.FindFirst()));
         Observer.Observe('findlast', Format(TMS.FindLast()));
         Cleanup(StepCu);
-        Observer.Finish();
+        Observer.Expect('import set', 'ok: imported / tms count=2');
+        Observer.Expect('loop iterations', '2');
+        Observer.Expect('every row has the set id', 'Yes');
+        Observer.Expect('item 1 seen', '1');
+        Observer.Expect('item 2 seen', '1');
+        Observer.Expect('findfirst', 'Yes');
+        Observer.Expect('findlast', 'Yes');
+        Observer.Expect('cleanup', 'ok: tms count=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -768,7 +864,16 @@ codeunit 75852 "LT Tenant Media Set Reads"
         Observer.Observe('media id = item 2: count', Format(CountByMediaId(StepCu.GetSetGuid(), StepCu.GetMediaGuid())));
         Observer.Observe('media id = random: count', Format(CountByMediaId(StepCu.GetSetGuid(), CreateGuid())));
         Cleanup(StepCu);
-        Observer.Finish();
+        Observer.Expect('import set', 'ok: imported / tms count=2');
+        Observer.Expect('company filter = CompanyName(): count', '2');
+        Observer.Expect('company filter other: count', '0');
+        Observer.Expect('company filter other: findset', 'No');
+        Observer.Expect('media index > 0: count', '2');
+        Observer.Expect('media id = item 1: count', '1');
+        Observer.Expect('media id = item 2: count', '1');
+        Observer.Expect('media id = random: count', '0');
+        Observer.Expect('cleanup', 'ok: tms count=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -783,7 +888,9 @@ codeunit 75852 "LT Tenant Media Set Reads"
         Observer.Observe('item 1 tm row', Format(TM.Get(StepCu.GetItemGuid())));
         if TM.Get(StepCu.GetItemGuid()) then
             TM.Delete();
-        Observer.Finish();
+        Observer.Expect('import into temp', 'ok: imported / pics count=1 / tms count=1');
+        Observer.Expect('item 1 tm row', 'Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -807,7 +914,12 @@ codeunit 75852 "LT Tenant Media Set Reads"
         Cu.SetSets(StepCu.GetSetGuid(), StepCu.GetItemGuid());
         Run('owner row delete', Cu);
         Cleanup(StepCu);
-        Observer.Finish();
+        Observer.Expect('import set', 'ok: imported / tms count=2');
+        Observer.Expect('remove item 1', 'ok: remove=Yes / pics count=1 / tms count=1 / item 1 tm row=Yes');
+        Observer.Expect('insert item 1 again', 'ok: insert=Yes / pics count=2 / tms count=2');
+        Observer.Expect('owner row delete', 'ok: row deleted / tms count=0 / item 1 tm row=No');
+        Observer.Expect('cleanup', 'ok: tms count=0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -838,6 +950,12 @@ codeunit 75852 "LT Tenant Media Set Reads"
         StepCu.SetStep('tms delete rows', false, NullGuid);
         StepCu.SetSets(SetId, NullGuid);
         Run('delete rows(false)', StepCu);
-        Observer.Finish();
+        Observer.Expect('insert(true)', 'ok: Yes / tms count=1');
+        Observer.Expect('delete rows(true)', 'ok: deleted / tms count=0');
+        Observer.Expect('insert(false)', 'ok: Yes / tms count=1');
+        Observer.Expect('findfirst', 'Yes');
+        Observer.Expect('media index', '5');
+        Observer.Expect('delete rows(false)', 'ok: deleted / tms count=0');
+        Observer.Verify();
     end;
 }

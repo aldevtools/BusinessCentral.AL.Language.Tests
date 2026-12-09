@@ -9,6 +9,12 @@
 //        Tenant Media row of the cleared media is still there. Stored table rows, a temporary record variable and a table
 //        with TableType = Temporary.
 //        Media ids are GUIDs and are never printed: relations only.
+// Facts (BC 27.5, 28.5 and 29.0, all the same): no value is refused except an empty Text and a Text that is no GUID
+//        (InvalidGuidFormat). The zero GUID as Text with or without braces, as Guid, through Validate and through the Value method call
+//        leaves an empty field (HasValue No, null MediaId, MediaSet Count 0). The FieldRef reads back a 38 character GUID text that equals
+//        the zero GUID with braces. A random GUID is stored as the field's id (null MediaId No, HasValue No, Count 0) and replaces a held
+//        media: the Tenant Media row of the replaced id is gone. Clearing with the zero GUID deletes that row too; assigning the field's
+//        own id keeps it.
 // BC versions: 27, 28, 29
 
 table 75845 "LT MZ Row"
@@ -369,7 +375,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('stored', 'pic', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -377,7 +392,10 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         RandomKinds('stored', 'pic', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Expect('text plain random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Expect('guid random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -385,7 +403,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp var', 'pic', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -393,7 +420,10 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         RandomKinds('temp var', 'pic', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Expect('text plain random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Expect('guid random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -401,7 +431,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp table', 'pic', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -409,7 +448,10 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         RandomKinds('temp table', 'pic', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Expect('text plain random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Expect('guid random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -417,7 +459,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('stored', 'pic', 'imported');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=No');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=No');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=No');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=No');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=No');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=No');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -426,7 +477,12 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
         Clear(Observer);
         OwnKinds('stored', 'pic', 'imported');
         RandomKinds('stored', 'pic', 'imported');
-        Observer.Finish();
+        Observer.Expect('guid own', 'ok: rb other text=No len=38 zero=No assigned=No / pic hv=Yes null=No pics n=0 null=Yes / mod=Yes / get: pic hv=Yes null=No pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('text own', 'ok: rb other text=No len=38 zero=No assigned=No / pic hv=Yes null=No pics n=0 null=Yes / mod=Yes / get: pic hv=Yes null=No pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('text braces random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes / old tm=No');
+        Observer.Expect('text plain random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes / old tm=No');
+        Observer.Expect('guid random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=No pics n=0 null=Yes / mod=Yes / get: pic hv=No null=No pics n=0 null=Yes / old tm=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -434,7 +490,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp var', 'pic', 'imported');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -442,7 +507,9 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         OwnKinds('temp var', 'pic', 'imported');
-        Observer.Finish();
+        Observer.Expect('guid own', 'ok: rb other text=No len=38 zero=No assigned=No / pic hv=Yes null=No pics n=0 null=Yes / mod=Yes / get: pic hv=Yes null=No pics n=0 null=Yes / old tm=Yes');
+        Observer.Expect('text own', 'ok: rb other text=No len=38 zero=No assigned=No / pic hv=Yes null=No pics n=0 null=Yes / mod=Yes / get: pic hv=Yes null=No pics n=0 null=Yes / old tm=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -450,7 +517,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('stored', 'pics', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -458,7 +534,10 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         RandomKinds('stored', 'pics', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No');
+        Observer.Expect('text plain random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No');
+        Observer.Expect('guid random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -466,7 +545,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp var', 'pics', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -474,7 +562,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp table', 'pics', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -482,7 +579,10 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         RandomKinds('temp table', 'pics', 'none');
-        Observer.Finish();
+        Observer.Expect('text braces random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No');
+        Observer.Expect('text plain random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No');
+        Observer.Expect('guid random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -490,7 +590,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('stored', 'pics', 'imported');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=No 2=No');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=No 2=No');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=No 2=No');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=No 2=No');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=No 2=No');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=No 2=No');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=No 2=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -499,7 +608,12 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
         Clear(Observer);
         OwnKinds('stored', 'pics', 'imported');
         RandomKinds('stored', 'pics', 'imported');
-        Observer.Finish();
+        Observer.Expect('guid own', 'ok: rb other text=No len=38 zero=No assigned=No / pic hv=No null=Yes pics n=2 null=No / mod=Yes / get: pic hv=No null=Yes pics n=2 null=No / old tm 1=Yes 2=Yes');
+        Observer.Expect('text own', 'ok: rb other text=No len=38 zero=No assigned=No / pic hv=No null=Yes pics n=2 null=No / mod=Yes / get: pic hv=No null=Yes pics n=2 null=No / old tm 1=Yes 2=Yes');
+        Observer.Expect('text braces random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No / old tm 1=No 2=No');
+        Observer.Expect('text plain random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No / old tm 1=No 2=No');
+        Observer.Expect('guid random', 'ok: rb other text=No len=38 zero=No assigned=Yes / pic hv=No null=Yes pics n=0 null=No / mod=Yes / get: pic hv=No null=Yes pics n=0 null=No / old tm 1=No 2=No');
+        Observer.Verify();
     end;
 
     [Test]
@@ -507,7 +621,16 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         ZeroKinds('temp var', 'pics', 'imported');
-        Observer.Finish();
+        Observer.Expect('text braces zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=Yes 2=Yes');
+        Observer.Expect('text plain zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=Yes 2=Yes');
+        Observer.Expect('text empty', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('text garbage', 'error: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=Yes 2=Yes');
+        Observer.Expect('validate text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=Yes 2=Yes');
+        Observer.Expect('validate guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=Yes 2=Yes');
+        Observer.Expect('method text zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=Yes 2=Yes');
+        Observer.Expect('method guid zero', 'ok: rb other text=No len=38 zero=Yes assigned=Yes / pic hv=No null=Yes pics n=0 null=Yes / mod=Yes / get: pic hv=No null=Yes pics n=0 null=Yes / old tm 1=Yes 2=Yes');
+        Observer.Verify();
     end;
 
     [Test]
@@ -515,6 +638,8 @@ codeunit 75848 "LT FieldRef Media Zero Guid"
     begin
         Clear(Observer);
         OwnKinds('temp var', 'pics', 'imported');
-        Observer.Finish();
+        Observer.Expect('guid own', 'ok: rb other text=No len=38 zero=No assigned=No / pic hv=No null=Yes pics n=2 null=No / mod=Yes / get: pic hv=No null=Yes pics n=2 null=No / old tm 1=Yes 2=Yes');
+        Observer.Expect('text own', 'ok: rb other text=No len=38 zero=No assigned=No / pic hv=No null=Yes pics n=2 null=No / mod=Yes / get: pic hv=No null=Yes pics n=2 null=No / old tm 1=Yes 2=Yes');
+        Observer.Verify();
     end;
 }
