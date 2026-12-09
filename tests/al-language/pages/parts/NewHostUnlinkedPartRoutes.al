@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
 // local object: the host tables' OnInsert, the host pages' parts and the page triggers are under test (tables 78171, 78172,
-//   78182 and 78183, log codeunit 78173, pages 78174-78181 and 78184-78192, test codeunit 78193).
+//   78182, 78183 and 78194, log codeunit 78173, subscriber codeunit 78195, pages 78174-78181, 78184-78192, 78196-78199 and
+//   78202, test codeunit 78193).
 // Probe: a TestPage host whose part has NO link (no SubPageLink), on a new, unsaved host row, and the first Visible() (or
 //   another first call) on the part. NewHostUnlinkedPartRead.al (corpus PR 2042) and NewHostUnlinkedPartShapes.al (corpus PR
 //   2048) measure that BC inserts a host OpenNew opened, when the insert succeeds. This file measures, for al-runner issue
@@ -20,6 +21,10 @@
 //     give `[P.OnInsertRecord:;H.OnInsert:/;]` (Last() then also runs the part's OnNewRecord and OnAfterGetCurrRecord
 //     twice); with two parts without a link the first Visible() inserts and the second runs nothing; a host with
 //     OnModifyRecord or OnQueryClosePage inserts the same way (OnQueryClosePage runs at Close).
+//   Round 6 (observe, review round 2 of PR 10508): a row New() started after OpenView, with a stored host and on an empty
+//   table, on the three hosts; an Error() raised by the host page's OnInsertRecord (ListPlus, Document) and by an
+//   OnBeforeInsertEvent subscriber of the host table (ListPlus, Card, Document), at Visible() of the part. These cells raise
+//   their observed values (`Observer.Finish()`) until the next round asserts them.
 //   Asserted per cell: the call's answer, the log and the host rows right after it, and again after Close.
 // Skipped: a field-linked part (pinned by PartLineBeforeHostKey.al R6920_*; its failing OnInsert by R7031_*).
 // BC versions: 27-29
@@ -580,11 +585,13 @@ codeunit 78193 "LT NHR Route Tests"
         Host: Record "LT NHR Host";
         ErrorHost: Record "LT NHR Error Host";
         SeedHost: Record "LT NHR Seed Host";
+        SubHost: Record "LT NHR Sub Host";
         Line: Record "LT NHR Line";
     begin
         Host.DeleteAll();
         ErrorHost.DeleteAll();
         SeedHost.DeleteAll();
+        SubHost.DeleteAll();
         Line.DeleteAll();
         Log.Take();
         Clear(Observer);
@@ -616,6 +623,13 @@ codeunit 78193 "LT NHR Route Tests"
     local procedure ErrorRows(): Text
     var
         Host: Record "LT NHR Error Host";
+    begin
+        exit(Format(Host.Count()));
+    end;
+
+    local procedure SubRows(): Text
+    var
+        Host: Record "LT NHR Sub Host";
     begin
         exit(Format(Host.Count()));
     end;
@@ -1454,4 +1468,371 @@ codeunit 78193 "LT NHR Route Tests"
         Observer.Expect('close_rows', '1|/');
         Observer.Verify();
     end;
+
+    // ---- a row New() started after OpenView ----
+
+    [Test]
+    procedure Route_ListPlus_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NHR ListPlus";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenView();
+        Observer.Observe('open', Log.Take());
+        P.New();
+        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Route_ListPlus_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NHR ListPlus";
+    begin
+        Initialize();
+        P.OpenView();
+        Observer.Observe('open', Log.Take());
+        P.New();
+        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Route_Card_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NHR Card";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenView();
+        Observer.Observe('open', Log.Take());
+        P.New();
+        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Route_Card_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NHR Card";
+    begin
+        Initialize();
+        P.OpenView();
+        Observer.Observe('open', Log.Take());
+        P.New();
+        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Route_Document_OpenView_HostRow_New_PartVisible()
+    var
+        P: TestPage "LT NHR Document";
+    begin
+        Initialize();
+        AddHost();
+        P.OpenView();
+        Observer.Observe('open', Log.Take());
+        P.New();
+        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Route_Document_OpenView_Empty_New_PartVisible()
+    var
+        P: TestPage "LT NHR Document";
+    begin
+        Initialize();
+        P.OpenView();
+        Observer.Observe('open', Log.Take());
+        P.New();
+        Observer.Observe('new_log', Log.Take());
+        Observer.Observe('new_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    // ---- an Error() raised by the host page's OnInsertRecord ----
+
+    [Test]
+    procedure PageError_ListPlus_PartVisible()
+    var
+        P: TestPage "LT NHR Page Error ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure PageError_Document_PartVisible()
+    var
+        P: TestPage "LT NHR Page Error Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', Rows());
+        Observer.Finish();
+    end;
+
+    // ---- an Error() raised by an OnBeforeInsertEvent subscriber of the host table ----
+
+    [Test]
+    procedure SubscriberError_ListPlus_PartVisible()
+    var
+        P: TestPage "LT NHR Sub ListPlus";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', SubRows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', SubRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SubscriberError_Card_PartVisible()
+    var
+        P: TestPage "LT NHR Sub Card";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', SubRows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', SubRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SubscriberError_Document_PartVisible()
+    var
+        P: TestPage "LT NHR Sub Document";
+    begin
+        Initialize();
+        P.OpenNew();
+        Observer.Observe('open', Log.Take());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', Log.Take());
+        Observer.Observe('read_rows', SubRows());
+        P.Close();
+        Observer.Observe('close_log', Log.Take());
+        Observer.Observe('close_rows', SubRows());
+        Observer.Finish();
+    end;
+}
+
+table 78194 "LT NHR Sub Host"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[20]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT NHR Log";
+    begin
+        Log.Add('H.OnInsert:' + "No." + '/' + Name);
+    end;
+}
+
+codeunit 78195 "LT NHR Sub Host Subscriber"
+{
+    [EventSubscriber(ObjectType::Table, Database::"LT NHR Sub Host", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure FailBeforeInsert(var Rec: Record "LT NHR Sub Host"; RunTrigger: Boolean)
+    var
+        Log: Codeunit "LT NHR Log";
+    begin
+        Log.Add('S.OnBeforeInsertEvent');
+        Error('LT NHR subscriber insert failed');
+    end;
+}
+
+page 78196 "LT NHR Sub ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NHR Sub Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NHR Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 78197 "LT NHR Sub Card"
+{
+    PageType = Card;
+    SourceTable = "LT NHR Sub Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NHR Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 78198 "LT NHR Sub Document"
+{
+    PageType = Document;
+    SourceTable = "LT NHR Sub Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NHR Lines") { ApplicationArea = All; }
+        }
+    }
+}
+
+page 78199 "LT NHR Page Error ListPlus"
+{
+    PageType = ListPlus;
+    SourceTable = "LT NHR Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NHR Lines") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Log.Add('P.OnInsertRecord');
+        Error('LT NHR page insert failed');
+    end;
+
+    var
+        Log: Codeunit "LT NHR Log";
+}
+
+page 78202 "LT NHR Page Error Document"
+{
+    PageType = Document;
+    SourceTable = "LT NHR Host";
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+            }
+            part(Lines; "LT NHR Lines") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Log.Add('P.OnInsertRecord');
+        Error('LT NHR page insert failed');
+    end;
+
+    var
+        Log: Codeunit "LT NHR Log";
 }
